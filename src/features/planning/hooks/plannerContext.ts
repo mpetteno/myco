@@ -68,8 +68,8 @@ export type PlannerView = {
   amendmentScopes: ReadonlyMap<string, AmendmentScope>;
   amendmentTransplants: readonly (RelatedActivity | ActivityProposal)[];
   timingFor: (row: DraftActivity) => ActivityTiming | undefined;
-  workFor: (suggestion: ActivityProposal) => ActivityWork;
-  newRow: (suggestion: ActivityProposal, options: { automatic: boolean }) => DraftActivity;
+  workFor: (proposal: ActivityProposal) => ActivityWork;
+  newRow: (proposal: ActivityProposal, options: { automatic: boolean }) => DraftActivity;
   sowingDateForCut: (sowingId?: string) => string;
 
   // Sowings and the transplants they supply.

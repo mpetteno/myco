@@ -1,3 +1,4 @@
+import { itemDetails } from '@/domain/activities/draftActivities';
 import type { SowingCardGroup } from '@/domain/activities/planCards';
 import { seedbedRecommendation } from '@/domain/seedbed/seedbed';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
@@ -21,8 +22,8 @@ export function SowingCard({ card }: { card: SowingCardGroup }) {
     const event = item.kind === 'completed' ? seedbedEvents?.find((event) => event.activityId === item.id) : undefined;
     return {
       id: item.id,
-      date: item.kind === 'draft' ? item.row.plannedDate : (item.row.completedDate ?? item.row.date),
-      count: item.row.seedbedLines?.[0]?.planned ?? 0,
+      date: item.kind === 'draft' ? item.row.plannedDate : (item.activity.completedDate ?? item.activity.date),
+      count: itemDetails(item).seedbedLines?.[0]?.planned ?? 0,
       status: item.kind,
       actual: event?.changes.reduce((total, change) => total + change.sown, 0),
     };
@@ -32,7 +33,7 @@ export function SowingCard({ card }: { card: SowingCardGroup }) {
     dates.find((entry) => entry.status === 'draft') ??
     dates[0];
   const item = card.items.find((item) => item.id === active?.id);
-  const line = item?.row.seedbedLines?.[0];
+  const line = item && itemDetails(item).seedbedLines?.[0];
   const title = line ? `${t('timeline.seedbed_sowing')} · ${display.crop(line.crop)}` : t('timeline.seedbed_sowing');
   const assignDate = (id: string, date: string) => {
     changeRow(id, { plannedDate: date });

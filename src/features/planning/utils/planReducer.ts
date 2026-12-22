@@ -225,17 +225,15 @@ function chosenTransplant(model: PlanModel, id: string, link: SeedbedLinkTarget 
 function readReview(model: PlanModel, event: Extract<PlanResult, { type: 'reviewRead' }>): PlanModel {
   const reviewedRows = (rows: readonly DraftActivity[]) =>
     rows.flatMap((row) => {
-      if (!row.suggestion) return [row];
-      const suggestion = event.reviewed.get(activityKey(row.suggestion));
-      if (!suggestion) return [];
-      return row.sowingBatchId
-        ? [{ ...row, suggestion }]
-        : [{ ...row, suggestion, seedbedLines: suggestion.seedbedLines }];
+      if (!row.proposal) return [row];
+      const proposal = event.reviewed.get(activityKey(row.proposal));
+      if (!proposal) return [];
+      return row.sowingBatchId ? [{ ...row, proposal }] : [{ ...row, proposal, seedbedLines: proposal.seedbedLines }];
     });
   const merge = (rows: readonly DraftActivity[]) => {
     const kept = model.activityFocus ? reviewedRows(rows) : [...reviewedRows(rows), ...event.added];
-    const planned = new Set(kept.flatMap((row) => (row.suggestion ? [activityKey(row.suggestion)] : [])));
-    return [...kept, ...event.positions.filter((row) => row.suggestion && !planned.has(activityKey(row.suggestion)))];
+    const planned = new Set(kept.flatMap((row) => (row.proposal ? [activityKey(row.proposal)] : [])));
+    return [...kept, ...event.positions.filter((row) => row.proposal && !planned.has(activityKey(row.proposal)))];
   };
   return {
     ...model,
@@ -243,7 +241,7 @@ function readReview(model: PlanModel, event: Extract<PlanResult, { type: 'review
     hiddenDefaultRows: model.activityFocus
       ? new Map(
           [...reviewedRows([...model.hiddenDefaultRows.values()]), ...event.added].flatMap((row) =>
-            row.suggestion ? [[activityKey(row.suggestion), row] as const] : [],
+            row.proposal ? [[activityKey(row.proposal), row] as const] : [],
           ),
         )
       : model.hiddenDefaultRows,

@@ -212,7 +212,7 @@ function plannedSupply(input: PlanViewInput, { work, baseRows, hiddenRows, posit
   const { garden, references, transplantOptions } = input;
   const done = [...work.related, ...work.completed];
   const manualTransplants = new Set(
-    baseRows.filter((row) => row.activityType === 'transplant' && !row.suggestion).map((row) => row.id),
+    baseRows.filter((row) => row.activityType === 'transplant' && !row.proposal).map((row) => row.id),
   );
   const transplantTimingActivity = (row: DraftActivity) =>
     timedTransplant(row, positionPlans.get(row.id)?.batch, manualTransplants.has(row.id), transplantOptions);
@@ -261,9 +261,7 @@ function plannedSupply(input: PlanViewInput, { work, baseRows, hiddenRows, posit
 // the details kept for it, and a day added by hand comes back unless it was edited or removed.
 function hiddenRowsOf({ focus, proposals, rows, removed, removedStoredKeys, review, source }: PlanViewInput) {
   if (!focus) return [];
-  const editedKeys = new Set(
-    [...rows, ...removed].flatMap((row) => (row.suggestion ? [activityKey(row.suggestion)] : [])),
-  );
+  const editedKeys = new Set([...rows, ...removed].flatMap((row) => (row.proposal ? [activityKey(row.proposal)] : [])));
   const editedIds = new Set([...rows, ...removed].map((row) => row.id));
   const stored = editableSavedRows(focus.stored, review);
   return [

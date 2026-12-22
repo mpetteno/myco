@@ -1,7 +1,7 @@
 /*
  * Records an activity of a plan draft as done, from the record dialog. A recorded activity
  * changes what the review suggests, so the review is asked again and each row keeps its
- * suggestion when the new review still has one for the same place. A sowing batch keeps its seed
+ * proposal when the new review still has one for the same place. A sowing batch keeps its seed
  * plan, as it does while seedbed links change.
  */
 

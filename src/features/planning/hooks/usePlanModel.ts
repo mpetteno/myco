@@ -1,7 +1,7 @@
 /*
  * The plan of a draft as one model (types/planModel.ts) held in a reducer
  * (utils/planReducer.ts), with what it is planned from: the reviewed draft, the seedbed changes
- * made in the planner, and the rows as last saved. A plan opens with one row per suggestion of
+ * made in the planner, and the rows as last saved. A plan opens with one row per proposal of
  * the review, the details saved with the draft for it and the rows added by hand; a save of the
  * rows sends the whole list at the version it was read at.
  */
@@ -44,7 +44,7 @@ type Opening = {
   garden: SavedGarden;
   focusedProposals: readonly ActivityProposal[];
   activityFocus: string | undefined;
-  newRow: (suggestion: ActivityProposal, options: { automatic: boolean }) => DraftActivity;
+  newRow: (proposal: ActivityProposal, options: { automatic: boolean }) => DraftActivity;
 } & Pick<OpeningProps, 'bedId' | 'manualTitle' | 'manualDate'>;
 
 type Opened = Pick<OpeningProps, 'source' | 'review' | 'stored' | 'bedId' | 'manualTitle' | 'manualDate'> &
@@ -62,20 +62,22 @@ export function usePlanModel({ initialFocus, request, ...opened }: Opened): Plan
   );
   const { context, seedbedChanges, activityFocus } = model;
   const { source, review, proposals } = context;
-  const focusedProposals = activityFocus ? proposals.filter((row) => activityKey(row) === activityFocus) : proposals;
+  const focusedProposals = activityFocus
+    ? proposals.filter((proposal) => activityKey(proposal) === activityFocus)
+    : proposals;
   const savedSeedbedLinks = seedbedLinksByKey(source.garden.seedbed?.links);
   const garden = gardenWithSeedbedChanges(source.garden, savedSeedbedLinks, seedbedChanges);
 
-  function workFor(suggestion: ActivityProposal, current: PlanInput = context) {
-    return rowWork(suggestion, current, language);
+  function workFor(proposal: ActivityProposal, current: PlanInput = context) {
+    return rowWork(proposal, current, language);
   }
 
-  function newRow(suggestion: ActivityProposal, options: { automatic: boolean }, current: PlanInput = context) {
-    return draftActivityFromProposal(suggestion, options, current, language);
+  function newRow(proposal: ActivityProposal, options: { automatic: boolean }, current: PlanInput = context) {
+    return draftActivityFromProposal(proposal, options, current, language);
   }
 
   function missingPositionRows(current: readonly DraftActivity[], next: ReviewedDraftPlan) {
-    const active = new Set(current.flatMap((row) => (row.suggestion ? [activityKey(row.suggestion)] : [])));
+    const active = new Set(current.flatMap((row) => (row.proposal ? [activityKey(row.proposal)] : [])));
     return next.proposals
       .filter(
         (proposal) =>
@@ -149,10 +151,10 @@ function openingPlan(
   language: PlanLanguage,
 ): PlanOpening {
   const context = { source, review, proposals: draftProposals(source.garden, review) };
-  const newRow = (suggestion: ActivityProposal, options: { automatic: boolean }) =>
-    draftActivityFromProposal(suggestion, options, context, language);
+  const newRow = (proposal: ActivityProposal, options: { automatic: boolean }) =>
+    draftActivityFromProposal(proposal, options, context, language);
   const focusedProposals = initialFocus
-    ? context.proposals.filter((row) => activityKey(row) === initialFocus)
+    ? context.proposals.filter((proposal) => activityKey(proposal) === initialFocus)
     : context.proposals;
   const initialRows = openingRows({
     cached: editableSavedRows(stored.rows, review),

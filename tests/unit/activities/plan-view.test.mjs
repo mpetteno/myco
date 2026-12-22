@@ -61,12 +61,12 @@ test('without a focus every row is shown, and a dated one is ready for the calen
 test('with a focus, the other activities are hidden rows that still count, and an edited one is not doubled', () => {
   const [focused, other, edited] = [proposal('bed-a'), proposal('bed-b'), proposal('bed-c')];
   const defaults = new Map([
-    [activityKey(other), row('other', { suggestion: other, bedId: 'bed-b' })],
-    [activityKey(edited), row('edited-default', { suggestion: edited, bedId: 'bed-c' })],
+    [activityKey(other), row('other', { proposal: other, bedId: 'bed-b' })],
+    [activityKey(edited), row('edited-default', { proposal: edited, bedId: 'bed-c' })],
   ]);
   const plan = view({
     proposals: [focused, other, edited],
-    rows: [row('focused', { suggestion: focused, bedId: 'bed-a' }), row('edited', { suggestion: edited })],
+    rows: [row('focused', { proposal: focused, bedId: 'bed-a' }), row('edited', { proposal: edited })],
     focus: { defaults, stored: [] },
   });
   assert.deepEqual(

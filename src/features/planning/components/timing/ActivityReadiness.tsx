@@ -8,13 +8,13 @@ import { warningText, mutedText } from '@/shared/ui/classNames';
 
 export function ActivityReadiness({
   review,
-  row,
+  proposal: row,
   events,
   today,
   outdoor = false,
 }: {
   review: ActivityReview;
-  row: ActivityProposal;
+  proposal: ActivityProposal;
   events?: readonly SeedbedEvent[];
   today: string;
   outdoor?: boolean;

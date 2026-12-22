@@ -20,7 +20,7 @@ import { unplanDraftActivity } from '@/features/records/api/activityRepository';
 type Restoring = {
   activity: Activity;
   scheduled: RelatedActivity;
-  suggestion: ActivityProposal | undefined;
+  proposal: ActivityProposal | undefined;
   scope: Pick<ActivityProposal, 'bedId' | 'areaId'>;
   savedGarden: SavedGarden;
   restoredCut: DraftActivity | undefined;
@@ -73,7 +73,7 @@ function restoration(plan: DraftPlanState, activity: Activity, scheduled: Relate
   };
   const savedGarden = source.garden;
   const next = { ...context, review: nextReview, proposals: draftProposals(savedGarden, nextReview) };
-  const suggestion =
+  const proposal =
     activity.greenManureCut || activity.transplantBatch || activity.sowingBatchId
       ? undefined
       : next.proposals.find((proposal) =>
@@ -86,7 +86,7 @@ function restoration(plan: DraftPlanState, activity: Activity, scheduled: Relate
         );
   const bed = garden.beds.find((bed) => bed.id === activity.bedId);
   const scope =
-    suggestion ??
+    proposal ??
     (activity.greenManureCut
       ? activity
       : {
@@ -95,35 +95,35 @@ function restoration(plan: DraftPlanState, activity: Activity, scheduled: Relate
         });
   const savedRows = plan.stored.rows;
   const restoredCut =
-    suggestion && greenManureArea(garden, suggestion)
+    proposal && greenManureArea(garden, proposal)
       ? [...rows, ...savedRows].find((row) => row.greenManureCut?.sowingId === activity.id)
       : undefined;
-  const restored = restoredRow({ activity, scheduled, suggestion, scope, savedGarden, restoredCut });
+  const restored = restoredRow({ activity, scheduled, proposal, scope, savedGarden, restoredCut });
   const replaced = new Set([draftRowKey(savedRow(restored))]);
-  const crop = suggestion && sowingCrop(suggestion);
+  const crop = proposal && sowingCrop(proposal);
   if (crop && savedGarden.seedbed?.links.some((link) => link.cropKey === crop && link.sowingManagedInPlanner)) {
     for (const proposal of proposals.filter((proposal) => sowingCrop(proposal) === crop))
       replaced.add(`activity:${activityKey(proposal)}`);
-    for (const row of rows.filter((row) => row.suggestion && sowingCrop(row.suggestion) === crop))
+    for (const row of rows.filter((row) => row.proposal && sowingCrop(row.proposal) === crop))
       replaced.add(draftRowKey(savedRow(row)));
   }
   return { next, restored, restoredCut, replaced, savedRows };
 }
 
-function restoredRow({ activity, scheduled, suggestion, scope, savedGarden, restoredCut }: Restoring): DraftActivity {
+function restoredRow({ activity, scheduled, proposal, scope, savedGarden, restoredCut }: Restoring): DraftActivity {
   const madeUpBatch =
     !activity.sowingBatchId && activity.activityType === 'seedbed_sowing' && activity.seedbedLines?.length === 1;
   return {
     id: activity.id,
-    suggestion,
+    proposal,
     activityType: activity.activityType,
     bedId: scope.bedId ?? '',
     areaId: scope.areaId,
-    transplantCropKey: suggestion?.transplantCropKey ?? activity.transplantBatch?.cropKey,
+    transplantCropKey: proposal?.transplantCropKey ?? activity.transplantBatch?.cropKey,
     transplantBatch: activity.transplantBatch,
     sowingBatchId: activity.sowingBatchId ?? (madeUpBatch ? activity.id : undefined),
     seedbedLines: isSeedbedActivityType(activity.activityType)
-      ? (restoredSeedbedLines(madeUpBatch, activity, suggestion) ??
+      ? (restoredSeedbedLines(madeUpBatch, activity, proposal) ??
         scopedSeedbed(savedGarden, activity.activityType, scope))
       : undefined,
     plannedDate: activity.plannedDate,
@@ -147,7 +147,7 @@ function restoredRow({ activity, scheduled, suggestion, scope, savedGarden, rest
 function restoredSeedbedLines(
   madeUpBatch: boolean,
   activity: Activity,
-  suggestion: ActivityProposal | undefined,
+  proposal: ActivityProposal | undefined,
 ): DraftActivity['seedbedLines'] {
-  return madeUpBatch ? activity.seedbedLines : (suggestion?.seedbedLines ?? activity.seedbedLines);
+  return madeUpBatch ? activity.seedbedLines : (proposal?.seedbedLines ?? activity.seedbedLines);
 }

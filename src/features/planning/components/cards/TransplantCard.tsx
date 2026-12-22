@@ -44,9 +44,9 @@ export function TransplantCard({ card }: { card: TransplantCardGroup }) {
     addRow,
     clearTransplantDay,
   } = planner;
-  const scope = card.row;
+  const scope = card.proposal;
   const draftItems = card.items.flatMap((item) => (item.kind === 'draft' ? [item.row] : []));
-  const relatedItems = card.items.flatMap((item) => (item.kind === 'draft' ? [] : [item.row]));
+  const relatedItems = card.items.flatMap((item) => (item.kind === 'draft' ? [] : [item.activity]));
   const cropKey =
     draftItems.map(positionCropKey).find(Boolean) ??
     relatedItems.find((row) => row.transplantBatch)?.transplantBatch?.cropKey;
@@ -64,7 +64,7 @@ export function TransplantCard({ card }: { card: TransplantCardGroup }) {
     return card.items
       .filter((item) => item.kind !== 'draft')
       .map((item) => (
-        <DraftActivityDisclosure key={item.id} title={item.row.title}>
+        <DraftActivityDisclosure key={item.id} title={item.activity.title}>
           {cropKey && <p className={warningText}>{t('planning.fixTransplantArea')}</p>}
           <PlanItemCard item={item} />
         </DraftActivityDisclosure>
@@ -137,7 +137,7 @@ export function TransplantCard({ card }: { card: TransplantCardGroup }) {
       {currentDraft && (
         <ActivityReadiness
           review={review}
-          row={transplantTimingActivity(currentDraft)}
+          proposal={transplantTimingActivity(currentDraft)}
           events={seedbedEvents}
           today={today}
           outdoor
@@ -163,16 +163,16 @@ function cardDays(card: TransplantCardGroup, plans: DraftPlanner['positionPlans'
           ]
         : [];
     }
-    const batch = item.row.transplantBatch;
+    const batch = item.activity.transplantBatch;
     return batch
       ? [
           {
             id: item.id,
-            date: item.row.date,
+            date: item.activity.date,
             status: item.kind === 'scheduled' ? 'planned' : item.kind,
             batch,
-            completedCount: item.row.completedTransplantPositions?.length,
-            completedSeedbedCount: item.row.completedTransplantSeedbedCount,
+            completedCount: item.activity.completedTransplantPositions?.length,
+            completedSeedbedCount: item.activity.completedTransplantSeedbedCount,
           },
         ]
       : [];

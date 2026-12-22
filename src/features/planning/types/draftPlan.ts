@@ -136,8 +136,8 @@ export type PlanModelState = PlanModel & {
   focusedProposals: readonly ActivityProposal[];
   /** Changes the plan by a named event. */
   edit: (event: PlanEvent) => void;
-  workFor: (suggestion: ActivityProposal, current?: PlanInput) => ActivityWork;
-  newRow: (suggestion: ActivityProposal, options: { automatic: boolean }, current?: PlanInput) => DraftActivity;
+  workFor: (proposal: ActivityProposal, current?: PlanInput) => ActivityWork;
+  newRow: (proposal: ActivityProposal, options: { automatic: boolean }, current?: PlanInput) => DraftActivity;
   /** The position rows the review suggests that `current` does not hold yet. */
   missingPositionRows: (current: readonly DraftActivity[], next: ReviewedDraftPlan) => DraftActivity[];
   /** Saves the rows with the draft. With a focus, the rows of the other activities stay as saved. */

@@ -1,5 +1,5 @@
 /*
- * How the planner makes a row from a suggestion of the review: its title, the work it
+ * How the planner makes a row from a proposal of the review: its title, the work it
  * lists, and the row itself. Titles and work are words, so each function is given the
  * language to write them in. A green manure sowing with a cut planned carries that cut
  * as a second row, which is derived from the sowing and never stored on its own.
@@ -29,11 +29,11 @@ type TitledActivity = ActivityProposal & { readonly greenManureCut?: ActivityToS
 
 /** The work of a new row: the review's instructions when it has some, else generated work. Seedbed rows list none. */
 export function rowWork(
-  suggestion: ActivityProposal,
+  proposal: ActivityProposal,
   { source, review }: PlanInput,
   language: PlanLanguage,
 ): ActivityWork {
-  const instructions = proposalInstructions(suggestion, source.garden, review.base, language.t);
+  const instructions = proposalInstructions(proposal, source.garden, review.base, language.t);
   if (instructions.length)
     return {
       workRecap: instructions.join('\n').slice(0, MAX_WORK_RECAP_LENGTH),
@@ -41,11 +41,11 @@ export function rowWork(
         .slice(0, MAX_WORK_ITEMS)
         .map((text) => ({ id: crypto.randomUUID(), text: text.slice(0, MAX_WORK_ITEM_LENGTH), done: false })),
     };
-  return isSeedbedActivityType(suggestion.type)
+  return isSeedbedActivityType(proposal.type)
     ? { workRecap: '', workItems: [] }
     : generateActivityWork(
         source.garden,
-        { bedId: suggestion.bedId ?? '', activity: suggestion.type, areaId: suggestion.areaId },
+        { bedId: proposal.bedId ?? '', activity: proposal.type, areaId: proposal.areaId },
         language,
       );
 }
@@ -63,25 +63,25 @@ export function withDraftDetails(row: DraftActivity, saved: SavedDraftActivity):
   return { ...row, ...fields };
 }
 
-/** A new, undated row for a suggestion. An `automatic` row keeps the suggestion, which marks it as proposed by the review. */
+/** A new, undated row for a proposal. An `automatic` row keeps the proposal, which marks it as proposed by the review. */
 export function draftActivityFromProposal(
-  suggestion: ActivityProposal,
+  proposal: ActivityProposal,
   { automatic }: { readonly automatic: boolean },
   context: PlanInput,
   language: PlanLanguage,
 ): DraftActivity {
   return {
     id: crypto.randomUUID(),
-    suggestion: automatic ? suggestion : undefined,
-    activityType: suggestion.type,
-    bedId: suggestion.bedId ?? '',
-    areaId: suggestion.areaId,
-    seedbedLines: suggestion.seedbedLines,
-    transplantCropKey: suggestion.transplantCropKey,
-    title: rowTitle(suggestion, context, language),
+    proposal: automatic ? proposal : undefined,
+    activityType: proposal.type,
+    bedId: proposal.bedId ?? '',
+    areaId: proposal.areaId,
+    seedbedLines: proposal.seedbedLines,
+    transplantCropKey: proposal.transplantCropKey,
+    title: rowTitle(proposal, context, language),
     notes: '',
     plannedDate: '',
-    ...rowWork(suggestion, context, language),
+    ...rowWork(proposal, context, language),
   };
 }
 

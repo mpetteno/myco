@@ -64,11 +64,11 @@ export function listedPlan(
     }),
   );
   const planItems: PlanItem[] = [
-    ...related.map((row) => ({ id: row.id, row, kind: 'scheduled' as const })),
-    ...[...completedWork].map((row) => ({ id: row.id, row, kind: 'completed' as const })),
+    ...related.map((activity) => ({ id: activity.id, activity, kind: 'scheduled' as const })),
+    ...[...completedWork].map((activity) => ({ id: activity.id, activity, kind: 'completed' as const })),
     ...review.related
       .filter((row) => row.status === 'cancelled' && (row.sourceVersion === sourceVersion || cancelledCuts.has(row)))
-      .map((row) => ({ id: row.id, row, kind: 'cancelled' as const })),
+      .map((activity) => ({ id: activity.id, activity, kind: 'cancelled' as const })),
     ...rows.map((row) => ({ id: row.id, row, kind: 'draft' as const })),
   ];
   return { cancelledCuts, planItems };

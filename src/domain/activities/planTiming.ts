@@ -56,13 +56,13 @@ export function planTimings(use: TimingUse): (row: DraftActivity) => ActivityTim
       const sowingWindows = [...(windows.windowsBySowing.get(row.id)?.values() ?? [])];
       const waitsForTransplant =
         windows.linkedUndatedSowings.has(row.id) ||
-        (!!row.suggestion &&
+        (!!row.proposal &&
           sowingDestinations(row.seedbedLines ?? []).some(({ key }) => transplantDestinations.has(key)));
       const readiness =
         combineReadiness(sowingWindows) ?? (waitsForTransplant ? { windows: [], pending: true } : undefined);
       return seedbedTiming(garden, activity, references, { from: today, readiness });
     }
-    return standalone.get(row.id) ?? (row.suggestion ? preparationTiming(activity, outdoor, today) : undefined);
+    return standalone.get(row.id) ?? (row.proposal ? preparationTiming(activity, outdoor, today) : undefined);
   };
 }
 

@@ -127,9 +127,9 @@ test('the day of a sowing is the day it was done, else its calendar day, else th
   assert.equal(sowingDate(undefined, byId, rows), '');
 });
 
-test('a row goes to the calendar without its id, suggestion and crop key, with the batch of its position plan', () => {
-  const plain = activityToSchedule(row('plain', { suggestion: { type: 'other' } }), undefined);
-  assert.equal('id' in plain || 'suggestion' in plain, false);
+test('a row goes to the calendar without its id, proposal and crop key, with the batch of its position plan', () => {
+  const plain = activityToSchedule(row('plain', { proposal: { type: 'other' } }), undefined);
+  assert.equal('id' in plain || 'proposal' in plain, false);
   assert.equal(plain.title, 'plain');
 
   const transplant = activityToSchedule(row('transplant', { activityType: 'transplant' }), {
@@ -238,9 +238,9 @@ test('a transplant edit that only reorders its positions is not pending', () => 
 
 test('cards stand once in the list; a transplant card has work left while a draft has or can take positions', () => {
   const draft = (id, details = {}) => ({ id, kind: 'draft', row: row(id, details) });
-  const scheduled = (id) => ({ id, kind: 'scheduled', row: activity(id, 'planned') });
+  const scheduled = (id) => ({ id, kind: 'scheduled', activity: activity(id, 'planned') });
   const items = [scheduled('first'), draft('second'), draft('alone'), draft('third')];
-  const card = { id: 'card', kind: 'transplant-card', row: {}, items: [items[0], items[1], items[3]] };
+  const card = { id: 'card', kind: 'transplant-card', proposal: {}, items: [items[0], items[1], items[3]] };
   const transplants = new Map([
     ['first', card],
     ['second', card],
@@ -258,7 +258,7 @@ test('cards stand once in the list; a transplant card has work left while a draf
   assert.equal(groupStatus(items[2], new Map()), 'remaining');
   assert.equal(groupStatus(card, new Map()), 'scheduled');
   assert.equal(groupStatus(card, new Map([['second', { batch: batch([]), available: ['a'] }]])), 'remaining');
-  const sowings = { id: 'sowings', kind: 'sowing-card', row: {}, items: [scheduled('sown')] };
+  const sowings = { id: 'sowings', kind: 'sowing-card', proposal: {}, items: [scheduled('sown')] };
   assert.equal(groupStatus(sowings, new Map()), 'scheduled');
   assert.equal(groupStatus({ ...sowings, items: [draft('to-sow')] }, new Map()), 'remaining');
 
@@ -345,14 +345,14 @@ const context = {
   review: { base: { beds: [] }, related: [] },
 };
 
-test('a new row carries its suggestion only when the review proposed it; saved details never move it', () => {
-  const suggestion = { type: 'seedbed_sowing', seedbedLines: [{ crop: leek, planned: 4, buffer: 0, sources: [] }] };
+test('a new row carries its proposal only when the review proposed it; saved details never move it', () => {
+  const proposal = { type: 'seedbed_sowing', seedbedLines: [{ crop: leek, planned: 4, buffer: 0, sources: [] }] };
 
-  const proposed = draftActivityFromProposal(suggestion, { automatic: true }, context, language);
-  const byHand = draftActivityFromProposal(suggestion, { automatic: false }, context, language);
+  const proposed = draftActivityFromProposal(proposal, { automatic: true }, context, language);
+  const byHand = draftActivityFromProposal(proposal, { automatic: false }, context, language);
 
-  assert.equal(proposed.suggestion, suggestion);
-  assert.equal(byHand.suggestion, undefined);
+  assert.equal(proposed.proposal, proposal);
+  assert.equal(byHand.proposal, undefined);
   assert.notEqual(proposed.id, byHand.id);
   assert.equal(proposed.activityType, 'seedbed_sowing');
   assert.equal(proposed.bedId, '');
@@ -383,9 +383,9 @@ test('a layout proposal lists one work item for each change, and its recap gives
     { facet: 'area', before: null, after: {} },
     { facet: 'prepare-area', before: {}, after: {} },
   ];
-  const suggestion = { type: 'layout', bedId: '', changes };
+  const proposal = { type: 'layout', bedId: '', changes };
 
-  const { workRecap, workItems } = draftActivityFromProposal(suggestion, { automatic: true }, context, language);
+  const { workRecap, workItems } = draftActivityFromProposal(proposal, { automatic: true }, context, language);
 
   assert.deepEqual(
     workItems.map((item) => item.text),

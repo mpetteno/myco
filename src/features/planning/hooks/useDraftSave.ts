@@ -107,7 +107,7 @@ function plannedDocument(plan: DraftPlanState, seedbedOverride: DraftSeedbed | u
   const preview = seedbedOverride || seedbedEdited ? documentOf(edited) : current;
   const planting = removals.length ? removeDraftPlanting(preview, removals) : preview;
   const edits = stagedRemovals.flatMap(({ row }) =>
-    isSeedbedActivityType(row.activityType) ? [] : (row.suggestion?.changes ?? []),
+    isSeedbedActivityType(row.activityType) ? [] : (row.proposal?.changes ?? []),
   );
   return {
     document: undoDraftActivityChanges(planting, review.base, edits),

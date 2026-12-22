@@ -43,15 +43,15 @@ const review = (related = []) => ({ related });
 const source = (beds) => ({ garden: { beds } });
 
 test('a row is saved without its proposal and named by it, so the same proposal finds it again', () => {
-  const suggestion = { type: 'transplant', bedId: 'bed', areaId: 'rows', seedbedLines: [line(leek)] };
-  const saved = savedRow(row({ activityType: 'transplant', areaId: 'rows', suggestion, seedbedLines: [line(leek)] }));
+  const proposal = { type: 'transplant', bedId: 'bed', areaId: 'rows', seedbedLines: [line(leek)] };
+  const saved = savedRow(row({ activityType: 'transplant', areaId: 'rows', proposal, seedbedLines: [line(leek)] }));
 
-  assert.equal(saved.suggestion, undefined);
+  assert.equal(saved.proposal, undefined);
   assert.equal(saved.seedbedLines, undefined);
   assert.equal(saved.sowingLines, undefined);
-  assert.equal(saved.activityKey, activityKey(suggestion));
-  assert.equal(draftRowKey(saved), `activity:${activityKey(suggestion)}`);
-  assert.equal(storedProposal([saved], suggestion), saved);
+  assert.equal(saved.activityKey, activityKey(proposal));
+  assert.equal(draftRowKey(saved), `activity:${activityKey(proposal)}`);
+  assert.equal(storedProposal([saved], proposal), saved);
 });
 
 test('a row added by hand is named by its own id, and a sowing batch keeps its lines', () => {

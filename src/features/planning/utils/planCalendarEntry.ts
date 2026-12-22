@@ -1,12 +1,12 @@
 /*
  * Turns a line of the plan into what the plan calendar draws: its day, its beds and areas by
- * name, and whether it is a draft, a suggestion, scheduled, done or cancelled. A draft without
+ * name, and whether it is a draft, a proposal, scheduled, done or cancelled. A draft without
  * a date takes the suggested day when one is given.
  */
 
 import type { ActivityReview } from '@/domain/activities/activityProposals';
 import { scopeLabel } from '@/domain/activities/activityProposals';
-import { itemProposal } from '@/domain/activities/draftActivities';
+import { itemDetails, itemProposal } from '@/domain/activities/draftActivities';
 import type { PlanItem } from '@/domain/activities/draftActivities';
 import { plantingActivity } from '@/domain/activities/draftActivityTiming';
 import type { DraftSource } from '@/domain/activities/drafts';
@@ -38,7 +38,7 @@ export function planCalendarEntry(
   const common = {
     id: item.id,
     activityId: item.id,
-    title: item.row.title,
+    title: itemDetails(item).title,
     beds: [...new Set(beds)],
     scopes: [...new Set(scopes)],
     activity: plantingActivity(activity) === 'direct_sowing' ? ('direct_sowing' as const) : activity.type,
@@ -50,7 +50,7 @@ export function planCalendarEntry(
       status: draftStatus(item.row.plannedDate, suggestedDate),
     };
   }
-  return { ...common, date: item.row.completedDate ?? item.row.date, status: item.kind };
+  return { ...common, date: item.activity.completedDate ?? item.activity.date, status: item.kind };
 }
 
 // A draft with a date is a draft; without one it shows the suggested day, or no day at all.

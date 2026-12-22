@@ -22,7 +22,7 @@ import type { TransplantArea } from './transplantPositions';
 
 export function draftProposals(garden: SavedGarden, review: ActivityReview): ActivityProposal[] {
   const transplants = scopedSeedbed(garden, 'transplant', {});
-  const proposals = review.proposals.flatMap((row) => transplantProposals(garden, review, transplants, row));
+  const proposals = review.proposals.flatMap((proposal) => transplantProposals(garden, review, transplants, proposal));
   proposals.push(...manualSowingProposals(garden));
   return proposals.filter(stillNeeded(garden, review));
 }
@@ -50,42 +50,42 @@ function transplantProposals(
   garden: SavedGarden,
   review: ActivityReview,
   transplants: readonly SeedbedLine[],
-  row: ActivityProposal,
+  proposal: ActivityProposal,
 ): ActivityProposal[] {
-  if (row.type !== 'planting' || !row.changes?.some((change) => change.after)) return [row];
+  if (proposal.type !== 'planting' || !proposal.changes?.some((change) => change.after)) return [proposal];
   const seedbedLines = transplants.filter((line) =>
-    line.sources.some((source) => source.bedId === row.bedId && source.areaId === row.areaId),
+    line.sources.some((source) => source.bedId === proposal.bedId && source.areaId === proposal.areaId),
   );
-  if (!seedbedLines.length) return [row];
-  const layout = transplantArea(garden, row);
-  if (layout) return positionTransplants(review, row, seedbedLines, layout);
+  if (!seedbedLines.length) return [proposal];
+  const layout = transplantArea(garden, proposal);
+  if (layout) return positionTransplants(review, proposal, seedbedLines, layout);
   // The planner asks to fix an area it cannot lay out before its transplant is planned.
-  return seedbedLines.map((line) => ({ ...row, type: 'transplant', seedbedLines: [line] }));
+  return seedbedLines.map((line) => ({ ...proposal, type: 'transplant', seedbedLines: [line] }));
 }
 
 // Transplants onto planned positions: a crop with no free position left gets none.
 function positionTransplants(
   review: ActivityReview,
-  row: ActivityProposal,
+  proposal: ActivityProposal,
   seedbedLines: readonly SeedbedLine[],
   layout: TransplantArea,
 ): ActivityProposal[] {
-  const { positions } = positionReservations(review, row);
-  const unavailable = new Set([...positions, ...plantedPositions(layout, transplantArea(review.base, row))]);
+  const { positions } = positionReservations(review, proposal);
+  const unavailable = new Set([...positions, ...plantedPositions(layout, transplantArea(review.base, proposal))]);
   return seedbedLines.flatMap((line) => {
     const cropKey = cropSelectionKey(line.crop);
     if (!positionsForCrop(layout.points, cropKey).some((position) => !unavailable.has(position))) return [];
-    return [positionTransplant(row, line, cropKey)];
+    return [positionTransplant(proposal, line, cropKey)];
   });
 }
 
-function positionTransplant(row: ActivityProposal, line: SeedbedLine, cropKey: string): ActivityProposal {
+function positionTransplant(proposal: ActivityProposal, line: SeedbedLine, cropKey: string): ActivityProposal {
   return {
-    ...row,
+    ...proposal,
     type: 'transplant',
     transplantCropKey: cropKey,
     seedbedLines: [line],
-    changes: row.changes?.map((change) =>
+    changes: proposal.changes?.map((change) =>
       change.facet === 'crop' ? { ...change, facet: 'transplant-positions', cropKey } : change,
     ),
   };
@@ -98,7 +98,7 @@ function manualSowingProposals(garden: SavedGarden): ActivityProposal[] {
 
 // A proposal is dropped when planned work already makes its change, when a green manure cut in
 // this version of the garden already covers its planting or mulch, or when an activity covers its seedbed lines.
-function stillNeeded(garden: SavedGarden, review: ActivityReview): (row: ActivityProposal) => boolean {
+function stillNeeded(garden: SavedGarden, review: ActivityReview): (proposal: ActivityProposal) => boolean {
   const pendingWork = new Set(
     review.related.filter((row) => row.status === 'planned').flatMap((row) => (row.changes ?? []).map(workKey)),
   );
@@ -107,21 +107,23 @@ function stillNeeded(garden: SavedGarden, review: ActivityReview): (row: Activit
       .filter((row) => row.greenManureCut && row.status === 'completed' && row.sourceVersion === garden.version)
       .map(areaKey),
   );
-  return (row) => {
-    const seedbedLines = row.seedbedLines;
+  return (proposal) => {
+    const seedbedLines = proposal.seedbedLines;
     return (
-      !changesPending(row, pendingWork) &&
-      !(['planting', 'mulch'].includes(row.type) && completedGreenManure.has(areaKey(row))) &&
+      !changesPending(proposal, pendingWork) &&
+      !(['planting', 'mulch'].includes(proposal.type) && completedGreenManure.has(areaKey(proposal))) &&
       !(
         seedbedLines &&
-        review.related.some((activity) => coversSeedbedLines(activity, { ...row, seedbedLines }, garden.version))
+        review.related.some((activity) => coversSeedbedLines(activity, { ...proposal, seedbedLines }, garden.version))
       )
     );
   };
 }
 
-function changesPending(row: ActivityProposal, pendingWork: ReadonlySet<string>): boolean {
-  return !!row.changes?.some((change) => change.facet !== 'transplant-positions' && pendingWork.has(workKey(change)));
+function changesPending(proposal: ActivityProposal, pendingWork: ReadonlySet<string>): boolean {
+  return !!proposal.changes?.some(
+    (change) => change.facet !== 'transplant-positions' && pendingWork.has(workKey(change)),
+  );
 }
 
 // Whether an activity planned, or done in this version of the garden, already covers the proposal's seedbed lines.

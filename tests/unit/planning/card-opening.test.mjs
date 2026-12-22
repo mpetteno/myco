@@ -8,7 +8,7 @@ const { cardOpening } = await loadModule('src/features/planning/utils/cardOpenin
 after(cleanupModules);
 
 const draft = (id, plannedDate) => ({ kind: 'draft', id, row: { id, plannedDate } });
-const scheduled = (id, date) => ({ kind: 'scheduled', id, row: { id, date } });
+const scheduled = (id, date) => ({ kind: 'scheduled', id, activity: { id, date } });
 
 const transplants = {
   kind: 'transplant-card',

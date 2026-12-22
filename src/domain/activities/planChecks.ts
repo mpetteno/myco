@@ -37,7 +37,7 @@ export function activityToSchedule(
   positionPlan: PositionPlan | undefined,
   batchIds: ReadonlySet<string> = new Set(),
 ): ActivityToSchedule {
-  const { id: _id, suggestion: _suggestion, transplantCropKey: _crop, greenManureDraft, cutParentId, ...details } = row;
+  const { id: _id, proposal: _proposal, transplantCropKey: _crop, greenManureDraft, cutParentId, ...details } = row;
   if (positionPlan) {
     return { ...details, transplantBatch: positionPlan.batch };
   }
@@ -55,7 +55,7 @@ export function rowProblem(row: DraftActivity, check: RowCheck): TranslationKey 
   if (
     validateActivity({ ...row, gardenId: check.gardenId }) ||
     (isSeedbedActivityType(row.activityType) && !row.seedbedLines?.length) ||
-    (row.activityType === 'transplant' && !row.suggestion && !row.transplantCropKey) ||
+    (row.activityType === 'transplant' && !row.proposal && !row.transplantCropKey) ||
     (row.greenManureCut?.nextCropDate && !parseDay(row.greenManureCut.nextCropDate))
   ) {
     return 'timeline.activityReviewInvalid';

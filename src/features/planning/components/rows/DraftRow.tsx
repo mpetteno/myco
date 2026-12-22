@@ -73,7 +73,7 @@ export function DraftRow({ row, sharedSowingCalendar = false }: Props) {
   const outsideReadiness =
     !!outdoorsOn && !!readiness?.windows.some((window) => outdoorsOn < window.start || outdoorsOn > window.end);
   const outsideTiming = !!row.plannedDate && !!timing?.recommended.length && !isRecommendedDay(timing, row.plannedDate);
-  const crops = row.suggestion && isPlanting ? [...new Set(activityCrops(garden, activity).map(display.crop))] : [];
+  const crops = row.proposal && isPlanting ? [...new Set(activityCrops(garden, activity).map(display.crop))] : [];
   const overview = rowOverview(row, crops);
   return (
     <fieldset
@@ -84,7 +84,7 @@ export function DraftRow({ row, sharedSowingCalendar = false }: Props) {
       className="@container/activity-card min-w-0 space-y-3 rounded-xl border border-stone-200 bg-white p-3 dark:border-stone-700 dark:bg-stone-950"
     >
       <legend className="px-1 text-sm font-semibold">
-        {row.suggestion || row.title ? row.title : t('timeline.type')}
+        {row.proposal || row.title ? row.title : t('timeline.type')}
       </legend>
       {activity.type === 'planting' &&
         row.areaId &&
@@ -138,7 +138,7 @@ export function DraftRow({ row, sharedSowingCalendar = false }: Props) {
       {isPlanting && (
         <ActivityReadiness
           review={review}
-          row={transplantTimingActivity(row)}
+          proposal={transplantTimingActivity(row)}
           events={seedbedEvents}
           today={today}
           outdoor
@@ -190,7 +190,7 @@ function RowLead({
         nextCropDate={row.greenManureCut.nextCropDate}
       />
     );
-  if (row.suggestion) return overview && <p className="text-sm">{overview}</p>;
+  if (row.proposal) return overview && <p className="text-sm">{overview}</p>;
   if (row.sowingBatchId) return null;
   return <DraftRowScope row={row} />;
 }

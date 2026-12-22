@@ -1,4 +1,4 @@
-import { companionCrop, itemProposal, rowProposal } from '@/domain/activities/draftActivities';
+import { companionCrop, itemDetails, itemProposal, rowProposal } from '@/domain/activities/draftActivities';
 import type { PlanItem } from '@/domain/activities/draftActivities';
 import { plantingActivity } from '@/domain/activities/draftActivityTiming';
 import { groupStatus } from '@/domain/activities/planCards';
@@ -27,7 +27,7 @@ export function PlanActivityList({ list }: { list: PlanListPart }) {
   const { positionPlans, reference } = list;
   const readers: GroupReaders<PlanGroup> = {
     activityFor: (item) =>
-      item.kind === 'transplant-card' || item.kind === 'sowing-card' ? item.row : itemProposal(item),
+      item.kind === 'transplant-card' || item.kind === 'sowing-card' ? item.proposal : itemProposal(item),
     statusFor: (item) => groupStatus(item, positionPlans),
     cropFor: (item) =>
       item.kind === 'transplant-card' || item.kind === 'sowing-card'
@@ -70,7 +70,7 @@ function PlanGroupCard({ item }: { item: PlanGroup }) {
   if (item.kind === 'transplant-card') return <TransplantCard card={item} />;
   if (item.kind === 'sowing-card') return <SowingCard card={item} />;
   return (
-    <DraftActivityDisclosure title={item.row.title} summary={itemSummary(item, t)}>
+    <DraftActivityDisclosure title={itemDetails(item).title} summary={itemSummary(item, t)}>
       <PlanItemCard item={item} />
     </DraftActivityDisclosure>
   );
@@ -79,5 +79,5 @@ function PlanGroupCard({ item }: { item: PlanGroup }) {
 // A draft shows its planned day; a scheduled, done or cancelled activity its day and status.
 function itemSummary(item: PlanItem, t: Translator): string {
   if (item.kind === 'draft') return item.row.plannedDate || t('timeline.calendarUndated');
-  return `${item.row.completedDate ?? item.row.date} · ${t(statusLabels[item.kind])}`;
+  return `${item.activity.completedDate ?? item.activity.date} · ${t(statusLabels[item.kind])}`;
 }

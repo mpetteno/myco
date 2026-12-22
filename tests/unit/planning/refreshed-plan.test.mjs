@@ -20,7 +20,7 @@ function savedSeeds(keepSowings) {
   const source = { draftId: 'draft', title: 'Spring', version: 2, garden };
   const row = {
     id: 'row',
-    suggestion: before,
+    proposal: before,
     activityType: 'seedbed_sowing',
     bedId: '',
     title: 'Sow basil',
@@ -37,12 +37,12 @@ function savedSeeds(keepSowings) {
     savedSeedbedLinks: new Map(),
     activityFocus: undefined,
     cached: [],
-    newRow: (suggestion) => ({
+    newRow: (proposal) => ({
       ...row,
       id: 'fresh',
-      suggestion,
+      proposal,
       plannedDate: '',
-      seedbedLines: suggestion.seedbedLines,
+      seedbedLines: proposal.seedbedLines,
     }),
   };
 }

@@ -21,7 +21,7 @@ export function useRowEdits(plan: DraftPlanState): RowEdits {
 
   // A suggested row stays, without its date and positions; a row added for this day goes.
   function clearTransplantDay(row: DraftActivity) {
-    if (row.suggestion) {
+    if (row.proposal) {
       changeRow(row.id, { plannedDate: '', transplantBatch: undefined });
       return;
     }

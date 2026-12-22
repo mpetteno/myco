@@ -24,12 +24,12 @@ import type { GreenManureDraft } from './greenManurePlan';
 import { transplantBatchLines } from './transplantPositions';
 import type { TransplantBatch } from './transplantPositions';
 
-/** A row of the plan that is not scheduled yet. One added by hand has no `suggestion`. */
+/** A row of the plan that is not scheduled yet. One added by hand has no `proposal`. */
 export type DraftActivity = ActivityToSchedule & {
   readonly id: string;
   /** The crop of a transplant row, which a mixed area needs before the row has positions. */
   readonly transplantCropKey?: string;
-  readonly suggestion?: ActivityProposal;
+  readonly proposal?: ActivityProposal;
   readonly greenManureDraft?: GreenManureDraft;
   readonly cutParentId?: string;
 };
@@ -46,7 +46,7 @@ export type SavedDraftActivity = Omit<ActivityToSchedule, 'seedbedLines' | 'gree
 /** One line of the plan: a row still being drafted, or an activity that is scheduled, done or cancelled. */
 export type PlanItem =
   | { readonly id: string; readonly row: DraftActivity; readonly kind: 'draft' }
-  | { readonly id: string; readonly row: RelatedActivity; readonly kind: 'scheduled' | 'completed' | 'cancelled' };
+  | { readonly id: string; readonly activity: RelatedActivity; readonly kind: 'scheduled' | 'completed' | 'cancelled' };
 
 export type PlanItemStatus = 'remaining' | 'scheduled' | 'completed' | 'cancelled';
 
@@ -80,7 +80,7 @@ export function validSavedDraftActivities(value: unknown): value is readonly Sav
 
 export function rowProposal(row: DraftActivity): ActivityProposal {
   return (
-    row.suggestion ?? {
+    row.proposal ?? {
       type: row.activityType,
       bedId: row.bedId,
       areaId: row.areaId,
@@ -92,8 +92,8 @@ export function rowProposal(row: DraftActivity): ActivityProposal {
   );
 }
 
-export function isPositionProposal(row: ActivityProposal): boolean {
-  return !!row.changes?.some((change) => change.facet === 'transplant-positions');
+export function isPositionProposal(proposal: ActivityProposal): boolean {
+  return !!proposal.changes?.some((change) => change.facet === 'transplant-positions');
 }
 
 /**
@@ -128,7 +128,12 @@ export function transplantSupplyLines(
 }
 
 export function itemProposal(item: PlanItem): ActivityProposal {
-  return item.kind === 'draft' ? rowProposal(item.row) : item.row;
+  return item.kind === 'draft' ? rowProposal(item.row) : item.activity;
+}
+
+/** What an item is drawn from: its draft row, or the activity on the calendar. */
+export function itemDetails(item: PlanItem): DraftActivity | RelatedActivity {
+  return item.kind === 'draft' ? item.row : item.activity;
 }
 
 export function itemStatus(item: PlanItem): PlanItemStatus {
@@ -166,8 +171,8 @@ export function relatedActivity(activity: Activity): RelatedActivity {
 }
 
 /** The crop of a seedbed sowing of one crop. Sowings of the same crop are shown together. */
-export function sowingCrop(suggestion: ActivityProposal): string | undefined {
-  if (suggestion.type === 'seedbed_sowing') return onlyLineCrop(suggestion.seedbedLines);
+export function sowingCrop(proposal: ActivityProposal): string | undefined {
+  if (proposal.type === 'seedbed_sowing') return onlyLineCrop(proposal.seedbedLines);
 }
 
 /** The crop that puts a sowing beside the transplant it supplies in the plan: a transplant's batch first, as the batch is what it plants. */
@@ -206,11 +211,11 @@ export function sowingDestinations(lines: readonly SeedbedLine[]): SowingDestina
   );
 }
 
-export function savedRow({ suggestion, seedbedLines: _seedbed, ...row }: DraftActivity): SavedDraftActivity {
+export function savedRow({ proposal, seedbedLines: _seedbed, ...row }: DraftActivity): SavedDraftActivity {
   return {
     ...row,
     ...(row.sowingBatchId ? { sowingLines: _seedbed } : {}),
-    ...(suggestion ? { activityKey: activityKey(suggestion) } : {}),
+    ...(proposal ? { activityKey: activityKey(proposal) } : {}),
   };
 }
 

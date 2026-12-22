@@ -13,7 +13,7 @@ type Removal = {
   title: string;
   activityType: ActivityType;
   seedbedLines?: readonly SeedbedLine[];
-  suggestion?: ActivityProposal;
+  proposal?: ActivityProposal;
 };
 
 type Props = {
@@ -30,9 +30,9 @@ export function PlantingRemovalReview({ id, removals, pending, onUndo, onSave }:
   const heading = `${id}-heading`;
   const removesTransplants = removals.some((row) => row.activityType === 'transplant' && row.seedbedLines?.length);
   const removesSowings = removals.some((row) => row.activityType === 'seedbed_sowing' && row.seedbedLines?.length);
-  const editsLayout = removals.some((row) => row.activityType === 'layout' && row.suggestion?.changes?.length);
+  const editsLayout = removals.some((row) => row.activityType === 'layout' && row.proposal?.changes?.length);
   const editsAreas = removals.some((row) =>
-    row.suggestion?.changes?.some((change) => change.facet === 'crop' || change.facet === 'mulch'),
+    row.proposal?.changes?.some((change) => change.facet === 'crop' || change.facet === 'mulch'),
   );
   const headingKey = removalHeadingKey(removals);
   const removedCrops = new Map<

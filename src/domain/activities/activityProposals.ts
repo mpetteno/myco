@@ -202,12 +202,12 @@ export function scopedSeedbed(garden: GardenDocument, type: SeedbedActivityType,
  * Never their values, so a new spacing, depth or seed count keeps the key. The planner saves its
  * unscheduled rows with the draft under this key.
  */
-export function activityKey(row: ActivityProposal): string {
-  const crops = row.transplantCropKey
-    ? [row.transplantCropKey]
-    : distinctSorted((row.seedbedLines ?? []).map((line) => cropSelectionKey(line.crop)));
-  const changes = distinctSorted((row.changes ?? []).map(changeKey));
-  return JSON.stringify([row.type, row.bedId ?? null, row.areaId ?? null, crops, changes]);
+export function activityKey(proposal: ActivityProposal): string {
+  const crops = proposal.transplantCropKey
+    ? [proposal.transplantCropKey]
+    : distinctSorted((proposal.seedbedLines ?? []).map((line) => cropSelectionKey(line.crop)));
+  const changes = distinctSorted((proposal.changes ?? []).map(changeKey));
+  return JSON.stringify([proposal.type, proposal.bedId ?? null, proposal.areaId ?? null, crops, changes]);
 }
 
 export function matchesActivityScope(proposal: ActivityProposal, scheduled: ActivityProposal): boolean {
@@ -244,14 +244,14 @@ export function positionReservations(
 
 /** The steps a proposal asks for, one work item each: its layout changes, or clearing a crop or a mulch. None for other work. */
 export function proposalInstructions(
-  row: ActivityProposal,
+  proposal: ActivityProposal,
   garden: GardenDocument,
   base: GardenDocument,
   t: Translator,
 ): readonly string[] {
-  if (row.type === 'layout') {
-    if (!row.changes?.length) return [t('timeline.layoutInstructions')];
-    return row.changes.map((change) => {
+  if (proposal.type === 'layout') {
+    if (!proposal.changes?.length) return [t('timeline.layoutInstructions')];
+    return proposal.changes.map((change) => {
       const scope = scopeLabel(garden, base, { bedId: change.bed ?? undefined, areaId: change.area ?? undefined }, t);
       if (change.facet === 'prepare-area') return t('timeline.layoutClear', { scope });
       if (change.before === null) return t('timeline.layoutAdd', { scope });
@@ -259,9 +259,11 @@ export function proposalInstructions(
       return t('timeline.layoutAdjust', { scope });
     });
   }
-  if (row.changes?.some((change) => change.facet === 'crop' && change.after === null))
+  if (proposal.changes?.some((change) => change.facet === 'crop' && change.after === null))
     return [t('timeline.clearPlanting')];
-  if (row.changes?.some((change) => change.facet === 'mulch' && Array.isArray(change.after) && !change.after.length)) {
+  if (
+    proposal.changes?.some((change) => change.facet === 'mulch' && Array.isArray(change.after) && !change.after.length)
+  ) {
     return [t('timeline.clearMulch')];
   }
   return [];

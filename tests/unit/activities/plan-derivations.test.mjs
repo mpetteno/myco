@@ -61,7 +61,7 @@ const leek = { id: 'leek', name: 'Leek' };
 const sowing = (id, crops, kind = 'draft') => ({
   id,
   kind,
-  row: {
+  [kind === 'draft' ? 'row' : 'activity']: {
     id,
     ...(kind === 'draft' ? { activityType: 'seedbed_sowing' } : { type: 'seedbed_sowing' }),
     seedbedLines: crops.map((crop) => ({ crop, planned: 4, buffer: 0, sources: [] })),
@@ -83,7 +83,7 @@ test('sowings of one crop share a card, and a sowing of several crops stands alo
     cards.get('first').items.map((item) => item.id),
     ['first', 'second'],
   );
-  assert.equal(cards.get('first').row.seedbedLines, undefined);
+  assert.equal(cards.get('first').proposal.seedbedLines, undefined);
   assert.equal(cards.has('mixed'), false);
 });
 
@@ -92,7 +92,7 @@ test('transplants of one crop into one area share a card; a draft joins by its p
   const scheduled = {
     id: 'done',
     kind: 'scheduled',
-    row: { id: 'done', type: 'transplant', bedId: 'bed', areaId: 'rows', transplantBatch: batch },
+    activity: { id: 'done', type: 'transplant', bedId: 'bed', areaId: 'rows', transplantBatch: batch },
   };
   const draft = (id, areaId = 'rows') => ({
     id,

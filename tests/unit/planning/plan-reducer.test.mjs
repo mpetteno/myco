@@ -152,22 +152,22 @@ test('the review read after a record keeps each row its proposal, adds new ones 
   const [kept, gone, fresh] = [proposal('bed-a'), proposal('bed-b'), proposal('bed-c')];
   const replacement = { ...kept, changes: [{ facet: 'bed' }] };
   const position = { type: 'transplant', bedId: 'bed-a', transplantCropKey: 'basil' };
-  const batch = row('batch', { suggestion: kept, sowingBatchId: 'batch', seedbedLines: ['own'] });
+  const batch = row('batch', { proposal: kept, sowingBatchId: 'batch', seedbedLines: ['own'] });
   const read = apply(
     plan({
-      rows: [row('a', { suggestion: kept }), row('b', { suggestion: gone }), batch, row('manual')],
+      rows: [row('a', { proposal: kept }), row('b', { proposal: gone }), batch, row('manual')],
       reviewRefreshNeeded: true,
     }),
     {
       type: 'reviewRead',
       context: { ...context, proposals: [replacement, fresh, position] },
       reviewed: new Map([[activityKey(kept), replacement]]),
-      added: [row('c', { suggestion: fresh })],
-      positions: [row('p', { suggestion: position }), row('q', { suggestion: replacement })],
+      added: [row('c', { proposal: fresh })],
+      positions: [row('p', { proposal: position }), row('q', { proposal: replacement })],
     },
   );
   assert.deepEqual(ids(read.rows), ['a', 'batch', 'manual', 'c', 'p']);
-  assert.equal(read.rows[0].suggestion, replacement);
+  assert.equal(read.rows[0].proposal, replacement);
   assert.deepEqual(read.rows[1].seedbedLines, ['own'], 'a sowing batch keeps its seed plan');
   assert.deepEqual(ids(read.initialRows), ['c', 'p', 'q'], 'the empty baseline plans neither position');
   assert.equal(read.reviewRefreshNeeded, false);
@@ -178,14 +178,14 @@ test('with a focus, the review read adds no new rows but gives the hidden activi
   const read = apply(
     plan({
       activityFocus: activityKey(kept),
-      rows: [row('a', { suggestion: kept })],
-      hiddenDefaultRows: new Map([[activityKey(kept), row('a-default', { suggestion: kept })]]),
+      rows: [row('a', { proposal: kept })],
+      hiddenDefaultRows: new Map([[activityKey(kept), row('a-default', { proposal: kept })]]),
     }),
     {
       type: 'reviewRead',
       context,
       reviewed: new Map([[activityKey(kept), kept]]),
-      added: [row('c', { suggestion: fresh })],
+      added: [row('c', { proposal: fresh })],
       positions: [],
     },
   );
@@ -239,7 +239,7 @@ test('adopted activities rebuild the plan, and keep the notice when they give no
 });
 
 test('an unplanned activity comes back beside the seedbed changes, in place of the rows it covers', () => {
-  const covered = row('covered', { suggestion: proposal('bed-a') });
+  const covered = row('covered', { proposal: proposal('bed-a') });
   const before = plan({
     rows: [row('restored'), covered, row('other')],
     initialRows: [covered, row('other')],
@@ -250,7 +250,7 @@ test('an unplanned activity comes back beside the seedbed changes, in place of t
     context,
     restored: [row('restored', { plannedDate: '2027-04-01' })],
     positions: [row('p')],
-    dropped: { ids: new Set(['restored']), keys: new Set([`activity:${activityKey(covered.suggestion)}`]) },
+    dropped: { ids: new Set(['restored']), keys: new Set([`activity:${activityKey(covered.proposal)}`]) },
     title: 'Sow basil',
   });
   assert.deepEqual(ids(unplanned.rows), ['other', 'restored', 'p']);

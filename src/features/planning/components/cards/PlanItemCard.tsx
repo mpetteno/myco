@@ -20,25 +20,25 @@ export function PlanItemCard({ item }: { item: PlanItem }) {
     usePlannerView();
   const { planCutAgain, openRecordDialogForActivity, unplan } = usePlannerActions();
   if (item.kind === 'draft') return <DraftRow row={item.row} />;
-  const { row, kind } = item;
-  const cut = row.greenManureCut;
+  const { activity, kind } = item;
+  const cut = activity.greenManureCut;
   const waitingForSowing = cut && relatedById.get(cut.sowingId)?.status !== 'completed';
   return (
     <div
-      id={row.id}
+      id={activity.id}
       tabIndex={-1}
       className="space-y-2 rounded-lg border border-stone-200 bg-white p-3 text-sm dark:border-stone-700 dark:bg-stone-950"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="min-w-0 space-y-1">
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <h4 className="font-medium break-words">{row.title}</h4>
+            <h4 className="font-medium break-words">{activity.title}</h4>
             <span className="rounded-full bg-stone-100 px-2 py-0.5 text-xs text-stone-700 dark:bg-stone-800 dark:text-stone-200">
               {t(statusKeys[kind])}
             </span>
           </div>
           {kind !== 'cancelled' && (
-            <time dateTime={row.completedDate ?? row.date}>{row.completedDate ?? row.date}</time>
+            <time dateTime={activity.completedDate ?? activity.date}>{activity.completedDate ?? activity.date}</time>
           )}
         </div>
         {kind === 'scheduled' && (
@@ -47,7 +47,7 @@ export function PlanItemCard({ item }: { item: PlanItem }) {
               type="button"
               width="auto"
               disabled={disabled || needsDraftSave || waitingForSowing}
-              onClick={() => void openRecordDialogForActivity(row)}
+              onClick={() => void openRecordDialogForActivity(activity)}
             >
               {t('timeline.done')}
             </Button>
@@ -56,20 +56,20 @@ export function PlanItemCard({ item }: { item: PlanItem }) {
               width="auto"
               variant="secondary"
               disabled={unplanDisabled}
-              aria-label={t('timeline.unplanActivityFor', { activity: row.title })}
-              onClick={() => void unplan(row)}
+              aria-label={t('timeline.unplanActivityFor', { activity: activity.title })}
+              onClick={() => void unplan(activity)}
             >
               {t('timeline.unplanActivity')}
             </Button>
           </div>
         )}
-        {kind === 'cancelled' && cut && cancelledCuts.has(row) && (
+        {kind === 'cancelled' && cut && cancelledCuts.has(activity) && (
           <div className="inline-block">
             <Button
               type="button"
               variant="secondary"
               disabled={disabled || hasRemovals}
-              onClick={() => planCutAgain(row, cut)}
+              onClick={() => planCutAgain(activity, cut)}
             >
               {t('greenManure.planAgain')}
             </Button>
@@ -79,16 +79,16 @@ export function PlanItemCard({ item }: { item: PlanItem }) {
       {kind === 'scheduled' && cut && (
         <GreenManureCutAdvice
           profile={cut.profile}
-          cutDate={row.date}
+          cutDate={activity.date}
           sowingDate={sowingDateForCut(cut.sowingId)}
           nextCropDate={cut.nextCropDate}
         />
       )}
-      {row.transplantBatch && (
+      {activity.transplantBatch && (
         <p>
-          {kind === 'completed' && row.completedTransplantPositions
-            ? t('timeline.actualPositionCount', { count: row.completedTransplantPositions.length })
-            : t('timeline.selectedPositionCount', { count: row.transplantBatch.positions.length })}
+          {kind === 'completed' && activity.completedTransplantPositions
+            ? t('timeline.actualPositionCount', { count: activity.completedTransplantPositions.length })
+            : t('timeline.selectedPositionCount', { count: activity.transplantBatch.positions.length })}
         </p>
       )}
       {kind === 'scheduled' && waitingForSowing && <p>{t('greenManure.waitForSowing')}</p>}

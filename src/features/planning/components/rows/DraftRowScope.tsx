@@ -23,7 +23,7 @@ export function DraftRowScope({ row }: { row: DraftActivity }) {
   const areas = bed ? scopeAreas(bed) : [];
   const seedbed = isSeedbedActivityType(row.activityType) ? row.activityType : undefined;
   const cropOptions =
-    row.activityType === 'transplant' && !row.suggestion && row.bedId ? scopedTransplantOptions(rowProposal(row)) : [];
+    row.activityType === 'transplant' && !row.proposal && row.bedId ? scopedTransplantOptions(rowProposal(row)) : [];
   return (
     <>
       <label className="block text-sm">

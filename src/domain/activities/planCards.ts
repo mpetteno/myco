@@ -12,14 +12,14 @@ import type { PositionPlan } from './planPositions';
 export type TransplantCardGroup = {
   readonly id: string;
   readonly kind: 'transplant-card';
-  readonly row: ActivityProposal;
+  readonly proposal: ActivityProposal;
   readonly items: readonly PlanItem[];
 };
 
 export type SowingCardGroup = {
   readonly id: string;
   readonly kind: 'sowing-card';
-  readonly row: ActivityProposal;
+  readonly proposal: ActivityProposal;
   readonly items: readonly PlanItem[];
 };
 
@@ -42,7 +42,7 @@ export function sowingCardsByItem(items: readonly PlanItem[]): Map<string, Sowin
     const card = cards.get(cropKey) ?? {
       id: `sowings-${encodeURIComponent(cropKey)}`,
       kind: 'sowing-card',
-      row: { ...activity, bedId: undefined, areaId: undefined, seedbedLines: undefined },
+      proposal: { ...activity, bedId: undefined, areaId: undefined, seedbedLines: undefined },
       items: [],
     };
     card.items.push(item);
@@ -67,7 +67,7 @@ export function transplantCardsByItem(
     const card = cards.get(key) ?? {
       id: `transplants-${encodeURIComponent(key)}`,
       kind: 'transplant-card',
-      row: activity,
+      proposal: activity,
       items: [],
     };
     card.items.push(item);

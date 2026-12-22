@@ -154,7 +154,7 @@ test('planner rows are saved whole for the draft version shown, without empty ch
   const { requests } = fakeSupabase([
     { data: functionRow('garden_draft_activities', { draft_id: 'draft-1', activities: kept, version: 1 }) },
   ]);
-  const extra = { cutParentId: 'row-0', greenManureSowing: true, suggestion: { type: 'care' } };
+  const extra = { cutParentId: 'row-0', greenManureSowing: true, proposal: { type: 'care' } };
   const saved = await repository.saveDraftActivities(summary, undefined, [{ ...plannerRow, ...extra }, manureRow], 'r');
   assert.equal(requests[0].url.pathname, '/rest/v1/rpc/save_garden_draft_activities');
   assert.deepEqual(requests[0].body, {

@@ -36,6 +36,6 @@ export function cardOpening(id: string, { sowingCardForItem, cardForItem }: Card
   const card = cardForItem.get(id);
   if (!card) return { focus: id };
   const item = card.items.find((member) => member.id === id);
-  const day = item?.kind === 'draft' ? item.row.plannedDate : item?.row.date;
+  const day = item?.kind === 'draft' ? item.row.plannedDate : item?.activity.date;
   return day ? { focus: card.id, day: { card: card.id, day } } : { focus: card.id };
 }
