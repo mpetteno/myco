@@ -121,12 +121,27 @@ import; each part keeps its unit tests.
 
 `tests/architecture/layers.test.mjs` fails on an import that points upward and
 on a component or a React, canvas or backend import inside `domain`. It also
-holds the list of which feature area imports which. A new pair fails the test
-until it is added with a reason, and a pair that disappears must be deleted, so
-the list only shrinks. Five areas still import each other in a circle, because
-a screen of one shows parts of another; the test names them, counts the pairs
-that lie on a circle (7, a number that may only go down), and
-[follow-ups](follow-ups.md) says what would untie them.
+holds the list of which feature area imports which, each pair with its reason.
+A new pair fails the test until it is added with a reason, and a pair that
+disappears must be deleted, so the list only shrinks. No area imports another
+that leads back to it: the test fails on an import cycle and names the pairs on
+it. The areas form layers, each importing only the ones below it, top to bottom:
+
+1. `garden-workspace`, the open garden's screens;
+2. `drafts`, the draft picker, its actions and its history;
+3. `actual-state`, what was recorded on a day;
+4. `layout-editor`, the garden and bed editors;
+5. `advice`, the garden's and a bed's suggestions;
+6. `planning`, the planner;
+7. `calendar`, `seedbed` and `composters`;
+8. the leaves, which import no other area: `records`, `canvas`, `catalogue`,
+   `gardens` and `notes`, with `account` and `guide`, which no other area
+   imports.
+
+A part two areas draw lives in the lower one: the crop and variety fields, which
+the seedbed and the bed editor draw, are the catalogue's; a task's work
+preview, which the calendar, Actual state and the workspace draw, is the
+calendar's.
 When shared code has to show something a feature owns, the app passes it in.
 The workspace menu is the example: every screen header draws it, so it lives in
 `shared/navigation`, and `WorkspaceShell` supplies the Account and Help
