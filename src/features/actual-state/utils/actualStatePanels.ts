@@ -6,7 +6,7 @@
  * and another bed its tool (`bedChanged`); the page sends both while drawing.
  */
 
-import type { NoteTarget } from '@/domain/notes/noteModel';
+import type { NoteTarget } from '@/domain/notes/notes';
 import type { DataError } from '@/shared/errors/dataError';
 
 /** The side panel or sheet the page shows. */

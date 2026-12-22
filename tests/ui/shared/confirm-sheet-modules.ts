@@ -1,2 +1,2 @@
 export { ConfirmSheet } from '@/shared/ui/ConfirmSheet';
-export { WorkspaceNavigation } from '@/shared/navigation/WorkspaceNavigation';
+export { WorkspaceNavigationProvider } from '@/shared/navigation/WorkspaceNavigationProvider';

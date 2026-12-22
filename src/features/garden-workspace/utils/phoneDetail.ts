@@ -2,7 +2,7 @@
 
 import type { CalendarEntry } from '@/domain/calendar/calendarEntries';
 import type { SavedGarden } from '@/domain/gardens/gardenDocument';
-import type { NoteTarget } from '@/domain/notes/noteModel';
+import type { NoteTarget } from '@/domain/notes/notes';
 import type { PhoneDetail } from '@/features/garden-workspace/types/phoneWorkspace';
 import type { Translator } from '@/shared/i18n/i18n';
 

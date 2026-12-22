@@ -24,7 +24,7 @@ export function ProductEntryDetail({ section, catalogue, detail, readOnly, onOpe
   const { previous, next } = entriesBeside(detail, entries);
   function open(item: ProductEntry) {
     const action = () => onOpen({ current: item, sequence: detail.sequence, key: item.id });
-    navigation.request(action);
+    navigation.requestLeave(action);
   }
   return (
     <ProductCatalogueForm

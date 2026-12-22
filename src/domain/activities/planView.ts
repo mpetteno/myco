@@ -51,7 +51,7 @@ import { preparationAmendmentScope } from '@/domain/activities/preparationAmendm
 import type { AmendmentScope } from '@/domain/activities/preparationAmendments';
 import type { PlannedSowing, SowingWindow } from '@/domain/activities/transplantReadiness';
 import type { ActivityTiming } from '@/domain/advice/activityTiming';
-import type { ReferenceTablesWithCrops } from '@/domain/catalogue/referenceModel';
+import type { ReferenceTablesWithCrops } from '@/domain/catalogue/referenceTables';
 import type { SavedGarden } from '@/domain/gardens/gardenDocument';
 import { cropSelectionKey } from '@/domain/layout/cropSnapshot';
 import type { SeedbedLine } from '@/domain/seedbed/recordedSeedbed';

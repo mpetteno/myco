@@ -1,5 +1,5 @@
-import { referenceSections } from '@/domain/catalogue/referenceModel';
-import type { ReferenceRow } from '@/domain/catalogue/referenceModel';
+import { referenceSections } from '@/domain/catalogue/referenceTables';
+import type { ReferenceRow } from '@/domain/catalogue/referenceTables';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import type { CropEditorActions, CropEditorView } from '@/features/catalogue/plants/types/cropEditorView';
 import { useI18n } from '@/shared/i18n/I18nProvider';

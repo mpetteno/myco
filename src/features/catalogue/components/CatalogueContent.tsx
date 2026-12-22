@@ -46,11 +46,11 @@ export function CatalogueContent({ onBack, backLabel }: CatalogueContentProps) {
   // A detail takes over Back while it is open.
   const back = detailBack ?? {
     label: backLabel ?? t('catalogue.backToGardens'),
-    onClick: () => navigation.request(onBack),
+    onClick: () => navigation.requestLeave(onBack),
   };
   function choose(next: CatalogueSectionId) {
     if (next === section) return;
-    navigation.request(() => {
+    navigation.requestLeave(() => {
       positions.current[section] = scroller.current?.scrollTop ?? 0;
       setVisited((current) => (current.includes(next) ? current : [...current, next]));
       setSection(next);

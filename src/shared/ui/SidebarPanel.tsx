@@ -34,8 +34,9 @@ export function SidebarPanel({ id, title, children, onClose, focusTarget, closeD
   return (
     <aside
       id={panelId}
+      data-editor-sidebar=""
       aria-label={title}
-      className="editor-calendar-panel flex max-h-[min(50%,max(6rem,calc(100%-13rem)))] min-h-0 min-w-0 shrink-0 flex-col border-t border-stone-200 bg-white lg:static lg:max-h-none lg:w-80 lg:border-t-0 lg:border-l xl:w-96 dark:border-stone-800 dark:bg-stone-900"
+      className="flex max-h-[min(50%,max(6rem,calc(100%-13rem)))] min-h-0 min-w-0 shrink-0 flex-col border-t border-stone-200 bg-white lg:static lg:max-h-none lg:w-80 lg:border-t-0 lg:border-l xl:w-96 dark:border-stone-800 dark:bg-stone-900"
     >
       <header className="flex min-h-12 shrink-0 items-center gap-1 border-b border-stone-200 px-3 dark:border-stone-800">
         {/* The title's row wraps, so that a subtitle takes the line under the title and controls stay beside it. */}

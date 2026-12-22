@@ -6,7 +6,7 @@
  */
 
 import type { Bed } from '@/domain/layout/bed';
-import { areaNoteTarget } from '@/domain/notes/noteModel';
+import { areaNoteTarget } from '@/domain/notes/notes';
 import { shownStateKey } from '@/features/actual-state/utils/shownState';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import { useI18n } from '@/shared/i18n/I18nProvider';

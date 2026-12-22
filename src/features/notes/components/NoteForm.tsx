@@ -1,5 +1,5 @@
-import { MAX_NOTE_BODY_LENGTH, noteTargetKindLabels } from '@/domain/notes/noteModel';
-import type { Note, NoteTarget } from '@/domain/notes/noteModel';
+import { MAX_NOTE_BODY_LENGTH, noteTargetKindLabels } from '@/domain/notes/notes';
+import type { Note, NoteTarget } from '@/domain/notes/notes';
 import { useNoteForm } from '@/features/notes/hooks/useNoteForm';
 import type { NoteFormEvents } from '@/features/notes/hooks/useNoteForm';
 import type { NotesGarden } from '@/features/notes/types/gardenNotes';

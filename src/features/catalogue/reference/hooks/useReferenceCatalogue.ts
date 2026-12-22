@@ -3,7 +3,7 @@
  * plants. See docs/catalogues.md, "Crops, cultivars and reference guidance".
  */
 
-import type { ReferenceTablesWithCrops } from '@/domain/catalogue/referenceModel';
+import type { ReferenceTablesWithCrops } from '@/domain/catalogue/referenceTables';
 import { referenceRead } from '@/features/catalogue/api/queries';
 import { useCatalogueSection } from '@/features/catalogue/hooks/useCatalogueSection';
 import type { CatalogueSectionLoad } from '@/features/catalogue/hooks/useCatalogueSection';

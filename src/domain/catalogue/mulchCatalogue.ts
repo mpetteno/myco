@@ -1,5 +1,5 @@
 /*
- * Mulch materials and their categories. A living mulch is a crop or variety that allows it,
+ * Mulch materials and their categories. A living mulch is a crop or cultivar that allows it,
  * offered as a material derived from the plant catalogue under an id that starts with "living:".
  * A default depth, in cm, belongs to bulk materials only.
  * See docs/mulch.md, "Categories and living mulch".
@@ -11,8 +11,8 @@ import type { Message } from '@/shared/i18n/i18n';
 import type { PlantCatalogue } from './catalogue';
 import { effectiveCrop } from './catalogue';
 
-// A living mulch is named "crop · variety". Too long, the crop keeps up to this many characters
-// of the name, "…" included, unless the variety leaves it more; the variety takes the rest.
+// A living mulch is named "crop · cultivar". Too long, the crop keeps up to this many characters
+// of the name, "…" included, unless the cultivar leaves it more; the cultivar takes the rest.
 const CROP_NAME_SHARE = 48;
 
 const NAME_SEPARATOR = ' · ';

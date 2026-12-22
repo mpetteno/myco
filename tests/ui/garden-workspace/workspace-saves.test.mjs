@@ -26,7 +26,7 @@ import {
   f,
   field,
   garden,
-  GardensWorkspace,
+  AppShell,
   h,
   I18nProvider,
   inspectAction,
@@ -152,7 +152,7 @@ test('a workspace error shown before a language switch shows in the new language
     alerts().some((text) => noConnection.test(text)),
     `in English: ${alerts()}`,
   );
-  await act(async () => root.render(h(I18nProvider, { locale: 'it' }, h(GardensWorkspace))));
+  await act(async () => root.render(h(I18nProvider, { locale: 'it' }, h(AppShell))));
   assert.ok(
     alerts().some((text) => /Connessione non riuscita/.test(text)),
     `in Italian: ${alerts()}`,
@@ -170,7 +170,7 @@ test('a dialog check refusal shown before a language switch shows in the new lan
   await submit();
   const alerts = () => visible('[role="alert"]').map((item) => item.textContent);
   assert.ok(alerts().includes('Enter a title of 1 to 120 characters.'), `in English: ${alerts()}`);
-  await act(async () => root.render(h(I18nProvider, { locale: 'it' }, h(GardensWorkspace))));
+  await act(async () => root.render(h(I18nProvider, { locale: 'it' }, h(AppShell))));
   assert.ok(alerts().includes('Inserisci un titolo da 1 a 120 caratteri.'), `in Italian: ${alerts()}`);
 });
 

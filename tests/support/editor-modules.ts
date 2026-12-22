@@ -7,7 +7,7 @@ export { BedForm } from '@/features/layout-editor/bed/components/inspector/BedFo
 export { BedShape } from '@/features/layout-editor/bed/components/drawing/BedShape';
 export { PlantEntryForm } from '@/features/catalogue/plants/components/PlantEntryForm';
 
-export { WorkspaceNavigation } from '@/shared/navigation/WorkspaceNavigation';
+export { WorkspaceNavigationProvider } from '@/shared/navigation/WorkspaceNavigationProvider';
 export { useWorkspaceNavigation } from '@/shared/navigation/workspaceNavigationContext';
 
 export { useBedEditor } from '@/features/layout-editor/bed/hooks/useBedEditor';
@@ -21,8 +21,8 @@ export { GardenWorkspacePage } from '@/features/garden-workspace/components/Gard
 export { latestRecorded } from '@/domain/records/records';
 export { dayInMonth, addDays } from '@/shared/units/days';
 
-export { GardensWorkspace } from '@/app/shell/GardensWorkspace';
-export { WorkspaceShell } from '@/app/shell/WorkspaceShell';
+export { AppShell } from '@/app/shell/AppShell';
+export { AppProviders } from '@/app/shell/AppProviders';
 export { AuthServiceProvider } from '@/features/account/components/AuthServiceProvider';
 export { supabaseAuth } from '@/features/account/api/authRepository';
 export { SessionProvider } from '@/shared/account/SessionProvider';

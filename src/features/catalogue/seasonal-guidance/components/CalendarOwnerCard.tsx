@@ -1,4 +1,4 @@
-import type { ReferenceTablesWithCrops } from '@/domain/catalogue/referenceModel';
+import type { ReferenceTablesWithCrops } from '@/domain/catalogue/referenceTables';
 import type { CalendarOwner } from '@/features/catalogue/seasonal-guidance/types/seasonalGuidance';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';

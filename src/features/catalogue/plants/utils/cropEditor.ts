@@ -7,8 +7,8 @@
 
 import type { CompanionTarget } from '@/domain/catalogue/catalogue';
 import { orderedTargets, parseCompanionTargetKey, targetKinds } from '@/domain/catalogue/catalogue';
-import { referenceSections, seedbedGrowingDayKeys, seedbedSurvivalKey } from '@/domain/catalogue/referenceModel';
-import type { ReferenceField, ReferenceRow } from '@/domain/catalogue/referenceModel';
+import { referenceSections, seedbedGrowingDayKeys, seedbedSurvivalKey } from '@/domain/catalogue/referenceTables';
+import type { ReferenceField, ReferenceRow } from '@/domain/catalogue/referenceTables';
 
 export type RelationshipTable = Extract<EditorTable, 'companion_rules' | 'rotation_rules'>;
 

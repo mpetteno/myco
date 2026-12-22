@@ -50,7 +50,7 @@ test('cultivars inherit independently and snapshots retain crop identity, cultiv
   assert.equal(snapshot.cultivarName, 'Crimson Sweet');
 });
 
-test('a crop is grown with its variety’s values, else its own, else its family’s spacing', () => {
+test('a crop is grown with its cultivar’s values, else its own, else its family’s spacing', () => {
   const family = {
     id: 'cucurbits',
     name: 'Cucurbitaceae',
@@ -81,7 +81,7 @@ test('a crop is grown with its variety’s values, else its own, else its family
     livingMulchEnabled: false,
     moonPreference: 'waxing',
   });
-  // A variety's own moon, "any" included, replaces its crop's; an empty one inherits it.
+  // A cultivar's own moon, "any" included, replaces its crop's; an empty one inherits it.
   assert.equal(model.effectiveCrop(own, { ...variety, moonPreference: 'any' }).moonPreference, 'any');
   assert.equal(model.effectiveCrop(own, { ...variety, moonPreference: null }).moonPreference, 'waxing');
   // Nothing set anywhere: no spacing, no living mulch, any moon.
@@ -96,7 +96,7 @@ test('a crop is grown with its variety’s values, else its own, else its family
   assert.throws(() => model.effectiveCrop(own, { ...variety, cropId: 'wrong' }), /does not belong/);
 });
 
-test('a variety’s care inherits each empty value from its crop’s and holds only care values', () => {
+test('a cultivar’s care inherits each empty value from its crop’s and holds only care values', () => {
   const row = (values) => ({
     id: values.cultivar_id ?? 'crop-care',
     version: 1,

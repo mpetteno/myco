@@ -11,7 +11,7 @@ import { effectiveGuidance } from '@/domain/catalogue/cropGuidance';
 import type { MulchRole } from '@/domain/catalogue/mulchCatalogue';
 import { validAmount } from '@/domain/catalogue/productCatalogue';
 import type { AmendmentKind, ProductCatalogue, ProductCategory } from '@/domain/catalogue/productCatalogue';
-import type { ReferenceTablesWithCrops } from '@/domain/catalogue/referenceModel';
+import type { ReferenceTablesWithCrops } from '@/domain/catalogue/referenceTables';
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
 import { areaPlanFromBed, mulchedAreas } from '@/domain/layout/areaPlan';
 import type { PlanArea } from '@/domain/layout/areaPlan';

@@ -33,21 +33,21 @@ const noneAnswered: ReadonlySet<string> = new Set();
  * The navigation of the workspace, with the leave prompt. The pages before the workspace provide
  * one too, with no destination: their sheets and Help work as the workspace's, and they go nowhere.
  */
-export function WorkspaceNavigation({ destination, onNavigate, children, calendarAvailable = false }: Props) {
+export function WorkspaceNavigationProvider({ destination, onNavigate, children, calendarAvailable = false }: Props) {
   const { t } = useI18n();
   const [guards] = useState(createLeaveGuards);
   const previous = useRef(destination);
-  const applyingIntent = useRef(false);
+  const applyingLeave = useRef(false);
   // What the person asked to do. The forms inside `within` are asked about first; without it, all of them.
-  const [intent, setIntent] = useState<{ action: () => void; within?: Element | null }>();
+  const [pendingLeave, setPendingLeave] = useState<{ action: () => void; within?: Element | null }>();
   // The forms already saved or discarded while this leave is asked, by guard key.
   const [answered, setAnswered] = useState<ReadonlySet<string>>(noneAnswered);
   const signOutChecks = useRef<(() => Promise<DataError | null>)[]>([]);
   const leaveChecks = useRef<ScreenLeaveCheck[]>([]);
   // The prompt follows the guards while it is open. The rest of the time a form registers
   // without the workspace rendering again.
-  const registered = useSyncExternalStore(intent ? guards.subscribe : subscribeToNothing, guards.list);
-  const guard = nextGuard(askedGuards(registered, intent?.within), answered);
+  const registered = useSyncExternalStore(pendingLeave ? guards.subscribe : subscribeToNothing, guards.list);
+  const guard = nextGuard(askedGuards(registered, pendingLeave?.within), answered);
   // The answer to the prompt that runs: Save or Discard, then the next form or the move.
   const leaving = useSave<{ save: boolean }, void>({ name: 'leave prompt', save: ({ save }) => answer(save) });
   const saving = leaving.pending;
@@ -75,12 +75,12 @@ export function WorkspaceNavigation({ destination, onNavigate, children, calenda
     return null;
   }
   // A move that would ask while the prompt saves is dropped: the prompt goes on with the move it was asked for.
-  function request(action: () => void, within?: Element | null) {
-    if (askedGuards(guards.list(), within).length && !applyingIntent.current) {
+  function requestLeave(action: () => void, within?: Element | null) {
+    if (askedGuards(guards.list(), within).length && !applyingLeave.current) {
       if (saving) return;
       leaving.clear();
       setAnswered(noneAnswered);
-      setIntent({ action, within });
+      setPendingLeave({ action, within });
     } else action();
   }
   // The browser's Back or Forward: a form with changes is asked about first, and the move waits
@@ -92,7 +92,7 @@ export function WorkspaceNavigation({ destination, onNavigate, children, calenda
         .reverse()
         .every((check) => check(to, go));
     if (!guards.active()) return screensAllow();
-    request(() => {
+    requestLeave(() => {
       if (screensAllow()) go();
     });
     return false;
@@ -108,51 +108,51 @@ export function WorkspaceNavigation({ destination, onNavigate, children, calenda
   }, [destination]);
   // Save or Discard on the prompt, unless the form asked about cannot be answered yet.
   function leave({ save }: { save: boolean }) {
-    const asked = nextGuard(askedGuards(guards.list(), intent?.within), answered);
-    if (!intent || asked?.pending || (save && asked?.saveUnavailable)) return;
+    const asked = nextGuard(askedGuards(guards.list(), pendingLeave?.within), answered);
+    if (!pendingLeave || asked?.pending || (save && asked?.saveUnavailable)) return;
     void leaving.run({ save });
   }
   // Saves or discards the form asked about, then asks about the next one, or leaves when none is left.
   async function answer(save: boolean) {
-    if (!intent) return;
-    const asked = nextGuard(askedGuards(guards.list(), intent.within), answered);
+    if (!pendingLeave) return;
+    const asked = nextGuard(askedGuards(guards.list(), pendingLeave.within), answered);
     if (save && asked && !(await asked.save().catch(saveFailed))) throw dataError('translation.leaveFailed');
     if (!save) asked?.discard();
     const nowAnswered = asked ? new Set(answered).add(asked.key) : answered;
-    if (nextGuard(askedGuards(guards.list(), intent.within), nowAnswered)) {
+    if (nextGuard(askedGuards(guards.list(), pendingLeave.within), nowAnswered)) {
       setAnswered(nowAnswered);
       return;
     }
-    setIntent(undefined);
-    apply(intent.action);
+    setPendingLeave(undefined);
+    apply(pendingLeave.action);
   }
   // Runs the action the person asked for: a request it makes is not asked about again.
   function apply(action: () => void) {
-    applyingIntent.current = true;
+    applyingLeave.current = true;
     try {
       action();
     } catch {
-      applyingIntent.current = false;
+      applyingLeave.current = false;
       saveFailed();
     }
-    applyingIntent.current = false;
+    applyingLeave.current = false;
   }
   function stay() {
     leaving.clear();
-    setIntent(undefined);
+    setPendingLeave(undefined);
   }
   const navigation: Navigation = {
     destination,
     calendarAvailable,
     navigate: (next, leaveScreen) =>
-      request(() => {
+      requestLeave(() => {
         leaveScreen?.();
         onNavigate?.(next);
       }),
-    request,
+    requestLeave,
     changedWithin: (within) => !!within && askedGuards(guards.list(), within).length > 0,
     register: guards.register,
-    suspended: !!intent,
+    leavePromptOpen: !!pendingLeave,
     registerBeforeSignOut,
     beforeSignOut,
     registerLeaveCheck,
@@ -160,7 +160,7 @@ export function WorkspaceNavigation({ destination, onNavigate, children, calenda
   return (
     <WorkspaceNavigationContext value={navigation}>
       <WorkspaceHelp>{children}</WorkspaceHelp>
-      {intent && (
+      {pendingLeave && (
         <Sheet title={t('translation.unsavedTitle')} dismissible={!saving} onClose={stay}>
           <div className="space-y-3">
             <p>{guard?.saveUnavailable ?? guard?.help ?? t('translation.leaveHelp')}</p>

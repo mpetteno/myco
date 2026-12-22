@@ -1,5 +1,5 @@
 import type { SavedGarden } from '@/domain/gardens/gardenDocument';
-import type { NoteTarget } from '@/domain/notes/noteModel';
+import type { NoteTarget } from '@/domain/notes/notes';
 import type { PhoneWork } from '@/features/garden-workspace/types/phoneWorkspace';
 import { GardenRecap } from '@/features/layout-editor/garden/components/GardenRecap';
 import { PhoneNoteActions } from '@/features/notes/components/PhoneNoteActions';

@@ -18,7 +18,7 @@ const m = await loadModule('tests/ui/catalogue/translation-modules.ts', 'transla
   supabaseClient: 'globalThis.__translationClient',
 });
 
-const createRoot = shellRoot({ createRoot: createReactRoot, createElement: h, WorkspaceShell: m.WorkspaceShell });
+const createRoot = shellRoot({ createRoot: createReactRoot, createElement: h, AppProviders: m.AppProviders });
 let fixture;
 
 after(cleanupModules);
@@ -173,7 +173,7 @@ async function render(locale = 'it', extras = {}) {
           'div',
           null,
           h(
-            m.WorkspaceNavigation,
+            m.WorkspaceNavigationProvider,
             {
               destination: 'catalogue',
               onNavigate: () => {

@@ -1,5 +1,5 @@
 import { formatWindows } from '@/domain/catalogue/calendarMonths';
-import type { PlantCalendarEntry, ReferenceTablesWithCrops } from '@/domain/catalogue/referenceModel';
+import type { PlantCalendarEntry, ReferenceTablesWithCrops } from '@/domain/catalogue/referenceTables';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import { storedOptionText } from '@/features/catalogue/reference/utils/storedOptionText';
 import { activeInMonth, entryWindows } from '@/features/catalogue/seasonal-guidance/utils/calendarOwners';
@@ -26,7 +26,7 @@ export function CalendarEntryItem({ entry, references, forCultivar, annual }: Pr
         {storedOptionText(t, String(entry.activity))} · {storedOptionText(t, String(entry.planting_method))}
         {forCultivar && (
           <span className="ml-2 text-xs text-stone-500">
-            {entry.cultivar_id ? t('seasonal.varietyOverride') : t('seasonal.inherited')}
+            {entry.cultivar_id ? t('seasonal.cultivarOverride') : t('seasonal.inherited')}
           </span>
         )}
       </p>

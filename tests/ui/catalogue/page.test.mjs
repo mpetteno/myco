@@ -11,7 +11,7 @@ import {
   clickBack,
   createElement,
   fixture,
-  GardensWorkspace,
+  AppShell,
   SeasonalGuidance,
   open,
   root,
@@ -28,7 +28,7 @@ function withStore(active) {
     editorVersion: 1,
     loading: false,
     error: '',
-    remember() {},
+    updateListed() {},
     async choose() {},
     async create() {},
     async refresh() {},
@@ -48,7 +48,7 @@ test('workspace opens a dedicated catalogue and returns without remounting or lo
     ownerId: 'admin',
     dimensions: { widthCm: 500, lengthCm: 500 },
   };
-  await open(GardensWorkspace, {}, withStore(active));
+  await open(AppShell, {}, withStore(active));
   await click('Edit fixture plan');
   await click('Your gardens');
   assert.equal(
@@ -75,7 +75,7 @@ test('workspace opens a dedicated catalogue and returns without remounting or lo
 });
 
 test('catalogue is available before creating a garden', async () => {
-  await open(GardensWorkspace, {}, withStore(null));
+  await open(AppShell, {}, withStore(null));
   assert.equal(button('Plant catalogue'), undefined);
   assert.equal(button('Mulch catalogue'), undefined);
   assert.equal(button('Catalogue'), undefined);
@@ -95,10 +95,10 @@ test('reload reopens Catalogue and Back returns to the garden', async () => {
     ownerId: 'admin',
     dimensions: { widthCm: 500, lengthCm: 500 },
   };
-  await open(GardensWorkspace, {}, withStore(active));
+  await open(AppShell, {}, withStore(active));
   await openFromMenu('Catalogue');
   await act(async () => root.unmount());
-  await open(GardensWorkspace, {}, withStore(active));
+  await open(AppShell, {}, withStore(active));
   assert.equal(document.querySelector('h1').textContent, 'Catalogue');
   assert.equal(window.location.pathname, '/catalogue');
   await clickBack('Back to garden');
@@ -109,11 +109,11 @@ test("a calendar's address shows the gardens once they have loaded without an op
   window.history.replaceState(null, '', '/g/garden/calendar');
   const data = withStore(null);
   data.store.loading = true;
-  await open(GardensWorkspace, {}, data);
+  await open(AppShell, {}, data);
   assert.equal(button('Create a garden'), undefined);
 
   data.store = { ...data.store, loading: false };
-  await act(async () => root.render(createElement(GardensWorkspace)));
+  await act(async () => root.render(createElement(AppShell)));
 
   assert.ok(button('Create a garden'));
   assert.equal(document.querySelector('[data-workspace-screen="calendar"]'), null);
@@ -121,7 +121,7 @@ test("a calendar's address shows the gardens once they have loaded without an op
 });
 
 test('Help is available without a garden and its search and index find and focus topics', async () => {
-  await open(GardensWorkspace, {}, withStore(null));
+  await open(AppShell, {}, withStore(null));
   const menu = button('App menu');
   await click('App menu');
   await click('Help');
@@ -184,7 +184,7 @@ test('direct garden catalogue navigation returns straight to the preserved draft
     ownerId: 'admin',
     dimensions: { widthCm: 500, lengthCm: 500 },
   };
-  await open(GardensWorkspace, {}, withStore(active));
+  await open(AppShell, {}, withStore(active));
   await click('Edit fixture plan');
   const editor = document.querySelector('[data-testid="garden"]');
   await openFromMenu('Catalogue');
@@ -204,7 +204,7 @@ test('garden creation uses the sheet header Back to return to its list without c
     dimensions: { widthCm: 500, lengthCm: 500 },
     beds: [],
   });
-  await open(GardensWorkspace, {}, data);
+  await open(AppShell, {}, data);
   await click('Your gardens');
   await click('Create another garden');
   assert.equal(document.querySelector('dialog h2').textContent, 'Create garden');
@@ -365,7 +365,7 @@ test("the growing calendar's Refresh reads the crops and cultivars again", async
   const data = fixture();
   await open(SeasonalGuidance, {}, data);
   await click('Annual view');
-  // Another administrator adds a variety with a sowing entry of its own.
+  // Another administrator adds a cultivar with a sowing entry of its own.
   data.catalogue.cultivars.push({ ...data.catalogue.cultivars[0], id: 'sugar-baby', name: 'Sugar Baby' });
   const [entry] = data.references.plant_calendar_entries;
   data.references.plant_calendar_entries.push({ ...entry, id: 'sugar-baby-entry', cultivar_id: 'sugar-baby' });
@@ -629,7 +629,7 @@ test('Create pressed again after a lost answer sends the same garden id, so only
     ids.push(id);
     if (ids.length === 1) throw new Error('The answer was lost');
   };
-  await open(GardensWorkspace, {}, data);
+  await open(AppShell, {}, data);
   await click('Create a garden');
   await change('new-garden-name', 'Roof');
   await change('new-garden-width', '300');
@@ -650,7 +650,7 @@ test('Create pressed again after a lost answer and an edit first says the first 
     sent.push({ name: document.name, id });
     if (sent.length === 1) throw new Error('The answer was lost');
   };
-  await open(GardensWorkspace, {}, data);
+  await open(AppShell, {}, data);
   await click('Create a garden');
   await change('new-garden-name', 'Roof');
   await change('new-garden-width', '300');

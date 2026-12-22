@@ -7,7 +7,7 @@
  * own fails quietly while the calendar is shown. See docs/architecture.md, "Loaded data".
  */
 
-import type { ReferenceTablesWithCrops } from '@/domain/catalogue/referenceModel';
+import type { ReferenceTablesWithCrops } from '@/domain/catalogue/referenceTables';
 import { referenceRead } from '@/features/catalogue/api/queries';
 import { useCatalogueAdmin } from '@/features/catalogue/hooks/useCatalogueAdmin';
 import { useCatalogueRefresh } from '@/features/catalogue/hooks/useCatalogueSection';

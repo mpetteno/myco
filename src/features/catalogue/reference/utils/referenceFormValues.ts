@@ -3,7 +3,7 @@
  * empty text, any other empty field as null.
  */
 
-import type { ReferenceField, ReferenceRow } from '@/domain/catalogue/referenceModel';
+import type { ReferenceField, ReferenceRow } from '@/domain/catalogue/referenceTables';
 
 // Fields that save empty text rather than null.
 const emptyTextKeys = ['notes', 'name'];

@@ -8,7 +8,7 @@
 
 import { useReducer } from 'react';
 
-import type { NoteTarget } from '@/domain/notes/noteModel';
+import type { NoteTarget } from '@/domain/notes/notes';
 import { remainingInSeedbed } from '@/domain/seedbed/recordedSeedbed';
 import type { ActualStateProps, ActualStateShown } from '@/features/actual-state/types/actualStatePage';
 import { actualStateAccess } from '@/features/actual-state/utils/actualStateAccess';

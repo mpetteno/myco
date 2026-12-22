@@ -2,7 +2,7 @@ import type { ComponentProps, ReactNode } from 'react';
 
 import type { Bed } from '@/domain/layout/bed';
 import { previewPlan } from '@/domain/layout/planPreview';
-import { areaNoteTarget } from '@/domain/notes/noteModel';
+import { areaNoteTarget } from '@/domain/notes/notes';
 import { RecordedAreaDetails } from '@/features/actual-state/components/RecordedAreaDetails';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import { PhoneNoteActions } from '@/features/notes/components/PhoneNoteActions';

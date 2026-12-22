@@ -438,7 +438,7 @@ not add them. [lint: `file-layout/blank-lines`, which fixes it]
   that still have one of the others are on four lists that may only get
   shorter. Two files keep a button of their own for
   good, each named in the check with its reason: the menu button
-  (`WorkspaceNav`) and the theme chip (`ThemeToggle`). [`kit.test.mjs`]
+  (`WorkspaceMenu`) and the theme chip (`ThemeToggle`). [`kit.test.mjs`]
 - A page header that ends with the theme chip and the menu draws
   `shared/navigation/HeaderMenu.tsx`. Three place the two themselves: the
   sign-in shell, whose menu is optional; a phone's full sheet, whose menu

@@ -15,7 +15,7 @@ import { useEffect, useEffectEvent, useReducer, useRef, useState } from 'react';
 import type { FormEvent, RefObject } from 'react';
 
 import { validSeedbedGrowingDays, validSeedbedSurvival } from '@/domain/catalogue/cropGuidance';
-import type { ReferenceTablesWithCrops, ReferenceRow } from '@/domain/catalogue/referenceModel';
+import type { ReferenceTablesWithCrops, ReferenceRow } from '@/domain/catalogue/referenceTables';
 import {
   fetchWithPlantCatalogue,
   readCatalogueAgain,

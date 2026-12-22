@@ -143,7 +143,7 @@ export function useBedPage({ bed, garden, session, frame, actions }: BedPageInpu
       active &&
       !help?.open &&
       navigation.destination === 'gardens' &&
-      !navigation.suspended &&
+      !navigation.leavePromptOpen &&
       !leave.leaving &&
       !leave.asking,
     canEdit,

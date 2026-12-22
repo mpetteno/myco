@@ -9,7 +9,7 @@ import { areaCrops } from '@/domain/advice/groundHistory';
 import { isLivingMulch } from '@/domain/catalogue/mulchCatalogue';
 import type { MulchType } from '@/domain/catalogue/mulchCatalogue';
 import { plantingWindow, regionalCalendar } from '@/domain/catalogue/plantingCalendar';
-import type { ReferenceTablesWithCrops } from '@/domain/catalogue/referenceModel';
+import type { ReferenceTablesWithCrops } from '@/domain/catalogue/referenceTables';
 import type { GardenListItem } from '@/domain/gardens/gardenDocument';
 import { mulchedAreas } from '@/domain/layout/areaPlan';
 import type { CropSnapshot } from '@/domain/layout/cropSnapshot';

@@ -894,9 +894,9 @@ test('a crop the list shows after it read the plants again opens in the editor',
   assert.equal(document.getElementById('details-name').value, 'Melon');
 });
 
-test("the crop editor's companion list keeps a crop's varieties together", async () => {
+test("the crop editor's companion list keeps a crop's cultivars together", async () => {
   const data = navigationFixture();
-  // The database reads the varieties by name.
+  // The database reads the cultivars by name.
   data.catalogue.cultivars.splice(1, 0, {
     ...data.catalogue.cultivars[0],
     id: 'moneymaker',

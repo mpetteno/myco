@@ -18,7 +18,7 @@ import {
   editDraft,
   f,
   field,
-  GardensWorkspace,
+  AppShell,
   h,
   I18nProvider,
   manualPlan,
@@ -36,7 +36,7 @@ const shown = (selector) =>
     .map((item) => item.textContent)
     .join(' | ');
 
-const inItalian = () => act(async () => root.render(h(I18nProvider, { locale: 'it' }, h(GardensWorkspace))));
+const inItalian = () => act(async () => root.render(h(I18nProvider, { locale: 'it' }, h(AppShell))));
 
 test('a planner error shown before a language switch shows in the new language', async () => {
   await open();

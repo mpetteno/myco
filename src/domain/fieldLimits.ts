@@ -4,7 +4,7 @@
  * values; tests/database/layout-document/limits.test.mjs holds the two together.
  */
 
-/** Names of gardens, beds, areas, crops, varieties, materials, mixtures and composters. */
+/** Names of gardens, beds, areas, crops, cultivars, materials, mixtures and composters. */
 export const MAX_NAME_LENGTH = 100;
 
 /** Titles of activities and records. */

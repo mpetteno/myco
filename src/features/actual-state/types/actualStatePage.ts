@@ -8,7 +8,7 @@ import type { ComponentProps, ReactNode } from 'react';
 
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
 import type { Composter } from '@/domain/layout/composter';
-import type { NoteTarget } from '@/domain/notes/noteModel';
+import type { NoteTarget } from '@/domain/notes/notes';
 import type { PlantOutcomeInput } from '@/domain/records/plantOutcomes';
 import type { RecordVersion } from '@/domain/records/records';
 import type { SeedbedEvent } from '@/domain/seedbed/recordedSeedbed';

@@ -1,5 +1,5 @@
 /*
- * The crops, varieties and seed mixtures offered for an area, each with its reasons and the
+ * The crops, cultivars and seed mixtures offered for an area, each with its reasons and the
  * action that plants it, and the order they are offered in. See docs/suggestions.md,
  * "Choosing plants and green manure".
  */

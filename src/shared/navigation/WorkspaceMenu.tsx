@@ -19,7 +19,7 @@ type Props = WorkspaceMenuOptions & {
   disabled?: boolean;
 };
 
-export function WorkspaceNav({
+export function WorkspaceMenu({
   calendarDisabled,
   compactActions,
   disabled,

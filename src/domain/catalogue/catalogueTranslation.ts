@@ -157,7 +157,7 @@ function translatedField(
   return row.fields[key] ?? fallback;
 }
 
-// The crop's name, followed by its variety's when one is chosen.
+// The crop's name, followed by its cultivar's when one is chosen.
 function plantName(field: FieldText, saved: SavedCrop): string {
   const cropName = field('crops', { id: saved.id, version: saved.typeVersion }, 'name', saved.name);
   return saved.cultivarId && saved.cultivarName
@@ -165,7 +165,7 @@ function plantName(field: FieldText, saved: SavedCrop): string {
     : cropName;
 }
 
-// The variety's name when one is chosen, otherwise the crop's.
+// The cultivar's name when one is chosen, otherwise the crop's.
 function cultivarOrCropName(field: FieldText, saved: SavedCrop): string {
   return saved.cultivarId && saved.cultivarName
     ? field('plant_cultivars', { id: saved.cultivarId, version: saved.cultivarVersion }, 'name', saved.cultivarName)

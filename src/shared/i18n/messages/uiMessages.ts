@@ -115,7 +115,7 @@ export const uiMessages = {
   'seasonal.inGarden': 'In this garden',
   'seasonal.noMatching':
     'No matching activities. Try another month or clear the filters. Missing guidance does not mean a crop cannot be grown.',
-  'seasonal.varietyOverride': 'Cultivar override',
+  'seasonal.cultivarOverride': 'Cultivar override',
   'seasonal.inherited': 'Inherited from crop',
   'seasonal.plan': 'Plan an activity',
   'seasonal.planFor': 'Plan work for {name}',
@@ -280,7 +280,7 @@ export const italianUiMessages = {
   'seasonal.inGarden': 'In questo orto',
   'seasonal.noMatching':
     'Nessuna attività corrispondente. Prova un altro mese o azzera i filtri. Puoi valutare anche colture prive di indicazioni.',
-  'seasonal.varietyOverride': 'Indicazioni specifiche della varietà',
+  'seasonal.cultivarOverride': 'Indicazioni specifiche della varietà',
   'seasonal.inherited': 'Ereditato dalla coltura',
   'seasonal.plan': 'Pianifica un’attività',
   'seasonal.planFor': 'Pianifica lavori per {name}',

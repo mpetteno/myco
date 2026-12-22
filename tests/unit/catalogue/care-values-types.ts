@@ -5,8 +5,8 @@
  */
 
 import { effectiveGuidance } from '@/domain/catalogue/cropGuidance';
-import type { ReferenceTablesWithCrops } from '@/domain/catalogue/referenceModel';
 import type { FeedLevel } from '@/domain/catalogue/referenceOptions';
+import type { ReferenceTablesWithCrops } from '@/domain/catalogue/referenceTables';
 
 declare const data: ReferenceTablesWithCrops;
 

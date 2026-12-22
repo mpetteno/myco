@@ -1,12 +1,12 @@
 /*
  * The stand-in for referenceRepository in the UI tests: the reference rows are the fixture's
  * `references` (or what `referenceLoad` answers), and a save is logged in `writes` and kept
- * among those rows, a variety's in the fixture's `catalogue`; `losing('saveCatalogueEntry')`
+ * among those rows, a cultivar's in the fixture's `catalogue`; `losing('saveCatalogueEntry')`
  * loses the answer of the next one.
  */
 
 import type { PlantCatalogue, PlantCultivar } from '@/domain/catalogue/catalogue';
-import type { ReferenceRow } from '@/domain/catalogue/referenceModel';
+import type { ReferenceRow } from '@/domain/catalogue/referenceTables';
 import { catalogueTexts } from '@/features/catalogue/api/catalogueErrors';
 import type * as Real from '@/features/catalogue/reference/api/referenceRepository';
 import { toDataError } from '@/shared/errors/dataError';
@@ -50,7 +50,7 @@ export const saveReference: typeof Real.saveReference = async (table, details, c
   return row;
 };
 
-// A variety is read with the plant catalogue: what the next read answers is the saved one there,
+// A cultivar is read with the plant catalogue: what the next read answers is the saved one there,
 // in the order of the names, under the app's names. The row the save answers stays as it is.
 function keepCultivar(row: ReferenceRow): ReferenceRow {
   const catalogue = fixture().catalogue as Mutable<PlantCatalogue> | undefined;

@@ -344,7 +344,7 @@ the same limit first, to explain it. The app declares each limit once:
 | Crops in a seed mixture; month windows of a calendar entry; scientific name | `seedMixture.ts`, `calendarMonths.ts`, `catalogue.ts` in `src/domain/catalogue/` |
 | Checklist items, their text, the recap | `src/domain/activities/activityWork.ts` |
 | Seeds and text in the seedbed | `src/domain/seedbed/seedbed.ts` |
-| Note text and the name of what a note is about | `src/domain/notes/noteModel.ts` |
+| Note text and the name of what a note is about | `src/domain/notes/notes.ts` |
 
 The migrations write the shared lengths and numbers once too, in
 `0001_foundation`: `private.valid_name`, `valid_title`, `valid_id`,

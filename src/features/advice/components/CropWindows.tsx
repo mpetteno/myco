@@ -1,7 +1,7 @@
 import { regionalGrowingWindow, plantingActivityLabels } from '@/domain/advice/activityTiming';
 import type { PlantingActivity } from '@/domain/advice/activityTiming';
 import type { PlantingSuggestion } from '@/domain/advice/suggestionCandidates';
-import type { ReferenceTablesWithCrops } from '@/domain/catalogue/referenceModel';
+import type { ReferenceTablesWithCrops } from '@/domain/catalogue/referenceTables';
 import type { GardenLocation } from '@/domain/gardens/gardenLocation';
 import { cropSelectionKey } from '@/domain/layout/cropSnapshot';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';

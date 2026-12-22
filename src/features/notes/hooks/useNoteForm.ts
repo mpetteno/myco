@@ -9,7 +9,7 @@
 import { useRef, useState } from 'react';
 import type { FormEvent, RefObject } from 'react';
 
-import type { Note, NoteCategory, NoteTarget } from '@/domain/notes/noteModel';
+import type { Note, NoteCategory, NoteTarget } from '@/domain/notes/notes';
 import { saveNote, stageNoteImage } from '@/features/notes/api/noteRepository';
 import { mayHaveWritten } from '@/shared/errors/dataError';
 import { useSave } from '@/shared/hooks/useSave';

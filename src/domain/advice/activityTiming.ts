@@ -8,8 +8,8 @@
 import { effectiveCrop } from '@/domain/catalogue/catalogue';
 import { cropCalendar, regionalCalendar } from '@/domain/catalogue/plantingCalendar';
 import type { PlantingCalendarStatus, CropCalendar } from '@/domain/catalogue/plantingCalendar';
-import type { ReferenceTablesWithCrops } from '@/domain/catalogue/referenceModel';
 import type { CalendarActivity } from '@/domain/catalogue/referenceOptions';
+import type { ReferenceTablesWithCrops } from '@/domain/catalogue/referenceTables';
 import type { GardenLocation } from '@/domain/gardens/gardenLocation';
 import { cropSelectionKey } from '@/domain/layout/cropSnapshot';
 import type { CropSnapshot } from '@/domain/layout/cropSnapshot';
@@ -226,13 +226,13 @@ function rangeDays(range: DateRange) {
   );
 }
 
-// The moon the crop, or its variety, is sown under; undefined means any moon.
+// The moon the crop, or its cultivar, is sown under; undefined means any moon.
 function moonPreference(references: ReferenceTablesWithCrops | null, crop: TimingCrop): MoonDirection | undefined {
   const known = references?.plantCatalogue.crops.find((item) => item.id === crop.id);
   if (!known) return undefined;
-  const variety = references?.plantCatalogue.cultivars?.find(
+  const cultivar = references?.plantCatalogue.cultivars?.find(
     (item) => item.id === crop.cultivarId && item.cropId === known.id,
   );
-  const phase = effectiveCrop(known, variety).moonPreference;
+  const phase = effectiveCrop(known, cultivar).moonPreference;
   return phase === 'any' ? undefined : phase;
 }

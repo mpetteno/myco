@@ -13,7 +13,7 @@ import type { CatalogueTranslations } from '@/domain/catalogue/catalogueTranslat
 import { livingMulchTypes } from '@/domain/catalogue/mulchCatalogue';
 import type { MulchCatalogue, StoredMulch } from '@/domain/catalogue/mulchCatalogue';
 import type { ProductCatalogue } from '@/domain/catalogue/productCatalogue';
-import type { ReferenceTablesWithCrops, ReferenceTables } from '@/domain/catalogue/referenceModel';
+import type { ReferenceTablesWithCrops, ReferenceTables } from '@/domain/catalogue/referenceTables';
 import type { SeedMixture } from '@/domain/catalogue/seedMixture';
 import { isCatalogueAdmin, loadCatalogue } from '@/features/catalogue/api/catalogueRepository';
 import { loadTranslations } from '@/features/catalogue/localization/api/translationRepository';

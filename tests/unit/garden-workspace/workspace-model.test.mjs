@@ -462,10 +462,13 @@ test('the editor is active on the drafts page with nothing over it, and hidden u
 
 test('a copy, a rename and a revision show inside the screen they were opened on', async () => {
   const { model, at } = await start();
-  assert.equal(model.shown({ ...at, action: action('copy', 'draftList') }, around).inline, 'draftList');
-  assert.equal(model.shown({ ...at, action: action('revise', 'actualState') }, around).inline, 'actualState');
-  assert.equal(model.shown({ ...at, action: action('done', 'actualState') }, around).inline, undefined);
-  assert.equal(model.shown({ ...at, action: action('rename') }, around).inline, undefined);
+  assert.equal(model.shown({ ...at, action: action('copy', 'draftList') }, around).inlineDialogSurface, 'draftList');
+  assert.equal(
+    model.shown({ ...at, action: action('revise', 'actualState') }, around).inlineDialogSurface,
+    'actualState',
+  );
+  assert.equal(model.shown({ ...at, action: action('done', 'actualState') }, around).inlineDialogSurface, undefined);
+  assert.equal(model.shown({ ...at, action: action('rename') }, around).inlineDialogSurface, undefined);
 });
 
 test("the editor underneath is the drafts page's layout with a draft or a correction and no list of drafts", async () => {

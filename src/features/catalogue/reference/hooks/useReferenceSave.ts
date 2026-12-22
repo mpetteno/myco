@@ -9,7 +9,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 
-import type { ReferenceField, ReferenceRow } from '@/domain/catalogue/referenceModel';
+import type { ReferenceField, ReferenceRow } from '@/domain/catalogue/referenceTables';
 import { readCatalogueAgain } from '@/features/catalogue/api/queries';
 import { stageCataloguePhoto } from '@/features/catalogue/photos/api/cataloguePhotoRepository';
 import { saveReference } from '@/features/catalogue/reference/api/referenceRepository';

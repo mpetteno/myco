@@ -9,7 +9,7 @@
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { useContext } from 'react';
 
-import type { Note } from '@/domain/notes/noteModel';
+import type { Note } from '@/domain/notes/notes';
 import { notesListQuery } from '@/features/notes/api/queries';
 import type { NoteListFilters, NotesListRead } from '@/features/notes/types/gardenNotes';
 import { toDataError } from '@/shared/errors/dataError';

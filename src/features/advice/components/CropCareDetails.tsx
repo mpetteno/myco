@@ -1,6 +1,6 @@
 import type { CareReference } from '@/domain/advice/suggestionEngine';
-import { seedbedGrowingDayKeys } from '@/domain/catalogue/referenceModel';
-import type { CareValues } from '@/domain/catalogue/referenceModel';
+import { seedbedGrowingDayKeys } from '@/domain/catalogue/referenceTables';
+import type { CareValues } from '@/domain/catalogue/referenceTables';
 import { careGroups, hasCareValue, careFields } from '@/features/advice/utils/cropCare';
 import {
   useCatalogueText,

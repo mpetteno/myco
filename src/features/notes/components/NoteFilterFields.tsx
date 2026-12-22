@@ -1,5 +1,5 @@
-import { noteCategories, noteCategoryLabels, noteTargetKindLabels, noteTargetKinds } from '@/domain/notes/noteModel';
-import type { NoteTarget } from '@/domain/notes/noteModel';
+import { noteCategories, noteCategoryLabels, noteTargetKindLabels, noteTargetKinds } from '@/domain/notes/notes';
+import type { NoteTarget } from '@/domain/notes/notes';
 import type { NoteFilterState } from '@/features/notes/hooks/useNoteFilters';
 import type { CategoryFilter } from '@/features/notes/types/gardenNotes';
 import { useI18n } from '@/shared/i18n/I18nProvider';

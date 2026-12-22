@@ -197,7 +197,7 @@ test('a plant catalogue row in a wrong shape fails with its column’s name', as
   }
 });
 
-test('a variety carries its photo', async () => {
+test('a cultivar carries its photo', async () => {
   const tables = fullTables();
   fakeSupabase(({ url }) => ({ data: tables[url.pathname.split('/').at(-1)] }));
   const data = await repository.loadCatalogue();

@@ -89,7 +89,7 @@ test('the crop editor submits a single RPC for the complete draft and preserves 
   );
 });
 
-test('the reference read asks for no crops, families or varieties: the plant catalogue reads those', async () => {
+test('the reference read asks for no crops, families or cultivars: the plant catalogue reads those', async () => {
   const { requests } = fakeSupabase(() => ({ data: [] }));
   await repo.loadReferenceData();
   const tables = new Set(requests.map((request) => request.url.pathname.split('/').at(-1)));

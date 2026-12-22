@@ -20,7 +20,7 @@ const m = await loadModule('tests/ui/account/user-language-modules.ts', 'languag
   supabaseClient: 'globalThis.__languageFixture.client',
 });
 
-const createRoot = shellRoot({ createRoot: createReactRoot, createElement: h, WorkspaceShell: m.WorkspaceShell });
+const createRoot = shellRoot({ createRoot: createReactRoot, createElement: h, AppProviders: m.AppProviders });
 let fixture, renderUser;
 
 after(cleanupModules);
@@ -89,9 +89,9 @@ function SignedIn({ menu }) {
     m.UserLanguageProvider,
     { key: user.id },
     h(
-      m.WorkspaceNavigation,
+      m.WorkspaceNavigationProvider,
       { destination: 'gardens', onNavigate: () => {} },
-      menu ? h(m.WorkspaceNav) : h(m.AccountPanel),
+      menu ? h(m.WorkspaceMenu) : h(m.AccountPanel),
       h(Editor),
     ),
   );

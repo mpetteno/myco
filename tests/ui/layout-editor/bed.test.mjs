@@ -23,7 +23,7 @@ import {
   setRoot,
   type,
   useBedEditor,
-  WorkspaceNavigation,
+  WorkspaceNavigationProvider,
 } from '../../support/ui/layout-editor.mjs';
 import { inWorkspace } from '../../support/ui/navigation.mjs';
 
@@ -402,7 +402,9 @@ test('the bed form follows a bed read again, name included, and its name stops a
   setRoot(createRoot(document.getElementById('root')));
   const show = (shown) =>
     act(async () =>
-      root.render(inWorkspace({ WorkspaceNavigation }, createElement(BedForm, { bed: shown, onSave: () => null }))),
+      root.render(
+        inWorkspace({ WorkspaceNavigationProvider }, createElement(BedForm, { bed: shown, onSave: () => null })),
+      ),
     );
   await show(bed);
   const name = document.getElementById('bed-name');

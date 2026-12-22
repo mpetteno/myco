@@ -3,7 +3,7 @@
  * it shows over the list. See docs/saved-gardens.md, "Garden Notes".
  */
 
-import type { Note, NoteCategory, NoteTarget, NoteTargetKind } from '@/domain/notes/noteModel';
+import type { Note, NoteCategory, NoteTarget, NoteTargetKind } from '@/domain/notes/notes';
 
 /** The category filter of the notes list: a category, notes without one, or all. */
 export type CategoryFilter = NoteCategory | 'uncategorized' | '';

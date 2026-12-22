@@ -15,7 +15,7 @@ type Props = {
   catalogue: PlantCatalogue;
   /** The crops the family filter leaves, already named. */
   crops: readonly Named[];
-  /** Takes the picker key of the crop or variety chosen. */
+  /** Takes the picker key of the crop or cultivar chosen. */
   onPick: (key: string) => void;
 };
 

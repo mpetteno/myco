@@ -3,7 +3,7 @@ import { after, test } from 'node:test';
 
 import { cleanupModules, loadModule } from '../../support/loader.mjs';
 
-const { noteTargets, ...model } = await loadModule('src/domain/notes/noteModel.ts', 'note-targets');
+const { noteTargets, ...model } = await loadModule('src/domain/notes/notes.ts', 'note-targets');
 
 after(cleanupModules);
 

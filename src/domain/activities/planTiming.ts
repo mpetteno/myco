@@ -6,7 +6,7 @@
  */
 
 import type { ActivityTiming } from '@/domain/advice/activityTiming';
-import type { ReferenceTablesWithCrops } from '@/domain/catalogue/referenceModel';
+import type { ReferenceTablesWithCrops } from '@/domain/catalogue/referenceTables';
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
 
 import type { ActivityProposal } from './activityProposals';

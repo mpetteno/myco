@@ -10,7 +10,7 @@ import type { Activity } from '@/domain/activities/activities';
 import type { GardenDraft, DraftListItem } from '@/domain/activities/drafts';
 import type { CalendarEntry } from '@/domain/calendar/calendarEntries';
 import type { SavedGarden } from '@/domain/gardens/gardenDocument';
-import type { NoteTarget } from '@/domain/notes/noteModel';
+import type { NoteTarget } from '@/domain/notes/notes';
 import type { ListedRecord, RecordWithScene } from '@/domain/records/records';
 import type { SeedbedEvent } from '@/domain/seedbed/recordedSeedbed';
 import type { GardenCorrection, ShownState } from '@/features/actual-state/utils/shownState';

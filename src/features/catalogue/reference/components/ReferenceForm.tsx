@@ -1,5 +1,5 @@
-import { referenceSections } from '@/domain/catalogue/referenceModel';
-import type { ReferenceTablesWithCrops, ReferenceRow } from '@/domain/catalogue/referenceModel';
+import { referenceSections } from '@/domain/catalogue/referenceTables';
+import type { ReferenceTablesWithCrops, ReferenceRow } from '@/domain/catalogue/referenceTables';
 import { CatalogueBack } from '@/features/catalogue/components/CatalogueBack';
 import { useReferenceDraft } from '@/features/catalogue/reference/hooks/useReferenceDraft';
 import { useReferenceSave } from '@/features/catalogue/reference/hooks/useReferenceSave';

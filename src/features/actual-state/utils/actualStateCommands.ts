@@ -9,7 +9,7 @@ import type { ComponentProps, Dispatch } from 'react';
 
 import { composterBounds, composterMovePosition, saveComposterInLayout } from '@/domain/layout/composter';
 import type { PointCm } from '@/domain/layout/geometry';
-import type { NoteTarget } from '@/domain/notes/noteModel';
+import type { NoteTarget } from '@/domain/notes/notes';
 import type { ActualStateNavigation, ActualStateShown } from '@/features/actual-state/types/actualStatePage';
 import type { BedTool, ActualStatePanelsEvent } from '@/features/actual-state/utils/actualStatePanels';
 import type { CameraHandle } from '@/features/canvas/utils/cameraHandle';

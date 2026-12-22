@@ -1,4 +1,4 @@
-import type { ReferenceRow, ReferenceTable } from '@/domain/catalogue/referenceModel';
+import type { ReferenceRow, ReferenceTable } from '@/domain/catalogue/referenceTables';
 import { CatalogueRemovalDialog } from '@/features/catalogue/components/CatalogueRemovalDialog';
 import type { TranslationKey } from '@/shared/i18n/i18n';
 

@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 
 import { monthName } from '@/domain/catalogue/calendarMonths';
 import { regionalCalendar } from '@/domain/catalogue/plantingCalendar';
-import type { CalendarProfile } from '@/domain/catalogue/referenceModel';
+import type { CalendarProfile } from '@/domain/catalogue/referenceTables';
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
 import { cropSelectionKey } from '@/domain/layout/cropSnapshot';
 import { AdminCheckAlert } from '@/features/catalogue/components/AdminCheckAlert';

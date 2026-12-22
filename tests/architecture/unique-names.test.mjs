@@ -28,8 +28,6 @@ const sharedNames = [
   'ComposterDetails',
   'PlantOutcome',
   'WorkCalendar',
-  'WorkspaceNavigation',
-  'addressOf',
 ];
 
 function sources(directory) {

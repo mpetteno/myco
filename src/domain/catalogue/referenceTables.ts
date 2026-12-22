@@ -1,6 +1,6 @@
 /*
  * The reference catalogue: care guidance, planting depths, calendars and rotation rules, as rows
- * under the database's column names, and the fields each table shows in its form. A variety
+ * under the database's column names, and the fields each table shows in its form. A cultivar
  * overrides its crop one value at a time: what it leaves empty comes from the crop.
  * See docs/catalogues.md, "Crops, cultivars and reference guidance".
  */
@@ -45,7 +45,7 @@ export type ReferenceRow = { readonly id: string; readonly version: number; read
 // Every reference row has these; type aliases, not interfaces, so each row is still a ReferenceRow.
 type Revision = { readonly id: string; readonly version: number };
 
-/** Whose a guidance row is: a crop's, or one of its varieties' when `cultivar_id` is set. */
+/** Whose a guidance row is: a crop's, or one of its cultivars' when `cultivar_id` is set. */
 export type GuidanceOwner = { readonly crop_id: string; readonly cultivar_id: string | null };
 
 export type CareGuidance = Revision &
@@ -114,7 +114,7 @@ export type MulchCategoryRow = Revision & {
 
 /**
  * The reference catalogue: its tables, and the plant catalogue whose crops and cultivars they
- * describe, as its own query holds it (queries.ts). Crops, families and varieties are read there
+ * describe, as its own query holds it (queries.ts). Crops, families and cultivars are read there
  * only.
  */
 export type ReferenceTablesWithCrops = {

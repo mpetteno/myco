@@ -4,26 +4,26 @@ import { usePhoneLayout } from '@/shared/hooks/usePhoneLayout';
 import { useVisualViewport } from '@/shared/hooks/useVisualViewport';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import type { PageBackAction } from '@/shared/navigation/pageBackContext';
-import { WorkspaceNav } from '@/shared/navigation/WorkspaceNav';
+import { WorkspaceMenu } from '@/shared/navigation/WorkspaceMenu';
 import { ThemeToggle } from '@/shared/theme/ThemeToggle';
 import { BackButton } from '@/shared/ui/BackButton';
 import { PageHeader } from '@/shared/ui/PageHeader';
 import { PageTitle } from '@/shared/ui/PageTitle';
 
-type AuthShellProps = {
+type CardScreenProps = {
   title: string;
   children: ReactNode;
   actions?: ReactNode;
   back?: PageBackAction;
 };
 
-export function AuthShell({ title, children, actions, back }: AuthShellProps) {
+export function CardScreen({ title, children, actions, back }: CardScreenProps) {
   const { t } = useI18n();
   const viewport = useVisualViewport();
   const phoneLayout = usePhoneLayout();
   const viewportStyle: CSSProperties = {
-    '--auth-height': `${viewport.heightPx}px`,
-    '--auth-top': `${viewport.topPx}px`,
+    '--card-height': `${viewport.heightPx}px`,
+    '--card-top': `${viewport.topPx}px`,
   };
 
   // A phone always shows Back: one that cannot be pressed where there is nowhere to go back to.
@@ -32,14 +32,14 @@ export function AuthShell({ title, children, actions, back }: AuthShellProps) {
   return (
     <main
       style={viewportStyle}
-      className="fixed top-(--auth-top) left-0 flex h-(--auth-height) w-full flex-col overflow-hidden bg-stone-50 pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)] font-sans text-stone-900 dark:bg-stone-950 dark:text-stone-100"
+      className="fixed top-(--card-top) left-0 flex h-(--card-height) w-full flex-col overflow-hidden bg-stone-50 pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)] font-sans text-stone-900 dark:bg-stone-950 dark:text-stone-100"
     >
       <PageHeader
         back={phoneLayout && <BackButton {...phoneBack} />}
         actions={
           <>
             <ThemeToggle />
-            {actions ?? (phoneLayout && <WorkspaceNav />)}
+            {actions ?? (phoneLayout && <WorkspaceMenu />)}
           </>
         }
       >

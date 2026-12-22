@@ -4,7 +4,7 @@
  */
 
 import type { PlantCatalogue } from '@/domain/catalogue/catalogue';
-import type { CareGuidance, ReferenceTablesWithCrops, ReferenceRow } from '@/domain/catalogue/referenceModel';
+import type { CareGuidance, ReferenceTablesWithCrops, ReferenceRow } from '@/domain/catalogue/referenceTables';
 import type { CropDraftState } from '@/features/catalogue/plants/utils/cropDraftReducer';
 import type { EditorRow, RelationshipLink, RelationshipTable } from '@/features/catalogue/plants/utils/cropEditor';
 

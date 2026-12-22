@@ -7,7 +7,7 @@ import { seedCatalogue } from '../../support/fixtures/catalogue.mjs';
 const admin = '11111111-1111-4111-8111-111111111111';
 let db, crop, cultivar, living, gardenId;
 
-// A living-mulch crop and variety, and the administrator's garden; each test gets its own copy.
+// A living-mulch crop and cultivar, and the administrator's garden; each test gets its own copy.
 const setup = databaseCopies(async () => {
   const db = await createDatabase({ users: { [admin]: 'admin@example.test' } });
   await seedCatalogue(db);

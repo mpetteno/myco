@@ -3,7 +3,7 @@
  * and the counts typed when seedbed work is recorded done.
  */
 
-import type { NoteTarget } from '@/domain/notes/noteModel';
+import type { NoteTarget } from '@/domain/notes/notes';
 import type { SeedbedEvent } from '@/domain/seedbed/recordedSeedbed';
 
 /** The counts typed for one line of seedbed work: sown or planted, lost and thrown away. */

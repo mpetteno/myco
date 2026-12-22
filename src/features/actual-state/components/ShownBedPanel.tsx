@@ -1,6 +1,6 @@
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
 import type { Bed } from '@/domain/layout/bed';
-import { areaNoteTarget } from '@/domain/notes/noteModel';
+import { areaNoteTarget } from '@/domain/notes/notes';
 import { useActualStateCommands, useActualStateShown } from '@/features/actual-state/hooks/actualStateContext';
 import type { ShownBedState } from '@/features/actual-state/hooks/useShownBed';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';

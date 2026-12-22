@@ -7,9 +7,9 @@
 import type { PlantCatalogue, CompanionRule, CompanionTarget, Crop } from '@/domain/catalogue/catalogue';
 import { companionTargetKey } from '@/domain/catalogue/catalogue';
 import { effectiveCalendar } from '@/domain/catalogue/cropGuidance';
-import { referenceSections } from '@/domain/catalogue/referenceModel';
-import type { ReferenceTablesWithCrops, ReferenceRow, RotationRule } from '@/domain/catalogue/referenceModel';
 import { plantingMethods } from '@/domain/catalogue/referenceOptions';
+import { referenceSections } from '@/domain/catalogue/referenceTables';
+import type { ReferenceTablesWithCrops, ReferenceRow, RotationRule } from '@/domain/catalogue/referenceTables';
 import type { RuleSide } from '@/domain/catalogue/rotationRules';
 import { cropColumns, cultivarColumns } from '@/features/catalogue/utils/catalogueColumns';
 
@@ -19,7 +19,7 @@ import type { CropDraft, EditorRow, EditorTable } from './cropEditor';
 // A row that is already saved outranks any new one about the same pair.
 const SAVED_ROW_PRIORITY = 100;
 
-// How specific a rule's side is: a variety outranks a crop, a crop outranks a family.
+// How specific a rule's side is: a cultivar outranks a crop, a crop outranks a family.
 const targetWeights: Record<CompanionTarget['kind'], number> = { family: 0, crop: 1, cultivar: 3 };
 
 const detailKeys = [

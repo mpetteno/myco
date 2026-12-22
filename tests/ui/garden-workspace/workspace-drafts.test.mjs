@@ -17,7 +17,7 @@ import {
   f,
   field,
   garden,
-  GardensWorkspace,
+  AppShell,
   h,
   I18nProvider,
   inspectAction,
@@ -112,7 +112,7 @@ test('a failed read of the drafts says why in the language the person switches t
     },
   });
   assert.match(chooser().querySelector('[role="alert"]').textContent, /Check your connection/);
-  await act(async () => root.render(h(I18nProvider, { locale: 'it' }, h(GardensWorkspace))));
+  await act(async () => root.render(h(I18nProvider, { locale: 'it' }, h(AppShell))));
   assert.match(chooser().querySelector('[role="alert"]').textContent, /Connessione non riuscita/);
 });
 

@@ -11,7 +11,7 @@ import { useCallback, useMemo, useState } from 'react';
 import { groundHistory } from '@/domain/advice/groundHistory';
 import type { SuggestionResult, SuggestionInput } from '@/domain/advice/suggestionEngine';
 import { suggest } from '@/domain/advice/suggestionEngine';
-import type { ReferenceTablesWithCrops } from '@/domain/catalogue/referenceModel';
+import type { ReferenceTablesWithCrops } from '@/domain/catalogue/referenceTables';
 import type { GardenLocation } from '@/domain/gardens/gardenLocation';
 import { referenceRead } from '@/features/catalogue/api/queries';
 import { useWithPlantCatalogue } from '@/features/catalogue/hooks/useWithPlantCatalogue';

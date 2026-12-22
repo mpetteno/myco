@@ -5,7 +5,7 @@
 
 import { useState } from 'react';
 
-import type { ReferenceField, ReferenceRow } from '@/domain/catalogue/referenceModel';
+import type { ReferenceField, ReferenceRow } from '@/domain/catalogue/referenceTables';
 import { initialFormValues } from '@/features/catalogue/reference/utils/referenceFormValues';
 
 export type ReferenceDraftOptions = {

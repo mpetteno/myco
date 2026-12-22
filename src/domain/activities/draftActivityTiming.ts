@@ -14,7 +14,7 @@ import type {
   TimingCrop,
 } from '@/domain/advice/activityTiming';
 import { areaCrops } from '@/domain/advice/groundHistory';
-import type { ReferenceTablesWithCrops } from '@/domain/catalogue/referenceModel';
+import type { ReferenceTablesWithCrops } from '@/domain/catalogue/referenceTables';
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
 import { areaPlanFromBed } from '@/domain/layout/areaPlan';
 import { cropSelectionKey } from '@/domain/layout/cropSnapshot';

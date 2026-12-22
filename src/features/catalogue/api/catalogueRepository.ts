@@ -125,7 +125,7 @@ const crop = (row: DatabaseRow): Crop => ({
   moonPreference: moonPreference(row, 'moon_preference'),
 });
 
-// A variety's empty value is null: it inherits its crop's.
+// A cultivar's empty value is null: it inherits its crop's.
 const cultivar = (row: DatabaseRow): PlantCultivar => ({
   id: text(row, 'id'),
   name: text(row, 'name'),

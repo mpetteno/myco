@@ -4,7 +4,7 @@
  */
 
 import type { CatalogueText } from '@/domain/catalogue/catalogueTranslation';
-import type { ReferenceField, ReferenceTablesWithCrops } from '@/domain/catalogue/referenceModel';
+import type { ReferenceField, ReferenceTablesWithCrops } from '@/domain/catalogue/referenceTables';
 import { referencedRows } from '@/features/catalogue/utils/catalogueColumns';
 import type { ReferencedTable } from '@/features/catalogue/utils/catalogueColumns';
 import type { Translator } from '@/shared/i18n/i18n';

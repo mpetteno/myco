@@ -1,7 +1,7 @@
 import type { ReactNode, RefObject } from 'react';
 
-import { wholeGarden } from '@/domain/notes/noteModel';
-import type { NoteTarget } from '@/domain/notes/noteModel';
+import { wholeGarden } from '@/domain/notes/notes';
+import type { NoteTarget } from '@/domain/notes/notes';
 import type { PhonePlace, PhoneStatus, PhoneWork } from '@/features/garden-workspace/types/phoneWorkspace';
 import { phoneScrollClass } from '@/features/garden-workspace/utils/phoneTabs';
 import { GardenRecap } from '@/features/layout-editor/garden/components/GardenRecap';

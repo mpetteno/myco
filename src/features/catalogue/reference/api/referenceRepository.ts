@@ -1,9 +1,17 @@
 /*
  * Reads the reference catalogue whole: care guidance, depths, rotation rules, planting calendars
- * and mulch categories. Saves one row of a table the shared reference editor edits, a variety
+ * and mulch categories. Saves one row of a table the shared reference editor edits, a cultivar
  * among them. See docs/catalogues.md, "Crops, cultivars and reference guidance".
  */
 
+import {
+  calendarActivities,
+  feedLevels,
+  mulchCategoryCodes,
+  plantingMethods,
+  rotationRelationships,
+  sunRequirements,
+} from '@/domain/catalogue/referenceOptions';
 import type {
   CalendarCoverage,
   CalendarProfile,
@@ -16,15 +24,7 @@ import type {
   ReferenceRow,
   ReferenceTables,
   RotationRule,
-} from '@/domain/catalogue/referenceModel';
-import {
-  calendarActivities,
-  feedLevels,
-  mulchCategoryCodes,
-  plantingMethods,
-  rotationRelationships,
-  sunRequirements,
-} from '@/domain/catalogue/referenceOptions';
+} from '@/domain/catalogue/referenceTables';
 import { catalogueTexts } from '@/features/catalogue/api/catalogueErrors';
 import type { SharedReferenceTable } from '@/features/catalogue/reference/utils/referenceSections';
 import { photoTexts } from '@/shared/photos/photoErrors';

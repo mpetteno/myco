@@ -1,6 +1,6 @@
 /*
- * The plant catalogue: families, crops, varieties and the companion rules between them. An empty
- * spacing is inherited, variety from crop and crop from family, and is unknown when all are
+ * The plant catalogue: families, crops, cultivars and the companion rules between them. An empty
+ * spacing is inherited, cultivar from crop and crop from family, and is unknown when all are
  * empty. Spacings are any positive cm; the border distance is a multiple of the 5 cm grid.
  * See docs/catalogues.md, "Using the catalogue".
  */
@@ -81,18 +81,18 @@ export type PlantCultivar = CatalogueRecord &
     readonly borderDistanceCm: number | null;
     readonly livingMulchEnabled: boolean | null;
     readonly moonPreference?: MoonPreference | null;
-    /** The variety's photo in storage, when it has one. */
+    /** The cultivar's photo in storage, when it has one. */
     readonly photoPath?: string | null;
   };
 
-/** The values a crop, or one of its varieties, is grown with (`effectiveCrop`). */
+/** The values a crop, or one of its cultivars, is grown with (`effectiveCrop`). */
 export type EffectiveCrop = Spacing & {
   readonly borderDistanceCm: number;
   readonly livingMulchEnabled: boolean;
   readonly moonPreference: MoonPreference;
 };
 
-// A crop as a companion rule sees it: its own id, its family and, when chosen, its variety.
+// A crop as a companion rule sees it: its own id, its family and, when chosen, its cultivar.
 type CompanionCrop = Pick<Crop, 'id' | 'familyId'> & { cultivarId?: string };
 
 /**
@@ -165,18 +165,18 @@ export function companionAdvice(
 }
 
 /**
- * What a crop, or one of its varieties, is grown with: each value the variety sets, else the
- * crop's, else, for spacing, its family's. A variety's own moon preference, "any" included,
+ * What a crop, or one of its cultivars, is grown with: each value the cultivar sets, else the
+ * crop's, else, for spacing, its family's. A cultivar's own moon preference, "any" included,
  * replaces its crop's.
  */
-export function effectiveCrop(crop: Crop, variety?: PlantCultivar, family?: PlantFamily): EffectiveCrop {
-  if (variety && variety.cropId !== crop.id) throw new Error('Cultivar does not belong to this crop.');
+export function effectiveCrop(crop: Crop, cultivar?: PlantCultivar, family?: PlantFamily): EffectiveCrop {
+  if (cultivar && cultivar.cropId !== crop.id) throw new Error('Cultivar does not belong to this crop.');
   return {
-    plantSpacingCm: variety?.plantSpacingCm ?? crop.plantSpacingCm ?? family?.plantSpacingCm ?? null,
-    rowSpacingCm: variety?.rowSpacingCm ?? crop.rowSpacingCm ?? family?.rowSpacingCm ?? null,
-    borderDistanceCm: variety?.borderDistanceCm ?? crop.borderDistanceCm,
-    livingMulchEnabled: variety?.livingMulchEnabled ?? crop.livingMulchEnabled ?? false,
-    moonPreference: variety?.moonPreference ?? crop.moonPreference ?? 'any',
+    plantSpacingCm: cultivar?.plantSpacingCm ?? crop.plantSpacingCm ?? family?.plantSpacingCm ?? null,
+    rowSpacingCm: cultivar?.rowSpacingCm ?? crop.rowSpacingCm ?? family?.rowSpacingCm ?? null,
+    borderDistanceCm: cultivar?.borderDistanceCm ?? crop.borderDistanceCm,
+    livingMulchEnabled: cultivar?.livingMulchEnabled ?? crop.livingMulchEnabled ?? false,
+    moonPreference: cultivar?.moonPreference ?? crop.moonPreference ?? 'any',
   };
 }
 

@@ -16,7 +16,7 @@ const {
   I18nProvider,
   gardenErrors,
   toDataError,
-  WorkspaceNavigation,
+  WorkspaceNavigationProvider,
 } = await loadModule('tests/ui/catalogue/reference-modules.ts', 'ui', {
   plugins: [standInPlugin()],
   external: ['react', 'react-dom', 'react/jsx-runtime'],
@@ -57,7 +57,7 @@ const empty = () =>
     ].map((key) => [key, []]),
   );
 
-// The stand-ins' fixture for the rows `data`: its crops, families and varieties, written as columns,
+// The stand-ins' fixture for the rows `data`: its crops, families and cultivars, written as columns,
 // become the plant catalogue as loadCatalogue reads them; the rest are the reference tables.
 function referenceFixture({ isAdmin = false, crops = [], plant_families = [], plant_cultivars = [], ...references }) {
   const catalogue = {
@@ -88,7 +88,7 @@ function referenceFixture({ isAdmin = false, crops = [], plant_families = [], pl
 async function open(Component, props, data) {
   globalThis.__fixture = referenceFixture(data);
   setRoot(createRoot(document.getElementById('root')));
-  await act(async () => root.render(inWorkspace({ WorkspaceNavigation }, createElement(Component, props))));
+  await act(async () => root.render(inWorkspace({ WorkspaceNavigationProvider }, createElement(Component, props))));
 }
 
 test('readers browse cultivar guidance without management controls; admin errors preserve overrides', async () => {
@@ -377,7 +377,7 @@ test('changing the session language updates cultivar details, inherited guidance
         createElement(
           I18nProvider,
           { locale },
-          inWorkspace({ WorkspaceNavigation }, createElement(Component, { key, section: 'plant_cultivars' })),
+          inWorkspace({ WorkspaceNavigationProvider }, createElement(Component, { key, section: 'plant_cultivars' })),
         ),
       ),
     );

@@ -1,4 +1,4 @@
-import { wholeGarden } from '@/domain/notes/noteModel';
+import { wholeGarden } from '@/domain/notes/notes';
 import {
   ActualStateCommandsContext,
   ActualStateShownContext,

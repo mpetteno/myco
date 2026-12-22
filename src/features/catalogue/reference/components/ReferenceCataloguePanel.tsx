@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-import type { ReferenceRow } from '@/domain/catalogue/referenceModel';
+import type { ReferenceRow } from '@/domain/catalogue/referenceTables';
 import { CatalogueDescription } from '@/features/catalogue/components/CatalogueDescription';
 import { CatalogueEntryRow } from '@/features/catalogue/components/CatalogueEntryRow';
 import { CatalogueLoadState } from '@/features/catalogue/components/CatalogueLoadState';
@@ -25,7 +25,7 @@ import { ReferenceEntryActions } from './ReferenceEntryActions';
 import { ReferenceForm } from './ReferenceForm';
 import { ReferenceRemovalDialog } from './ReferenceRemovalDialog';
 
-/** A section of the reference editor: its list, an entry's form, or a variety's page. */
+/** A section of the reference editor: its list, an entry's form, or a cultivar's page. */
 export function ReferenceCataloguePanel({ section }: { section: SharedReferenceTable }) {
   const { t, locale } = useI18n();
   const display = useCatalogueText();

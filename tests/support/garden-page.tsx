@@ -14,7 +14,7 @@ import type { GardenEditorInput } from '@/features/layout-editor/garden/types/ga
 import type { GardenSession } from '@/features/layout-editor/garden/types/gardenSession';
 import { draftSaveTexts } from '@/features/records/api/activityErrors';
 import { dataErrorOfKind } from '@/shared/errors/dataError';
-import { WorkspaceNav } from '@/shared/navigation/WorkspaceNav';
+import { WorkspaceMenu } from '@/shared/navigation/WorkspaceMenu';
 import { ThemeToggle } from '@/shared/theme/ThemeToggle';
 
 import { wordedBy } from './stand-ins/failures';
@@ -45,7 +45,7 @@ function PlainHeader({ context }: { context: EditorHeaderContext }) {
       )}
       {actions}
       <ThemeToggle />
-      <WorkspaceNav />
+      <WorkspaceMenu />
     </header>
   );
 }

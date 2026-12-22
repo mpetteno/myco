@@ -1,5 +1,5 @@
 import { MAX_MONTH_WINDOWS } from '@/domain/catalogue/calendarMonths';
-import { referenceSections } from '@/domain/catalogue/referenceModel';
+import { referenceSections } from '@/domain/catalogue/referenceTables';
 import { MonthField } from '@/features/catalogue/components/MonthField';
 import type { CropEditorActions, CropEditorView } from '@/features/catalogue/plants/types/cropEditorView';
 import type { EditorRow } from '@/features/catalogue/plants/utils/cropEditor';

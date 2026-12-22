@@ -10,8 +10,8 @@ import type { RefObject } from 'react';
 
 import { combineWork } from '@/domain/calendar/calendarEntries';
 import type { CalendarEntry } from '@/domain/calendar/calendarEntries';
-import { noteTargets } from '@/domain/notes/noteModel';
-import type { NoteTarget } from '@/domain/notes/noteModel';
+import { noteTargets } from '@/domain/notes/notes';
+import type { NoteTarget } from '@/domain/notes/notes';
 import { lifecycleStatistics } from '@/domain/records/plantOutcomes';
 import type { LifecycleStatistics } from '@/domain/records/plantOutcomes';
 import type { ListedRecord, RecordWithScene } from '@/domain/records/records';
@@ -72,7 +72,8 @@ export type WorkspaceDisplay = WorkspaceShown & {
   latestRecordShown: RecordWithScene | undefined;
   locationsUnavailable: boolean;
   draftPlanHeading: RefObject<HTMLHeadingElement | null>;
-  bannerError: string | false | null;
+  /** What the workspace says went wrong, in a banner; the open editor shows its own save's failure. */
+  bannerError?: string;
   viewingCurrentLayout: boolean;
 };
 
@@ -170,7 +171,7 @@ export function useWorkspaceDisplay(workspace: Parts): WorkspaceDisplay {
     bannerError:
       workspace.error ||
       workspace.workFailure ||
-      (!screen.editorActive && workspace.draftError && errorText(workspace.draftError, t)),
+      (workspace.draftError && !screen.editorActive ? errorText(workspace.draftError, t) : undefined),
     viewingCurrentLayout:
       page === 'actualState' &&
       shownState.kind === 'recorded' &&

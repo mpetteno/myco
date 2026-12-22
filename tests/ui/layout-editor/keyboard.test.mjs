@@ -18,7 +18,7 @@ import {
   root,
   setRoot,
   layoutEditorFixture,
-  WorkspaceNavigation,
+  WorkspaceNavigationProvider,
 } from '../../support/ui/layout-editor.mjs';
 import { inWorkspace } from '../../support/ui/navigation.mjs';
 
@@ -64,7 +64,7 @@ async function open(beds = [bed], options = {}) {
   await act(async () =>
     root.render(
       inWorkspace(
-        { WorkspaceNavigation },
+        { WorkspaceNavigationProvider },
         createElement(GardenPage, {
           garden: { ...document, id: 'garden-a', ownerId: 'owner-a', version: 1, updatedAt: '2026-01-01' },
           actions: {

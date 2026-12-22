@@ -33,7 +33,7 @@ export function PlantDetailContent({ initial, siblings: initialSiblings, onBack 
       setTarget(next);
       setSiblings(sequence);
     };
-    navigation.request(action);
+    navigation.requestLeave(action);
   }
   const links = (catalogue: PlantCatalogue) => (
     <PlantDetailLinks catalogue={catalogue} target={target} siblings={siblings} onOpen={open} />

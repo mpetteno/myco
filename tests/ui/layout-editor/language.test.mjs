@@ -22,7 +22,7 @@ import {
   selectArea,
   setRoot,
   type,
-  WorkspaceNavigation,
+  WorkspaceNavigationProvider,
 } from '../../support/ui/layout-editor.mjs';
 import { inWorkspace } from '../../support/ui/navigation.mjs';
 
@@ -140,7 +140,7 @@ test('Italian garden action dialogs translate permissions and preserve user name
       createElement(
         I18nProvider,
         { locale: 'it-IT' },
-        inWorkspace({ WorkspaceNavigation }, [
+        inWorkspace({ WorkspaceNavigationProvider }, [
           createElement(DeleteGardenDialog, {
             key: 'delete',
             name,

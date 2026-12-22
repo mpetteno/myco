@@ -1,6 +1,6 @@
 import type { PlantingSeason } from '@/domain/catalogue/plantingCalendar';
 import { regionalCalendar, seedbedWindow } from '@/domain/catalogue/plantingCalendar';
-import type { ReferenceTablesWithCrops } from '@/domain/catalogue/referenceModel';
+import type { ReferenceTablesWithCrops } from '@/domain/catalogue/referenceTables';
 import type { GardenLocation } from '@/domain/gardens/gardenLocation';
 import type { SeedbedCrop } from '@/domain/seedbed/seedbed';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';

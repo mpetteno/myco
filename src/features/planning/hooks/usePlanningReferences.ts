@@ -3,7 +3,7 @@
  * their shared queries. `loading` is false after a failure too, with `loadFailed` set; retry reads again.
  */
 
-import type { ReferenceTablesWithCrops } from '@/domain/catalogue/referenceModel';
+import type { ReferenceTablesWithCrops } from '@/domain/catalogue/referenceTables';
 import { referenceRead } from '@/features/catalogue/api/queries';
 import { useWithPlantCatalogue } from '@/features/catalogue/hooks/useWithPlantCatalogue';
 

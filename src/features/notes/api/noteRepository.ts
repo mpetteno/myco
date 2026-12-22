@@ -6,8 +6,8 @@
  * See docs/saved-gardens.md, "Garden Notes".
  */
 
-import { MAX_NOTE_TARGET_LABEL_LENGTH, noteCategories, noteTargetKinds } from '@/domain/notes/noteModel';
-import type { Note, NoteTarget } from '@/domain/notes/noteModel';
+import { MAX_NOTE_TARGET_LABEL_LENGTH, noteCategories, noteTargetKinds } from '@/domain/notes/notes';
+import type { Note, NoteTarget } from '@/domain/notes/notes';
 import type { NoteListFilters } from '@/features/notes/types/gardenNotes';
 import { uploadStagedPhoto } from '@/shared/photos/photoRepository';
 import { getSupabaseClient } from '@/shared/supabase/client';

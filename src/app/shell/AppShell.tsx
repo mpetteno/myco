@@ -1,7 +1,7 @@
 import { useState } from 'react';
 
 import type { SavedGarden } from '@/domain/gardens/gardenDocument';
-import { AuthShell } from '@/features/account/components/AuthShell';
+import { CardScreen } from '@/features/account/components/CardScreen';
 import { CatalogueContent } from '@/features/catalogue/components/CatalogueContent';
 import { GardenWorkspacePage } from '@/features/garden-workspace/components/GardenWorkspacePage';
 import type { FullCalendarFrame, ShellActions } from '@/features/garden-workspace/types/workspaceTypes';
@@ -13,8 +13,8 @@ import type { TranslationKey } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import type { EditorContext } from '@/shared/navigation/address';
 import { ScreenShownScope } from '@/shared/navigation/ScreenShownScope';
-import { WorkspaceNav } from '@/shared/navigation/WorkspaceNav';
-import { WorkspaceNavigation } from '@/shared/navigation/WorkspaceNavigation';
+import { WorkspaceMenu } from '@/shared/navigation/WorkspaceMenu';
+import { WorkspaceNavigationProvider } from '@/shared/navigation/WorkspaceNavigationProvider';
 import { KeptScreen } from '@/shared/ui/KeptScreen';
 
 import { NoCalendarNotice } from './NoCalendarNotice';
@@ -27,7 +27,7 @@ const editorBackKeys: Record<EditorContext, TranslationKey> = {
   bed: 'workspace.backBed',
 };
 
-export function GardensWorkspace() {
+export function AppShell() {
   const { t } = useI18n();
   const userId = useSignedInUser().id;
   const store = useGardens(userId);
@@ -50,7 +50,7 @@ export function GardensWorkspace() {
   }
   const open = store.active;
   const shell: ShellActions = {
-    onSaved: store.remember,
+    onSaved: store.updateListed,
     onReload: async () => {
       if (open) await store.choose(open.id);
     },
@@ -62,7 +62,11 @@ export function GardensWorkspace() {
   };
   const fullCalendar: FullCalendarFrame = { active: calendarOpen, onBack: back, onShowGarden: showGarden, backLabel };
   return (
-    <WorkspaceNavigation destination={destination} onNavigate={navigate} calendarAvailable={!!store.active && settled}>
+    <WorkspaceNavigationProvider
+      destination={destination}
+      onNavigate={navigate}
+      calendarAvailable={!!store.active && settled}
+    >
       {/* Keep the editor draft mounted: the active document may predate its latest autosave. */}
       <KeptScreen shown={!catalogueOpen} prefix="hidden-gardens-" screen="gardens">
         <ScreenShownScope value={!catalogueOpen}>
@@ -75,7 +79,7 @@ export function GardensWorkspace() {
               fullCalendar={fullCalendar}
             />
           ) : (
-            <AuthShell
+            <CardScreen
               title={store.loading ? t('workspace.loadingGardens') : t('workspace.yourGardens')}
               back={
                 phoneLayout
@@ -86,7 +90,7 @@ export function GardensWorkspace() {
                     }
                   : undefined
               }
-              actions={<WorkspaceNav phoneMenu={phoneLayout} onChooseGardens={settled ? showList : undefined} />}
+              actions={<WorkspaceMenu phoneMenu={phoneLayout} onChooseGardens={settled ? showList : undefined} />}
             >
               <NoGardenStatus
                 loading={store.loading}
@@ -97,7 +101,7 @@ export function GardensWorkspace() {
                 onChoose={showList}
                 onCreate={() => openList('newGarden')}
               />
-            </AuthShell>
+            </CardScreen>
           )}
           {list !== 'closed' && (
             <GardensPicker
@@ -124,7 +128,7 @@ export function GardensWorkspace() {
           {catalogueVisited && <CatalogueContent backLabel={backLabel} onBack={back} />}
         </ScreenShownScope>
       </KeptScreen>
-    </WorkspaceNavigation>
+    </WorkspaceNavigationProvider>
   );
 }
 

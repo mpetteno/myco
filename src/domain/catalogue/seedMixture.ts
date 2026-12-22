@@ -1,5 +1,5 @@
 /*
- * A seed mixture: one to fifty crops or varieties, none twice, each with its share of the seed
+ * A seed mixture: one to fifty crops or cultivars, none twice, each with its share of the seed
  * weight in percent, the shares adding up to 100. The database refuses the same. A snapshot
  * carries the crops themselves, so a saved sowing does not depend on the catalogue.
  * See docs/catalogues.md, "Seed mixtures".
@@ -69,7 +69,7 @@ export function validateSeedMixture(details: SeedMixtureDetails): Message | null
 
 /**
  * The mixture with each of its crops as the catalogue has it now, or the problem when the
- * catalogue no longer has one of its crops or varieties.
+ * catalogue no longer has one of its crops or cultivars.
  */
 export function snapshotSeedMixture(
   mixture: SeedMixture,

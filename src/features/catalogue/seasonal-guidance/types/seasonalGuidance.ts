@@ -1,7 +1,7 @@
 /* What the parts of the seasonal guidance share: its settings sections, its crops and its filters. */
 
-import type { PlantCalendarEntry } from '@/domain/catalogue/referenceModel';
 import type { CalendarActivity } from '@/domain/catalogue/referenceOptions';
+import type { PlantCalendarEntry } from '@/domain/catalogue/referenceTables';
 
 /** The calendar settings an administrator opens from the seasonal guidance. */
 export type CalendarSection = 'calendar_profiles' | 'calendar_coverage';

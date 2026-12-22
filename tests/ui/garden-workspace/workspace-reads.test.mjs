@@ -29,7 +29,7 @@ import {
   garden,
   h,
   I18nProvider,
-  GardensWorkspace,
+  AppShell,
   move,
   open,
   record,
@@ -598,7 +598,7 @@ test('with the catalogue over the garden a focus reads nothing, and Back to the 
 test('a failed read of the work on screen follows a language switch', async () => {
   await open({ records: [record('latest', '2026-01-01', garden)], timelineLoad: offlineOnce() });
   assert.ok(alerts().some((text) => /Could not connect\. Check your connection/.test(text)));
-  await act(async () => root.render(h(I18nProvider, { locale: 'it' }, h(GardensWorkspace))));
+  await act(async () => root.render(h(I18nProvider, { locale: 'it' }, h(AppShell))));
   assert.ok(
     alerts().some((text) => /Connessione non riuscita/.test(text)),
     `in Italian: ${alerts()}`,

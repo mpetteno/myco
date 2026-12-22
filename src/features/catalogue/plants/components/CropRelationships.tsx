@@ -24,7 +24,7 @@ export function CropRelationships({ table, rows, view, actions }: Props) {
       label: display.name('crops', row),
       familyId: row.id === cropId ? family?.id : row.familyId,
     })),
-    // A crop's varieties together: by the label, which starts with the crop's name.
+    // A crop's cultivars together: by the label, which starts with the crop's name.
     ...(catalogue.cultivars ?? [])
       .map((row) => {
         const parent = catalogue.crops.find((item) => item.id === row.cropId);

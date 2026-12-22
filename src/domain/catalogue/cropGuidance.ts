@@ -1,14 +1,14 @@
 /*
- * What a crop, or one of its varieties, is grown with from the reference catalogue: its care
- * and its calendar entries, each a variety's own else its crop's, and the seedbed figures its
+ * What a crop, or one of its cultivars, is grown with from the reference catalogue: its care
+ * and its calendar entries, each a cultivar's own else its crop's, and the seedbed figures its
  * care gives. See docs/catalogues.md, "Crops, cultivars and reference guidance".
  */
 
 import { DATABASE_INTEGER_MAX } from '@/domain/fieldLimits';
 import { FULL_PERCENT } from '@/shared/units/percent';
 
-import { seedbedGrowingDayKeys, seedbedSurvivalKey } from './referenceModel';
-import type { CareValues, PlantCalendarEntry, PlantDepth, ReferenceTablesWithCrops } from './referenceModel';
+import { seedbedGrowingDayKeys, seedbedSurvivalKey } from './referenceTables';
+import type { CareValues, PlantCalendarEntry, PlantDepth, ReferenceTablesWithCrops } from './referenceTables';
 
 /** Percent of seeds expected to give a seedling when the catalogue gives no figure. */
 export const DEFAULT_SEEDBED_SURVIVAL = 80;
@@ -16,7 +16,7 @@ export const DEFAULT_SEEDBED_SURVIVAL = 80;
 /** How long a seedling grows in the seedbed before it is transplanted, in days. */
 export type GrowingDays = { readonly minDays: number; readonly maxDays: number };
 
-/** The care a crop, or one of its varieties, is grown with: each value the variety sets, else the crop's. */
+/** The care a crop, or one of its cultivars, is grown with: each value the cultivar sets, else the crop's. */
 export function effectiveGuidance(
   references: ReferenceTablesWithCrops,
   cropId: string,
@@ -69,7 +69,7 @@ export function seedbedGrowingDays(
   return growingDaysRange(guidance[seedbedGrowingDayKeys[0]], guidance[seedbedGrowingDayKeys[1]]);
 }
 
-/** A crop's planting depths: a variety's own depth replaces its crop's for the same planting method. */
+/** A crop's planting depths: a cultivar's own depth replaces its crop's for the same planting method. */
 export function effectiveDepths(
   references: ReferenceTablesWithCrops,
   cropId: string,
@@ -85,7 +85,7 @@ export function effectiveDepths(
   );
 }
 
-/** A variety's entry replaces its crop's for the same activity and method; the crop's other entries still apply. */
+/** A cultivar's entry replaces its crop's for the same activity and method; the crop's other entries still apply. */
 export function effectiveCalendar(
   references: ReferenceTablesWithCrops,
   cropId: string,

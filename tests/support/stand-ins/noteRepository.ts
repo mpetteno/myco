@@ -5,8 +5,8 @@
  * `notesLoad`, `noteDelete` and `photoUpload` let a test hold or fail a read, a delete or an upload.
  */
 
-import { noteTargetKey } from '@/domain/notes/noteModel';
-import type { Note } from '@/domain/notes/noteModel';
+import { noteTargetKey } from '@/domain/notes/notes';
+import type { Note } from '@/domain/notes/notes';
 import { noteDeleteTexts, noteLoadTexts, noteSaveTexts } from '@/features/notes/api/noteErrors';
 import type * as Real from '@/features/notes/api/noteRepository';
 import { dataError, toDataError } from '@/shared/errors/dataError';

@@ -34,13 +34,13 @@ globalThis.ResizeObserver = class {
 
 export const {
   GardenWorkspacePage,
-  GardensWorkspace,
+  AppShell,
   I18nProvider,
-  WorkspaceNavigation,
+  WorkspaceNavigationProvider,
   dayInMonth,
   addDays,
   latestRecorded,
-  WorkspaceShell,
+  AppProviders,
   AuthServiceProvider,
   supabaseAuth,
   SessionProvider,
@@ -50,7 +50,7 @@ export const {
 export const createRoot = shellRoot({
   createRoot: createReactRoot,
   createElement: h,
-  WorkspaceShell,
+  AppProviders,
   AuthServiceProvider,
   supabaseAuth,
   SessionProvider,
@@ -360,7 +360,7 @@ export async function openShell(options = {}) {
   const shown = structuredClone(options.garden ?? garden);
   globalThis.__fixture = startingFixture(shown, options);
   setRoot(createRoot(document.getElementById('root')));
-  await act(async () => root.render(h(I18nProvider, { locale: options.locale ?? 'en' }, h(GardensWorkspace))));
+  await act(async () => root.render(h(I18nProvider, { locale: options.locale ?? 'en' }, h(AppShell))));
   for (let turn = 0; turn < 10 && !document.querySelector('[data-garden-page]'); turn++) await act(async () => {});
 }
 
@@ -382,7 +382,7 @@ export async function openPageAlone(options = {}) {
         I18nProvider,
         { locale: options.locale ?? 'en' },
         h(
-          WorkspaceNavigation,
+          WorkspaceNavigationProvider,
           { destination: 'gardens', onNavigate: () => {} },
           h(GardenWorkspacePage, {
             garden: shown,

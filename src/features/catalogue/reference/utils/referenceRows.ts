@@ -5,8 +5,8 @@
 
 import { isTranslatableCatalogueField } from '@/domain/catalogue/catalogueTranslation';
 import type { CatalogueText } from '@/domain/catalogue/catalogueTranslation';
-import { referenceSections } from '@/domain/catalogue/referenceModel';
-import type { ReferenceField, ReferenceTablesWithCrops, ReferenceRow } from '@/domain/catalogue/referenceModel';
+import { referenceSections } from '@/domain/catalogue/referenceTables';
+import type { ReferenceField, ReferenceTablesWithCrops, ReferenceRow } from '@/domain/catalogue/referenceTables';
 import { formText } from '@/features/catalogue/plants/utils/cropEditor';
 import { referencedRows } from '@/features/catalogue/utils/catalogueColumns';
 import type { ReferencedTable } from '@/features/catalogue/utils/catalogueColumns';
@@ -52,7 +52,7 @@ export function visibleReferenceRows(view: ReferenceListView, search: string): R
   return rows;
 }
 
-// The rows a section lists, under their column names: its varieties come from the plant catalogue.
+// The rows a section lists, under their column names: its cultivars come from the plant catalogue.
 function sectionRows(references: ReferenceTablesWithCrops, section: SharedReferenceTable): readonly ReferenceRow[] {
   return section === 'plant_cultivars' ? referencedRows(references, section) : references[section];
 }

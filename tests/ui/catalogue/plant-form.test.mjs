@@ -11,7 +11,7 @@ import {
   root,
   setRoot,
   type,
-  WorkspaceNavigation,
+  WorkspaceNavigationProvider,
 } from '../../support/ui/layout-editor.mjs';
 import { inWorkspace } from '../../support/ui/navigation.mjs';
 
@@ -30,7 +30,10 @@ const saved = () => globalThis.__fixture.writes.map((write) => write.details);
 const render = (kind) =>
   act(async () =>
     root.render(
-      inWorkspace({ WorkspaceNavigation }, createElement(PlantEntryForm, { key: kind, kind, families, onCancel() {} })),
+      inWorkspace(
+        { WorkspaceNavigationProvider },
+        createElement(PlantEntryForm, { key: kind, kind, families, onCancel() {} }),
+      ),
     ),
   );
 

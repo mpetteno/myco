@@ -9,7 +9,7 @@ import { ErrorText } from '@/shared/ui/ErrorText';
 import { Hint } from '@/shared/ui/Hint';
 
 import { useAuthService } from './AuthServiceProvider';
-import { AuthShell } from './AuthShell';
+import { CardScreen } from './CardScreen';
 import { NewPasswordFields } from './NewPasswordFields';
 
 /**
@@ -45,7 +45,7 @@ export function PasswordChangeScreen({ email }: { email: string | null }) {
   }
 
   return (
-    <AuthShell title={t('auth.changeHeading')}>
+    <CardScreen title={t('auth.changeHeading')}>
       <Hint size="sm" className="leading-relaxed">
         {t('auth.changeHelp')}
       </Hint>
@@ -70,6 +70,6 @@ export function PasswordChangeScreen({ email }: { email: string | null }) {
       <Button type="button" variant="secondary" disabled={pending} onClick={leave}>
         {t('language.signOut')}
       </Button>
-    </AuthShell>
+    </CardScreen>
   );
 }

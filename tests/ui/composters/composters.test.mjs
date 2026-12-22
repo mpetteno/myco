@@ -16,7 +16,7 @@ import {
   f,
   field,
   garden,
-  GardensWorkspace,
+  AppShell,
   h,
   I18nProvider,
   inspectAction,
@@ -475,7 +475,7 @@ test("a language switch does not read a composter's fill readings again", async 
   await act(async () => canvasProps('garden').selection.onSelect(bin.id, { openDetails: true }));
   const reads = f().fillReads;
   assert.ok(reads > 0, 'the readings were read once');
-  await act(async () => root.render(h(I18nProvider, { locale: 'it' }, h(GardensWorkspace))));
+  await act(async () => root.render(h(I18nProvider, { locale: 'it' }, h(AppShell))));
   assert.equal(f().fillReads, reads);
 });
 

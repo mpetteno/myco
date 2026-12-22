@@ -10,8 +10,8 @@ import { isCancelledError, useQueryClient } from '@tanstack/react-query';
 import { useLayoutEffect, useRef, useState } from 'react';
 import type { RefObject } from 'react';
 
-import { noteTargetKey, wholeGarden } from '@/domain/notes/noteModel';
-import type { Note, NoteTarget } from '@/domain/notes/noteModel';
+import { noteTargetKey, wholeGarden } from '@/domain/notes/notes';
+import type { Note, NoteTarget } from '@/domain/notes/notes';
 import { deleteNote } from '@/features/notes/api/noteRepository';
 import { notesKey } from '@/features/notes/api/queries';
 import { useNoteFilters } from '@/features/notes/hooks/useNoteFilters';

@@ -8,7 +8,7 @@
 import type { ReactNode } from 'react';
 
 import type { GardenDraft } from '@/domain/activities/drafts';
-import type { NoteTarget } from '@/domain/notes/noteModel';
+import type { NoteTarget } from '@/domain/notes/notes';
 import type { BedFocus, GardenCorrection, ShownState } from '@/features/actual-state/utils/shownState';
 import type { WorkspacePage, GardenWorkspaceView } from '@/shared/navigation/address';
 

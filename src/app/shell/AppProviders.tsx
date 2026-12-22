@@ -5,7 +5,7 @@ import { GuidePage } from '@/features/guide/components/GuidePage';
 import { AddressProvider } from '@/shared/navigation/AddressProvider';
 import { SheetMenuScope } from '@/shared/navigation/SheetMenuScope';
 import type { SheetMenu } from '@/shared/navigation/SheetMenuScope';
-import { WorkspaceNav } from '@/shared/navigation/WorkspaceNav';
+import { WorkspaceMenu } from '@/shared/navigation/WorkspaceMenu';
 import { WorkspacePanelsScope } from '@/shared/navigation/WorkspacePanelsScope';
 import type { WorkspacePanels } from '@/shared/navigation/WorkspacePanelsScope';
 import { UndoToastHost } from '@/shared/ui/UndoToastHost';
@@ -17,7 +17,7 @@ import { UndoToastHost } from '@/shared/ui/UndoToastHost';
 // store that reads and writes the browser's address.
 const panels: WorkspacePanels = { Account: AccountPanel, Help: GuidePage };
 
-export function WorkspaceShell({ children }: { children: ReactNode }) {
+export function AppProviders({ children }: { children: ReactNode }) {
   return (
     <AddressProvider>
       <WorkspacePanelsScope value={panels}>
@@ -29,4 +29,4 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
   );
 }
 
-const renderSheetMenu: SheetMenu = (props) => <WorkspaceNav {...props} />;
+const renderSheetMenu: SheetMenu = (props) => <WorkspaceMenu {...props} />;

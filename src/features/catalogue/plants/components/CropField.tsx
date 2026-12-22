@@ -2,8 +2,8 @@ import { MAX_SCIENTIFIC_NAME_LENGTH, moonPreferenceLabels, moonPreferences } fro
 import { isTranslatableCatalogueField } from '@/domain/catalogue/catalogueTranslation';
 import type { CatalogueEntity } from '@/domain/catalogue/catalogueTranslation';
 import { DEFAULT_SEEDBED_SURVIVAL } from '@/domain/catalogue/cropGuidance';
-import { seedbedSurvivalKey } from '@/domain/catalogue/referenceModel';
-import type { ReferenceField, ReferenceTablesWithCrops, ReferenceRow } from '@/domain/catalogue/referenceModel';
+import { seedbedSurvivalKey } from '@/domain/catalogue/referenceTables';
+import type { ReferenceField, ReferenceTablesWithCrops, ReferenceRow } from '@/domain/catalogue/referenceTables';
 import { MAX_NAME_LENGTH } from '@/domain/fieldLimits';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import type { CropEditorView } from '@/features/catalogue/plants/types/cropEditorView';

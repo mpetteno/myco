@@ -112,7 +112,7 @@ test('rotation rules are directional, prefer cultivar specificity, and resolve t
   assert.equal(rotationAdvice(previous, current, [broad]).relationship, 'unknown');
 });
 
-test('a rule naming the variety on one side beats a rule naming the crop on both', () => {
+test('a rule naming the cultivar on one side beats a rule naming the crop on both', () => {
   const current = { ...cropSnapshot(), cultivarId: 'cultivar' },
     previous = cropSnapshot('old', 'old-family');
   const variety = rotation({

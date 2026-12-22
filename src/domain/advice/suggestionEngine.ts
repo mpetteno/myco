@@ -1,5 +1,5 @@
 /*
- * Crop ideas for an area: every crop, variety and seed mixture of the catalogue weighed against
+ * Crop ideas for an area: every crop, cultivar and seed mixture of the catalogue weighed against
  * the regional calendar, what grew on the same ground, the neighbours and the room there is,
  * then ranked. Missing history or calendar data reads as unknown, never as a point in favour.
  * See docs/suggestions.md, "Choosing plants and green manure".
@@ -8,7 +8,7 @@
 import type { PlantCatalogue } from '@/domain/catalogue/catalogue';
 import { effectiveDepths, effectiveGuidance } from '@/domain/catalogue/cropGuidance';
 import { cropCalendar, regionalCalendar } from '@/domain/catalogue/plantingCalendar';
-import type { CareValues, ReferenceTablesWithCrops } from '@/domain/catalogue/referenceModel';
+import type { CareValues, ReferenceTablesWithCrops } from '@/domain/catalogue/referenceTables';
 import type { SeedMixture } from '@/domain/catalogue/seedMixture';
 import type { GardenLocation } from '@/domain/gardens/gardenLocation';
 import type { AreaPlan } from '@/domain/layout/areaPlan';

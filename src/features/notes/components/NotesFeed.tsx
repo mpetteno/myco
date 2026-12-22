@@ -1,4 +1,4 @@
-import { noteTargetKey, noteTargetKindLabels, noteCategoryLabels } from '@/domain/notes/noteModel';
+import { noteTargetKey, noteTargetKindLabels, noteCategoryLabels } from '@/domain/notes/notes';
 import { useNotesList } from '@/features/notes/hooks/useNotesList';
 import type { NoteListFilters, NotesGarden, NotesListRead, Screen } from '@/features/notes/types/gardenNotes';
 import { useI18n } from '@/shared/i18n/I18nProvider';

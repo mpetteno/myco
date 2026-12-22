@@ -10,7 +10,7 @@ import { SelectField } from '@/shared/ui/SelectField';
 
 import { CropSearchField } from './CropSearchField';
 
-/** Picks a crop, with a variety if it has any, by family, by name or by search: it hands back the crop. */
+/** Picks a crop, with a cultivar if it has any, by family, by name or by search: it hands back the crop. */
 export function CropCultivarFields({
   catalogue,
   crop,
@@ -26,7 +26,7 @@ export function CropCultivarFields({
 }) {
   const { t, locale } = useI18n();
   const display = useCatalogueText();
-  // The crop or variety a field or a search result names, as the catalogue has it now.
+  // The crop or cultivar a field or a search result names, as the catalogue has it now.
   const pick = (key: string) => {
     const next = snapshotFromPickerKey(key, catalogue);
     if (next) onCrop(next);

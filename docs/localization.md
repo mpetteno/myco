@@ -206,7 +206,7 @@ and the guide's content. Code passes a message key and the screen translates it:
   Status, Problem or Feedback); text worded earlier and passed through a
   variable, a reducer or another hook is the reviewer's to find.
 - A field or section of the reference catalogue names its label by key
-  (`Field.label` in `domain/catalogue/referenceModel.ts`).
+  (`Field.label` in `domain/catalogue/referenceTables.ts`).
 - A stored option, such as a planting method or a region, names its message
   through a table (see below).
 

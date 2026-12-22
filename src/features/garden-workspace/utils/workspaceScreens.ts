@@ -98,7 +98,7 @@ export function headerPage(parts: WorkspaceParts, shown: ScreenShown): HeaderPag
       openNotes: parts.openNotes,
     },
     notices: {
-      error: parts.bannerError || undefined,
+      error: parts.bannerError,
       refreshing: parts.refreshing,
       retry: () => {
         parts.clearError();

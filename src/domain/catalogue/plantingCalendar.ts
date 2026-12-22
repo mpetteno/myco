@@ -9,8 +9,8 @@ import type { CropSnapshot } from '@/domain/layout/cropSnapshot';
 
 import { monthInWindow } from './calendarMonths';
 import { effectiveCalendar } from './cropGuidance';
-import type { CalendarProfile, CalendarWindow, PlantCalendarEntry, ReferenceTablesWithCrops } from './referenceModel';
 import type { CalendarActivity } from './referenceOptions';
+import type { CalendarProfile, CalendarWindow, PlantCalendarEntry, ReferenceTablesWithCrops } from './referenceTables';
 
 /** How a month stands against a crop's calendar: in its months, outside them, without any month in the
  * region, or without calendar entries at all. */
@@ -52,7 +52,7 @@ export function regionalCalendar(
   return references?.calendar_profiles.find((profile) => profile.id === coverage?.calendar_profile_id);
 }
 
-/** A crop's entries for the kinds of work in `activities`, a variety's own in place of its crop's, and their months. */
+/** A crop's entries for the kinds of work in `activities`, a cultivar's own in place of its crop's, and their months. */
 export function cropCalendar(
   { references, profileId }: CalendarSource,
   crop: Pick<CropSnapshot, 'id' | 'cultivarId'>,

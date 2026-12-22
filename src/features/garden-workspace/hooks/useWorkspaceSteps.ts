@@ -1,6 +1,6 @@
 /*
  * The steps every action of the garden workspace is made of. A move to another screen asks
- * first when a form has unsaved changes (the leave prompt of WorkspaceNavigation.tsx), and
+ * first when a form has unsaved changes (the leave prompt of WorkspaceNavigationProvider.tsx), and
  * an action on the drafts saves the open draft first. A move that leaves a page, a dialog or
  * a correction takes the steps its row of `leaveSteps` names, in that order.
  */
@@ -45,7 +45,7 @@ export function useWorkspaceSteps(workspace: Parts): WorkspaceSteps {
   }
 
   function whenLeaveAllowed(operation: () => void) {
-    navigation.request(operation);
+    navigation.requestLeave(operation);
   }
 
   function saveDraftThen(operation: () => Promise<void>) {

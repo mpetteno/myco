@@ -7,7 +7,7 @@ import type { ReactNode } from 'react';
 
 import type { CalendarEntry } from '@/domain/calendar/calendarEntries';
 import type { SavedGarden } from '@/domain/gardens/gardenDocument';
-import type { NoteTarget } from '@/domain/notes/noteModel';
+import type { NoteTarget } from '@/domain/notes/notes';
 import type { SeedbedEvent } from '@/domain/seedbed/recordedSeedbed';
 import type { BedFocus, ShownState } from '@/features/actual-state/utils/shownState';
 import type { GardenSettingsOptions } from '@/features/layout-editor/garden/types/gardenSettings';

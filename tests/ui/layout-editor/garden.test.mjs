@@ -8,7 +8,7 @@ import {
   cameraMoves,
   canvasProps,
   GardenPage,
-  WorkspaceNavigation,
+  WorkspaceNavigationProvider,
   act,
   button,
   click,
@@ -318,7 +318,7 @@ test('global Account checks protect an invalid bed draft and wait for the garden
   await act(async () =>
     root.render(
       createElement(
-        WorkspaceNavigation,
+        WorkspaceNavigationProvider,
         { destination: 'gardens', onNavigate() {} },
         createElement(Probe),
         createElement(GardenPage, {

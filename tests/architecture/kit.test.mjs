@@ -44,7 +44,7 @@ const rawButtons = [
 // The files that keep a `<button>` of their own for good, each with its reason. The check of
 // the buttons leaves them alone, and tells one that draws no button any more to leave.
 const ownButtons = {
-  'src/shared/navigation/WorkspaceNav.tsx':
+  'src/shared/navigation/WorkspaceMenu.tsx':
     'The menu button: dots or a word by the width, tied to the menu it opens, with a ref the menu returns focus to.',
   'src/shared/theme/ThemeToggle.tsx':
     'The theme chip: a round chip with its own border and fill, drawn before a garden is open.',
@@ -298,12 +298,12 @@ test('the checks find a status or alert on any element, and a guard set back in 
 
 test('a named exception keeps its own button, and a file that is not named is still caught', () => {
   const files = {
-    'src/shared/navigation/WorkspaceNav.tsx': 'export function WorkspaceNav() {\n  return <button />;\n}',
     'src/shared/navigation/WorkspaceMenu.tsx': 'export function WorkspaceMenu() {\n  return <button />;\n}',
+    'src/shared/navigation/WorkspaceTabs.tsx': 'export function WorkspaceTabs() {\n  return <button />;\n}',
   };
-  const exceptions = { 'src/shared/navigation/WorkspaceNav.tsx': 'The menu button.' };
+  const exceptions = { 'src/shared/navigation/WorkspaceMenu.tsx': 'The menu button.' };
   const { rawButtons: buttons } = handMade(Object.keys(files), (path) => files[path], exceptions);
-  assert.deepEqual(buttons, ['src/shared/navigation/WorkspaceMenu.tsx']);
+  assert.deepEqual(buttons, ['src/shared/navigation/WorkspaceTabs.tsx']);
 });
 
 test('every named exception says why, and still draws a button of its own', () => {

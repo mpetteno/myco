@@ -9,7 +9,7 @@ import { useLayoutEffect, useRef } from 'react';
 
 import { isShown } from '@/shared/ui/focusIfShown';
 
-/** Lists keep their filters in their parent; restore the scroll and trigger after a detail reload. */
+/** The scroll and the focus of a list under its details; `ready` once the list shows its entries again. */
 export function useDetailScroll(ready: boolean): { remember: () => void; restore: () => void } {
   const memory = useRef<
     { scroller: Element; top: number; trigger: HTMLElement | null; entryId?: string; restore: boolean } | undefined

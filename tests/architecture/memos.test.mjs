@@ -39,7 +39,7 @@ const kept = {
   'src/features/planning/components/rows/PreparationAmendments.tsx': 1,
   'src/features/planning/hooks/usePlanView.ts': 1,
   'src/shared/i18n/I18nProvider.tsx': 1,
-  'src/shared/navigation/WorkspaceNavigation.tsx': 2,
+  'src/shared/navigation/WorkspaceNavigationProvider.tsx': 2,
   'src/shared/navigation/pageBackContext.ts': 1,
 };
 

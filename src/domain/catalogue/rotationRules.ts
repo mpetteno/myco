@@ -1,6 +1,6 @@
 /*
  * What the rotation rules say about growing one crop after another. The most specific rule wins,
- * variety over crop over family, and among equals a caution wins. With no rule at all, a crop
+ * cultivar over crop over family, and among equals a caution wins. With no rule at all, a crop
  * after one of its own family is to be avoided.
  * See docs/suggestions.md, "What history establishes".
  */
@@ -8,11 +8,11 @@
 import type { CropSnapshot } from '@/domain/layout/cropSnapshot';
 
 import { companionTargetKey } from './catalogue';
-import type { RotationRule } from './referenceModel';
 import type { RotationRelationship } from './referenceOptions';
+import type { RotationRule } from './referenceTables';
 
-// A rule about a variety outranks any mix of rules about its crop (1 a side) or family (0).
-const VARIETY_RULE_WEIGHT = 3;
+// A rule about a cultivar outranks any mix of rules about its crop (1 a side) or family (0).
+const CULTIVAR_RULE_WEIGHT = 3;
 
 /** Which side of a rotation rule a crop is on: the one growing now or the one that grew before. */
 export type RuleSide = 'current' | 'previous';
@@ -54,7 +54,7 @@ export function rotationAdvice(
   return { rules: applicable, relationship, automatic } as const;
 }
 
-// A rule side names a variety, a crop or a family; the most specific one it names must match.
+// A rule side names a cultivar, a crop or a family; the most specific one it names must match.
 function ruleMatches(rule: RotationRule, side: RuleSide, crop: RotationCrop): boolean {
   if (rule[`${side}_cultivar_id`]) return rule[`${side}_cultivar_id`] === crop.cultivarId;
   if (rule[`${side}_crop_id`]) return rule[`${side}_crop_id`] === crop.id;
@@ -62,7 +62,7 @@ function ruleMatches(rule: RotationRule, side: RuleSide, crop: RotationCrop): bo
 }
 
 function sideWeight(cultivarId: string | null | undefined, cropId: string | null | undefined): number {
-  if (cultivarId) return VARIETY_RULE_WEIGHT;
+  if (cultivarId) return CULTIVAR_RULE_WEIGHT;
   return cropId ? 1 : 0;
 }
 

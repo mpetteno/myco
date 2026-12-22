@@ -6,7 +6,7 @@
  */
 
 import { seedbedSurvivalPercent } from '@/domain/catalogue/cropGuidance';
-import type { ReferenceTablesWithCrops } from '@/domain/catalogue/referenceModel';
+import type { ReferenceTablesWithCrops } from '@/domain/catalogue/referenceTables';
 import { DATABASE_INTEGER_MAX, MAX_ID_LENGTH } from '@/domain/fieldLimits';
 import { rowAreas } from '@/domain/layout/areaPlan';
 import { MAX_PLANTS_PER_BED } from '@/domain/layout/areaRows';

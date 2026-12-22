@@ -4,8 +4,8 @@
  * docs/architecture.md, "Loaded data".
  */
 
-import { noteTargetKey } from '@/domain/notes/noteModel';
-import type { Note } from '@/domain/notes/noteModel';
+import { noteTargetKey } from '@/domain/notes/notes';
+import type { Note } from '@/domain/notes/notes';
 import type { NoteListFilters } from '@/features/notes/types/gardenNotes';
 import type { PagedQuery } from '@/shared/types/query';
 

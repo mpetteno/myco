@@ -52,7 +52,7 @@ export function useWorkspaceMenuActions(
   // way out closes (a sheet that fills the phone, or the phone's notes).
   function choose(move?: () => void) {
     if ((!move && !screen) || beforeNavigate?.() === false) return;
-    navigation.request(() => {
+    navigation.requestLeave(() => {
       screen?.leave();
       move?.();
     });

@@ -8,7 +8,7 @@
 import type { DateRange, ReadinessConstraint } from '@/domain/advice/activityTiming';
 import { seedbedGrowingDays } from '@/domain/catalogue/cropGuidance';
 import type { GrowingDays } from '@/domain/catalogue/cropGuidance';
-import type { ReferenceTablesWithCrops } from '@/domain/catalogue/referenceModel';
+import type { ReferenceTablesWithCrops } from '@/domain/catalogue/referenceTables';
 import { cropSelectionKey } from '@/domain/layout/cropSnapshot';
 import type { SeedbedLine } from '@/domain/seedbed/recordedSeedbed';
 import type { TranslationKey } from '@/shared/i18n/i18n';

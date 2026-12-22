@@ -1,6 +1,6 @@
 import { useRef } from 'react';
 
-import { noteTargetKindLabels, noteTargetKey } from '@/domain/notes/noteModel';
+import { noteTargetKindLabels, noteTargetKey } from '@/domain/notes/notes';
 import { useGardenNotes } from '@/features/notes/hooks/useGardenNotes';
 import type { NotesDisplay, NotesEvents, NotesGarden, NotesOpening } from '@/features/notes/types/gardenNotes';
 import { useI18n } from '@/shared/i18n/I18nProvider';

@@ -5,7 +5,7 @@
 
 import type { ReactNode } from 'react';
 
-import type { NoteTarget } from '@/domain/notes/noteModel';
+import type { NoteTarget } from '@/domain/notes/notes';
 
 export type EditorHeaderContext = {
   title?: string;

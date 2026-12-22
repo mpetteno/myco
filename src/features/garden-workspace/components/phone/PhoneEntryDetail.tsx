@@ -1,5 +1,5 @@
 import type { CalendarEntry } from '@/domain/calendar/calendarEntries';
-import type { NoteTarget } from '@/domain/notes/noteModel';
+import type { NoteTarget } from '@/domain/notes/notes';
 import type { ShownState } from '@/features/actual-state/utils/shownState';
 import type { PhoneWork } from '@/features/garden-workspace/types/phoneWorkspace';
 import { activityTarget } from '@/features/garden-workspace/utils/phoneDetail';

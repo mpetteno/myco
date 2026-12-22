@@ -1,4 +1,4 @@
-import { wholeGarden } from '@/domain/notes/noteModel';
+import { wholeGarden } from '@/domain/notes/notes';
 import { useActualStateCommands, useActualStateShown } from '@/features/actual-state/hooks/actualStateContext';
 import { GardenSummaryButton } from '@/features/layout-editor/garden/components/GardenSummaryButton';
 import { useI18n } from '@/shared/i18n/I18nProvider';

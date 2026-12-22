@@ -1,4 +1,4 @@
-import type { CalendarProfile } from '@/domain/catalogue/referenceModel';
+import type { CalendarProfile } from '@/domain/catalogue/referenceTables';
 import type { GardenLocation } from '@/domain/gardens/gardenLocation';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import { useI18n } from '@/shared/i18n/I18nProvider';

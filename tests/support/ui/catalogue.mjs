@@ -19,14 +19,14 @@ import { standInPlugin } from '../stand-ins/plugin.mjs';
 const fixtures = {
   useGardens: 'export const useGardens = () => globalThis.__fixture.store;',
   GardenPage: `import { createElement, useEffect, useState } from 'react';
-    import { WorkspaceNav } from ${JSON.stringify(resolve('src/shared/navigation/WorkspaceNav.tsx'))};
+    import { WorkspaceMenu } from ${JSON.stringify(resolve('src/shared/navigation/WorkspaceMenu.tsx'))};
     export function GardenPage({ active, shell: { onChooseGardens } }) {
       const [draft, setDraft] = useState(0);
       useEffect(() => { globalThis.__fixture.mounts++; }, []);
       return createElement('main', { 'data-testid': 'garden', 'data-paused': !active },
         createElement('p', { id: 'draft-value' }, String(draft)),
         createElement('button', { onClick: () => setDraft(draft + 1) }, 'Edit fixture plan'),
-        createElement('button', { onClick: onChooseGardens }, 'Your gardens'), createElement(WorkspaceNav));
+        createElement('button', { onClick: onChooseGardens }, 'Your gardens'), createElement(WorkspaceMenu));
     }`,
   GardenWorkspacePage: `export { GardenPage as GardenWorkspacePage } from './GardenPage.mjs';`,
   AccountPanel: 'export const AccountPanel = () => null;',
@@ -65,7 +65,7 @@ const built = await loadModule('tests/support/catalogue-page-modules.ts', 'ui', 
   external: ['react', 'react-dom', 'react/jsx-runtime'],
 });
 
-export const { GardensWorkspace, I18nProvider } = built;
+export const { AppShell, I18nProvider } = built;
 
 /** The seasonal guidance as the catalogue shows it, inside the app's navigation. */
 export const SeasonalGuidance = (props) =>
@@ -74,7 +74,7 @@ export const SeasonalGuidance = (props) =>
 /** The catalogue page as the app shows it: its content inside the app's navigation, which Back leaves. */
 export const CataloguePage = (props) =>
   createElement(
-    built.WorkspaceNavigation,
+    built.WorkspaceNavigationProvider,
     { destination: 'catalogue', onNavigate: props.onBack },
     createElement(built.CatalogueContent, props),
   );
@@ -83,7 +83,7 @@ export const CataloguePage = (props) =>
 const createRoot = shellRoot({
   createRoot: createReactRoot,
   createElement,
-  WorkspaceShell: built.WorkspaceShell,
+  AppProviders: built.AppProviders,
   AuthServiceProvider: built.AuthServiceProvider,
   supabaseAuth: built.supabaseAuth,
   SessionProvider: built.SessionProvider,

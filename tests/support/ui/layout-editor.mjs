@@ -33,9 +33,9 @@ export const {
   BedShape,
   BedForm,
   PlantEntryForm,
-  WorkspaceNavigation,
+  WorkspaceNavigationProvider,
   useWorkspaceNavigation,
-  WorkspaceShell,
+  AppProviders,
   AuthServiceProvider,
   supabaseAuth,
   SessionProvider,
@@ -45,7 +45,7 @@ export const {
 export const createRoot = shellRoot({
   createRoot: createReactRoot,
   createElement,
-  WorkspaceShell,
+  AppProviders,
   AuthServiceProvider,
   supabaseAuth,
   SessionProvider,
@@ -166,7 +166,7 @@ export async function openBed(currentBed = bed, options = {}) {
   prepare?.(globalThis.__fixture);
   setRoot(createRoot(document.getElementById('root')));
   const editorPage = inWorkspace(
-    { WorkspaceNavigation },
+    { WorkspaceNavigationProvider },
     createElement(GardenPage, {
       garden: {
         id: 'garden-a',

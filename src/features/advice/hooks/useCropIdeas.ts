@@ -8,7 +8,7 @@
 import { useState } from 'react';
 
 import type { SuggestionResult } from '@/domain/advice/suggestionEngine';
-import type { ReferenceTablesWithCrops } from '@/domain/catalogue/referenceModel';
+import type { ReferenceTablesWithCrops } from '@/domain/catalogue/referenceTables';
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
 import type { AreaPlan, PlanArea } from '@/domain/layout/areaPlan';
 import { mixedPattern } from '@/domain/layout/areaPlan';

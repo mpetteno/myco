@@ -2,7 +2,7 @@ import type { RefObject } from 'react';
 
 import type { HeaderParts, WorkspaceHeaderView } from '@/features/garden-workspace/types/workspaceHeader';
 import { HeaderMenu } from '@/shared/navigation/HeaderMenu';
-import { WorkspaceNav } from '@/shared/navigation/WorkspaceNav';
+import { WorkspaceMenu } from '@/shared/navigation/WorkspaceMenu';
 import { ThemeToggle } from '@/shared/theme/ThemeToggle';
 import { BackButton } from '@/shared/ui/BackButton';
 import { PageHeader } from '@/shared/ui/PageHeader';
@@ -33,7 +33,7 @@ export function WideWorkspaceHeader({ view, parts, headingRef }: Props) {
   const compactActions = (
     <>
       <div className="hidden items-center gap-2 md:flex">{headerActions}</div>
-      <WorkspaceNav compactActions={headerActions} calendarDisabled={busy} />
+      <WorkspaceMenu compactActions={headerActions} calendarDisabled={busy} />
     </>
   );
   const tools = (

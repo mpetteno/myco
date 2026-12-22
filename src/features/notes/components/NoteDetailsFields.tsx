@@ -1,4 +1,4 @@
-import { noteCategories, noteCategoryLabels } from '@/domain/notes/noteModel';
+import { noteCategories, noteCategoryLabels } from '@/domain/notes/notes';
 import type { NoteFormDraft } from '@/features/notes/hooks/useNoteForm';
 import type { NotesGarden } from '@/features/notes/types/gardenNotes';
 import { useI18n } from '@/shared/i18n/I18nProvider';

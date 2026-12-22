@@ -28,5 +28,5 @@ test('a screen mounted with no workspace navigation above fails at once, naming 
     return null;
   }
   await render(h(Screen));
-  assert.match(thrown?.message ?? 'nothing thrown', /WorkspaceNavigation/);
+  assert.match(thrown?.message ?? 'nothing thrown', /WorkspaceNavigationProvider/);
 });
