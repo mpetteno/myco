@@ -379,18 +379,24 @@ test("the growing calendar's Refresh reads the crops and varieties again", async
   assert.ok(button('Watermelon · Sugar Baby'));
 });
 
-test('a Refresh of the growing calendar that fails says so over the calendar it keeps, and one that reads takes the words away', async () => {
-  const data = fixture();
-  await open(GrowingCalendar, {}, data);
-  await click('Annual view');
-  data.referenceLoadError = true;
-  await click('Refresh calendar');
-  assert.match(alertText(), /Could not load calendar guidance\. Try again\. Use Refresh calendar to try again\./);
-  assert.ok(button('Watermelon'), 'the calendar read before stays');
-  data.referenceLoadError = false;
-  await click('Refresh calendar');
-  assert.equal(alertText(), '');
-});
+const refreshWords = { todo: 'red: a refused Refresh says try again once (Stage 6zi)' };
+
+test(
+  'a Refresh of the growing calendar that fails says so over the calendar it keeps, and one that reads takes the words away',
+  refreshWords,
+  async () => {
+    const data = fixture();
+    await open(GrowingCalendar, {}, data);
+    await click('Annual view');
+    data.referenceLoadError = true;
+    await click('Refresh calendar');
+    assert.equal(alertText(), 'Could not load calendar guidance. Use Refresh calendar to try again.');
+    assert.ok(button('Watermelon'), 'the calendar read before stays');
+    data.referenceLoadError = false;
+    await click('Refresh calendar');
+    assert.equal(alertText(), '');
+  },
+);
 
 test('family form Back uses the same Save, Discard and Stay protection', async () => {
   await open(CataloguePage, { onBack: () => {} });
