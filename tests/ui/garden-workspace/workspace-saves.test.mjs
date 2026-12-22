@@ -156,3 +156,22 @@ test('a workspace error shown before a language switch shows in the new language
     `in Italian: ${alerts()}`,
   );
 });
+
+const redCompletion = { todo: 'red: a completion answers its record (Stage 6)' };
+
+test('work done from the calendar shows the record it made without a read of its own', redCompletion, async () => {
+  await open({ tasks: [structuredClone(care)] });
+  await switchPage('inspect');
+  const counts = {};
+  f().historyLoad = async (id) => {
+    counts[id] = (counts[id] ?? 0) + 1;
+    return structuredClone(f().historyEvents.find((item) => item.id === id));
+  };
+  await recordCareDone();
+  await submit();
+  const [write] = f().completionWrites;
+  assert.equal(f().tasks[0].completionEventId, write.request);
+  // The refresh after the save and the day it shows read it; the completion's answer carried it.
+  assert.equal(counts[write.request], 2);
+  assert.equal(document.querySelector('dialog'), null);
+});

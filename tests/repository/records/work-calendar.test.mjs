@@ -141,3 +141,44 @@ test('activity reads carry the checklist, area scope, seedbed plan and green man
     'one read, no fallbacks',
   );
 });
+
+const red = { todo: 'red: the work of gardens is read in one pass (Stage 6)' };
+
+test("a garden's work reads its activities once, with their source draft and transplant count", red, async () => {
+  const { requests } = fakeSupabase(({ url }) => {
+    if (url.pathname.endsWith('gardens')) return { data: [{ id: 'garden' }] };
+    if (!url.pathname.endsWith('garden_activities')) return { data: [] };
+    return {
+      data: [
+        { ...row, source_draft_id: 'draft', source_draft_version: 3, completed_transplant_count: 12 },
+        { ...row, id: 'other', activity_order: 2, source_draft_id: null, source_draft_version: null },
+      ],
+    };
+  });
+  const { tasks } = await api.loadGardensWork(['garden']);
+  assert.equal(requests.filter((r) => r.url.pathname.endsWith('garden_activities')).length, 1);
+  assert.deepEqual(
+    tasks.map((task) => [task.sourceDraftId, task.plannedSourceVersion, task.completedTransplantCount]),
+    [
+      ['draft', 3, 12],
+      [undefined, undefined, undefined],
+    ],
+  );
+});
+
+test(
+  'an activity of a type the app does not know, or a work list of another shape, is refused as unreadable',
+  red,
+  async () => {
+    const answering = (values) =>
+      fakeSupabase(({ url }) => {
+        if (url.pathname.endsWith('gardens')) return { data: [{ id: 'garden' }] };
+        if (!url.pathname.endsWith('garden_activities')) return { data: [] };
+        return { data: [{ ...row, ...values }] };
+      });
+    answering({ activity_type: 'pruning' });
+    await assert.rejects(api.loadGardensWork(['garden']), { kind: 'unknown', message: /activity_type/ });
+    answering({ work_recap: '', work_items: [{ id: 'item', text: 'Weed' }] });
+    await assert.rejects(api.loadGardensWork(['garden']), { kind: 'unknown', message: /work_items/ });
+  },
+);

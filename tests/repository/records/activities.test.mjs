@@ -147,16 +147,39 @@ test('a review is one request, and says whether its draft version is recorded', 
   assert.equal(result.recorded, true);
 });
 
-test('completing or recording work reads the activity from an answer that also carries its record', async () => {
-  const record = { id: 'record-8', version: 1 };
-  fakeSupabase([
+const red = { todo: 'red: a completion answers its task and its record (Stage 6)' };
+
+test('completing or recording work answers the task and the record it made, from one call', red, async () => {
+  const record = functionRow('garden_records', { id: 'record-8', garden_id: garden.id, record_date: '2026-04-03' });
+  const { requests } = fakeSupabase([
     { data: { activity: row({ activity_type: 'care', status: 'completed' }), record: null } },
     { data: { activity: row({ activity_type: 'layout', status: 'completed' }), record } },
   ]);
   const completed = await repository.completeActivity(planned(), details, 'request-2');
-  assert.equal(completed.id, 'activity-1');
-  assert.equal(completed.status, 'completed');
+  assert.equal(completed.task.id, 'activity-1');
+  assert.equal(completed.task.status, 'completed');
+  assert.equal(completed.record, null);
   const recorded = await repository.recordDraftActivity({ source, review }, { row: {}, details }, 'request-3');
-  assert.equal(recorded.activityType, 'layout');
-  assert.equal(recorded.status, 'completed');
+  assert.equal(recorded.task.activityType, 'layout');
+  assert.equal(recorded.record.id, 'record-8');
+  assert.equal(recorded.record.date, '2026-04-03');
+  assert.equal(recorded.record.eventVersion, 1);
+  assert.deepEqual(recorded.record.document, record.scene);
+  assert.equal(requests.length, 2);
+});
+
+test('an activity with a status the app does not know is refused as unreadable', red, async () => {
+  fakeSupabase([{ data: { activity: row({ status: 'postponed' }), record: null } }]);
+  await assert.rejects(repository.completeActivity(planned(), details, 'request-2'), {
+    kind: 'unknown',
+    message: /status/,
+  });
+});
+
+test('an activity whose changes are not a list of changes is refused as unreadable', red, async () => {
+  fakeSupabase([{ data: [row({ activity_changes: [{ facet: 'weather' }] })] }]);
+  await assert.rejects(repository.scheduleDraftActivities({ source, review }, [], 'request-1'), {
+    kind: 'unknown',
+    message: /activity_changes/,
+  });
 });
