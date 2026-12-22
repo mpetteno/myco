@@ -118,7 +118,7 @@ export function screenValues(parts: WorkspaceParts, shown: ScreenShown): ScreenV
     phoneRecap: phoneRecap(parts, shown),
     fullSelection: {
       data: { gardenId: metadata.id, busy, recordPending: busy || !!action, seedbedEvents },
-      commands: { act: (kind, selection, garden) => handleSelection(kind, selection, 'full', garden) },
+      commands: { act: (kind, selection, garden) => handleSelection(kind, selection, 'fullCalendar', garden) },
     },
     drafts: draftsScreen(parts, shown),
     draftEditor: draftEditorScreen(parts, shown),
@@ -259,7 +259,7 @@ function fullCalendar(parts: WorkspaceParts, shown: ScreenShown): FullCalendarSc
       openEntry: parts.openFullEntry,
       plan: parts.planFromFull,
       back: () => {
-        if (shown.inline === 'full') parts.request(() => send({ type: 'dialogClosed' }));
+        if (shown.inline === 'fullCalendar') parts.request(() => send({ type: 'dialogClosed' }));
         else parts.fullSelectionClosed();
       },
     },
@@ -269,7 +269,7 @@ function fullCalendar(parts: WorkspaceParts, shown: ScreenShown): FullCalendarSc
 function actionForm(parts: WorkspaceParts, shown: ScreenShown): ActionFormScreen {
   const { action, send } = parts;
   // A change saved from the full calendar may be another garden's: the calendar reads it again.
-  const fromFull = action?.surface === 'full';
+  const fromFull = action?.surface === 'fullCalendar';
   return {
     model: parts.model,
     shown,

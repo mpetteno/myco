@@ -81,7 +81,7 @@ const steps: { [Type in keyof WorkspacePayloads]: Step<Type> } = {
     ...noPhoneBed,
     ...(bed ? { gardenView: 'layout', shownState: { kind: 'empty', date: today } } : {}),
     page: 'actualState',
-    draftListBedId: undefined,
+    bedIdForNextDraft: undefined,
     requestedPlan: undefined,
     draftListOpen: false,
     focusedBed: bed,
@@ -90,7 +90,7 @@ const steps: { [Type in keyof WorkspacePayloads]: Step<Type> } = {
     ...model,
     ...noPhoneBed,
     phoneFocus: undefined,
-    draftListBedId: bedId,
+    bedIdForNextDraft: bedId,
     draftListOpen: true,
     page: 'drafts',
   }),
@@ -101,14 +101,14 @@ const steps: { [Type in keyof WorkspacePayloads]: Step<Type> } = {
     bedDraftError: undefined,
     gardenView: 'layout',
     phoneFocus: undefined,
-    draftListBedId: inDraft ? undefined : bed.id,
+    bedIdForNextDraft: inDraft ? undefined : bed.id,
     draftListOpen: !inDraft,
     page: 'drafts',
   }),
   phoneRecapReturned: (model) => ({
     ...model,
     ...noPhoneBed,
-    draftListBedId: undefined,
+    bedIdForNextDraft: undefined,
     draftListOpen: false,
     page: 'actualState',
   }),
@@ -131,7 +131,7 @@ const steps: { [Type in keyof WorkspacePayloads]: Step<Type> } = {
   phoneFocusClosed: (model) => ({ ...model, phoneFocus: undefined }),
   draftListOpened: (model, { bedId }) => ({
     ...model,
-    draftListBedId: bedId,
+    bedIdForNextDraft: bedId,
     bedDraftError: undefined,
     draftListOpen: true,
   }),
@@ -140,12 +140,12 @@ const steps: { [Type in keyof WorkspacePayloads]: Step<Type> } = {
   draftChosen: (model, { plan }) => ({
     ...model,
     bedDraftError: undefined,
-    draftListBedId: undefined,
+    bedIdForNextDraft: undefined,
     draftListOpen: false,
     requestedPlan: undefined,
     action: plan ?? model.action,
   }),
-  draftCopied: (model) => ({ ...model, draftListBedId: undefined, draftListOpen: false, page: 'drafts' }),
+  draftCopied: (model) => ({ ...model, bedIdForNextDraft: undefined, draftListOpen: false, page: 'drafts' }),
   copyStarted: (model, { action, inDraftList }) => ({
     ...model,
     bedDraftError: undefined,
@@ -158,7 +158,7 @@ const steps: { [Type in keyof WorkspacePayloads]: Step<Type> } = {
   planRequested: (model, { date, title }) => ({
     ...model,
     requestedPlan: { date, title },
-    draftListBedId: undefined,
+    bedIdForNextDraft: undefined,
     draftListOpen: true,
     page: 'drafts',
   }),
@@ -166,7 +166,7 @@ const steps: { [Type in keyof WorkspacePayloads]: Step<Type> } = {
   requestedPlanOpened: (model, { action }) => ({ ...model, action, requestedPlan: undefined }),
   dialogOpened: (model, { action }) => ({ ...model, action }),
   dialogClosed: (model) => ({ ...model, action: undefined }),
-  fullCalendarClosed: (model) => (model.action?.surface === 'full' ? { ...model, action: undefined } : model),
+  fullCalendarClosed: (model) => (model.action?.surface === 'fullCalendar' ? { ...model, action: undefined } : model),
   draftActionsOpened: (model) => ({ ...model, draftActionsOpen: true }),
   draftActionsClosed: (model) => ({ ...model, draftActionsOpen: false }),
   discardAsked: (model, { run }) => ({ ...model, discard: { run } }),
@@ -236,7 +236,7 @@ export function startingModel(
     activityReturn: undefined,
     actualStateCalendar: false,
     draftListOpen: false,
-    draftListBedId: undefined,
+    bedIdForNextDraft: undefined,
     requestedPlan: undefined,
     phoneFocus: phoneLayout && view?.page === 'actualState' && view.view === 'seedbed' ? {} : undefined,
     phoneBedEdit: undefined,
@@ -263,7 +263,8 @@ export function shown(
 ): WorkspaceShown {
   const { page, action, draftListOpen, discard } = model;
   const { notes, fullOpen, correcting } = around;
-  const standalonePlanner = action?.kind === 'plan' && !!around.draftId && (action.surface !== 'full' || fullOpen);
+  const standalonePlanner =
+    action?.kind === 'plan' && !!around.draftId && (action.surface !== 'fullCalendar' || fullOpen);
   const covered = notes || fullOpen || standalonePlanner;
   const phoneVisible = around.phoneLayout && !model.phoneFocus && page === 'actualState' && !covered;
   const overEditor = !!action || !!discard || draftListOpen;

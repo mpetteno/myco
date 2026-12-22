@@ -21,7 +21,7 @@ export function WorkspaceFullOverlay({ shown, data, commands, fullSelection, for
   const { t } = useI18n();
   const { selection } = data;
   const { gardenId, busy, seedbedEvents } = fullSelection.data;
-  const inline = shown.inline === 'full';
+  const inline = shown.inline === 'fullCalendar';
   return (
     <EditorScreen
       toolbar={null}

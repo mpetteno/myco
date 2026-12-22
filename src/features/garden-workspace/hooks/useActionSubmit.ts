@@ -62,11 +62,11 @@ export function useActionSubmit(ws: Parts, { drafts, records, choice, correction
     // The dialog shows why it was not saved.
     if (sent?.status === 'busy') throw dataError('workspace.busy');
     if (sent?.status === 'failed') throw sent.failure;
-    if (action.surface === 'full') ws.otherWorkChanged();
+    if (action.surface === 'fullCalendar') ws.otherWorkChanged();
     send({ type: 'dialogClosed' });
     if (opened.draft) choice.reviewRequestedPlan(opened.draft);
     // A save from the full calendar shows its result there alone: Actual state behind it reads its day again.
-    void refresh.refresh(action.surface === 'full' ? 'readDayAgain' : 'keepDay');
+    void refresh.refresh(action.surface === 'fullCalendar' ? 'readDayAgain' : 'keepDay');
   }
 
   // The change the dialog of `input` sends; planning opens the planner, not a dialog, so it has none.
@@ -101,7 +101,7 @@ export function useActionSubmit(ws: Parts, { drafts, records, choice, correction
     if (kind === 'copy' || kind === 'startCorrection') {
       // The garden's pages take the full calendar's place once the step has started, so a Stay or a
       // failure keeps it open.
-      const onStart = surface === 'full' ? ws.leaveFullCalendar : undefined;
+      const onStart = surface === 'fullCalendar' ? ws.leaveFullCalendar : undefined;
       const begin = () =>
         kind === 'copy' ? choice.beginCopy(selection, { onStart }) : correction.startCorrection(selection, onStart);
       ws.leave('newDraft', begin);

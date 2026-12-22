@@ -1,5 +1,5 @@
 /*
- * The words of the timeline dialog for each action: its title and submit label, and the help
+ * The words of the dialog of a change, for each action: its title and submit label, and the help
  * shown above its fields.
  */
 

@@ -24,7 +24,7 @@ export type WorkspaceAction = {
   activity?: Activity;
   record?: Extract<ShownState, { kind: 'recorded' }>['record'];
   bedId?: string;
-  surface?: 'draftList' | 'actualState' | 'full' | 'phone';
+  surface?: 'draftList' | 'actualState' | 'fullCalendar' | 'phone';
 };
 
 export type PhoneFocus = { bedId?: string; composterId?: string };
@@ -49,7 +49,7 @@ export type WorkspaceModel = {
   /** The list of drafts is open. */
   readonly draftListOpen: boolean;
   /** The bed the next draft chosen in the list of drafts opens on. */
-  readonly draftListBedId: string | undefined;
+  readonly bedIdForNextDraft: string | undefined;
   readonly requestedPlan: RequestedPlan | undefined;
   /** The phone shows a bed, the seedbed or a composter instead of the recap. */
   readonly phoneFocus: PhoneFocus | undefined;

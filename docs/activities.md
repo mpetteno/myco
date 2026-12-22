@@ -129,7 +129,7 @@ bed’s activities and whole-garden work. **Open full calendar** provides Activi
 Seasonal guidance. In **Drafts**, open **History** for recorded crops, mulch,
 and completed work while keeping the draft drawing editable.
 
-**Show month grid** reveals the month picker. The inspection calendar's
+**Show month grid** reveals the month picker. The calendar's
 activity list follows the selected date, and its filters apply to the list
 and month markers. Select a planned activity to see its frozen arrangement.
 **Today** returns to the current recorded state. Linked completions appear
@@ -154,7 +154,7 @@ full calendar's, Actual state's agenda's, the notes') works one way: it opens
 on the filters in use, its changes wait until **Apply filters**, **Clear filters** empties
 the sheet alone, and closing it keeps the filters as they were.
 
-The inspection canvases allow bed/area selection, focus, pan/zoom, mulch and
+The canvases of Actual state allow bed/area selection, focus, pan/zoom, mulch and
 summaries. Today's bed map also lets you record plant outcomes. **Correct record** opens the Drafts editor in
 explicit correction mode. Save correction changes only that record; Cancel
 requires confirmation for local changes. Later records and drafts stay unchanged.

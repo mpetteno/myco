@@ -36,6 +36,6 @@ export function useWorkspaceModel(gardenId: string, phoneLayout: boolean): Works
     phoneVisited,
     send,
     shownStateRef,
-    draftListBed: () => latest.current.draftListBedId,
+    bedForNextDraft: () => latest.current.bedIdForNextDraft,
   };
 }

@@ -114,7 +114,7 @@ export function useActualStateMoves(ws: Parts): ActualStateMoves {
 
   function showResult(selection: ShownState, surface?: WorkspaceAction['surface']) {
     if (surface === 'phone') return;
-    if (surface === 'full') {
+    if (surface === 'fullCalendar') {
       ws.fullSelectionShows(selection);
     } else {
       replace();

@@ -1339,6 +1339,13 @@ Every place the review found that breaks a rule of the State part of `docs/code-
 - **The activity repositories stay two files,** as together they pass the size budget: `activityListRepository.ts` reads the lists, `activityRepository.ts` one activity and its changes.
 - **The calendar subscription's entries keep their identifiers** (`task-…`, `event-…`): a calendar app tells an entry apart by them.
 
+### Part 7e, done: Actual state and the drafts
+
+- **The screen is `ActualState…`, and what it shows is the `ShownState`** with its `scene`; "inspection" is gone, also from the internal name of the page and of the dialogs' places. The button that looks into a bed keeps its text.
+- **The dialog that plans, records or corrects is `GardenChangeDialog`,** with `ChangeAction` and `ChangeSubmission`; the address's type is `WorkspacePage` and the page `GardenWorkspacePage`.
+- **The list of drafts has one name, `DraftList`** (its data `ListedDrafts`), and the History panel of a draft reads the `RecordedGround`.
+- **A yes-or-no value reads as a question:** `phoneLayout`, `loadFailed`, `openDetails`, `outcomeModeOn`; the header's view has `isPhone`, `isPlain`, `isCorrection`, `isBed`.
+
 ### What is left
 
 The screens mostly use one word for each idea; the code often uses three to six, so a search finds only part of the code and an auto-import can pick the wrong one of two types that share a name. Names come after the rebuild because a module gets its names when it is written: do each area's renames in the same change as its rebuild in Stage 6, and the rest as one mechanical change per area. The SQL side of these names (tables, columns, functions, error codes, the version counter) is in Stage 4. When this stage is done, the code uses the words of the screen and the database, no exported name is defined twice, and each message key sits in the namespace of the place that shows it.
@@ -1351,7 +1358,6 @@ One word per idea, from the database to the screen. "Files" counts the files in 
 
 | Idea | Words in use today | Keep | Files |
 | --- | --- | --- | --- |
-| What the Actual state screen shows on a day | Actual state, inspection, "Garden inspection" | **actual state** (`ActualState…`; `ShownState` for what is shown) | 60 src + 5 tests |
 | The Plan draft screen | Plan draft, planner, Plan, review | **draft plan** in code; "review" only for the answer of `review_garden_draft`. (Default: the review's recommendation.) | about 60 src |
 | What the draft review offers, and one line not yet scheduled | proposal, Suggestion, row, item | **proposal**, and **draft activity** for the line; "suggestion" then means crop ideas only. (Default: the review's recommendation.) | about 30 src |
 | The plan of a bed's areas | area plan, `BedPlans`, planting plan | **area plan**; "plan" keeps this meaning. (Default: the review's recommendation.) | 34 src |
@@ -1362,7 +1368,6 @@ One word per idea, from the database to the screen. "Files" counts the files in 
 | The garden of the open workspace | garden, metadata | **garden** | 24 src |
 | The pan and zoom of a canvas | viewport, camera, view | **camera** | about 23 src |
 | One part of a row pattern | component (`RowComponent`), entry | **component** | about 6, in the planting folder |
-| The list of drafts in the workspace | picker, chooser, `DraftChooser` | **draft list** | 20 src + 5 tests |
 | The app frame around every garden | workspace (also one garden's page) | **shell** for the frame; **workspace** for one garden's page | 2 src + 6 tests |
 | The tables of UI messages | catalogue (`Catalogues` in `i18n.ts`) | **message tables** | `i18n.ts` and 1 importer |
 | Deleting a row in SQL | delete, remove | `delete` (the SQL part was done in Stage 4) | the SQL functions and their repositories |
@@ -1384,7 +1389,7 @@ One word per idea, from the database to the screen. "Files" counts the files in 
   | `src/features/notes/api/noteRepository.ts` | `note.date` (SQL `observed_on`) | `observedOn` |
   | `src/features/calendar/api/calendarSyncRepository.ts` | `subscriptionRequest(action)` | one function per action, as the SQL has since Stage 4 (`load_`, `save_`, `reset_` and `delete_garden_calendar_subscription`) |
 
-- **Some words name two or more ideas.** "Scene" is a record's document, the derived state of a screen (`gardenEditorScene.ts`, `useAreaCanvasScene`, and the `scene` Actual state's parts read from `useInspectionShown`), what the camera frames (`CameraScene`) and the drawing context of a bed (`BedScene`). "Row" is a line of plants, an area kind, a plan line, a database row and a ground-work line. "Workspace" is the app frame and one garden's page. "Catalogue" is the plant catalogue and the message tables. "Summary" is the totals panel and a row without its document (`GardenSummary`, `GardenDraftSummary`). "Record" is a dated state, "Record done", `ActivityRecord` and `CatalogueRecord`. "Metadata" is the saved garden, extra activity columns, a block of JSX and auth metadata. Where: `src/features/actual-state/components/InspectedBed.tsx:33`, `src/features/canvas/hooks/usePlanCamera.ts:44`, `src/features/layout-editor/bed/components/drawing/BedDrawing.tsx:22`, `src/shared/i18n/i18n.ts:44`, `src/app/shell/GardensWorkspace.tsx:33`, `src/domain/layout/bed.ts:23`, `src/features/records/api/activityRepository.ts:68`. Action: "scene" only for a record's document: Actual state's parts name what they read `shown`, `CameraScene` → `CameraFrame`, `gardenEditorScene` → `editorSelection`, `BedScene` named for the drawing context it is (for example `BedDrawingContext`). "Row" only for a line of plants; "row area" for the area kind; the plan's lines as above; `DatabaseRow` for a database row. `GardensWorkspace` → `AppShell`; "workspace" stays for one garden. `Catalogues`/`catalogues` → `MessageTables`/`messageTables`. "Summary" only for the panel: rename `GardenSummary` and `GardenDraftSummary` (for example `GardenListItem`, `DraftListItem`). Size: M.
+- **Some words name two or more ideas.** "Scene" is a record's document, the derived state of a screen (`gardenEditorScene.ts`, `useAreaCanvasScene`, and the `scene` Actual state's parts read from `useInspectionShown`), what the camera frames (`CameraScene`) and the drawing context of a bed (`BedScene`). "Row" is a line of plants, an area kind, a plan line, a database row and a ground-work line. "Workspace" is the app frame and one garden's page. "Catalogue" is the plant catalogue and the message tables. "Summary" is the totals panel and a row without its document (`GardenSummary`, `GardenDraftSummary`). "Record" is a dated state, "Record done", `ActivityRecord` and `CatalogueRecord`. "Metadata" is the saved garden, extra activity columns, a block of JSX and auth metadata. Where: `src/features/canvas/hooks/usePlanCamera.ts:44`, `src/features/layout-editor/bed/components/drawing/BedDrawing.tsx:22`, `src/shared/i18n/i18n.ts:44`, `src/app/shell/GardensWorkspace.tsx:33`, `src/domain/layout/bed.ts:23`, `src/features/records/api/activityRepository.ts:68`. Action: "scene" only for a record's document: Actual state's parts name what they read `shown`, `CameraScene` → `CameraFrame`, `gardenEditorScene` → `editorSelection`, `BedScene` named for the drawing context it is (for example `BedDrawingContext`). "Row" only for a line of plants; "row area" for the area kind; the plan's lines as above; `DatabaseRow` for a database row. `GardensWorkspace` → `AppShell`; "workspace" stays for one garden. `Catalogues`/`catalogues` → `MessageTables`/`messageTables`. "Summary" only for the panel: rename `GardenSummary` and `GardenDraftSummary` (for example `GardenListItem`, `DraftListItem`). Size: M.
 
 
 - **Repository names that still say something else.** A repository's exported names are the contract a backend rewrite keeps. The record repositories took their names when they moved into the `records` area (Stage 5): `loadActivity`, `loadGardensWork`, `reviseActivity` and `cancelActivity`, `completeActivity`, `loadRecord`, `loadRecords`, `saveRecord`, `deleteRecord`, `recordWithSceneFromRow`, and the files `recordRepository.ts`, `recordCorrectionRepository.ts` and `recordingRepository.ts`. Left: the rows below. Action: rename as in the table. Size: S to M (2 to 17 files per name).
@@ -1397,10 +1402,7 @@ One word per idea, from the database to the screen. "Files" counts the files in 
 
   | Name | First | Second | Rename |
   | --- | --- | --- | --- |
-  | `CalendarStatus` | `src/domain/calendar/calendarEntries.ts:18` | `src/features/actual-state/types/gardenCalendar.ts:22` (panel flags) | keep the first; `CalendarPanelState` |
-  | `CalendarSource` | `src/domain/catalogue/plantingCalendar.ts:33` | `src/features/actual-state/types/gardenCalendar.ts:12` | keep the first; `CalendarPanelSource` |
   | `CalendarFilters` (two shapes) | `src/features/actual-state/hooks/useCalendarFilters.ts:16` | `src/features/calendar/types/workCalendar.ts:21` | follow the merge of the work filters (the catalogue's went in part 6zi) |
-  | `InspectionCommands` | `src/features/garden-workspace/types/workspaceScreens.ts:80` (what the workspace's Actual state screen does) | `src/features/actual-state/utils/inspectionCommands.ts:21` (what the page does) | `ActualStateCommands` for the page's, after the Stage 7 vocabulary |
   | `ComposterDetails` | `src/domain/layout/composter.ts:34` (a type) | `src/features/composters/components/ComposterDetails.tsx:9` (a component) | rename the component, for example `ComposterDetailsPanel` |
   | `Removal` | `src/features/planning/types/planDraftTypes.ts:87` | local, `src/features/planning/components/PlantingRemovalReview.tsx:10` | `StagedRemoval`, `RemovalLine` |
   | file names | `recordedSeedbed.ts`, `transplantDays.ts` each exist twice (for example `src/features/planning/utils/transplantDays.ts` and `src/features/planning/types/transplantDays.ts`) | | rename one of each pair with its main export |
@@ -1409,13 +1411,11 @@ One word per idea, from the database to the screen. "Files" counts the files in 
 
 
 
-- **Files and hooks named after where they came from.** The workspace page was once a timeline page and records were once history events. Where: `src/features/garden-workspace/components/GardenTimelinePage.tsx:26`, `src/features/garden-workspace/components/WorkspaceError.tsx:8`, `src/features/actual-state/components/TimelineDialog.tsx:79`, `src/features/drafts/hooks/useDraftHistory.ts:19`, `src/features/composters/api/composterRepository.ts:76`, `src/domain/layout/areaGapMeasurements.ts:32`, `src/features/layout-editor/garden/types/editorBridge.ts:11`, `tests/support/fixtures/timeline.mjs`. Action: `GardenTimelinePage` → `GardenWorkspacePage` (4 src + 3 test files); `TimelineDialog` → `GardenChangeDialog`, with `TimelineAction`/`TimelineSubmission`/`TimelineSubmit` → `ChangeAction`/`ChangeSubmission`/`SubmitChange`; `useDraftHistory` → `useRecordedGround`; split `gardenTimeline.ts` into drafts, activities and day helpers; `HistoryDraftBridge` → `EditorBridge`; the fixture `timeline.mjs` after what it stands in for. `useDraftHistory` and `useAmendmentHistory` share only the load pattern: both read the one records query (`useGardenRecords`), and the ground derivation stays with the draft panel. Size: M.
 
-- **Files named for none of their exports.** Some hook files hold several hooks under a name none of them has; other files carry a name their only export does not match. Where: `src/features/garden-workspace/hooks/useDraftState.ts:39` (`useDraftList`, `useDraftSelection`, `useCorrection`), `src/features/garden-workspace/hooks/useWorkspaceState.ts:12`, `src/features/garden-workspace/hooks/useWorkspaceRequests.ts:91`, `src/features/planning/hooks/usePlanView.ts`, `src/features/drafts/utils/draftHistory.ts:18`. Action: name each hook file for its subject (a split is not required; the folder test accepts any hooks file that exports a `use…` function). `*Model.ts` → without "Model". Split `draftHistory.ts` into `hooks/useRecordedGround.ts` and `utils/groundSummary.ts`. The layer and folder tests catch broken paths. Most of these files are rewritten in Stage 6; name the new files this way. Size: M.
+- **Files named for none of their exports.** Some hook files hold several hooks under a name none of them has; other files carry a name their only export does not match. Where: `src/features/garden-workspace/hooks/useDraftState.ts:39` (`useDraftList`, `useDraftSelection`, `useCorrection`), `src/features/garden-workspace/hooks/useWorkspaceState.ts:12`, `src/features/garden-workspace/hooks/useWorkspaceRequests.ts:91`, `src/features/planning/hooks/usePlanView.ts`. Action: name each hook file for its subject (a split is not required; the folder test accepts any hooks file that exports a `use…` function). `*Model.ts` → without "Model". The layer and folder tests catch broken paths. Most of these files are rewritten in Stage 6; name the new files this way. Size: M.
 
 - **Garden-editor parts live in the bed editor's folder, and the two clipboards are built differently.** `layout-editor/bed` mixes the bed page with the garden canvas's bed tools; both keep their copy in state since part 6za, but each is built on its own, with its own feedback. Where: `src/features/layout-editor/bed/hooks/useBedClipboard.ts:2`, `src/features/layout-editor/bed/components/inspector/BedForm.tsx:19` (used by `src/features/layout-editor/garden/components/GardenEditorSidebars.tsx:56`), `src/features/layout-editor/area/hooks/useAreaClipboard.ts:23`, `src/features/layout-editor/bed/hooks/useBedClipboard.ts:38`. Action: move `useBedClipboard` and `BedTouchActions` to `layout-editor/garden` (`useBedDeletion` goes in Stage 2). Move `components/drawing` to the shared canvas area that Stage 6 makes to untie the circle (not into `garden/`, which `area/` would then import). Build both clipboards on one `useClipboard<T>` with state and the same feedback. Size: S.
 
-- **Yes-or-no values named like nouns or verbs.** A yes-or-no value should read as a question. Where: `src/features/actual-state/hooks/usePlantOutcome.ts:34`, `src/features/actual-state/utils/plantOutcome.ts:33`, `src/domain/activities/planChecks.ts:32`, `src/features/actual-state/types/inspectionPage.ts:69`, `src/features/layout-editor/garden/types/gardenEditor.ts:66`, `src/features/garden-workspace/types/workspaceHeader.ts:99`. Action: `mode` → `outcomeModeOn`, `positionList` → `positionListOpen`, `record` → `recordingDone`, `error: boolean` → `loadFailed`, `phone` → `phoneLayout` (20 places), `activate` → `openDetails` (11 places), `mixture` → `isMixture`, `applyProduct` → `withProduct`, `chooseScope` → `scopeChoosable` (`manageLayout` became `canEditLayout` in part 6r). Keep the header view's flags (`phone`, `plain`, `correction`, `bed`, and the header's `draftPicker` prop), renamed as questions (`isPhone`, `isPlain`, `isCorrection`, `isBed`, `showsDraftPicker`): they combine, so one choice of four would lose behaviour. The `legacy` flag of `positionReservations` went with the older transplant form in Stage 3. Size: M.
 
 
 - **Generic names for specific things.** Where: `src/features/garden-workspace/types/workspaceTypes.ts:83` (`metadata`, 24 files; one hook writes `garden = metadata`), `src/features/records/api/recordingRepository.ts:17`, `src/domain/catalogue/referenceModel.ts:120`, `src/features/layout-editor/area/utils/areaCanvasKeyboard.ts:9`. Action: `metadata` → `garden`/`setGarden`; `Row` → `DatabaseRow`; `ReferenceData` → `ReferenceTables`, `TranslationData` → `CatalogueTranslations`, `WorkData` → `CalendarWork`, each `setData` by what it sets; `handleAreaCanvasKey` → `selectAreaByKey`. Size: M.
@@ -1495,9 +1495,6 @@ With the workspace rebuild (Stage 6).
 | Where | Today | Rename to |
 | --- | --- | --- |
 | `src/features/garden-workspace/hooks/useWorkspaceScreens.ts:60` | `WorkspaceScreens` | `WorkspaceDisplay` (the derived display flags) |
-| `src/features/garden-workspace/types/workspaceTypes.ts:78` | `pickerBed` (and the model's `pickerBedId`) | `bedForNextDraft` (chosen in the draft list) |
-| `src/features/garden-workspace/types/workspaceModel.ts:27` | surface `'picker' \| 'full'` | `'draftList' \| 'fullCalendar'` ("picker" is the draft list here) |
-| `src/features/garden-workspace/components/screens/WorkspaceDrafts.tsx:37` | `chooserOpen`, `choosing` (`src/features/drafts/components/GardenDraftPage.tsx:10`), `choosingDraft`, `openDraftPicker` | `draftListOpen` (one list, three words) |
 | `src/features/garden-workspace/types/workspaceTypes.ts:242` | `fullVisit`, `fullOpen`, `fullSelection` | `fullCalendarVisited`, `fullCalendarOpen`, `fullCalendarSelection` (line 63 says `phoneVisited`; `fullRevision` went in part 6zj) |
 | `src/features/garden-workspace/components/phone/PhoneDetailScreen.tsx:22` | `nav` | `navigation` (abbreviation) |
 | `src/features/garden-workspace/types/workspaceTypes.ts:182` | `editor`, `corrector` (line 182) | `draftEditor`, `correctionEditor` (the two editor bridges) |
@@ -1512,26 +1509,6 @@ With the workspace rebuild (Stage 6).
 | `src/features/garden-workspace/components/phone/PhoneRecapTab.tsx:27` | `handlers` | `recapActions` (generic) |
 | `src/features/garden-workspace/types/phoneWorkspace.ts:56` | prop `plantStatistics` (the function behind it is `renderPlantStatistics` since part 6h) | `renderPlantStatistics` (functions that return markup; code style wants `render…`) |
 | `src/features/garden-workspace/utils/workspaceHeaderText.ts:49` | `phoneBackLabel` | `draftsBackLabel` (collides with the `phoneBackLabel` prop of `src/shared/ui/EditorSidebar.tsx:12`, which means something else) |
-
-#### Actual state and drafts
-
-With the Actual state rebuild (Stage 6).
-
-| Where | Today | Rename to |
-| --- | --- | --- |
-| `src/features/actual-state/utils/inspectionAccess.ts:23` | `currentScene` | keep only if it is a record's scene; otherwise name the garden it holds (one more meaning of scene) |
-| `src/features/actual-state/utils/inspectionAccess.ts:21` | `canRecordFill` | `isTodaysRecord` (also gates plant outcomes) |
-| `src/features/actual-state/utils/inspectionAccess.ts:28` | `cropNotes` | `seedbedCropNotes` (notes of seedbed crops) |
-| `src/features/actual-state/components/TimelinePreview.tsx` | `TimelinePreview` | `RecordPreview` (the UI says record) |
-| `src/features/actual-state/components/TimelineSelectionActions.tsx:27` | `TimelineSelectionActions` | `VersionActions` (the UI says version; its flag became `canEditLayout` in part 6r) |
-| `src/features/actual-state/components/TimelineRecordFields.tsx:18` | `chooseScope: boolean` | `scopeChoosable` (a verb for a flag) |
-| `src/features/layout-editor/garden/types/editorBridge.ts:11` | `HistoryDraftBridge` | `EditorBridge` (serves every editor) |
-| `src/features/drafts/hooks/useDraftHistory.ts:16` | `DraftHistory` | `RecordedGroundLoad` (`{ ground, error, retry }`) |
-| `src/features/drafts/hooks/useDraftHistory.ts:30` | `value` | `observation` (a ground observation) |
-| `src/features/drafts/utils/draftHistory.ts:52` | `completedDraftWork` | `completedWorkFor` (filters recorded work, not draft work) |
-| `src/features/drafts/types/historyPanel.ts:37` | `PlacedArea.bounds: PlanArea` | `RectCm` (today `BedBounds`) (a bounds field typed as a whole area) |
-| `src/features/drafts/components/HistoryLoad.tsx:4` | `HistoryLoad` | `HistoryLoadStatus` (a status line) |
-| `src/features/drafts/components` | `DraftPicker`, `DraftChooser` | one name, `DraftList` (two names for one list) |
 
 #### Calendar, advice, notes, seedbed and composters
 

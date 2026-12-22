@@ -31,7 +31,7 @@ type Parts = Pick<
   | 'metadata'
   | 'openDraftGone'
   | 'phoneBedEdit'
-  | 'draftListBed'
+  | 'bedForNextDraft'
   | 'requestedPlan'
   | 'selectedDraft'
   | 'send'
@@ -66,7 +66,7 @@ export type DraftChoice = {
 export function useDraftChoice(ws: Parts, { refresh }: WorkspaceRefresh): DraftChoice {
   // The React Compiler cannot compile this: it refers to a function above its declaration.
   'use no memo';
-  const { metadata, drafts, editor, phoneBedEdit, requestedPlan, guarded, draftListBed, send } = ws;
+  const { metadata, drafts, editor, phoneBedEdit, requestedPlan, guarded, bedForNextDraft, send } = ws;
 
   // The plan asked for before a draft was chosen, opened in `value`.
   function requestedPlanIn(value: GardenDraft): WorkspaceAction | undefined {
@@ -95,7 +95,7 @@ export function useDraftChoice(ws: Parts, { refresh }: WorkspaceRefresh): DraftC
     if (drafts.some((value) => value.id === id && value.closedAt)) return;
     const selected = ws.selectedDraft();
     if (id === selected?.id) {
-      const bedId = draftListBed();
+      const bedId = bedForNextDraft();
       if (bedId) {
         const document = editor.current?.getCurrent() ?? selected.document;
         if (document.beds.some((bed) => bed.id === bedId)) ws.bedOpened(bedId);
@@ -114,11 +114,11 @@ export function useDraftChoice(ws: Parts, { refresh }: WorkspaceRefresh): DraftC
       }
       if (
         phoneBedEdit &&
-        draftListBed() === phoneBedEdit.id &&
+        bedForNextDraft() === phoneBedEdit.id &&
         !value.document.beds.some((bed) => bed.id === phoneBedEdit.id)
       )
         return missingBed('phone.draftMissingBed', phoneBedEdit.name);
-      ws.adoptDraft(value, draftListBed());
+      ws.adoptDraft(value, bedForNextDraft());
       send({ type: 'draftChosen', plan: requestedPlanIn(value) });
     });
   }
@@ -152,7 +152,7 @@ export function useDraftChoice(ws: Parts, { refresh }: WorkspaceRefresh): DraftC
       if (!document) throw dataError('workspace.noState');
       if (
         phoneBedEdit &&
-        draftListBed() === phoneBedEdit.id &&
+        bedForNextDraft() === phoneBedEdit.id &&
         !document.beds.some((bed) => bed.id === phoneBedEdit.id)
       )
         return missingBed('phone.recordedMissingBed', phoneBedEdit.name);

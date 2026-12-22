@@ -96,10 +96,10 @@ export function useRecordSubmits(ws: Parts, { showResult, showDate }: ActualStat
       send: async ([requestId]) => {
         if (!record) return;
         await deleteRecord(current.id, record.id, record.version, requestId);
-        if (action.surface === 'full') ws.fullSelectionClosed();
+        if (action.surface === 'fullCalendar') ws.fullSelectionClosed();
         // A refresh may have landed during the delete: start from the records stored now, not those of the submit.
         ws.recordRemoved(record.id);
-        if (action.surface !== 'full') showDate(action.date, ws.recordsNow());
+        if (action.surface !== 'fullCalendar') showDate(action.date, ws.recordsNow());
       },
     };
   }

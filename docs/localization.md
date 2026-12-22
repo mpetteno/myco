@@ -157,7 +157,7 @@ The message files, all in `src/shared/i18n/messages/`:
 - `uiMessages.ts`: account, garden selection, calendars and history.
 - `taskWorkMessages.ts`: generated recap and checklist templates.
 - `editorMessages.ts`: editor controls.
-- `timelineMessages.ts` and `gardenWorkspaceMessages.ts`: Garden inspection, named Drafts, shared calendar, completion/correction forms and checklist controls.
+- `timelineMessages.ts` and `gardenWorkspaceMessages.ts`: Actual state, named Drafts, shared calendar, completion/correction forms and checklist controls.
 - `plantingValidationMessages.ts`: planting validation feedback.
 - `catalogueMessages.ts`: translation-editor/common catalogue controls and Italian catalogue labels.
 - `referenceMessages.ts`: English labels and options of the reference catalogue.

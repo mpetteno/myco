@@ -37,7 +37,7 @@ export function WorkspaceStandalonePlanner({ shown, data, commands, heading, act
           <PageHeader
             back={
               <BackButton
-                label={t(action.surface === 'full' ? 'workspace.backWork' : 'workspace.backDraft')}
+                label={t(action.surface === 'fullCalendar' ? 'workspace.backWork' : 'workspace.backDraft')}
                 onClick={commands.close}
               />
             }

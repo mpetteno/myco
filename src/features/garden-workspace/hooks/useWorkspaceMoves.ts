@@ -118,7 +118,7 @@ export function useWorkspaceMoves(ws: Parts, { actualState, choice }: Moves): Wo
         ws.page === 'drafts' && ws.gardenView === 'layout'
           ? (editor.current?.getEditingBedId?.() ?? undefined)
           : undefined;
-      choice.beginDraft('plan', { date, bedId, title, surface: 'full', manualDate: date });
+      choice.beginDraft('plan', { date, bedId, title, surface: 'fullCalendar', manualDate: date });
     } else {
       send({ type: 'planRequested', date, title });
       ws.leaveFullCalendar();

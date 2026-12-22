@@ -27,7 +27,7 @@ export function WorkspaceFullCalendar({ shown, data, commands, fullSelection, fo
           initialDay: data.initialDay,
           onEntry: commands.openEntry,
           onPlan: commands.plan,
-          overlay: (data.selection || shown.inline === 'full') && (
+          overlay: (data.selection || shown.inline === 'fullCalendar') && (
             <WorkspaceFullOverlay
               shown={shown}
               data={data}

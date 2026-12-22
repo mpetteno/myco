@@ -75,7 +75,7 @@ export type WorkspaceNavigation = WorkspaceModel & {
   /** The state shown of the last render, for a request that ends later. */
   shownStateRef: RefObject<ShownState>;
   /** The bed the next draft chosen in the list of drafts opens on, as last shown: for a request that ends later. */
-  draftListBed: () => string | undefined;
+  bedForNextDraft: () => string | undefined;
 };
 
 export type WorkspaceActual = {
