@@ -44,11 +44,16 @@ export type SettingsSave = {
 
 export function useSettingsSave({ settings, open, onClose }: SettingsSaveScope): SettingsSave {
   const { t } = useI18n();
-  const [answering, setAnswering] = useState(false);
   const [failure, setFailure] = useState<DataError>();
   const saving = useSave<() => Promise<SavedGarden>, void>({
     name: 'garden settings',
     save: async (action) => settings?.onSaved(await action()),
+  });
+  // Delete garden, its Reload and Leave garden, which their own dialog asks for and words.
+  const answering = useSave<() => Promise<void>, void>({
+    name: 'garden settings dialog',
+    key: () => 'dialog',
+    save: (action) => action(),
   });
   const mounted = useRef(true);
   const panelOpen = useLatest(open);
@@ -65,8 +70,9 @@ export function useSettingsSave({ settings, open, onClose }: SettingsSaveScope):
   }
 
   async function hold(action: () => Promise<void>) {
-    setAnswering(true);
-    await action().finally(() => setAnswering(false));
+    const outcome = await answering.run(action);
+    // The dialog says why its action failed.
+    if (outcome.status === 'failed') throw outcome.failure;
   }
 
   async function save(action: () => Promise<SavedGarden>): Promise<boolean> {
@@ -82,7 +88,7 @@ export function useSettingsSave({ settings, open, onClose }: SettingsSaveScope):
   }
 
   return {
-    pending: saving.pending || answering,
+    pending: saving.pending || answering.pending,
     error: failure ? errorText(failure, t) : '',
     clearError: () => setFailure(undefined),
     hold,

@@ -34,12 +34,13 @@ export type NotesScreenOptions = {
   readonly display: NotesDisplay;
   readonly onClose: () => void;
   readonly events: NotesEvents;
+  /** The screen's title and scrolled list, which the screen draws; the state holds no ref of its own. */
+  readonly heading: RefObject<HTMLHeadingElement | null>;
+  readonly scroll: RefObject<HTMLDivElement | null>;
 };
 
 /** The notes screen's state and what its parts can do. */
 export type NotesScreenState = {
-  readonly heading: RefObject<HTMLHeadingElement | null>;
-  readonly scroll: RefObject<HTMLDivElement | null>;
   readonly filters: NoteFilterState;
   readonly screen: Screen | undefined;
   /** The note being edited or deleted. */
@@ -80,12 +81,19 @@ export type NotesScreenState = {
   readonly applyFilters: () => void;
 };
 
-export function useGardenNotes({ garden, opening, display, onClose, events }: NotesScreenOptions): NotesScreenState {
+export function useGardenNotes({
+  garden,
+  opening,
+  display,
+  onClose,
+  events,
+  // Named as refs, so that the React Compiler lets the effects and handlers below use them.
+  heading: headingRef,
+  scroll: scrollRef,
+}: NotesScreenOptions): NotesScreenState {
   const { phone, active = true } = display;
   const { onScreenChange, onSaved } = events;
   const client = useQueryClient();
-  const heading = useRef<HTMLHeadingElement>(null);
-  const scroll = useRef<HTMLDivElement>(null);
   const returnFocus = useRef<HTMLElement>(null);
   const filters = useNoteFilters();
   const [screen, setScreen] = useState<Screen | undefined>(() =>
@@ -106,17 +114,19 @@ export function useGardenNotes({ garden, opening, display, onClose, events }: No
   useOverlayEntry(!!phone && active && screenOpen, goBack);
   const guardedClose = useGuardedBack(closeScreen);
   // On a computer a form takes the place of the list, so each starts at its top.
+  // The refs come from the screen and never change; they are named for the hooks' lint.
   useLayoutEffect(() => {
-    if (!phone && scroll.current) scroll.current.scrollTop = 0;
-  }, [phone, screenOpen]);
+    const list = scrollRef.current;
+    if (!phone && list) list.scrollTop = 0;
+  }, [phone, screenOpen, scrollRef]);
   useLayoutEffect(() => {
     // The dialog that asks about a delete takes the focus itself.
     if (!active || screen?.kind === 'delete') return;
     const origin = !screen && returnFocus.current;
     if (origin && origin.isConnected) origin.focus({ preventScroll: true });
-    else heading.current?.focus({ preventScroll: true });
+    else headingRef.current?.focus({ preventScroll: true });
     if (!screen) returnFocus.current = null;
-  }, [active, phone, screen]);
+  }, [active, phone, screen, headingRef]);
 
   useLayoutEffect(() => onScreenChange?.(screenOpen), [onScreenChange, screenOpen]);
 
@@ -185,8 +195,6 @@ export function useGardenNotes({ garden, opening, display, onClose, events }: No
   }
 
   return {
-    heading,
-    scroll,
     filters,
     screen,
     listShown: !direct,
@@ -209,7 +217,7 @@ export function useGardenNotes({ garden, opening, display, onClose, events }: No
     remove,
     applyFilters: () => {
       filters.applySheet();
-      if (scroll.current) scroll.current.scrollTop = 0;
+      if (scrollRef.current) scrollRef.current.scrollTop = 0;
     },
   };
 }

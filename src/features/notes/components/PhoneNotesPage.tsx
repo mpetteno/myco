@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { ReactNode, RefObject } from 'react';
 
 import type { NotesScreenState } from '@/features/notes/hooks/useGardenNotes';
 import { useI18n } from '@/shared/i18n/I18nProvider';
@@ -16,8 +16,16 @@ export type NotesParts = {
   readonly feed: ReactNode;
 };
 
+// What the phone page reads of the notes screen.
+type PageNotes = Pick<
+  NotesScreenState,
+  'screenOpen' | 'listShown' | 'saved' | 'filters' | 'openScreen' | 'reload' | 'applyFilters'
+>;
+
 type Props = {
-  notes: NotesScreenState;
+  notes: PageNotes;
+  /** The list's scroller, which the notes screen puts back at its top. */
+  scroll: RefObject<HTMLDivElement | null>;
   parts: NotesParts;
   /** Sits in the notes tab under the workspace header, so the list has no header of its own. */
   embedded: boolean | undefined;
@@ -26,9 +34,7 @@ type Props = {
 };
 
 /** The notes screen on the phone: the list with its filter sheet, and a form over it. */
-export function PhoneNotesPage({ notes, parts, embedded, subtitle }: Props) {
-  // The React Compiler cannot compile this: it reads, while rendering, an object that holds a ref.
-  'use no memo';
+export function PhoneNotesPage({ notes, scroll, parts, embedded, subtitle }: Props) {
   const { t } = useI18n();
   const { screenOpen, filters } = notes;
 
@@ -42,7 +48,7 @@ export function PhoneNotesPage({ notes, parts, embedded, subtitle }: Props) {
       {parts.deletion}
       {notes.listShown && (
         <div
-          ref={notes.scroll}
+          ref={scroll}
           hidden={screenOpen}
           inert={screenOpen}
           className="phone-page-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain"

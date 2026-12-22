@@ -1,3 +1,5 @@
+import { useRef } from 'react';
+
 import { noteTargetKindLabels, targetKey } from '@/domain/notes/noteModel';
 import { useGardenNotes } from '@/features/notes/hooks/useGardenNotes';
 import type { NotesDisplay, NotesEvents, NotesGarden, NotesOpening } from '@/features/notes/types/gardenNotes';
@@ -21,10 +23,10 @@ type Props = {
 
 /** The notes of a garden: the list with its filters, and the screens to add, edit or delete a note. */
 export function GardenNotes({ garden, opening = {}, display = {}, onClose, events = {} }: Props) {
-  // The React Compiler cannot compile this: it reads, while rendering, an object that holds a ref.
-  'use no memo';
   const { t } = useI18n();
-  const notes = useGardenNotes({ garden, opening, display, onClose, events });
+  const heading = useRef<HTMLHeadingElement>(null);
+  const scroll = useRef<HTMLDivElement>(null);
+  const notes = useGardenNotes({ garden, opening, display, onClose, events, heading, scroll });
   const { screen, filters, pending } = notes;
   const { location, kind, category } = filters.applied;
   const { target } = opening;
@@ -36,6 +38,7 @@ export function GardenNotes({ garden, opening = {}, display = {}, onClose, event
   const header = (
     <NotesHeader
       notes={notes}
+      heading={heading}
       subtitle={subtitle}
       backLabel={opening.backLabel}
       phone={phone}
@@ -60,7 +63,7 @@ export function GardenNotes({ garden, opening = {}, display = {}, onClose, event
       phone={phone}
     />
   );
-  const deletion = screen?.kind === 'delete' && <NoteDeleteConfirm notes={notes} />;
+  const deletion = screen?.kind === 'delete' && <NoteDeleteConfirm onDelete={notes.remove} onCancel={notes.goBack} />;
   const filterFields = (
     <NoteFilterFields
       filters={filters}
@@ -85,6 +88,7 @@ export function GardenNotes({ garden, opening = {}, display = {}, onClose, event
     const page = (
       <PhoneNotesPage
         notes={notes}
+        scroll={scroll}
         parts={{ header, composer, deletion, filters: filterFields, feed }}
         embedded={display.embedded}
         subtitle={subtitle}
@@ -100,7 +104,7 @@ export function GardenNotes({ garden, opening = {}, display = {}, onClose, event
     <section data-notes-page className="flex min-h-0 flex-1 flex-col pt-[env(safe-area-inset-top)]">
       {header}
       <div
-        ref={notes.scroll}
+        ref={scroll}
         className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pt-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:px-6 sm:pt-8"
       >
         <div className="mx-auto w-full max-w-5xl">

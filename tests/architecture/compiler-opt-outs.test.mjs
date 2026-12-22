@@ -21,9 +21,7 @@ const leftOut = [
   'src/features/drafts/hooks/useDraftPickerView.ts',
   'src/features/garden-workspace/components/phone/PhoneDetailScreen.tsx',
   'src/features/garden-workspace/hooks/useDraftChoice.ts',
-  'src/features/notes/components/GardenNotes.tsx',
   'src/features/notes/components/NoteForm.tsx',
-  'src/features/notes/components/PhoneNotesPage.tsx',
   'src/features/planning/hooks/useScopeEdits.ts',
 ];
 
