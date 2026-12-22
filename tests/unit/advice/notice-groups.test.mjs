@@ -29,33 +29,25 @@ const growing = {
   order: 1,
 };
 
-test(
-  'the notices of an area are grouped: where it is, its ground and the rest',
-  { todo: 'red: grouped notices (Stage 6)' },
-  () => {
-    const { notices } = suggest(input({ location: undefined, history: [growing] }));
-    assert.deepEqual(codesOf(notices.location), ['suggestions.regionMissing']);
-    assert.deepEqual(codesOf(notices.ground?.observations), ['suggestions.historyEvidence']);
-    assert.deepEqual(codesOf(notices.ground?.rotation), ['suggestions.partialHistory', 'suggestions.ongoing']);
-    assert.deepEqual(codesOf(notices.other), []);
-  },
-);
+test('the notices of an area are grouped: where it is, its ground and the rest', () => {
+  const { notices } = suggest(input({ location: undefined, history: [growing] }));
+  assert.deepEqual(codesOf(notices.location), ['suggestions.regionMissing']);
+  assert.deepEqual(codesOf(notices.ground?.observations), ['suggestions.historyEvidence']);
+  assert.deepEqual(codesOf(notices.ground?.rotation), ['suggestions.partialHistory', 'suggestions.ongoing']);
+  assert.deepEqual(codesOf(notices.other), []);
+});
 
-test(
-  'a missing calendar is a note on where the advice is; a pattern that cannot be laid out, or lacks the crop asked for, is one of the rest',
-  { todo: 'red: grouped notices (Stage 6)' },
-  () => {
-    const mixed = { ...plan(patternArea('alternating', { id: 'area' })), version: 6 };
-    const { notices } = suggest(
-      input({
-        plan: mixed,
-        componentId: 'missing',
-        location: { countryCode: 'FR', regionCode: 'FR-75', displayName: 'Paris' },
-      }),
-    );
-    assert.deepEqual(codesOf(notices.location), ['suggestions.calendarMissing']);
-    assert.deepEqual(codesOf(notices.ground?.observations), []);
-    assert.deepEqual(codesOf(notices.ground?.rotation), []);
-    assert.deepEqual(codesOf(notices.other), ['suggestions.patternIncomplete', 'suggestions.componentMissing']);
-  },
-);
+test('a missing calendar is a note on where the advice is; a pattern that cannot be laid out, or lacks the crop asked for, is one of the rest', () => {
+  const mixed = { ...plan(patternArea('alternating', { id: 'area' })), version: 6 };
+  const { notices } = suggest(
+    input({
+      plan: mixed,
+      componentId: 'missing',
+      location: { countryCode: 'FR', regionCode: 'FR-75', displayName: 'Paris' },
+    }),
+  );
+  assert.deepEqual(codesOf(notices.location), ['suggestions.calendarMissing']);
+  assert.deepEqual(codesOf(notices.ground?.observations), []);
+  assert.deepEqual(codesOf(notices.ground?.rotation), []);
+  assert.deepEqual(codesOf(notices.other), ['suggestions.patternIncomplete', 'suggestions.componentMissing']);
+});

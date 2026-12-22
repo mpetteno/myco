@@ -2,7 +2,7 @@ import { useState } from 'react';
 
 import type { Catalogue } from '@/domain/catalogue/catalogue';
 import type { PlantSnapshot } from '@/domain/layout/plantingPlan';
-import { pickerKey } from '@/domain/layout/plantingPlan';
+import { pickerKey, snapshotFromPickerKey } from '@/domain/layout/plantingPlan';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Hint } from '@/shared/ui/Hint';
@@ -10,21 +10,27 @@ import { SelectField } from '@/shared/ui/SelectField';
 
 import { CropSearchField } from './CropSearchField';
 
+/** Picks a crop, with a variety if it has any, by family, by name or by search: it hands back the crop. */
 export function CropCultivarFields({
   catalogue,
   crop: plant,
-  onPlant,
+  onCrop,
   idPrefix = 'planting',
   searchable = false,
 }: {
   catalogue: Catalogue;
   crop?: Pick<PlantSnapshot, 'id' | 'name' | 'typeVersion' | 'cultivarId' | 'cultivarName' | 'cultivarVersion'>;
-  onPlant: (key: string) => void;
+  onCrop: (plant: PlantSnapshot) => void;
   idPrefix?: string;
   searchable?: boolean;
 }) {
   const { t, locale } = useI18n();
   const display = useCatalogueText();
+  // The crop or variety a field or a search result names, as the catalogue has it now.
+  const pick = (key: string) => {
+    const next = snapshotFromPickerKey(key, catalogue);
+    if (next) onCrop(next);
+  };
   // A browsing filter never changes the planting until an actual crop is chosen.
   const [familyId, setFamilyId] = useState('');
   const activeFamily = catalogue.families.some((family) => family.id === familyId) ? familyId : '';
@@ -57,12 +63,12 @@ export function CropCultivarFields({
           </option>
         ))}
       </SelectField>
-      {searchable && <CropSearchField idPrefix={idPrefix} catalogue={catalogue} crops={crops} onPlant={onPlant} />}
+      {searchable && <CropSearchField idPrefix={idPrefix} catalogue={catalogue} crops={crops} onPick={pick} />}
       <SelectField
         id={`${idPrefix}-crop`}
         label={t('catalogue.label.crop')}
         value={outsideFilter ? '' : cropId}
-        onChange={(event) => onPlant(pickerKey('crop', event.target.value))}
+        onChange={(event) => pick(pickerKey('crop', event.target.value))}
       >
         {(!plant || outsideFilter) && (
           <option value="" disabled>
@@ -96,7 +102,7 @@ export function CropCultivarFields({
           label={t('catalogue.cultivarOptional')}
           value={plant?.cultivarId ?? ''}
           onChange={(event) =>
-            onPlant(event.target.value ? pickerKey('cultivar', event.target.value) : pickerKey('crop', cropId))
+            pick(event.target.value ? pickerKey('cultivar', event.target.value) : pickerKey('crop', cropId))
           }
         >
           <option value="">{t('catalogue.unspecifiedCultivar')}</option>

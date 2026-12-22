@@ -8,12 +8,14 @@ import { companionAdvice, DEFAULT_BORDER_DISTANCE_CM } from '@/domain/catalogue/
 import type { Catalogue } from '@/domain/catalogue/catalogue';
 import { effectiveGuidance } from '@/domain/catalogue/cropGuidance';
 import { plantingWindow } from '@/domain/catalogue/plantingCalendar';
-import type { PlantingSeason } from '@/domain/catalogue/plantingCalendar';
+import type { CalendarSource, PlantingSeason } from '@/domain/catalogue/plantingCalendar';
 import type { ReferenceData } from '@/domain/catalogue/referenceModel';
+import type { CalendarActivity } from '@/domain/catalogue/referenceOptions';
 import { rotationAdvice } from '@/domain/catalogue/rotationRules';
 import type { BedAreaPlan, PlanArea } from '@/domain/layout/areaPlan';
 import { balancedAreaLayout } from '@/domain/layout/balancedAreaLayout';
 import type { Bed, BedBounds } from '@/domain/layout/bed';
+import type { GardenDimensions } from '@/domain/layout/garden';
 import { intersect } from '@/domain/layout/geometry';
 import type { PatternWarning } from '@/domain/layout/patternGeometry';
 import type { PlanPreview } from '@/domain/layout/planPreview';
@@ -64,6 +66,25 @@ export type SuggestionScope = {
   readonly recordedNeighbors: readonly PlantSnapshot[];
 };
 
+// What the season of a crop is read against: the calendar, the month and how it may be planted.
+type SeasonCheck = {
+  readonly calendar: CalendarSource;
+  readonly month: number;
+  readonly activities: readonly CalendarActivity[];
+};
+
+// What the rotation of a crop is read against: what grew on the target ground, and when.
+type RotationCheck = {
+  readonly references: ReferenceData | null;
+  readonly target: readonly BedBounds[];
+  readonly date: string;
+  readonly history: readonly GroundObservation[];
+  readonly preceding: PrecedingEvidence | null;
+};
+
+// What the fit of one crop is read against: the area, unless it holds several crops, and the bed.
+type FitCheck = { readonly area: PlanArea | undefined; readonly mixed: boolean; readonly bed: GardenDimensions };
+
 /** How far a season is from planting now: lower is better. */
 export const seasonWeight = { now: 0, unknown: 1, outside: 2, unavailable: 3 } as const satisfies Record<
   PlantingSeason,
@@ -91,11 +112,19 @@ export function evaluatePlants(
 ): { season: PlantingSeason; reasons: SuggestionReason[] } {
   const reasons: SuggestionReason[] = [];
   const seasons: PlantingSeason[] = [];
+  const season: SeasonCheck = {
+    calendar: { references: scope.references, profileId: scope.profileId },
+    month: scope.month,
+    activities: mixture || scope.selected?.kind === 'broadcast' ? ['direct_sowing'] : ['direct_sowing', 'transplant'],
+  };
+  const { references, target, date, history, preceding } = scope;
+  const rotation: RotationCheck | null = history ? { references, target, date, history, preceding } : null;
+  const fit: FitCheck = { area: scope.selected, mixed: scope.mixed || mixture, bed: scope.bed };
   for (const plant of plants) {
-    const timing = seasonReasons(scope, plant, mixture);
+    const timing = seasonReasons(season, plant);
     seasons.push(timing.season);
     reasons.push(...timing.reasons);
-    if (scope.history) reasons.push(...rotationReasons(scope, scope.history, plant));
+    if (rotation) reasons.push(...rotationReasons(rotation, plant));
     reasons.push(...companionReasons(scope.catalogue, plant, scope.recordedNeighbors));
     reasons.push(
       ...companionReasons(
@@ -104,11 +133,13 @@ export function evaluatePlants(
         plants.filter((other) => other !== plant),
       ),
     );
-    reasons.push(...fitReasons(scope, plant, mixture));
+    reasons.push(...fitReasons(fit, plant));
   }
-  const season = [...seasons].sort((a, b) => seasonWeight[b] - seasonWeight[a])[0] ?? 'unknown';
   // Collapse repeated reasons while retaining their evidence.
-  return { season, reasons: [...new Map(reasons.map((reason) => [JSON.stringify(reason), reason])).values()] };
+  return {
+    season: [...seasons].sort((a, b) => seasonWeight[b] - seasonWeight[a])[0] ?? 'unknown',
+    reasons: [...new Map(reasons.map((reason) => [JSON.stringify(reason), reason])).values()],
+  };
 }
 
 /** Adds the spacing warnings a row pattern gives for the advised crop, each once. */
@@ -133,16 +164,10 @@ export function addPatternWarnings(
 }
 
 function seasonReasons(
-  scope: SuggestionScope,
+  { calendar, month, activities }: SeasonCheck,
   plant: PlantSnapshot,
-  mixture: boolean,
 ): { season: PlantingSeason; reasons: SuggestionReason[] } {
-  const { entries, active, season } = plantingWindow(
-    { references: scope.references, profileId: scope.profileId },
-    plant,
-    scope.month,
-    mixture || scope.selected?.kind === 'broadcast' ? ['direct_sowing'] : ['direct_sowing', 'transplant'],
-  );
+  const { entries, active, season } = plantingWindow(calendar, plant, month, activities);
   const reasons = active.map((entry): SuggestionReason => ({
     code: 'suggestions.inSeason',
     crop: plant,
@@ -162,15 +187,11 @@ function seasonReasons(
   return { season, reasons };
 }
 
-function rotationReasons(
-  scope: SuggestionScope,
-  history: readonly GroundObservation[],
-  plant: PlantSnapshot,
-): SuggestionReason[] {
-  const interval = rotationIntervalReasons(scope, history, plant);
+function rotationReasons(check: RotationCheck, plant: PlantSnapshot): SuggestionReason[] {
+  const interval = rotationIntervalReasons(check, plant);
   const reasons = [...interval.reasons];
-  for (const { observation } of scope.preceding?.crops ?? []) {
-    const reason = rotationRuleReason(scope.references, plant, observation, interval.observations);
+  for (const { observation } of check.preceding?.crops ?? []) {
+    const reason = rotationRuleReason(check.references, plant, observation, interval.observations);
     if (reason) reasons.push(reason);
   }
   return reasons;
@@ -178,8 +199,7 @@ function rotationReasons(
 
 // Crops of the same family on the target ground within the rotation interval of `plant`.
 function rotationIntervalReasons(
-  { references, target, date }: SuggestionScope,
-  history: readonly GroundObservation[],
+  { references, target, date, history }: RotationCheck,
   plant: PlantSnapshot,
 ): { observations: ReadonlySet<GroundObservation>; reasons: SuggestionReason[] } {
   const observations = new Set<GroundObservation>();
@@ -265,12 +285,8 @@ function companionReasons(
 }
 
 // Whether a single crop fits the selected planted area at its own spacing.
-function fitReasons(
-  { selected, mixed, bed }: SuggestionScope,
-  plant: PlantSnapshot,
-  mixture: boolean,
-): SuggestionReason[] {
-  if (!selected || mixed || mixture || selected.kind === 'broadcast') return [];
+function fitReasons({ area: selected, mixed, bed }: FitCheck, plant: PlantSnapshot): SuggestionReason[] {
+  if (!selected || mixed || selected.kind === 'broadcast') return [];
   if (!plant.plantSpacingCm || !plant.rowSpacingCm) return [{ code: 'suggestions.spacingUnknown' }];
   // The candidate brings its own border distance, which the row's clearances must allow.
   const minimumClearanceCm = plant.borderDistanceCm ?? DEFAULT_BORDER_DISTANCE_CM;

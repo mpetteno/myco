@@ -170,8 +170,8 @@ test('row fit, missing spacing, missing region and failed history remain explici
   assert.ok(codes(suggest(input({ catalogue })).candidates[0]).includes('suggestions.spacingUnknown'));
   const result = suggest(input({ location: undefined, history: null }));
   assert.equal(result.candidates[0].season, 'unknown');
-  assert.ok(result.notices.some((r) => r.code === 'suggestions.regionMissing'));
-  assert.ok(!result.notices.some((r) => r.code === 'suggestions.partialHistory'));
+  assert.ok(result.notices.location.some((r) => r.code === 'suggestions.regionMissing'));
+  assert.ok(!result.notices.ground.rotation.some((r) => r.code === 'suggestions.partialHistory'));
 });
 
 test('ranking puts supported choices first, remains deterministic and cites matched rules', () => {

@@ -11,7 +11,7 @@ import { CropChoices } from './CropChoices';
 import { CropName } from './CropName';
 import type { WindowContext } from './CropWindows';
 import { CropWindows } from './CropWindows';
-import { isGroundNotice, GroundRotationHistory } from './GroundRotationHistory';
+import { GroundRotationHistory } from './GroundRotationHistory';
 
 export function AdviceContent({
   result,
@@ -36,14 +36,7 @@ export function AdviceContent({
   const context = { ...windowContext, broadcast: area?.kind === 'broadcast' };
   return (
     <>
-      <AdviceReasons
-        items={result.notices.filter(
-          (reason) =>
-            !isGroundNotice(reason) &&
-            reason.code !== 'suggestions.regionMissing' &&
-            reason.code !== 'suggestions.calendarMissing',
-        )}
-      />
+      <AdviceReasons items={result.notices.other} />
       {result.current && (
         <Disclosure title={t('planning.draftCrop')} description={<CropName candidate={result.current} />}>
           <CropWindows candidate={result.current} {...context} />
@@ -51,7 +44,7 @@ export function AdviceContent({
         </Disclosure>
       )}
       <GroundRotationHistory
-        notices={result.notices}
+        notices={result.notices.ground}
         cover={result.cover}
         onEditMulch={area ? onEditMulch : undefined}
       />

@@ -103,7 +103,7 @@ export function BedEditorInspector({ bed, editor, locked, panel, advice, areas, 
                 scope={{ bedId: bed.id, areaId: selected?.id }}
               />
             ) : (
-              <BedSuggestions editor={editor} />
+              <BedSuggestions advice={editor.bedAdvice} />
             )}
           </>
         )}

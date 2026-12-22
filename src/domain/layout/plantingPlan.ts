@@ -140,6 +140,18 @@ export function snapshotFromPickerKey(key: string, catalogue: Catalogue | null |
   return crop ? snapshotPlant(crop, catalogue, cultivar) : undefined;
 }
 
+/**
+ * The row spacing of a crop placed in rows: its own, else the spacing the area's rows already
+ * have, else the fallback. A new area has no rows yet.
+ */
+export function rowSpacingFor(
+  plant: Pick<PlantSnapshot, 'rowSpacingCm'>,
+  area: { readonly kind: string; readonly rowSpacingCm?: number } | undefined,
+): number {
+  const current = area?.kind === 'rows' ? area.rowSpacingCm : undefined;
+  return plant.rowSpacingCm ?? (current && current > 0 ? current : FALLBACK_ROW_SPACING_CM);
+}
+
 const referenceText = (value: unknown): boolean =>
   typeof value === 'string' && value.trim().length > 0 && value.trim().length <= MAX_ID_LENGTH;
 

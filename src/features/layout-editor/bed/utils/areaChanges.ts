@@ -7,7 +7,7 @@
 import { replacePatternCrop } from '@/domain/advice/patternReplacement';
 import type { PlantingSuggestion } from '@/domain/advice/suggestionEngine';
 import type { Catalogue } from '@/domain/catalogue/catalogue';
-import type { SeedMixture } from '@/domain/catalogue/seedMixture';
+import type { SeedMixture, SeedMixtureSnapshot } from '@/domain/catalogue/seedMixture';
 import { snapshotSeedMixture } from '@/domain/catalogue/seedMixture';
 import type { AreaKind, AreaPurpose, BedAreaPlan, PlanArea, SeedSelection } from '@/domain/layout/areaPlan';
 import { MAX_AREAS, emptyMixtureSelection } from '@/domain/layout/areaPlan';
@@ -16,14 +16,14 @@ import { freeArea } from '@/domain/layout/plantingAreas';
 import type { PlantSnapshot } from '@/domain/layout/plantingPlan';
 import {
   DEFAULT_AREA_ROWS,
-  FALLBACK_ROW_SPACING_CM,
   defaultRowDirection,
   parsePickerKey,
+  rowSpacingFor,
   snapshotFromPickerKey,
   snapshotPlant,
 } from '@/domain/layout/plantingPlan';
 import { patternComponents } from '@/domain/layout/rowPattern';
-import { errorText } from '@/shared/errors/dataError';
+import { messageText } from '@/shared/i18n/i18n';
 import type { Translator } from '@/shared/i18n/i18n';
 
 /** The catalogue and bed an area change draws on. */
@@ -50,13 +50,9 @@ type AreaShape = Pick<PlanArea, 'id' | 'name' | 'xCm' | 'yCm' | 'widthCm' | 'len
 
 type SuggestionAction = NonNullable<PlantingSuggestion['action']>;
 
-/** The values a picked crop or mixture gives the selected area, or nothing when it does not fit. */
-export function plantChoice(selected: PlanArea, key: string, sources: AreaSources): AreaEdit {
-  const pick = parsePickerKey(key);
-  if (pick.kind === 'mixture') return mixtureChoice(selected, pick.id, sources);
+/** The values a picked crop gives the selected area, or nothing when the area takes no crop. */
+export function cropChoice(selected: PlanArea, plant: PlantSnapshot): AreaEdit {
   if (selected.purpose === 'green_manure') return null;
-  const plant = snapshotFromPickerKey(key, sources.catalogue);
-  if (!plant) return null;
   if (selected.kind === 'broadcast')
     return {
       values: {
@@ -68,9 +64,19 @@ export function plantChoice(selected: PlanArea, key: string, sources: AreaSource
   return {
     values: {
       pattern: { kind: 'single', crop: plant, plantSpacingCm: plant.plantSpacingCm ?? 0 },
-      rowSpacingCm: plant.rowSpacingCm ?? (selected.rowCount != null ? FALLBACK_ROW_SPACING_CM : 0),
+      rowSpacingCm: rowSpacingFor(plant, selected),
     },
   };
+}
+
+/** The values a picked seed mixture gives the selected area: only a broadcast green manure takes one. */
+export function mixtureChoice(selected: PlanArea, id: string, sources: AreaSources): AreaEdit {
+  if (selected.kind !== 'broadcast' || selected.purpose !== 'green_manure') return null;
+  const mixture = sources.mixtures.find((item) => item.id === id);
+  if (!mixture) return null;
+  return mixtureEdit(mixture, sources, (snapshot) => ({
+    values: { sowing: { kind: 'mixture', mixture: snapshot }, densityUnit: 'g_m2', density: selected.density },
+  }));
 }
 
 /** The area rebuilt with a new kind and purpose, keeping its crop where it has one. */
@@ -81,8 +87,7 @@ export function kindChange(
 ): AreaEdit {
   if (selected.kind === kind && selected.purpose === purpose) return null;
   if (kind === 'rows' && purpose !== 'crop') return null;
-  const { id, name, xCm, yCm, widthCm, lengthCm, mulch } = selected;
-  const base = { id, name, xCm, yCm, widthCm, lengthCm, purpose, mulch };
+  const base = { ...areaBase(selected), purpose };
   const plant = keptPlant(selected, retainedId, sources.catalogue);
   if (kind === 'rows')
     return plant ? { area: singleRowArea(base, plant, sources.bed) } : { error: sources.t('editor.addCropForRows') };
@@ -99,28 +104,14 @@ export function purposeChange(selected: PlanArea, purpose: AreaPurpose, sources:
     if (!plant) return { error: sources.t('editor.addCropForHarvest') };
     return { values: { purpose, sowing: { kind: 'crop', crop: plant }, density: 0, densityUnit: 'g_m2' } };
   }
-  const { id, name, xCm, yCm, widthCm, lengthCm, mulch } = selected;
-  try {
-    const existing = selected.kind === 'broadcast' && selected.sowing.kind === 'mixture' ? selected : undefined;
-    return {
-      area: {
-        id,
-        name,
-        xCm,
-        yCm,
-        widthCm,
-        lengthCm,
-        mulch,
-        purpose,
-        kind: 'broadcast',
-        sowing: existing?.sowing ?? mixtureSelection(sources),
-        density: existing?.density ?? 0,
-        densityUnit: 'g_m2',
-      },
-    };
-  } catch (problem) {
-    return { error: errorText(problem, sources.t) };
-  }
+  const manure = (sowing: SeedSelection, density: number): AreaEdit => ({
+    area: { ...areaBase(selected), purpose, kind: 'broadcast', sowing, density, densityUnit: 'g_m2' },
+  });
+  if (selected.kind === 'broadcast' && selected.sowing.kind === 'mixture')
+    return manure(selected.sowing, selected.density);
+  const first = sources.mixtures[0];
+  if (!first || !sources.catalogue) return manure(emptyMixtureSelection(), 0);
+  return mixtureEdit(first, sources, (mixture) => manure({ kind: 'mixture', mixture }, 0));
 }
 
 /** A new area in free ground: rows of the first crop, or else the first green-manure mixture. */
@@ -134,20 +125,16 @@ export function newArea(areas: readonly PlanArea[], sources: AreaSources, loadin
   if (plant) return { area: singleRowArea(base, plant, bed) };
   if (!mixtures[0] || !catalogue)
     return { error: loading ? t('editor.loadingReferences') : t('editor.addReferenceForArea') };
-  try {
-    return {
-      area: {
-        ...base,
-        purpose: 'green_manure',
-        kind: 'broadcast',
-        sowing: { kind: 'mixture', mixture: snapshotSeedMixture(mixtures[0], catalogue) },
-        density: 0,
-        densityUnit: 'g_m2',
-      },
-    };
-  } catch (problem) {
-    return { error: errorText(problem, t) };
-  }
+  return mixtureEdit(mixtures[0], sources, (mixture) => ({
+    area: {
+      ...base,
+      purpose: 'green_manure',
+      kind: 'broadcast',
+      sowing: { kind: 'mixture', mixture },
+      density: 0,
+      densityUnit: 'g_m2',
+    },
+  }));
 }
 
 /**
@@ -165,36 +152,26 @@ export function suggestionChange(
     return patternSwap(plan, target, { action, componentId }, sources);
   if (action?.componentId) return { error: sources.t('suggestions.staleComponent') };
   if (!action) return null;
-  const base = {
-    id: target.id,
-    name: target.name,
-    xCm: target.xCm,
-    yCm: target.yCm,
-    widthCm: target.widthCm,
-    lengthCm: target.lengthCm,
-    mulch: target.mulch,
-  };
+  const base = areaBase(target);
   if (action.purpose === 'green_manure') return manureArea(base, action.selectionKey, sources);
   const plant = snapshotFromPickerKey(action.selectionKey, sources.catalogue);
   return plant ? { area: cropArea(base, target, plant, sources.bed) } : null;
 }
 
-// A picked mixture fits only a broadcast green manure.
-function mixtureChoice(selected: PlanArea, id: string, { catalogue, mixtures, t }: AreaSources): AreaEdit {
-  if (selected.kind !== 'broadcast' || selected.purpose !== 'green_manure') return null;
-  const mixture = mixtures.find((item) => item.id === id);
-  if (!mixture || !catalogue) return null;
-  try {
-    return {
-      values: {
-        sowing: { kind: 'mixture', mixture: snapshotSeedMixture(mixture, catalogue) },
-        densityUnit: 'g_m2',
-        density: selected.density,
-      },
-    };
-  } catch (problem) {
-    return { error: errorText(problem, t) };
-  }
+// An area's own place, size, name and mulch, which every rebuild keeps.
+function areaBase({ id, name, xCm, yCm, widthCm, lengthCm, mulch }: PlanArea): AreaShape {
+  return { id, name, xCm, yCm, widthCm, lengthCm, mulch };
+}
+
+// The edit a seed mixture makes once put together from the catalogue, or why it cannot be.
+function mixtureEdit(
+  mixture: SeedMixture,
+  { catalogue, t }: AreaSources,
+  edit: (snapshot: SeedMixtureSnapshot) => AreaEdit,
+): AreaEdit {
+  if (!catalogue) return null;
+  const result = snapshotSeedMixture(mixture, catalogue);
+  return 'error' in result ? { error: messageText(t, result.error) } : edit(result.mixture);
 }
 
 // The catalogue's first crop: what a new area, or one that turns to a harvest crop, starts with.
@@ -219,17 +196,11 @@ function singleRowArea(base: AreaShape & { readonly purpose: AreaPurpose }, plan
   return {
     ...base,
     kind: 'rows',
-    rowSpacingCm: plant.rowSpacingCm ?? FALLBACK_ROW_SPACING_CM,
+    rowSpacingCm: rowSpacingFor(plant, undefined),
     rowDirection: defaultRowDirection(bed),
     rowCount: DEFAULT_AREA_ROWS,
     pattern: { kind: 'single', crop: plant, plantSpacingCm: plant.plantSpacingCm ?? 0 },
   };
-}
-
-function mixtureSelection({ mixtures, catalogue }: AreaSources): SeedSelection {
-  return mixtures[0] && catalogue
-    ? { kind: 'mixture' as const, mixture: snapshotSeedMixture(mixtures[0], catalogue) }
-    : emptyMixtureSelection();
 }
 
 // A crop swap inside a mixed pattern, refused when the suggestion was made for another plan.
@@ -260,24 +231,19 @@ function patternSwap(
 }
 
 function manureArea(base: AreaShape, selectionKey: SuggestionAction['selectionKey'], sources: AreaSources): AreaEdit {
-  const { mixtures, catalogue, t } = sources;
   const pick = parsePickerKey(selectionKey);
-  const mixture = pick.kind === 'mixture' ? mixtures.find((item) => item.id === pick.id) : undefined;
-  if (!mixture || !catalogue) return null;
-  try {
-    return {
-      area: {
-        ...base,
-        kind: 'broadcast',
-        purpose: 'green_manure',
-        sowing: { kind: 'mixture', mixture: snapshotSeedMixture(mixture, catalogue) },
-        density: 0,
-        densityUnit: 'g_m2',
-      },
-    };
-  } catch (problem) {
-    return { error: errorText(problem, t) };
-  }
+  const mixture = pick.kind === 'mixture' ? sources.mixtures.find((item) => item.id === pick.id) : undefined;
+  if (!mixture) return null;
+  return mixtureEdit(mixture, sources, (snapshot) => ({
+    area: {
+      ...base,
+      kind: 'broadcast',
+      purpose: 'green_manure',
+      sowing: { kind: 'mixture', mixture: snapshot },
+      density: 0,
+      densityUnit: 'g_m2',
+    },
+  }));
 }
 
 // The suggested crop broadcast in a broadcast area, or in rows that keep the area's row settings.
@@ -291,19 +257,14 @@ function cropArea(base: AreaShape, target: PlanArea, plant: PlantSnapshot, bed: 
       density: target.sowing.kind === 'crop' ? target.density : 0,
       densityUnit: 'g_m2',
     };
-  const row = {
+  return {
     ...base,
-    kind: 'rows' as const,
-    purpose: 'crop' as const,
-    rowSpacingCm: plant.rowSpacingCm ?? (target.kind === 'rows' ? target.rowSpacingCm : FALLBACK_ROW_SPACING_CM),
+    kind: 'rows',
+    purpose: 'crop',
+    rowSpacingCm: rowSpacingFor(plant, target),
     rowDirection: target.kind === 'rows' ? target.rowDirection : defaultRowDirection(bed),
     rowCount: target.kind === 'rows' ? target.rowCount : DEFAULT_AREA_ROWS,
     ...(target.kind === 'rows' && target.clearancesCm !== undefined ? { clearancesCm: target.clearancesCm } : {}),
-  };
-  return {
-    ...row,
-    rowDirection: row.rowDirection ?? defaultRowDirection(bed),
-    rowCount: row.rowCount ?? null,
     pattern: { kind: 'single', crop: plant, plantSpacingCm: plant.plantSpacingCm ?? 0 },
   };
 }

@@ -4,6 +4,7 @@ import type { BedAreaPlan, PatternRowArea, SingleCrop } from '@/domain/layout/ar
 import { balancedAreaLayout } from '@/domain/layout/balancedAreaLayout';
 import type { GardenDimensions } from '@/domain/layout/garden';
 import type { PlantClearances } from '@/domain/layout/plantClearances';
+import type { PlantSnapshot } from '@/domain/layout/plantingPlan';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { fieldGroup } from '@/shared/ui/classNames';
@@ -20,7 +21,7 @@ type PlantingAreaFieldsProps = {
   plan: BedAreaPlan;
   bed: GardenDimensions;
   catalogue: Catalogue;
-  onPlant: (id: string) => void;
+  onCrop: (plant: PlantSnapshot) => void;
   onPlantSpacing: (plantSpacingCm: number) => void;
   onClearances: (values: { clearancesCm: PlantClearances | undefined }) => void;
 };
@@ -31,7 +32,7 @@ export function PlantingAreaFields({
   plan,
   bed,
   catalogue,
-  onPlant,
+  onCrop,
   onPlantSpacing,
   onClearances,
 }: PlantingAreaFieldsProps) {
@@ -41,7 +42,7 @@ export function PlantingAreaFields({
   return (
     <fieldset className={fieldGroup}>
       <legend className="px-1 text-sm font-medium">{t('editor.plantRows')}</legend>
-      <CropCultivarFields searchable catalogue={catalogue} crop={crop.crop} onPlant={onPlant} />
+      <CropCultivarFields searchable catalogue={catalogue} crop={crop.crop} onCrop={onCrop} />
       <div className="flex items-end gap-2">
         <div className="min-w-0 flex-1">
           <NumberField

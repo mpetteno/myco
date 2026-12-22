@@ -154,19 +154,21 @@ test('stale component actions cannot replace a changed target, changed pattern, 
   await act(async () => root.render(createElement(Harness)));
   const api = () => globalThis.__componentEditor;
   await act(async () => api().draft.setSelectedId(area.id));
-  await act(async () => api().selectSuggestionComponent('second-a'));
-  const stale = structuredClone(api().suggestions.result.candidates.find((candidate) => candidate.id === 'type-c'));
+  await act(async () => api().bedAdvice.selectComponent('second-a'));
+  const stale = structuredClone(
+    api().bedAdvice.suggestions.result.candidates.find((candidate) => candidate.id === 'type-c'),
+  );
   const reject = async () => {
     const before = structuredClone(api().draft.plan),
       count = writes.length;
-    await act(async () => api().applySuggestion(stale));
+    await act(async () => api().bedAdvice.apply(stale));
     assert.deepEqual(api().draft.plan, before);
     assert.equal(writes.length, count);
     assert.match(api().draft.error, /changed|refreshed/);
   };
-  await act(async () => api().selectSuggestionComponent('a'));
+  await act(async () => api().bedAdvice.selectComponent('a'));
   await reject();
-  await act(async () => api().selectSuggestionComponent('second-a'));
+  await act(async () => api().bedAdvice.selectComponent('second-a'));
   await act(async () => api().draft.updateArea(area.id, { rowCount: 4 }));
   await reject();
   await act(async () =>

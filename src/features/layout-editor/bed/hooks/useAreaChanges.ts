@@ -10,15 +10,15 @@ import type { AreaKind, AreaPurpose, BedAreaPlan, PlanArea } from '@/domain/layo
 import { MAX_AREAS } from '@/domain/layout/areaPlan';
 import type { BedBounds } from '@/domain/layout/bed';
 import type { PlantSnapshot } from '@/domain/layout/plantingPlan';
-import { snapshotFromPickerKey } from '@/domain/layout/plantingPlan';
 import { resizePlanAreas } from '@/domain/layout/resizeAreas';
 import type { RowPattern } from '@/domain/layout/rowPattern';
 import { changeRowPattern, splitPlanArea } from '@/domain/layout/rowPatternEdits';
 import type { AreaEdit, AreaSources } from '@/features/layout-editor/bed/utils/areaChanges';
 import {
+  cropChoice,
   kindChange,
+  mixtureChoice,
   newArea,
-  plantChoice,
   purposeChange,
   suggestionChange,
 } from '@/features/layout-editor/bed/utils/areaChanges';
@@ -42,8 +42,8 @@ export type AreaChangeOptions = {
 export type AreaChanges = {
   readonly updateArea: (id: string, values: Partial<PlanArea>) => void;
   readonly bounds: (id: string, next: BedBounds) => string | null;
-  readonly choosePlant: (key: string) => void;
-  readonly plantFor: (key: string) => PlantSnapshot | undefined;
+  readonly chooseCrop: (plant: PlantSnapshot) => void;
+  readonly chooseMixture: (id: string) => void;
   readonly changePattern: (kind: RowPattern['kind'], retainedId?: string) => void;
   readonly changeKind: (kind: AreaKind, purpose?: AreaPurpose, retainedId?: string) => void;
   readonly changePurpose: (purpose: AreaPurpose) => void;
@@ -102,24 +102,25 @@ export function useAreaChanges(options: AreaChangeOptions): AreaChanges {
     setResizingId(null);
     if (!selected || plan.areas.length >= MAX_AREAS) return;
     const result = splitPlanArea(plan, selected.id, sources.bed);
-    if (result.error) {
+    if (!result) return;
+    if ('error' in result) {
       setError(messageText(sources.t, result.error));
       return;
     }
-    if (result.plan) {
-      setError('');
-      setPlan(result.plan);
-      setSelectedId(result.selectedId!);
-    }
+    setError('');
+    setPlan(result.plan);
+    setSelectedId(result.selectedId);
   }
 
   return {
     updateArea,
     bounds,
-    choosePlant: (key: string) => {
-      if (selected) apply(selected.id, plantChoice(selected, key, sources), { keepError: true });
+    chooseCrop: (plant: PlantSnapshot) => {
+      if (selected) apply(selected.id, cropChoice(selected, plant), { keepError: true });
     },
-    plantFor: (key: string) => snapshotFromPickerKey(key, sources.catalogue),
+    chooseMixture: (id: string) => {
+      if (selected) apply(selected.id, mixtureChoice(selected, id, sources), { keepError: true });
+    },
     changePattern: (kind: RowPattern['kind'], retainedId?: string) => {
       if (selected) setPlan(changeRowPattern(plan, selected.id, kind, retainedId));
     },

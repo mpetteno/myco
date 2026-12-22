@@ -57,35 +57,31 @@ test('a row count can be entered even when the catalogue has no row-spacing reco
   assert.equal(saved.areas[0].pattern.crop.rowSpacingCm, null);
 });
 
-test(
-  'a crop with no row-spacing advice, picked for automatic rows, keeps the area valid at its own spacing',
-  { todo: 'red: one row-spacing rule (Stage 6)' },
-  async () => {
-    await openBed(bed, {
-      prepare: (data) => {
-        data.catalogue.families.push({
-          id: 'family-b',
-          name: 'Family B',
-          notes: '',
-          version: 1,
-          plantSpacingCm: 30,
-          rowSpacingCm: null,
-        });
-        data.catalogue.plants.push({ ...data.catalogue.plants[0], id: 'type-b', familyId: 'family-b', name: 'Type B' });
-      },
-    });
-    await click('Add area');
-    await type('planting-row-count', '');
-    await type('planting-row-spacing', '35');
-    const before = globalThis.__fixture.saves.length;
-    await choose('planting-crop', 'type-b');
-    assert.ok(globalThis.__fixture.saves.length > before, 'the plan with the new crop is saved');
-    const saved = globalThis.__fixture.saves.at(-1).beds[0].areaPlan.areas[0];
-    assert.equal(saved.pattern.crop.id, 'type-b');
-    assert.equal(saved.rowCount, null);
-    assert.equal(saved.rowSpacingCm, 35);
-  },
-);
+test('a crop with no row-spacing advice, picked for automatic rows, keeps the area valid at its own spacing', async () => {
+  await openBed(bed, {
+    prepare: (data) => {
+      data.catalogue.families.push({
+        id: 'family-b',
+        name: 'Family B',
+        notes: '',
+        version: 1,
+        plantSpacingCm: 30,
+        rowSpacingCm: null,
+      });
+      data.catalogue.plants.push({ ...data.catalogue.plants[0], id: 'type-b', familyId: 'family-b', name: 'Type B' });
+    },
+  });
+  await click('Add area');
+  await type('planting-row-count', '');
+  await type('planting-row-spacing', '35');
+  const before = globalThis.__fixture.saves.length;
+  await choose('planting-crop', 'type-b');
+  assert.ok(globalThis.__fixture.saves.length > before, 'the plan with the new crop is saved');
+  const saved = globalThis.__fixture.saves.at(-1).beds[0].areaPlan.areas[0];
+  assert.equal(saved.pattern.crop.id, 'type-b');
+  assert.equal(saved.rowCount, null);
+  assert.equal(saved.rowSpacingCm, 35);
+});
 
 test('area resize commits balance borders, compress rows, reject cropping and keep warnings advisory', async () => {
   await openBed();

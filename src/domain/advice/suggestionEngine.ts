@@ -52,11 +52,25 @@ export type SuggestionInput = {
   readonly history: readonly GroundObservation[] | null;
 };
 
+/**
+ * The notices of a piece of advice, by where a screen shows them: where the advice is for (the
+ * region and its calendar), the ground (what grew there, and the notes on its rotation) and
+ * the rest. Each group keeps the order the notices were found in.
+ */
+export type AdviceNotices = {
+  readonly location: readonly SuggestionReason[];
+  readonly ground: {
+    readonly observations: readonly SuggestionReason[];
+    readonly rotation: readonly SuggestionReason[];
+  };
+  readonly other: readonly SuggestionReason[];
+};
+
 export type SuggestionResult = {
   readonly candidates: readonly PlantingSuggestion[];
   readonly current: PlantingSuggestion | null;
   readonly care: readonly CareReference[];
-  readonly notices: readonly SuggestionReason[];
+  readonly notices: AdviceNotices;
   readonly cover: boolean;
 };
 
@@ -160,17 +174,20 @@ function neighbourPlants(
     .map((observation) => observation.crop);
 }
 
-function scopeNotices(input: SuggestionInput, scope: SuggestionScope): SuggestionReason[] {
+function scopeNotices(input: SuggestionInput, scope: SuggestionScope): AdviceNotices {
   const { mixed, component, patternPreview, preceding } = scope;
-  const notices: SuggestionReason[] = [];
-  if (!input.location) notices.push({ code: 'suggestions.regionMissing' });
-  else if (input.references && !scope.profileId) notices.push({ code: 'suggestions.calendarMissing' });
-  if (mixed && patternPreview?.error) notices.push({ code: 'suggestions.patternIncomplete' });
-  if (mixed && !component) notices.push({ code: 'suggestions.componentMissing' });
-  if (preceding?.unknownArea) notices.push({ code: 'suggestions.partialHistory' });
+  const location: SuggestionReason[] = [];
+  if (!input.location) location.push({ code: 'suggestions.regionMissing' });
+  else if (input.references && !scope.profileId) location.push({ code: 'suggestions.calendarMissing' });
+  const other: SuggestionReason[] = [];
+  if (mixed && patternPreview?.error) other.push({ code: 'suggestions.patternIncomplete' });
+  if (mixed && !component) other.push({ code: 'suggestions.componentMissing' });
+  const observations: SuggestionReason[] = [],
+    rotation: SuggestionReason[] = [];
+  if (preceding?.unknownArea) rotation.push({ code: 'suggestions.partialHistory' });
   const targetSurface = scope.target.reduce((sum, region) => sum + areaCm2(region), 0);
   for (const { observation, overlap } of preceding?.crops ?? []) {
-    notices.push({
+    observations.push({
       code: mixed ? 'suggestions.componentHistoryEvidence' : 'suggestions.historyEvidence',
       crop: observation.crop,
       values: {
@@ -181,14 +198,14 @@ function scopeNotices(input: SuggestionInput, scope: SuggestionScope): Suggestio
       sourceIds: [observation.eventId],
     });
     if (!observation.endedAt)
-      notices.push({
+      rotation.push({
         code: 'suggestions.ongoing',
         crop: observation.crop,
         values: { plant: plantLabel(observation.crop) },
         sourceIds: [observation.eventId],
       });
   }
-  return notices;
+  return { location, ground: { observations, rotation }, other };
 }
 
 // The crops the advice describes as grown now: the chosen pattern crop, the area's or the bed's.

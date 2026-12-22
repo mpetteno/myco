@@ -15,11 +15,12 @@ type Props = {
   catalogue: Catalogue;
   /** The crops the family filter leaves, already named. */
   crops: readonly Named[];
-  onPlant: (key: string) => void;
+  /** Takes the picker key of the crop or variety chosen. */
+  onPick: (key: string) => void;
 };
 
 /** Finds a crop or cultivar by name among the filtered crops; choosing one clears the search. */
-export function CropSearchField({ idPrefix, catalogue, crops, onPlant }: Props) {
+export function CropSearchField({ idPrefix, catalogue, crops, onPick }: Props) {
   const { t, locale } = useI18n();
   const display = useCatalogueText();
   const [search, setSearch] = useState('');
@@ -62,7 +63,7 @@ export function CropSearchField({ idPrefix, catalogue, crops, onPlant }: Props) 
                   type="button"
                   className="min-h-11 w-full cursor-pointer px-3 py-2 text-start text-sm hover:bg-stone-100 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-green-600 dark:hover:bg-stone-800"
                   onClick={() => {
-                    onPlant(result.key);
+                    onPick(result.key);
                     setSearch('');
                     searchInput.current?.focus();
                   }}

@@ -155,7 +155,7 @@ test('rotation intervals use removal upper bounds and never invent removal of on
     result.candidates[0].reasons.find((r) => r.code === 'suggestions.rotationInterval').values.date,
     '2020-01-01',
   );
-  assert.ok(result.notices.some((r) => r.code === 'suggestions.ongoing'));
+  assert.ok(result.notices.ground.rotation.some((r) => r.code === 'suggestions.ongoing'));
 });
 
 test('mixtures evaluate every component and preserve all predecessors observed together', () => {
@@ -571,7 +571,9 @@ test('rotation advice and evidence percentages use only the ground of the select
       rotation.map((reason) => reason.sourceIds),
       [['b']],
     );
-    const evidence = result.notices.filter((reason) => reason.code === 'suggestions.componentHistoryEvidence');
+    const evidence = result.notices.ground.observations.filter(
+      (reason) => reason.code === 'suggestions.componentHistoryEvidence',
+    );
     assert.equal(evidence.length, 1);
     assert.equal(evidence[0].values.percent, 100);
     assert.equal(evidence[0].values.plant, 'inside');
@@ -632,7 +634,7 @@ test('repeated alternating entries use disjoint strips and affect only the selec
   });
   const evidence = (history) =>
     suggest({ ...options, history })
-      .notices.filter((reason) => reason.code === 'suggestions.componentHistoryEvidence')
+      .notices.ground.observations.filter((reason) => reason.code === 'suggestions.componentHistoryEvidence')
       .map((reason) => reason.values.percent);
   assert.deepEqual(evidence([grown(100)]), [100]);
   // Half the bed holds 25 + 7.5 of a's 65 cm: one notice for all three strips.
@@ -651,7 +653,7 @@ test('incomplete patterns, missing targets, invalid references and geometry-chan
   options.componentId = 'a';
   options.plan = withFirstArea(original, { rowSpacingCm: 0 });
   assert.equal(suggest(options).candidates[0].action, undefined);
-  assert.ok(suggest(options).notices.some((reason) => reason.code === 'suggestions.patternIncomplete'));
+  assert.ok(suggest(options).notices.other.some((reason) => reason.code === 'suggestions.patternIncomplete'));
   options.plan = withFirstArea(original, { clearancesCm: { left: 20 } });
   options.catalogue.plants[0].borderDistanceCm = 25;
   let candidate = suggest(options).candidates[0];

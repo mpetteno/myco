@@ -85,7 +85,7 @@ export function RowPatternFields({ area, bed, editor }: { area: PatternRowArea; 
           plan={draft.plan}
           bed={bed}
           catalogue={draft.catalogue}
-          onPlant={draft.choosePlant}
+          onCrop={draft.chooseCrop}
           onPlantSpacing={(plantSpacingCm) => update({ ...pattern, plantSpacingCm })}
           onClearances={(values) => draft.updateArea(area.id, values)}
         />

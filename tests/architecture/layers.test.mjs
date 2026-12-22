@@ -26,7 +26,7 @@ const forbidden = {
 // it left the layout editor (move M6).
 const areaImports = {
   'actual-state': ['calendar', 'canvas', 'catalogue', 'composters', 'layout-editor', 'notes', 'planning', 'seedbed'],
-  advice: ['catalogue', 'layout-editor', 'planning', 'records'],
+  advice: ['catalogue', 'planning', 'records'],
   calendar: ['catalogue', 'gardens', 'planning', 'records'],
   composters: ['canvas', 'records'],
   drafts: ['actual-state', 'catalogue', 'layout-editor', 'records', 'seedbed'],
@@ -54,7 +54,7 @@ const knot = ['advice', 'calendar', 'layout-editor', 'planning', 'seedbed'];
 
 // How many pairs of the list above lie on a circle: the area imported can reach the one that
 // imports it. Each move of docs/follow-ups.md, "Stage 6. Rebuild", brings the number down.
-const pairsInCircles = 8;
+const pairsInCircles = 7;
 
 // The domain layer describes saved data. It runs without a screen or a backend.
 const outsideDomain = /^(react|react-dom|react-konva|konva|@supabase)(\/|$)|\/supabase\/client$/;
@@ -230,14 +230,10 @@ test('the camera and the garden viewport form an area of their own, which import
   assert.ok(!areasInCycles(edges).includes('composters'), 'composters leaves the knot.');
 });
 
-test(
-  'the advice parts take a narrow value and import nothing of the layout editor',
-  { todo: 'red: move M5 (Stage 6)' },
-  () => {
-    const edges = areaEdges();
-    assert.ok(!edges.advice.includes('layout-editor'), 'Advice takes the bed editor through its own narrow value.');
-  },
-);
+test('the advice parts take a narrow value and import nothing of the layout editor', () => {
+  const edges = areaEdges();
+  assert.ok(!edges.advice.includes('layout-editor'), 'Advice takes the bed editor through its own narrow value.');
+});
 
 test('the pairs of areas that lie on a circle only get fewer', () => {
   assert.equal(

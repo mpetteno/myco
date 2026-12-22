@@ -11,15 +11,13 @@ import { areaPlan, bed, broadcast, rows } from '../../support/fixtures/areas.mjs
 import { snapshot } from '../../support/fixtures/planting.mjs';
 import { cleanupModules, loadModule } from '../../support/loader.mjs';
 
-const model = await loadModule('tests/unit/layout/crop-picking-modules.ts', 'crop-picking').catch(() => ({}));
+const model = await loadModule('tests/unit/layout/crop-picking-modules.ts', 'crop-picking');
 
 after(cleanupModules);
 
-const todo = { todo: 'red: one row spacing, a split result and a mixture result (Stage 6)' };
-
 const noSpacing = { ...snapshot, rowSpacingCm: null };
 
-test('a picked crop brings its own row spacing, else the area keeps its own, else the fallback', todo, () => {
+test('a picked crop brings its own row spacing, else the area keeps its own, else the fallback', () => {
   const { rowSpacingFor, FALLBACK_ROW_SPACING_CM } = model;
   assert.equal(rowSpacingFor({ ...snapshot, rowSpacingCm: 35 }, rows({ rowSpacingCm: 45 })), 35);
   assert.equal(rowSpacingFor(noSpacing, rows({ rowSpacingCm: 45 })), 45);
@@ -28,7 +26,7 @@ test('a picked crop brings its own row spacing, else the area keeps its own, els
   assert.equal(rowSpacingFor(noSpacing, undefined), FALLBACK_ROW_SPACING_CM);
 });
 
-test('a split gives the new plan and the area to select, its problem, or nothing', todo, () => {
+test('a split gives the new plan and the area to select, its problem, or nothing', () => {
   const plan = areaPlan(rows({ id: 'area-a' }));
   assert.equal(model.splitPlanArea(plan, 'missing', bed), null);
   const split = model.splitPlanArea(plan, 'area-a', bed);
@@ -38,7 +36,7 @@ test('a split gives the new plan and the area to select, its problem, or nothing
   assert.deepEqual(Object.keys(small), ['error']);
 });
 
-test('a mixture naming a crop the catalogue lacks returns that problem instead of throwing it', todo, () => {
+test('a mixture naming a crop the catalogue lacks returns that problem instead of throwing it', () => {
   const catalogue = {
     isAdmin: false,
     families: [{ id: 'family-a', name: 'Family A', notes: '', version: 1 }],

@@ -41,9 +41,7 @@ export function PatternEntryFields({ area, pattern, entry, index, color, plants,
           catalogue={draft.catalogue}
           idPrefix={`pattern-${entry.id}`}
           crop={entry.crop.id ? entry.crop : undefined}
-          onPlant={(key) => {
-            const plant = draft.plantFor(key);
-            if (!plant) return;
+          onCrop={(plant) => {
             const entries = withEntry({ crop: plant, plantSpacingCm: plant.plantSpacingCm ?? 0 });
             onChange({ ...pattern, entries }, { rowSpacingCm: entryRowSpacing(area, entries) });
           }}

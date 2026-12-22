@@ -51,13 +51,10 @@ export function mixtureCandidates(
   mixtures: readonly SeedMixture[],
 ): PlantingSuggestion[] {
   return mixtures.flatMap((mixture) => {
-    let plants: readonly PlantSnapshot[];
-    try {
-      plants = snapshotSeedMixture(mixture, scope.catalogue).components.map((component) => component.crop);
-    } catch {
-      // A mixture that cannot be put together from the catalogue is left out.
-      return [];
-    }
+    const snapshot = snapshotSeedMixture(mixture, scope.catalogue);
+    // A mixture that cannot be put together from the catalogue is left out.
+    if ('error' in snapshot) return [];
+    const plants = snapshot.mixture.components.map((component) => component.crop);
     const evaluated = evaluatePlants(scope, plants, { mixture: true }),
       id = pickerKey('mixture', mixture.id);
     return [

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 
+import type { AdviceNotices, SuggestionReason } from '@/domain/advice/suggestionEngine';
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
 import type { BedAreaPlan, PlanArea } from '@/domain/layout/areaPlan';
 import type { Bed } from '@/domain/layout/bed';
@@ -83,12 +84,7 @@ export function AreaCropIdeas({
       )}
       {advice.result && (
         <>
-          <AdviceReasons
-            items={advice.result.notices.filter(
-              (reason) =>
-                reason.code !== 'suggestions.historyEvidence' && reason.code !== 'suggestions.componentHistoryEvidence',
-            )}
-          />
+          <AdviceReasons items={adviceNotes(advice.result.notices)} />
           <CropChoices
             key={component?.id}
             candidates={advice.result.candidates}
@@ -103,3 +99,10 @@ export function AreaCropIdeas({
     </div>
   );
 }
+
+// Every notice but the crops that grew on the ground, which crop ideas do not list.
+const adviceNotes = ({ location, ground, other }: AdviceNotices): SuggestionReason[] => [
+  ...location,
+  ...other,
+  ...ground.rotation,
+];

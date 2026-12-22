@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 
-import { plantSelectionKey, snapshotFromPickerKey } from '@/domain/layout/plantingPlan';
+import { plantSelectionKey } from '@/domain/layout/plantingPlan';
+import type { PlantSnapshot } from '@/domain/layout/plantingPlan';
 import { MAX_MANUAL_SEEDS } from '@/domain/seedbed/seedbed';
 import type { ManualSowing, SeedbedPlant } from '@/domain/seedbed/seedbed';
 import { CropCultivarFields } from '@/features/layout-editor/planting/components/CropCultivarFields';
@@ -31,9 +32,7 @@ export function ManualSowingForm({ group, groups, disabled, onCancel, onSave }: 
   const selected = plant && groups.find((item) => plantSelectionKey(item.crop) === plantSelectionKey(plant));
   const form = useFormLeave({ dirty, submit, discard: onCancel });
 
-  function choose(key: string) {
-    const next = snapshotFromPickerKey(key, catalogue);
-    if (!next) return;
+  function choose(next: PlantSnapshot) {
     const matching = groups.find((item) => plantSelectionKey(item.crop) === plantSelectionKey(next));
     setPlant(next);
     setCount(matching ? String(matching.seeds) : '');
@@ -56,7 +55,7 @@ export function ManualSowingForm({ group, groups, disabled, onCancel, onSave }: 
     <form ref={form} onSubmit={submit} className="space-y-4">
       {!group &&
         (catalogue ? (
-          <CropCultivarFields catalogue={catalogue} crop={plant} onPlant={choose} idPrefix="seedbed" />
+          <CropCultivarFields catalogue={catalogue} crop={plant} onCrop={choose} idPrefix="seedbed" />
         ) : (
           <CatalogueStatus failed={catalogue === null} retry={retry} />
         ))}

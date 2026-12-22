@@ -13,7 +13,6 @@ import type { PlantingSuggestion } from '@/domain/advice/suggestionEngine';
 import type { Catalogue } from '@/domain/catalogue/catalogue';
 import type { MulchCatalogue } from '@/domain/catalogue/mulchCatalogue';
 import type { SeedMixture } from '@/domain/catalogue/seedMixture';
-import type { GardenLocation } from '@/domain/gardens/gardenLocation';
 import type { PatternRowArea, AreaKind, AreaPurpose, BedAreaPlan, PlanArea } from '@/domain/layout/areaPlan';
 import { areaPlanFromBed, rowAreas } from '@/domain/layout/areaPlan';
 import { validateAreaPlan } from '@/domain/layout/areaPlanValidation';
@@ -24,8 +23,9 @@ import { previewPlan } from '@/domain/layout/planPreview';
 import type { PlanPreview } from '@/domain/layout/planPreview';
 import type { PlantSnapshot, PlantingAdvice } from '@/domain/layout/plantingPlan';
 import type { RowPattern } from '@/domain/layout/rowPattern';
-import type { BedSuggestionState, SuggestionContext } from '@/features/advice/hooks/useBedSuggestions';
+import type { SuggestionContext } from '@/features/advice/hooks/useBedSuggestions';
 import { useBedSuggestions } from '@/features/advice/hooks/useBedSuggestions';
+import type { BedAdvice } from '@/features/advice/types/bedAdvice';
 import { useGardenCropColors } from '@/features/layout-editor/planting/hooks/CropColorContext';
 import { errorText } from '@/shared/errors/dataError';
 import { useUndoState } from '@/shared/hooks/useUndoState';
@@ -61,8 +61,8 @@ export type AreaPlanDraft = {
   updateArea: (id: string, values: Partial<PlanArea>) => void;
   /** Moves or resizes an area; returns why it was refused, or null. */
   bounds: (id: string, next: BedBounds) => string | null;
-  choosePlant: (key: string) => void;
-  plantFor: (key: string) => PlantSnapshot | undefined;
+  chooseCrop: (plant: PlantSnapshot) => void;
+  chooseMixture: (id: string) => void;
   changePattern: (kind: RowPattern['kind'], retainedId?: string) => void;
   changeKind: (kind: AreaKind, purpose?: AreaPurpose, retainedId?: string) => void;
   changePurpose: (purpose: AreaPurpose) => void;
@@ -78,12 +78,7 @@ export type BedEditor = {
   draft: AreaPlanDraft;
   resizing: boolean;
   setResizing: (active: boolean) => void;
-  suggestionComponentId: string | null;
-  selectSuggestionComponent: (componentId: string) => void;
-  suggestions: BedSuggestionState;
-  suggestionLocation: GardenLocation | undefined;
-  applySuggestion: (suggestion: PlantingSuggestion) => void;
-  applyAreaSuggestion: (suggestion: PlantingSuggestion, areaId?: string, componentId?: string | null) => void;
+  bedAdvice: BedAdvice;
   rows: readonly PatternRowArea[];
   preview: PlanPreview;
   cropColors: CropColorMap;
@@ -236,12 +231,18 @@ export function useBedEditor({
     },
     resizing: selection.resizing,
     setResizing: selection.setResizing,
-    suggestionComponentId,
-    selectSuggestionComponent,
-    suggestions,
-    suggestionLocation: suggestionContext?.location,
-    applySuggestion: (suggestion: PlantingSuggestion) => applySuggestion(suggestion),
-    applyAreaSuggestion: applySuggestion,
+    bedAdvice: {
+      suggestions,
+      location: suggestionContext?.location,
+      componentId: suggestionComponentId,
+      selectComponent: selectSuggestionComponent,
+      selected,
+      areas: plan.areas,
+      busy: leave.leaving || loading,
+      apply: (suggestion: PlantingSuggestion) => applySuggestion(suggestion),
+      applyToArea: applySuggestion,
+      addArea: changes.addArea,
+    },
     rows,
     preview,
     cropColors,
