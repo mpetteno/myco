@@ -174,7 +174,10 @@ Select a crop without specifying a cultivar when the variety is unknown.
 The catalogue has visible **Plants** and **Mulch** groups. Plants contains crops,
 families, cultivars, and seed mixtures. Mulch contains materials, with category
 configuration available to administrators. Editor **Calendar → Open full calendar → Seasonal guidance** opens the
-calendar; administrators manage profiles and coverage under its **Calendar settings**. Select a crop or cultivar
+calendar; administrators manage profiles and coverage under its **Calendar settings**. One
+shared form, the reference editor (`features/catalogue/reference`), serves four tables:
+creating a variety (editing one opens the crop editor), mulch categories, calendar
+profiles and calendar coverage. Select a crop or cultivar
 name, or **View details**, to open one page containing its identity, spacing, notes,
 **Care guidance**, **Planting depths**, **Companions**, **Rotation rules** and **Growing
 calendar**. All sections are visible together, without tabs or collapsed panels.
@@ -396,9 +399,11 @@ restricts results to crops in the latest saved garden plan, including mixtures.
 and label inherited activities. Crop details expose the existing care, depth, and
 calendar editor. Month fields use month names. Regional coverage follows the active
 garden; an explicit reference-profile choice is available when coverage is missing.
-**Refresh calendar** reads the catalogue again, with the crops and varieties; the
-calendar on screen stays while it reads, and a read that fails says so above it
-until one succeeds. This is recurring seasonal guidance rather than a dated work or
+**Refresh calendar** reads again every part of the catalogue on screen: the calendars,
+their coverage and windows, the crops and varieties, and the translated names. The
+calendar on screen stays while it reads. A Refresh that fails says so above it until
+Refresh is pressed again; a read the app makes on its own fails quietly while the
+calendar is shown. This is recurring seasonal guidance rather than a dated work or
 harvest prediction.
 
 Saving a calendar entry merges adjacent or overlapping windows, including
