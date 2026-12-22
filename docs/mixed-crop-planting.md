@@ -13,7 +13,8 @@ area, autosave and history flows as other row areas.
 ## Implementation status
 
 Row patterns are implemented in `rowPattern.ts`, `patternLayout.ts` and
-`patternGeometry.ts`, on the plan model in `areaPlan.ts`. They cover
+`patternGeometry.ts`, on the plan model in `areaPlan.ts`, and previewed by
+`previewPlan` (`planPreview.ts`). They cover
 snapshot-preserving copies, per-component counts, spacing warnings and crop
 occupancy regions.
 The database runs matching validation on every saved layout; see
@@ -94,7 +95,8 @@ colours instead of cycling; the eight-entry limit applies to an individual mixed
 pattern. Assignment is independent of area/bed order and copy IDs. Active drafts
 inherit the garden's assignments before allocating colours for additional crops.
 Garden, bed and history canvases, entry swatches, summaries and sequence examples
-share this scope in light and dark mode. With the same garden crop selections,
+share this scope in light and dark mode, each through `useCropColor`; a crop not
+chosen yet has no colour. With the same garden crop selections,
 reorder, copy/paste and reload retain the mapping.
 
 Every plant marker has a 2.5 px radius at every zoom level, with solid fill and no
@@ -267,8 +269,8 @@ available for its own activity. Outcome batches can select positions from
 several crops in the same row area. See
 [plant outcomes](activities.md#record-pickings-harvests-and-plant-losses).
 
-Use one shared preview result for canvas points, row guides, measurements,
-validation, summaries, mulch clearances and generated work. Points carry area,
+One shared preview result, `previewPlan`, serves canvas points, row guides,
+measurements, summaries, mulch clearances, advice and generated work. Points carry area,
 row, component and crop/cultivar identity. Totals group by crop/cultivar identity,
 not display name, and count each point once. Reports show actual per-component
 counts and their area total. Assigned area surface is counted once regardless

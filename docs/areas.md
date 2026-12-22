@@ -42,13 +42,20 @@ A plan is checked and drawn along one path, in three files of `src/domain/layout
   holds, then asks the layout whether the rows fit. Every crop a plan holds, in
   a row pattern or in a sowing, passes the same `validPlantSnapshot`.
 
-`previewAreaPlan` (`patternGeometry.ts`) runs the same check and then
-builds plant identity, component counts, guides, warnings and occupancy regions
-from the same layouts, so a plan that can be saved can always be drawn.
-`previewPlanting` wraps it for the canvas and the summaries. It looks at the
-rows only, so a problem in a broadcast area, in the mulch or in the plan's own
-fields does not hide the plants. Its counts, and `areaIndex` on points and
-guides, follow `rowAreas(plan)`, the plan's row areas in order.
+`previewPlan(plan, bed)` (`planPreview.ts`) is the one preview every canvas,
+summary, recap, work text and piece of advice reads. It runs the same check on
+the plan's rows and draws them (`patternGeometry.ts`) from the same layouts,
+so a plan that can be saved can always be drawn. It looks at the rows only, so
+a problem in a broadcast area, in the mulch or in the plan's own fields does
+not hide the plants; whether a plan can be saved stays `validateAreaPlan`'s
+question. Each row area's points, row guides, occupancy regions, spacing
+warnings and counts are under its id, in the plan's order, and every point and
+guide is also in one list for drawing. `{ planned: true }` previews every
+position of the layout, planted or not, as the clearances measure it. A
+preview is kept for the plan object and bed size it was made for, so a plan is
+never changed in place: a change makes a new plan. The measurements
+(`areaMeasurements.ts`, `areaGapMeasurements.ts`) read one area of a preview,
+and `plantTotalsByType` counts plants and areas by crop for both recaps.
 
 A bed has one `areaPlan` document. The editor always saves format 6, and the
 database accepts no other version:
