@@ -10,7 +10,7 @@ import { after, test } from 'node:test';
 
 import { cleanupModules, loadModule } from '../../support/loader.mjs';
 
-const { outcomeReducer, outcomeStart } = await loadModule(
+const { outcomeReducer, outcomeStart, pickedCrops } = await loadModule(
   'src/features/actual-state/utils/plantOutcome.ts',
   'plant-outcome',
 );
@@ -131,3 +131,27 @@ test('another recorded layout drops the action, the plants and the list, and kee
   assert.equal(next.area, 'rows');
   assert.equal(next.fields.notes, 'Kept');
 });
+
+const pickedOrder = { todo: 'red: the picked crops follow their first picked plant (Stage 6zl-3)' };
+
+test(
+  'the picked crops come in the order of their first picked plant, each with its picked positions',
+  pickedOrder,
+  () => {
+    const leek = { id: 'leek', name: 'Leek' };
+    const garlic = { id: 'garlic', name: 'Garlic' };
+    const point = (positionId, crop) => ({ positionId, crop });
+    const points = [point('p1', leek), point('p2', garlic), point('p3', leek), point('p4', garlic), point('p5', leek)];
+
+    const crops = pickedCrops(points, new Set(['p2', 'p3', 'p5']));
+
+    assert.deepEqual(
+      [...crops].map(([key, group]) => [key, group.crop.name, group.positions]),
+      [
+        ['garlic', 'Garlic', ['p2']],
+        ['leek', 'Leek', ['p3', 'p5']],
+      ],
+    );
+    assert.equal(pickedCrops(points, new Set()).size, 0);
+  },
+);
