@@ -187,7 +187,15 @@ reducer (`bedPlanState.ts`), with one event per operation: an added area is
 selected with handles and a pasted one without; selecting another area hides
 the handles; Undo and Redo keep a selection whose area is still there; across a
 resize from Settings each plan keeps its bed size, so Undo and Redo save the
-plan and the size together.
+plan and the size together. The reducer also keeps the plan the garden last
+took. The action that makes a new plan saves it at once when it fits the bed,
+and shows the garden's answer; a plan that does not fit, or that the garden
+refused, stays unsaved until the next change, or Undo and Redo, tries again.
+While it is unsaved, Back and closing the tab ask first, and the garden editor,
+signing out and a correction ask the bed page through its handle
+(`BedPageHandle`) whether its plan is unsaved. `useBedPage` puts the page
+together for `BedPage` to draw, and stops a resize while rendering once the
+editor is hidden, covered by the draft history or left for another screen.
 
 Mulch belongs to the area and has no independent rectangle. Zero to eight layers
 run bottom to top; deleting the final layer is allowed. The top layer renders
