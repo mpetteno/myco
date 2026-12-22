@@ -204,3 +204,48 @@ test('removing with nothing selected, or removing all from an empty plan, gives 
   const empty = model.startBedPlan(areaPlan());
   assert.equal(play(empty, { type: 'allRemoved' }), empty);
 });
+
+const red = { todo: 'red: the saved plan in the editing core (Stage 6)' };
+
+test('the plan opened counts as saved; a change does not, and saved marks the present plan', red, () => {
+  const opened = model.startBedPlan(plan);
+  assert.equal(model.planUnsaved(opened), false);
+  const refused = play(opened, { type: 'areaAdded', area: second }, { type: 'errorShown', error: 'Refused' });
+  assert.equal(model.planUnsaved(refused), true);
+  const saved = play(refused, { type: 'saved' });
+  assert.equal(model.planUnsaved(saved), false);
+  assert.equal(saved.error, '', 'a save drops the problem shown');
+  assert.equal(planOf(saved), planOf(refused));
+  assert.equal(play(saved, { type: 'saved' }), saved, 'a plan already saved gives the same state back');
+});
+
+test('Undo back to the saved plan is saved again, and Redo off it is not', red, () => {
+  const changed = play(model.startBedPlan(plan), { type: 'areaAdded', area: second });
+  const back = play(changed, { type: 'restored', direction: 'undo' });
+  assert.equal(model.planUnsaved(back), false);
+  assert.equal(model.planUnsaved(play(back, { type: 'restored', direction: 'redo' })), true);
+});
+
+test('replacing the plan from the bed and a resize take their plan as saved', red, () => {
+  const changed = play(model.startBedPlan(plan), { type: 'areaAdded', area: second });
+  assert.equal(model.planUnsaved(play(changed, { type: 'replacedFromBed', plan: areaPlan(first) })), false);
+  const size = { widthCm: 100, lengthCm: 200 };
+  const resized = play(model.startBedPlan(plan), {
+    type: 'resized',
+    plan: areaPlan(rows({ id: 'first', lengthCm: 100 })),
+    before: size,
+    after: { widthCm: 100, lengthCm: 100 },
+  });
+  assert.equal(model.planUnsaved(resized), false);
+  const undone = play(resized, { type: 'restored', direction: 'undo' });
+  assert.equal(model.planUnsaved(undone), true, 'the plan before a resize waits to be saved at its own size');
+});
+
+test('Undo and Redo drop the problem shown: the save that follows reports its own', red, () => {
+  const refused = play(
+    model.startBedPlan(plan),
+    { type: 'areaAdded', area: second },
+    { type: 'errorShown', error: 'Refused' },
+  );
+  assert.equal(play(refused, { type: 'restored', direction: 'undo' }).error, '');
+});
