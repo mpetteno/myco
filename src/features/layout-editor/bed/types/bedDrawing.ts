@@ -69,3 +69,18 @@ export type BedRoom = {
   readonly garden: GardenDimensions;
   readonly beds: readonly LayoutFootprint[];
 };
+
+/** How one bed is drawn: the scale, the theme and whether it is the chosen one. */
+export type BedLook = { readonly pixelsPerCm: number; readonly dark: boolean; readonly selected: boolean };
+
+/** What the person may do with one bed: nothing but look, and whether a double click still opens it. */
+export type BedAccess = { readonly readOnly?: boolean; readonly allowReadOnlyOpen?: boolean };
+
+/** What one bed reports: choosing it, opening it, and a move as it runs and once it ends. */
+export type BedShapeHandlers = {
+  readonly onSelect: (activate: boolean) => void;
+  readonly onOpen?: () => void;
+  readonly onMove: (bedId: string, position: BedPosition) => void;
+  readonly onMovingChange: (moving: boolean) => void;
+  readonly onMovePreview: (bed: Bed) => void;
+};

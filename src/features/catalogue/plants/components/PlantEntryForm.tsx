@@ -6,6 +6,7 @@ import { GRID_SIZE_CM } from '@/domain/layout/garden';
 import { CatalogueBack } from '@/features/catalogue/components/CatalogueBack';
 import { CatalogueLanguageField } from '@/features/catalogue/localization/components/CatalogueLanguageField';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
+import type { CatalogueLanguageTarget } from '@/features/catalogue/localization/types/catalogueLanguageTarget';
 import { usePlantEntryForm } from '@/features/catalogue/plants/hooks/usePlantEntryForm';
 import type { PlantEntry } from '@/features/catalogue/plants/hooks/usePlantEntryForm';
 import { newEntryHeading } from '@/features/catalogue/plants/utils/plantEntryFields';
@@ -49,21 +50,23 @@ export function PlantEntryForm({
   const { fields, change, pending, formRef } = save;
   const { name, notes, familyId, plant, row, border } = fields;
   const table = kind === 'family' ? 'plant_families' : 'crops';
+  // A translatable field of this entry, which its language button opens.
+  const languageTarget = (field: string, label: string, sourceValue: string): CatalogueLanguageTarget => ({
+    entity: table,
+    current,
+    field,
+    label,
+    sourceValue,
+    disabled: pending,
+    readOnly,
+  });
   return (
     <form ref={formRef} noValidate onSubmit={save.submit} className="space-y-4">
       <CatalogueBack onBack={onCancel} disabled={pending} label={cancelLabel} />
       <h3 className="font-semibold">{current ? display.name(table, current) : t(newEntryHeading(kind, readOnly))}</h3>
       {navigation && <fieldset disabled={pending}>{navigation}</fieldset>}
       {!readOnly && <Hint size="sm">{t('translation.editHint')}</Hint>}
-      <CatalogueLanguageField
-        entity={table}
-        current={current}
-        field="name"
-        label={t('catalogue.label.name')}
-        sourceValue={name}
-        disabled={pending}
-        readOnly={readOnly}
-      >
+      <CatalogueLanguageField target={languageTarget('name', t('catalogue.label.name'), name)}>
         <TextField
           id="catalogue-entry-name"
           label={t('catalogue.label.name')}
@@ -112,15 +115,7 @@ export function PlantEntryForm({
           onChange={(event) => change({ border: event.target.value })}
         />
       )}
-      <CatalogueLanguageField
-        entity={table}
-        current={current}
-        field="notes"
-        label={t('translation.notesOptional')}
-        sourceValue={notes}
-        disabled={pending}
-        readOnly={readOnly}
-      >
+      <CatalogueLanguageField target={languageTarget('notes', t('translation.notesOptional'), notes)}>
         <TextField
           id="catalogue-entry-notes"
           label={t('translation.notesOptional')}

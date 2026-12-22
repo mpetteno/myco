@@ -5,22 +5,16 @@ import { Group, Rect } from 'react-konva';
 import type { Bed } from '@/domain/layout/bed';
 import { getBedMovePosition } from '@/domain/layout/bedMovement';
 import type { BedPosition } from '@/domain/layout/bedMovement';
-import type { BedRoom } from '@/features/layout-editor/bed/types/bedDrawing';
+import type { BedAccess, BedLook, BedRoom, BedShapeHandlers } from '@/features/layout-editor/bed/types/bedDrawing';
 import { BedPlantingMarks } from '@/features/layout-editor/planting/components/BedPlantingMarks';
 import { canvasPalette } from '@/shared/theme/canvasPalette';
 
 type Props = {
   bed: Bed;
   room: BedRoom;
-  look: { pixelsPerCm: number; dark: boolean; selected: boolean };
-  access: { readOnly?: boolean; allowReadOnlyOpen?: boolean };
-  handlers: {
-    onSelect: (activate: boolean) => void;
-    onOpen?: () => void;
-    onMove: (bedId: string, position: BedPosition) => void;
-    onMovingChange: (moving: boolean) => void;
-    onMovePreview: (bed: Bed) => void;
-  };
+  look: BedLook;
+  access: BedAccess;
+  handlers: BedShapeHandlers;
 };
 
 export function BedShape({ bed, room, look, access, handlers }: Props) {

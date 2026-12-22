@@ -3,8 +3,11 @@ import { CatalogueLanguageField } from '@/features/catalogue/localization/compon
 import type { CatalogueLanguageTarget } from '@/features/catalogue/localization/types/catalogueLanguageTarget';
 import { TextField } from '@/shared/ui/TextField';
 
+// What every kind of crop field takes: its id, label and value, and whether it is required or off.
+type CropFieldValues = { id: string; label: string; value: string; required?: boolean; disabled: boolean };
+
 type Props = {
-  field: { id: string; label: string; value: string; required?: boolean; disabled: boolean };
+  field: CropFieldValues;
   /** The saved text the field translates, for the language panel beside it. */
   language: CatalogueLanguageTarget;
   /** Notes take several lines and the full width. */
@@ -19,7 +22,7 @@ type Props = {
 export function CropTextField({ field, language, multiline, showPreview, placeholder, maxLength, onChange }: Props) {
   if (multiline)
     return (
-      <CatalogueLanguageField {...language} className="sm:col-span-2" showPreview={showPreview}>
+      <CatalogueLanguageField target={language} className="sm:col-span-2" showPreview={showPreview}>
         <label htmlFor={field.id} className="block space-y-2 text-sm font-medium sm:col-span-2">
           <span>{field.label}</span>
           <textarea
@@ -35,7 +38,7 @@ export function CropTextField({ field, language, multiline, showPreview, placeho
       </CatalogueLanguageField>
     );
   return (
-    <CatalogueLanguageField {...language}>
+    <CatalogueLanguageField target={language}>
       <TextField
         {...field}
         maxLength={maxLength}

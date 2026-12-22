@@ -11,6 +11,7 @@ import { StatusText } from '@/shared/ui/StatusText';
 
 import { DesktopWorkCommands } from './DesktopWorkCommands';
 import { GardenChoice } from './GardenChoice';
+import { HarvestAgenda } from './HarvestAgenda';
 import { MonthDays } from './MonthDays';
 import { MonthLegend } from './MonthLegend';
 import { MonthSteps } from './MonthSteps';
@@ -74,8 +75,15 @@ export function WorkCalendar({ garden, visible, planRequest, onOpenSync, timelin
       {phone && (
         <PhoneWorkCommands
           filters={filters}
-          tools={{ open: toolsOpen, onOpen: setToolsOpen }}
-          content={{ planning, fields, gardenChoice }}
+          fields={
+            <>
+              {fields}
+              {gardenChoice}
+            </>
+          }
+          toolsOpen={toolsOpen}
+          onTools={setToolsOpen}
+          planning={planning}
           refresh={refresh}
           onOpenSync={onOpenSync}
         />
@@ -97,12 +105,14 @@ export function WorkCalendar({ garden, visible, planRequest, onOpenSync, timelin
         <WorkAgenda
           dates={dates}
           entries={work.agendaEntries}
-          status={{ loading: status.loading, error: status.error, disabled: status.opening }}
-          harvest={work.harvest}
-          showGarden={work.covered.length > 1}
+          loading={status.loading}
+          failed={!!status.error}
+          disabled={status.opening}
           gardenName={work.gardenName}
           onOpen={work.open}
-        />
+        >
+          <HarvestAgenda harvest={work.harvest} showGarden={work.covered.length > 1} />
+        </WorkAgenda>
       </div>
     </div>
   );

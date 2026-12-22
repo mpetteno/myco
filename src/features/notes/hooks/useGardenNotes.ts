@@ -16,7 +16,9 @@ import { deleteNote } from '@/features/notes/api/noteRepository';
 import { notesKey } from '@/features/notes/api/queries';
 import { useNoteFilters } from '@/features/notes/hooks/useNoteFilters';
 import type { NoteFilterState } from '@/features/notes/hooks/useNoteFilters';
+import type { NoteFormEvents } from '@/features/notes/hooks/useNoteForm';
 import type {
+  NoteListFilters,
   NotesDisplay,
   NotesEvents,
   NotesGarden,
@@ -63,8 +65,10 @@ export type NotesScreenState = {
   readonly saved: boolean;
   /** The reads of the notes this screen asked for. */
   readonly listRead: NotesListRead;
-  readonly setPending: (pending: boolean) => void;
-  readonly markDirty: () => void;
+  /** What the open form tells the screen: a save running, a change, a save, Cancel and Discard. */
+  readonly formEvents: NoteFormEvents;
+  /** The notes the list shows: the place the screen was opened on, else the filters applied. */
+  readonly feedFilters: NoteListFilters;
   /** Reads the garden's notes again. */
   readonly reload: () => void;
   readonly openScreen: (next: Screen) => void;
@@ -73,9 +77,6 @@ export type NotesScreenState = {
   /** Before the menu leaves the notes: closes an unchanged screen. A changed form is asked about by the
    * leave prompt the menu opens. Answers false while a save runs. */
   readonly beforeMenu: () => boolean;
-  /** Drops the form's changes and shows the list, when the leave prompt's Discard is chosen. */
-  readonly discard: () => void;
-  readonly noteSaved: () => void;
   /** Deletes the note asked about and shows the list. Rejects when the delete failed. */
   readonly remove: () => Promise<void>;
   readonly applyFilters: () => void;
@@ -210,14 +211,23 @@ export function useGardenNotes({
     dirty,
     saved,
     listRead: { pending: reads.running > 0, failed: reads.failed, retry: () => void readAgain() },
-    setPending,
-    markDirty: () => setDirty(true),
+    // Discard drops the form's changes and shows the list.
+    formEvents: {
+      onPending: setPending,
+      onDirty: () => setDirty(true),
+      onSaved: noteSaved,
+      onCancel: goBack,
+      onDiscard: showFeed,
+    },
+    feedFilters: {
+      target: opening.target ?? filters.applied.location,
+      kind: filters.applied.kind,
+      category: filters.applied.category,
+    },
     reload: () => void readAgain(),
     openScreen,
     goBack,
     beforeMenu,
-    discard: showFeed,
-    noteSaved,
     remove,
     applyFilters: () => {
       filters.applySheet();

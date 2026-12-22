@@ -3,6 +3,7 @@ import type { Field, ReferenceData, ReferenceRow } from '@/domain/catalogue/refe
 import { MAX_NAME_LENGTH, MAX_NOTES_LENGTH } from '@/domain/fieldLimits';
 import { CatalogueLanguageField } from '@/features/catalogue/localization/components/CatalogueLanguageField';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
+import type { CatalogueLanguageTarget } from '@/features/catalogue/localization/types/catalogueLanguageTarget';
 import { referenceFieldChoices } from '@/features/catalogue/reference/utils/referenceFieldChoices';
 import type { SharedReferenceTable } from '@/features/catalogue/reference/utils/referenceSections';
 import { useI18n } from '@/shared/i18n/I18nProvider';
@@ -66,15 +67,16 @@ export function ReferenceFieldInput({ field, table, data, values, savedEntry, di
         onChange={(e) => onChange(field, e.target.value)}
       />
     );
+  const languageTarget: CatalogueLanguageTarget = {
+    entity: table,
+    current: savedEntry,
+    field: field.key,
+    label: props.label,
+    sourceValue: values[field.key],
+    disabled,
+  };
   return (
-    <CatalogueLanguageField
-      entity={table}
-      current={savedEntry}
-      field={field.key}
-      label={props.label}
-      sourceValue={values[field.key]}
-      disabled={disabled}
-    >
+    <CatalogueLanguageField target={languageTarget}>
       <TextField
         {...props}
         maxLength={field.key === 'name' ? MAX_NAME_LENGTH : MAX_NOTES_LENGTH}

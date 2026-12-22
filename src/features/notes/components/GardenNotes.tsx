@@ -53,13 +53,7 @@ export function GardenNotes({ garden, opening = {}, display = {}, onClose, event
       initialTarget={notes.initialTarget}
       pending={pending}
       dirty={notes.dirty}
-      events={{
-        onPending: notes.setPending,
-        onDirty: notes.markDirty,
-        onSaved: notes.noteSaved,
-        onCancel: notes.goBack,
-        onDiscard: notes.discard,
-      }}
+      events={notes.formEvents}
       phone={phone}
     />
   );
@@ -77,7 +71,7 @@ export function GardenNotes({ garden, opening = {}, display = {}, onClose, event
     <NotesFeed
       key={`${location ? targetKey(location) : ''}:${kind}:${category}`}
       garden={garden}
-      filters={{ target: target ?? location, kind, category }}
+      filters={notes.feedFilters}
       onAction={notes.openScreen}
       asked={notes.listRead}
       phone={phone}
@@ -89,7 +83,10 @@ export function GardenNotes({ garden, opening = {}, display = {}, onClose, event
       <PhoneNotesPage
         notes={notes}
         scroll={scroll}
-        parts={{ header, composer, deletion, filters: filterFields, feed }}
+        header={header}
+        screen={composer || deletion}
+        filters={filterFields}
+        feed={feed}
         embedded={display.embedded}
         subtitle={subtitle}
       />

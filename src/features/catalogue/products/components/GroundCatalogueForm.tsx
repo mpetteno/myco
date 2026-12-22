@@ -6,6 +6,7 @@ import { MAX_NOTES_LENGTH, MAX_NAME_LENGTH } from '@/domain/fieldLimits';
 import { CatalogueBack } from '@/features/catalogue/components/CatalogueBack';
 import { CatalogueLanguageField } from '@/features/catalogue/localization/components/CatalogueLanguageField';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
+import type { CatalogueLanguageTarget } from '@/features/catalogue/localization/types/catalogueLanguageTarget';
 import { useGroundEntryForm } from '@/features/catalogue/products/hooks/useGroundEntryForm';
 import { type GroundSection, type GroundEntry, isProduct } from '@/features/catalogue/products/utils/groundEntry';
 import type { Translator } from '@/shared/i18n/i18n';
@@ -48,6 +49,16 @@ export function GroundCatalogueForm({
   const title = entryTitle({ current, section, display, t });
   const nameLabel = t('catalogue.label.name');
   const notesLabel = t('translation.notesOptional');
+  // A translatable field of this entry, which its language button opens.
+  const languageTarget = (field: string, label: string, sourceValue: string): CatalogueLanguageTarget => ({
+    entity: section,
+    current,
+    field,
+    label,
+    sourceValue,
+    disabled: pending,
+    readOnly,
+  });
   return (
     <form ref={formRef} onSubmit={form.submit} className="space-y-4">
       <CatalogueBack onBack={onBack} disabled={pending} />
@@ -57,15 +68,7 @@ export function GroundCatalogueForm({
       {navigation && <fieldset disabled={pending}>{navigation}</fieldset>}
       {!readOnly && <Hint size="sm">{t('translation.editHint')}</Hint>}
       <fieldset disabled={pending} className="space-y-3">
-        <CatalogueLanguageField
-          entity={section}
-          current={current}
-          field="name"
-          label={nameLabel}
-          sourceValue={name}
-          disabled={pending}
-          readOnly={readOnly}
-        >
+        <CatalogueLanguageField target={languageTarget('name', nameLabel, name)}>
           <TextField
             id="ground-name"
             label={nameLabel}
@@ -93,15 +96,7 @@ export function GroundCatalogueForm({
                 </option>
               ))}
             </SelectField>
-            <CatalogueLanguageField
-              entity={section}
-              current={current}
-              field="notes"
-              label={notesLabel}
-              sourceValue={notes}
-              disabled={pending}
-              readOnly={readOnly}
-            >
+            <CatalogueLanguageField target={languageTarget('notes', notesLabel, notes)}>
               <TextAreaField
                 id="ground-product-notes"
                 label={notesLabel}

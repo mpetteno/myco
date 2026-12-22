@@ -65,11 +65,7 @@ export function CropDetailsSection({ editor, actions, photo }: Props) {
           return (
             <CropField
               key={spec.key}
-              spec={{
-                ...spec,
-                ...(spec.key === 'border_distance_cm' ? { required: !cultivarId } : {}),
-                ...(spec.key === 'living_mulch_enabled' ? { required: !cultivarId } : {}),
-              }}
+              spec={detailSpec(spec, cultivarId)}
               values={draft.details}
               onChange={actions.changeDetail}
               prefix="details"
@@ -91,6 +87,11 @@ export function CropDetailsSection({ editor, actions, photo }: Props) {
       )}
     </CropEditorSection>
   );
+}
+
+// A detail's field as the form shows it: a crop must give its border and living mulch; a cultivar may take the crop's.
+function detailSpec(spec: Field, cultivarId: string | undefined): Field {
+  return ['border_distance_cm', 'living_mulch_enabled'].includes(spec.key) ? { ...spec, required: !cultivarId } : spec;
 }
 
 // What a detail inherits: a cultivar takes the crop's value, a crop its family's spacing.

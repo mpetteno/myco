@@ -1,25 +1,29 @@
+import type { ReactNode } from 'react';
+
 import type { WorkEntry } from '@/domain/activities/workModel';
-import type { HarvestCalendar } from '@/features/calendar/hooks/useHarvestCalendar';
 import type { CalendarDates } from '@/features/calendar/types/workCalendar';
 import type { Translator } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { faintText } from '@/shared/ui/classNames';
 import { formatDay, formatMonth } from '@/shared/units/days';
 
-import { HarvestAgenda } from './HarvestAgenda';
 import { WorkEntryCard } from './WorkEntryCard';
 
 type Props = {
   dates: CalendarDates;
   entries: readonly WorkEntry[];
-  status: { loading: boolean; error: string; disabled: boolean };
-  harvest?: HarvestCalendar;
-  showGarden: boolean;
+  loading: boolean;
+  /** The work could not be read; the screen says why. */
+  failed: boolean;
+  /** Opening an entry is off while another opens. */
+  disabled: boolean;
   gardenName: (id: string) => string;
   onOpen: (entry: WorkEntry) => void;
+  /** Placed above the work: the harvest of the days shown. */
+  children?: ReactNode;
 };
 
-export function WorkAgenda({ dates, entries, status, harvest, showGarden, gardenName, onOpen }: Props) {
+export function WorkAgenda({ dates, entries, loading, failed, disabled, gardenName, onOpen, children }: Props) {
   const { t, locale } = useI18n();
   return (
     <section aria-label={t('calendar.agenda')} className="min-w-0 space-y-3">
@@ -50,16 +54,16 @@ export function WorkAgenda({ dates, entries, status, harvest, showGarden, garden
           {t('calendar.allDates')}
         </button>
       </div>
-      {harvest && <HarvestAgenda harvest={harvest} showGarden={showGarden} />}
-      {!status.loading && !status.error && !entries.length && <p className="text-sm">{t('calendar.noMatching')}</p>}
+      {children}
+      {!loading && !failed && !entries.length && <p className="text-sm">{t('calendar.noMatching')}</p>}
       <ul className="space-y-3">
         {entries.map((entry) => (
           <WorkEntryCard
             key={entry.id}
             entry={entry}
             gardenName={gardenName}
-            loading={status.loading}
-            disabled={status.disabled}
+            loading={loading}
+            disabled={disabled}
             onOpen={onOpen}
           />
         ))}

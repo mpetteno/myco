@@ -13,6 +13,9 @@ export type TimelineWorkCalendar = {
   onPlan: (day: string, title?: string) => void;
 };
 
+/** Reading the work again: off while a read runs. */
+export type WorkRefresh = { readonly disabled: boolean; readonly onRefresh: () => void };
+
 /** Which gardens, beds, statuses and activity types the agenda shows. */
 export type CalendarFilters = {
   scope: CalendarScope;
