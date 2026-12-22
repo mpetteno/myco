@@ -7,58 +7,16 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { queries } from '../../support/ui/dom.mjs';
-import { act, change, click, f, garden, open, visible } from '../../support/ui/workspace.mjs';
-
-const other = { ...garden, id: 'other-garden', name: 'Other garden' };
-
-const task = (id, gardenId, title) => ({
-  id,
-  title,
-  gardenId,
-  bedId: garden.beds[0].id,
-  bedName: 'Bed one',
-  activityType: 'care',
-  plannedDate: '2026-12-10',
-  notes: '',
-  status: 'planned',
-  order: 1,
-  version: 1,
-});
-
-const agendaText = () => visible('section[aria-label="Work agenda"]')[0]?.textContent ?? '';
-
-const alerts = () =>
-  visible('[data-workspace-screen="calendar"] [role="alert"]')
-    .map((item) => item.textContent)
-    .join(' | ');
-
-const settle = async () => {
-  for (let turn = 0; turn < 5; turn++) await act(async () => {});
-};
-
-// This garden's workspace with one planned activity in each of two gardens, on the full calendar.
-async function openTwoGardens(t) {
-  t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-12-20T12:00:00Z') });
-  await open({
-    garden,
-    gardens: [garden, other],
-    tasks: [task('here', garden.id, 'Water here'), task('there', other.id, 'Water there')],
-  });
-  await click('App menu');
-  await click('Calendar');
-  await settle();
-}
-
-async function chooseScope(value) {
-  if (!visible('#work-gardens').length) await click('Filters');
-  await change(visible('#work-gardens')[0], value);
-  await settle();
-}
-
-const gardenChoices = () =>
-  visible('fieldset')
-    .find((fieldset) => fieldset.querySelector('legend')?.textContent === 'Choose gardens')
-    .querySelectorAll('input[type="checkbox"]');
+import {
+  agendaText,
+  alerts,
+  chooseScope,
+  gardenChoices,
+  openTwoGardens,
+  other,
+  settle,
+} from '../../support/ui/work-calendar.mjs';
+import { act, click, f, garden, visible } from '../../support/ui/workspace.mjs';
 
 test("the full calendar shows this garden's work, then every garden's with its name, then the chosen gardens'", async (t) => {
   await openTwoGardens(t);

@@ -298,6 +298,35 @@ test("the bed editor's suggestion failures are said as alerts", async () => {
   assert.match(alerts, /Rotation advice is unavailable/);
 });
 
+const saidOnce = { todo: 'red: the bed editor says each failure of its suggestions once (Stage 6zj)' };
+
+test('the bed editor says each failure of its suggestions in an alert of its own', saidOnce, async () => {
+  await openBed(
+    { ...bed, areaPlan: areaPlan(rows()) },
+    {
+      ...suggestionOptions(),
+      referenceLoad: async () => {
+        throw Error('Reference offline');
+      },
+      suggestionHistoryLoad: async () => {
+        throw Error('History offline');
+      },
+    },
+  );
+  await click('Suggestions');
+  const alerts = [...suggestionsPanel().querySelectorAll('[role="alert"]')].map((item) => item.textContent);
+  assert.ok(alerts.includes('Reference guidance could not be loaded. Editing is still available.'), alerts.join(' | '));
+  assert.ok(alerts.includes('History could not be loaded. Rotation advice is unavailable.'), alerts.join(' | '));
+});
+
+test('a bed whose plant catalogue cannot load says so once, not again among its suggestions', saidOnce, async () => {
+  await openBed({ ...bed, areaPlan: areaPlan(rows()) }, { ...suggestionOptions(), catalogueLoadError: true });
+  await click('Suggestions');
+  const alerts = [...document.querySelectorAll('[role="alert"]')].map((item) => item.textContent).filter(Boolean);
+  assert.equal(alerts.length, 1, alerts.join(' | '));
+  assert.match(alerts[0], /Could not connect/);
+});
+
 test('suggestion failures retry independently without blocking editing or claiming safe rotation', async () => {
   await openBed(
     { ...bed, areaPlan: areaPlan(rows()) },

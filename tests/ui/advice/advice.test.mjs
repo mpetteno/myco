@@ -216,6 +216,38 @@ test("a failed read of the garden's crop ideas is said as an alert", async () =>
   assert.match(alerts, /Rotation advice is unavailable/);
 });
 
+// A draft whose bed holds one mixed row area, with the garden's crop ideas open on it.
+async function openMixedIdeas(values = {}) {
+  const mixed = patternArea('alternating', { id: 'mixed', lengthCm: 100 });
+  const bed = { ...garden.beds[0], areaPlan: patternPlan(mixed) };
+  const doc = { ...garden, beds: [bed] };
+  await open({ garden: doc, drafts: [draft('draft-a', 'Spring', doc)], references: adviceReferences(), ...values });
+  await editDraft();
+  await click('Advice');
+  await click('Crop ideas');
+  await change(document.getElementById('advice-bed'), bed.id);
+  await change(document.getElementById('advice-area'), mixed.id);
+  return mixed;
+}
+
+test("the garden's crop ideas keep the component chosen while the date changes", async () => {
+  const mixed = await openMixedIdeas();
+  const picker = () => document.getElementById('advice-component');
+  await change(picker(), mixed.pattern.entries[1].id);
+  assert.equal(picker().value, mixed.pattern.entries[1].id);
+  await change(document.getElementById('advice-date'), '2027-03-01');
+  assert.equal(picker().value, mixed.pattern.entries[1].id);
+});
+
+test("Retry in the garden's crop ideas reads the seed mixtures again after they failed", async () => {
+  await openMixedIdeas({ mixtureLoadError: true });
+  const alerts = () => [...visible('#garden-advice [role="alert"]')].map((item) => item.textContent).join(' | ');
+  assert.match(alerts(), /Could not connect/);
+  f().mixtureLoadError = false;
+  await click('Retry suggestions');
+  assert.doesNotMatch(alerts(), /Could not connect/);
+});
+
 test('a stale activity from Garden Advice cannot be scheduled', async () => {
   const area = patternArea('single', { lengthCm: 100 });
   const doc = { ...garden, beds: [{ ...garden.beds[0], areaPlan: patternPlan(area) }] };

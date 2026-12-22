@@ -65,3 +65,16 @@ test("the phone's draft of the filters changes only the draft, until it is appli
   assert.deepEqual(cleared.draft, thisGarden);
   assert.equal(cleared.filters.status, 'overdue', 'clearing changes the draft only');
 });
+
+test('overdue work opens all dates only when it is chosen anew', async () => {
+  const { initialWorkCalendar, workCalendarReducer: reduce } = await calendarState();
+  const start = reduce(initialWorkCalendar('garden', '2026-11-03'), {
+    type: 'filtersChanged',
+    change: { status: 'overdue' },
+  });
+  const month = reduce(start, { type: 'wholeMonthShown' });
+  const bed = reduce(month, { type: 'filtersChanged', change: { bed: 'garden:bed' } });
+  assert.deepEqual(bed.range, { kind: 'month' }, 'another filter keeps the month');
+  const drafted = reduce(reduce(bed, { type: 'draftStarted' }), { type: 'draftApplied' });
+  assert.deepEqual(drafted.range, { kind: 'month' }, 'the draft applied with overdue kept keeps the month');
+});
