@@ -43,6 +43,7 @@ test('pressing a tool opens it, and pressing the tool shown closes the panel', (
   const covered = { ...wide, recapOpen: true };
   assert.equal(play(bed, { type: 'toolPressed', tool: 'bed', screen: covered }).shown, 'open');
   assert.equal(model.bedPanelView(bed, covered).pressedTool, null, 'the history panel covers the tools');
+  assert.equal(model.bedPanelView(bed, covered).settingsOpen, false);
 });
 
 test('selecting an area opens its fields on a wide screen, but not on a phone or over advice', () => {
@@ -53,6 +54,8 @@ test('selecting an area opens its fields on a wide screen, but not on a phone or
   assert.equal(play(start, { type: 'areaSelected', activate: true, screen: phone }), start);
   const advice = model.startBedPanel(true);
   assert.equal(play(advice, { type: 'areaSelected', activate: true, screen: wide }), advice);
+  const covered = { ...wide, recapOpen: true };
+  assert.equal(play(start, { type: 'areaSelected', activate: true, screen: covered }), start, 'nor under the history');
 });
 
 test('a deselection leaves the area’s fields for the recap, which follows the width again', () => {
@@ -92,3 +95,12 @@ test('the advice view is kept as the person chooses it', () => {
   assert.equal(panel.adviceView, 'cropIdeas');
   assert.equal(play(panel, { type: 'deselected' }).adviceView, 'cropIdeas');
 });
+
+test(
+  'the view carries the advice view too',
+  { todo: 'red: everything the page reads comes from bedPanelView (Stage 6)' },
+  () => {
+    const panel = play(model.startBedPanel(false), { type: 'adviceViewChosen', view: 'cropIdeas' });
+    assert.equal(model.bedPanelView(panel, wide).adviceView, 'cropIdeas');
+  },
+);

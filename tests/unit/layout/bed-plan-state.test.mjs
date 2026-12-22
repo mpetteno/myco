@@ -66,9 +66,17 @@ test('a split selects the new piece; removing one area or all leaves nothing sel
   assert.deepEqual(ids(removed), ['first']);
   assert.equal(removed.selectedId, null);
   assert.equal(removed.error, '');
-  const cleared = play(model.startBedPlan(areaPlan(first, second), 'first'), { type: 'allRemoved' });
+  const failed = play(
+    model.startBedPlan(areaPlan(first, second), 'first'),
+    { type: 'resizingSet', active: true },
+    { type: 'errorShown', error: 'Problem' },
+  );
+  assert.equal(play(failed, { type: 'areaSplit', plan: areaPlan(first, second), selectedId: 'second' }).error, '');
+  const cleared = play(failed, { type: 'allRemoved' });
   assert.deepEqual(ids(cleared), []);
   assert.equal(cleared.selectedId, null);
+  assert.equal(cleared.resizingId, null);
+  assert.equal(cleared.error, '');
   assert.equal(cleared.history.past.length, 1, 'removing every area can be undone');
 });
 
@@ -112,10 +120,41 @@ test('Undo and Redo keep a selection whose area is still there, and drop the han
   assert.equal(model.steppedPlan(model.startBedPlan(plan), 'redo'), null);
 });
 
+test('Undo with the selected area kept hides its handles and replaces the problem shown', () => {
+  const moved = play(
+    model.startBedPlan(areaPlan(first, second), 'first'),
+    { type: 'resizingSet', active: true },
+    { type: 'planChanged', plan: areaPlan({ ...first, xCm: 0, widthCm: 50 }, second) },
+    { type: 'errorShown', error: 'This area cannot move there.' },
+  );
+  assert.equal(moved.resizingId, 'first');
+  const undone = play(moved, { type: 'restored', direction: 'undo', error: '' });
+  assert.equal(undone.selectedId, 'first', 'the area is still there');
+  assert.equal(undone.resizingId, null);
+  assert.equal(undone.error, '');
+  const redone = play(
+    undone,
+    { type: 'resizingSet', active: true },
+    { type: 'restored', direction: 'redo', error: 'Saved without its size' },
+  );
+  assert.equal(redone.resizingId, null);
+  assert.equal(redone.error, 'Saved without its size');
+});
+
 test('replacing the plan from the bed forgets the history, the selection and the sizes', () => {
-  const edited = play(model.startBedPlan(plan, 'first'), { type: 'areaAdded', area: second });
+  const size = { widthCm: 200, lengthCm: 100 };
+  const edited = play(
+    model.startBedPlan(plan, 'first'),
+    { type: 'resized', plan: areaPlan({ ...first, widthCm: 150 }), before: size, after: size },
+    { type: 'areaAdded', area: second },
+    { type: 'restored', direction: 'undo', error: '' },
+    { type: 'errorShown', error: 'Problem' },
+  );
+  assert.equal(edited.history.future.length, 1);
+  assert.equal(edited.sizes.size, 2);
   const replaced = play(edited, { type: 'replacedFromBed', plan: areaPlan(second) });
   assert.deepEqual(ids(replaced), ['second']);
+  assert.equal(replaced.error, '');
   assert.equal(replaced.history.past.length, 0);
   assert.equal(replaced.history.future.length, 0);
   assert.equal(replaced.selectedId, null);
@@ -131,6 +170,10 @@ test('a resize is one step with the bed size on both sides, and none when no are
   assert.deepEqual(resized.sizes.get(plan), before);
   assert.deepEqual(resized.sizes.get(planOf(resized)), after);
   assert.equal(resized.selectedId, 'first', 'a resize keeps the selected area');
+  const handles = play(start, { type: 'resizingSet', active: true }, { type: 'errorShown', error: 'Problem' });
+  const fromSettings = play(handles, { type: 'resized', plan: areaPlan({ ...first, widthCm: 150 }), before, after });
+  assert.equal(fromSettings.resizingId, null);
+  assert.equal(fromSettings.error, '');
   const unchanged = play(start, { type: 'resized', plan: structuredClone(plan), before, after });
   assert.equal(unchanged.history.past.length, 0);
   assert.deepEqual(unchanged.sizes.get(planOf(unchanged)), after, 'the plan shown takes the new size');
@@ -154,3 +197,14 @@ test('only the last 20 steps can be undone, and the sizes keep only plans of the
   const kept = [...resized.history.past, resized.history.present, ...resized.history.future];
   assert.equal(resized.sizes.size, kept.length);
 });
+
+test(
+  'removing with nothing selected, or removing all from an empty plan, gives the same state back',
+  { todo: 'red: an event that changes nothing gives the same state back (Stage 6)' },
+  () => {
+    const unselected = model.startBedPlan(plan);
+    assert.equal(play(unselected, { type: 'areaRemoved' }), unselected);
+    const empty = model.startBedPlan(areaPlan());
+    assert.equal(play(empty, { type: 'allRemoved' }), empty);
+  },
+);
