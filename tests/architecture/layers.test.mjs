@@ -20,10 +20,10 @@ const forbidden = {
   features: ['app'],
 };
 
-// Which feature area imports which, each pair with its reason. A new pair fails the test until it
-// joins with one, and a pair that is gone is deleted, so the list only shrinks. account, canvas,
-// catalogue, gardens, guide, notes and records import no other area; the areas form layers, as
-// docs/architecture.md, "Layers", lists them.
+// Which feature area imports which, each pair with its reason. The list may only shrink: a new
+// pair fails the test until it is written here with its reason, and a pair that is gone until it
+// is deleted. account, canvas, catalogue, gardens, guide, notes and records import no other area;
+// the areas form layers, as docs/architecture.md, "Layers", lists them.
 const areaImports = {
   'actual-state': {
     calendar: "Its calendar and harvest views draw the month grid and the harvest agenda, and a task's work preview.",
@@ -31,7 +31,7 @@ const areaImports = {
     catalogue: "It names crops in the person's language.",
     composters: "It shows a composter's details, fill and form, and the work recorded on it.",
     'layout-editor': "It draws the garden and a bed's areas, with the garden's settings, recap and summary.",
-    notes: "A phone's note actions sit in its header.",
+    notes: "Its composter and seedbed screens draw the phone's note actions.",
     planning: "It records work with the planner's work fields, transplant positions and green manure advice.",
     seedbed: "It shows, records and completes the seedbed's sowings.",
   },
@@ -42,13 +42,14 @@ const areaImports = {
     records: "Advice reads the garden's records and activities.",
   },
   calendar: {
-    catalogue: "The work calendar names the crops and shows a crop's growing calendar.",
+    catalogue:
+      "It names the crops, reads them with their references for the harvest windows, and shows a crop's growing calendar.",
     gardens: 'The work calendar for several gardens reads them.',
     records: 'It reads the records it shows.',
   },
   composters: {
     canvas: "A composter is drawn with the garden's camera.",
-    records: "A composter's fills are records.",
+    records: "A change to the composters is saved as the garden's record of the day.",
   },
   drafts: {
     'actual-state': "A draft's history shows a plant's outcome as Actual state does.",
@@ -62,14 +63,14 @@ const areaImports = {
     'actual-state': 'The workspace shows Actual state, its timeline and its details.',
     calendar: "It opens the full calendar and previews a task's work on a phone.",
     catalogue: "It names crops in the person's language.",
-    composters: 'It reads composters and the work recorded on them.',
+    composters: "It saves the composters as the day's record and words the activity that records the change.",
     drafts: 'It shows the draft picker, its actions, its page and its history.',
-    gardens: 'It reads the open garden.',
+    gardens: 'The full calendar opens an entry of another garden by reading that garden.',
     'layout-editor': 'It shows the garden editor, its recap and its settings.',
     notes: "It shows the garden's notes.",
     planning: "It shows the planner and a task's green manure advice.",
     records: 'It reads and saves drafts, records and activities.',
-    seedbed: 'It shows the seedbed and its records.',
+    seedbed: "It reads the seedbed's events, saves a loss or a discard, and previews a sowing plan on a phone.",
   },
   'layout-editor': {
     advice: "The editors show the garden's and a bed's advice.",
@@ -80,7 +81,7 @@ const areaImports = {
   },
   planning: {
     calendar: "The planner's calendar draws the month grid.",
-    catalogue: 'It reads the crops, their references and the ground products.',
+    catalogue: "It names crops in the person's language and reads the crops' references and the ground products.",
     records: 'It reads and saves drafts and activities.',
     seedbed: 'It opens the seedbed and previews its plan from a sowing.',
   },
@@ -269,11 +270,14 @@ test('no feature area is part of an import cycle', () => {
   assert.deepEqual(areasInCycles(edges), [], `Pairs on a circle: ${pairsOnCycle(edges).join(', ')}.`);
 });
 
-test('the crop fields, the task preview and the planning references live in the area that owns them', () => {
+test('the seedbed, the calendar and the planner no longer import the areas moves M7 to M9 took them off', () => {
   const edges = areaEdges();
-  assert.ok(!edges.seedbed.includes('layout-editor'), 'The crop and variety fields live in the catalogue (move M7).');
-  assert.ok(!edges.calendar.includes('planning'), "A task's work preview lives in the calendar (move M8).");
-  assert.ok(!edges.planning.includes('advice'), 'The planning references live in planning (move M9).');
+  assert.ok(
+    !edges.seedbed.includes('layout-editor'),
+    'The seedbed takes the crop fields from the catalogue (move M7).',
+  );
+  assert.ok(!edges.calendar.includes('planning'), "The calendar draws a task's work preview of its own (move M8).");
+  assert.ok(!edges.planning.includes('advice'), 'The planner reads its references with a hook of its own (move M9).');
 });
 
 test('every allowed pair of areas carries its reason', () => {
