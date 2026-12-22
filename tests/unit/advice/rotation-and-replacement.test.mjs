@@ -613,25 +613,30 @@ test('repeated alternating entries use disjoint strips and affect only the selec
   });
   assert.equal(result.plan.areas[0].pattern.entries[0].crop.id, 'crop-a');
   assert.equal(result.plan.areas[0].pattern.entries[1].crop.id, 'new');
-  area.pattern.entries = [area.pattern.entries[0], area.pattern.entries[2]];
-  area.rowCount = 5;
+  // Five rows of a and b: a's three strips are 0-25, 42.5-60 and 77.5-100 cm across.
+  options.plan = withFirstArea(options.plan, {
+    rowCount: 5,
+    pattern: { ...area.pattern, entries: [area.pattern.entries[0], area.pattern.entries[2]] },
+  });
   options.componentId = 'a';
-  options.history = [
-    {
-      ...bounds,
-      widthCm: 100,
-      lengthCm: 200,
-      crop: plant('old', 'family-a'),
-      since: '2025-01-01',
-      lastDate: '2025-01-01',
-      endedAt: '2025-02-01',
-      eventId: 'all-ground',
-      order: 1,
-    },
-  ];
-  const evidence = suggest(options).notices.filter((reason) => reason.code === 'suggestions.componentHistoryEvidence');
-  assert.equal(evidence.length, 1);
-  assert.equal(evidence[0].values.percent, 100);
+  const grown = (widthCm) => ({
+    ...bounds,
+    widthCm,
+    lengthCm: 200,
+    crop: plant('old', 'family-a'),
+    since: '2025-01-01',
+    lastDate: '2025-01-01',
+    endedAt: '2025-02-01',
+    eventId: 'ground',
+    order: 1,
+  });
+  const evidence = (history) =>
+    suggest({ ...options, history })
+      .notices.filter((reason) => reason.code === 'suggestions.componentHistoryEvidence')
+      .map((reason) => reason.values.percent);
+  assert.deepEqual(evidence([grown(100)]), [100]);
+  // Half the bed holds 25 + 7.5 of a's 65 cm: one notice for all three strips.
+  assert.deepEqual(evidence([grown(50)]), [50]);
 });
 
 test('incomplete patterns, missing targets, invalid references and geometry-changing crops have no Apply action', () => {
