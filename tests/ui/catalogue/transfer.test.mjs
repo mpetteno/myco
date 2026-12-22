@@ -233,6 +233,21 @@ test('reports skipped columns and missing tables from older exports', async () =
   );
 });
 
+const exportThenFile = { todo: "red: a file chosen after a failed export shows the file's words (Stage 6zg)" };
+
+test(
+  "a file chosen after a failed export shows the file's refusal, not the export's failure",
+  exportThenFile,
+  async () => {
+    setup({ results: { export_catalogue: { data: null, error: { code: '42501', message: 'denied' } } } });
+    await render();
+    await click('Export catalogue');
+    assert.notEqual(text('[role=alert]'), '');
+    await upload('not json');
+    assert.equal(text('[role=alert]'), 'This file is not a Myco catalogue export.');
+  },
+);
+
 test('an export file is named after the catalogue even when its date cannot be read', () => {
   assert.equal(m.catalogueFileName('not a date').startsWith('myco-catalogue-'), true);
 });

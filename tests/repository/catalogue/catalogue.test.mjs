@@ -113,25 +113,64 @@ test('validates before writes and reports permission, duplicate and stale-entry 
   );
 });
 
-test('a new family is inserted under the id the app gives it, and a second insert of that id answers the family', async () => {
-  const { requests } = fakeSupabase([
-    { data: familyRow },
-    { data: { code: '23505' }, status: 409 },
-    { data: familyRow },
-  ]);
-  await repository.saveFamily(details, undefined, familyRow.id);
-  assert.equal(requests[0].body.id, familyRow.id);
-  const family = await repository.saveFamily(details, undefined, familyRow.id);
-  assert.equal(family.id, familyRow.id);
-  assert.equal(requests.length, 3);
-  assert.equal(requests[2].method, 'GET');
-  assert.equal(requests[2].url.searchParams.get('id'), `eq.${familyRow.id}`);
+const sentAgain = {
+  todo: 'red: a new family sent again under its id writes this press onto the row the first one wrote (Stage 6zg)',
+};
+
+test(
+  'a new family sent again under its id writes what this press sends onto the row the first one wrote',
+  sentAgain,
+  async () => {
+    const corrected = { ...familyRow, name: 'Corrected', version: 2 };
+    const { requests } = fakeSupabase([
+      { data: familyRow },
+      { data: { code: '23505' }, status: 409 },
+      { data: corrected },
+    ]);
+    await repository.saveFamily(details, undefined, familyRow.id);
+    assert.equal(requests[0].body.id, familyRow.id);
+    const family = await repository.saveFamily({ ...details, name: 'Corrected' }, undefined, familyRow.id);
+    assert.deepEqual([family.id, family.name, family.version], [familyRow.id, 'Corrected', 2]);
+    assert.equal(requests.length, 3);
+    assert.equal(requests[2].method, 'PATCH');
+    assert.equal(requests[2].url.searchParams.get('id'), `eq.${familyRow.id}`);
+    assert.equal(requests[2].url.searchParams.get('version'), 'eq.1', 'only the row as the first press wrote it');
+    assert.equal(requests[2].body.name, 'Corrected');
+  },
+);
+
+const changedSince = {
+  todo: 'red: a new family sent again after its row changed is refused as changed (Stage 6zg)',
+};
+
+test('a new family sent again after the row of its id changed is refused as changed', changedSince, async () => {
+  fakeSupabase([{ data: { code: '23505' }, status: 409 }, { data: [] }, { data: { id: familyRow.id } }]);
+  await assert.rejects(
+    repository.saveFamily(details, undefined, familyRow.id),
+    /This entry changed or you can no longer edit it/,
+  );
 });
 
-test('a new family named as another one is refused as a duplicate, after looking for its own id', async () => {
-  fakeSupabase([{ data: { code: '23505' }, status: 409 }, { data: [] }]);
-  await assert.rejects(repository.saveFamily(details, undefined, 'family-new'), /already exists/);
-});
+const lookedFor = {
+  todo: 'red: a duplicate name is refused after looking for the row of its own id (Stage 6zg)',
+};
+
+test(
+  'a new family named as another one is refused as a duplicate, after looking for its own id',
+  lookedFor,
+  async () => {
+    const { requests } = fakeSupabase([{ data: { code: '23505' }, status: 409 }, { data: [] }, { data: [] }]);
+    await assert.rejects(repository.saveFamily(details, undefined, 'family-new'), /already exists/);
+    assert.deepEqual(
+      requests.map((request) => [request.method, request.url.searchParams.get('id')]),
+      [
+        ['POST', null],
+        ['PATCH', 'eq.family-new'],
+        ['GET', 'eq.family-new'],
+      ],
+    );
+  },
+);
 
 test('the catalogue reads every row of a list past the 1,000 rows of one answer', async () => {
   const many = (count, make) => Array.from({ length: count }, (_, index) => make(index));
