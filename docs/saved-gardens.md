@@ -100,7 +100,9 @@ contextual note actions can prefill the garden, bed, area, composter, seedbed
 or crop group. Enter the observation date, choose an optional category, write
 the note and optionally take or choose a photo. Use **Edit note** or
 **Delete note** on the saved note. Use the notebook filters to find observations even after an item
-was removed.
+was removed. The notebook shows 20 notes at a time, with **Load more** for older ones. A note saved,
+edited or deleted shows in every open list of the garden's notes, on the phone's Notes tab too, and
+a list read again keeps as many notes as it showed.
 
 The browser stages uploads with `stage_note_photo` before attaching them to a
 saved note. A note sent again after a lost answer, with the same words and
