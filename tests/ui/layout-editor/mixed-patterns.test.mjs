@@ -72,6 +72,20 @@ test("Reset row spacing takes the widest row spacing of the pattern's crops", as
   assert.equal(document.getElementById('planting-row-spacing').value, '55');
 });
 
+test(
+  'Reset row spacing leaves the field for a value while an entry has no crop',
+  { todo: 'red: one widest row spacing rule (Stage 6)' },
+  async () => {
+    await openBed({ ...bed, areaPlan: areaPlan(rows()) }, mixedOptions());
+    await choose('row-pattern', 'alternating');
+    await type('planting-row-spacing', '30');
+    assert.equal(currentArea().pattern.entries[1].crop.id, '');
+    await click('Reset row spacing');
+    assert.equal(currentArea().rowSpacingCm, 0);
+    assert.equal(document.getElementById('planting-row-spacing').value, '');
+  },
+);
+
 test('the in-row hint names the plant gap on the grid once every entry has one', async () => {
   await makeMixed('in-row');
   const hint = () => document.body.textContent.match(/largest chosen plant gap[^.]*\./)?.[0];

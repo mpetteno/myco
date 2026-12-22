@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { after, test } from 'node:test';
 
 import { areaPlan, bed, rows } from '../../support/fixtures/areas.mjs';
-import { chips, mulchArea } from '../../support/fixtures/mulch.mjs';
+import { chips, mulchArea, straw } from '../../support/fixtures/mulch.mjs';
 import { cleanupModules, loadModule } from '../../support/loader.mjs';
 
 const model = await loadModule('tests/support/modules/mulch.ts', 'mulch-plans');
@@ -140,4 +140,34 @@ test('a living mulch name cuts only the part that is too long, and marks only th
   assert.ok(long.endsWith('… · White'), long);
   assert.equal(long.length, 100);
   assert.equal(named('Clover', 'White'), 'Clover · White');
+});
+
+const red = { todo: 'red: the mulch rules in the domain (Stage 6)' };
+
+test('the materials a catalogue offers, by id, and none without a catalogue', red, () => {
+  const offered = model.availableMaterials({ isAdmin: false, types: [straw, chips] });
+  assert.deepEqual([...offered.keys()], [straw.id, chips.id]);
+  assert.equal(offered.get(chips.id), chips);
+  assert.equal(model.availableMaterials(null).size, 0);
+});
+
+test("a layer takes the catalogue's settings for its material only while they differ", red, () => {
+  const current = { ...straw, estimateMode: 'bulk', defaultDepthCm: 6, version: 2 };
+  const old = { id: 'layer', material: straw, depthCm: 3, weightPerUnit: 90 };
+  assert.deepEqual(model.catalogueLayerUpdate(old, current), {
+    id: 'layer',
+    material: { ...straw, estimateMode: 'bulk', defaultDepthCm: 6 },
+    depthCm: 3,
+    weightPerUnit: 90,
+  });
+  const taken = { id: 'layer', material: { ...straw, estimateMode: 'bulk', defaultDepthCm: 6 } };
+  assert.equal(model.catalogueLayerUpdate(taken, current), null, 'the settings are already the catalogue’s');
+  assert.equal(model.catalogueLayerUpdate(old, undefined), null, 'the material left the catalogue');
+  assert.equal(model.catalogueLayerUpdate({ id: 'layer', material: { ...straw, cropId: 'type-a' } }, current), null);
+  const sheet = model.catalogueLayerUpdate(old, { ...straw, estimateMode: 'sheet' });
+  assert.deepEqual(
+    sheet,
+    { id: 'layer', material: { ...straw, estimateMode: 'sheet' } },
+    'a sheet keeps no depth, nor a bulk weight',
+  );
 });
