@@ -97,7 +97,7 @@ export function GrowingCalendar({ garden, onPlan }: Props) {
   }
   return (
     <div ref={list} className="space-y-5">
-      <ErrorText role="alert">{error && `${error} ${t('seasonal.retryHelp')}`}</ErrorText>
+      <ErrorText role="alert">{error && t('seasonal.refreshFailed')}</ErrorText>
       <CalendarProfileSummary
         profile={profile}
         regional={regional}

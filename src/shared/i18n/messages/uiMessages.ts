@@ -135,7 +135,7 @@ export const uiMessages = {
   'seasonal.fullYear': 'Full year',
   'seasonal.resultCount': '{count} crops and varieties',
   'seasonal.singleResult': '{count} crop or variety',
-  'seasonal.retryHelp': 'Use Refresh calendar to try again.',
+  'seasonal.refreshFailed': 'Could not load calendar guidance. Use Refresh calendar to try again.',
   'seasonal.backProfiles': 'Back to calendar profiles',
   'seasonal.backCoverage': 'Back to regional coverage',
   'calendar.activityCount': '{count} activity',
@@ -300,7 +300,8 @@ export const italianUiMessages = {
   'seasonal.fullYear': 'Intero anno',
   'seasonal.resultCount': '{count} colture e varietà',
   'seasonal.singleResult': '{count} coltura o varietà',
-  'seasonal.retryHelp': 'Seleziona Aggiorna il calendario per riprovare.',
+  'seasonal.refreshFailed':
+    'Impossibile caricare le indicazioni del calendario. Seleziona Aggiorna il calendario per riprovare.',
   'seasonal.backProfiles': 'Torna ai profili del calendario',
   'seasonal.backCoverage': 'Torna alla copertura regionale',
   'record.bedLabel': 'Proda',
