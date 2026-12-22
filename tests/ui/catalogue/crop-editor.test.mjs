@@ -50,6 +50,25 @@ test('a crop saved while the catalogue cannot be read again counts as saved: Bac
   assert.equal(document.getElementById('details-name'), null);
 });
 
+const wordsNameTheButton = { todo: 'red: the words name Refresh saved entry, not a button off the page (Stage 6zh)' };
+
+test(
+  'a crop saved while the catalogue cannot be read again says to press the button the editor offers',
+  wordsNameTheButton,
+  async () => {
+    const data = fixture();
+    data.afterCropSave = () => {
+      data.referenceLoadError = true;
+    };
+    await editCrop(data);
+    await change('details-name', 'Saved draft');
+    await click('Save');
+    assert.match(alertText(), /Refresh saved entry before saving again/);
+    assert.doesNotMatch(document.body.textContent, /Refresh catalogue to see/);
+    assert.ok(button('Refresh saved entry'));
+  },
+);
+
 test('after a crop saved while the catalogue cannot be read again, Refresh saved entry reads it and the next save names its version', async () => {
   const data = fixture();
   data.afterCropSave = (draft) => {
