@@ -54,8 +54,6 @@ export type CorrectionGardenSession = SessionBase & {
   readonly primaryAction: ReactNode;
   readonly secondaryAction: ReactNode;
   readonly onReloadVersion: () => void;
-  /** Hears whether an open bed's draft can be saved. */
-  readonly onValidityChange: (valid: boolean) => void;
   readonly hasLocalChanges: () => boolean;
 };
 

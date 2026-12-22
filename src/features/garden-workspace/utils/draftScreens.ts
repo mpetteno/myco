@@ -88,7 +88,6 @@ export function correctionEditorScreen(parts: WorkspaceParts, shown: ScreenShown
       cancel,
       review: parts.reviewCorrection,
       bridge: parts.corrector,
-      validityChanged: parts.setCorrectionValid,
       hasLocalChanges: parts.isCorrectionDirty,
       editorActions: {
         onSaved: parts.correctionSaved,

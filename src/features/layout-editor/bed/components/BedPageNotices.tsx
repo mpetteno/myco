@@ -29,9 +29,7 @@ export function BedPageNotices({ editor, feedback, shortcuts }: Props) {
           </button>
         </p>
       )}
-      {editor.confirmLeave && (
-        <BedLeavePrompt onDiscard={editor.discardAndBack} onCancel={() => editor.setConfirmLeave(false)} />
-      )}
+      {editor.confirmLeave && <BedLeavePrompt onDiscard={editor.discardAndBack} onCancel={editor.keepEditing} />}
       {(draft.referenceError || draft.error || editor.validation) && (
         <div
           role="alert"

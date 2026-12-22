@@ -1,17 +1,19 @@
 /*
  * The garden editor's controller: the layout and its save queue, the view as one reducer, the
  * ways out, the clipboards and shortcuts, and what the editor tells its screen (each status of a
- * draft's save, validity, the editor context). The saved garden, the advice planning value and
- * the selected bed are built here once. The editor's parts only draw the model it returns.
+ * draft's save, the editor context). Whether an open bed's plan is unsaved is asked of the bed
+ * page's handle when it matters. The saved garden, the advice planning value and the selected
+ * bed are built here once. The editor's parts only draw the model it returns.
  */
 
-import { useCallback, useEffect, useImperativeHandle, useReducer, useState } from 'react';
+import { useEffect, useImperativeHandle, useReducer, useRef } from 'react';
 
 import type { SavedGarden } from '@/domain/gardens/gardenDocument';
 import type { AdviceDraft } from '@/features/advice/types/gardenAdvice';
 import { useCameraHandle } from '@/features/canvas/hooks/useCanvasCamera';
 import { useAreaClipboard } from '@/features/layout-editor/area/hooks/useAreaClipboard';
 import { useBedClipboard } from '@/features/layout-editor/bed/hooks/useBedClipboard';
+import type { BedPageHandle } from '@/features/layout-editor/bed/types/bedPage';
 import { gardenCanvasId } from '@/features/layout-editor/garden/components/GardenCanvas';
 import type { GardenEditorInput, GardenEditorModel } from '@/features/layout-editor/garden/types/gardenEditor';
 import type { GardenPersistence } from '@/features/layout-editor/garden/types/gardenLayout';
@@ -46,7 +48,8 @@ export function useGardenEditor(input: GardenEditorInput): GardenEditorModel {
   const bedToOpen = draft?.bedToOpen;
   const [view, send] = useReducer(gardenViewReducer, scopeBed ?? bedToOpen?.id ?? null, startGardenView);
   const camera = useCameraHandle();
-  const [bedDraftValid, setBedDraftValid] = useState(true);
+  const bedPage = useRef<BedPageHandle>(null);
+  const bedUnsaved = () => !!bedPage.current?.unsaved();
   // On another page or screen the editor is kept, hidden: its Undo message is not.
   const elsewhere = !active || (!!navigation && navigation.destination !== 'gardens');
   const undoMessage = useUndoMessage(!elsewhere);
@@ -82,16 +85,7 @@ export function useGardenEditor(input: GardenEditorInput): GardenEditorModel {
     onClose: () => send({ type: 'panelClosed' }),
   });
   const settingsPending = settingsSave.pending;
-  const onValidityChange = correction?.onValidityChange;
-  // Only the validity callback is a dependency: the rest of the session does not change this handler.
-  const onBedValidityChange = useCallback(
-    (valid: boolean) => {
-      setBedDraftValid(valid);
-      onValidityChange?.(valid);
-    },
-    [onValidityChange],
-  );
-  useGardenSignOutCheck({ session, persistence, editingBed, bedDraftValid });
+  useGardenSignOutCheck({ session, persistence, bedUnsaved });
   // A pending settings save holds the layout too; the camera still moves.
   const canEdit = persistence.canEdit && !settingsPending;
 
@@ -120,15 +114,17 @@ export function useGardenEditor(input: GardenEditorInput): GardenEditorModel {
   }
 
   useImperativeHandle(session.bridge, () => ({
-    beforeLeaving: async () => (!bedDraftValid ? t('editor.finishAreaSignout') : persistence.beforeLeaving()),
+    beforeLeaving: async () => (bedUnsaved() ? t('editor.finishAreaSignout') : persistence.beforeLeaving()),
+    bedUnsaved,
     getCurrent: persistence.getCurrent,
     getEditingBedId: () => view.editingBedId,
     adopt: persistence.adopt,
   }));
   const { onEditorContextChange } = actions;
+  const showsBed = !!editingBed;
   useEffect(() => {
-    if (active && !editingBed) onEditorContextChange?.('garden');
-  }, [active, editingBed, onEditorContextChange]);
+    if (active) onEditorContextChange?.(showsBed ? 'bed' : 'garden');
+  }, [active, showsBed, onEditorContextChange]);
 
   const savedGarden = (): SavedGarden => ({ ...persistence.getCurrent(), location: garden.location });
   return {
@@ -148,7 +144,7 @@ export function useGardenEditor(input: GardenEditorInput): GardenEditorModel {
     areaClipboard,
     settingsSave,
     settingsPending,
-    onBedValidityChange,
+    bedPage,
     scopeBed,
     locked: persistence.locked,
     canEdit,

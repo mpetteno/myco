@@ -56,7 +56,7 @@ export function useBedShortcuts(options: BedShortcutOptions): BedShortcuts {
   useEditorShortcuts({
     enabled,
     onCopy: draft.selected ? copyArea : undefined,
-    onPaste: canEdit && areaClipboard.hasCopy() ? pasteArea : undefined,
+    onPaste: canEdit && areaClipboard.hasCopy ? pasteArea : undefined,
     onUndo: canEdit && editor.canUndo ? editor.undo : undefined,
     onRedo: canEdit && editor.canRedo ? editor.redo : undefined,
     onRemove: canEdit && canRemove && draft.selected ? draft.removeSelected : undefined,

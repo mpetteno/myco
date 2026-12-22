@@ -201,7 +201,6 @@ export type WorkspaceCorrection = {
   /** The correction has changes, or a field that is not valid: leaving it asks first. */
   correctionUnsaved: () => boolean;
   isCorrectionDirty: () => boolean;
-  setCorrectionValid: (valid: boolean) => void;
   clearCorrection: () => void;
   correctionSaved: (current: SavedGarden) => void;
 };

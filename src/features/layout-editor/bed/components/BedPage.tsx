@@ -1,22 +1,6 @@
-import type { Bed } from '@/domain/layout/bed';
-import { useBedEditor } from '@/features/layout-editor/bed/hooks/useBedEditor';
-import { useBedPageTools } from '@/features/layout-editor/bed/hooks/useBedPageTools';
-import { useBedShortcuts } from '@/features/layout-editor/bed/hooks/useBedShortcuts';
-import { useBedWorkspaceSync } from '@/features/layout-editor/bed/hooks/useBedWorkspaceSync';
-import type {
-  BedPageActions,
-  BedPageFrame,
-  BedPageGarden,
-  BedPageSession,
-} from '@/features/layout-editor/bed/types/bedPage';
-import { saveBedDetails } from '@/features/layout-editor/bed/utils/bedDetails';
+import { useBedPage } from '@/features/layout-editor/bed/hooks/useBedPage';
+import type { BedPageInput } from '@/features/layout-editor/bed/types/bedPage';
 import { CropColorContext } from '@/features/layout-editor/planting/hooks/CropColorContext';
-import { usePhoneLayout } from '@/shared/hooks/usePhoneLayout';
-import { useWideLayout } from '@/shared/hooks/useWideLayout';
-import type { Translator } from '@/shared/i18n/i18n';
-import { useI18n } from '@/shared/i18n/I18nProvider';
-import { useWorkspaceHelp } from '@/shared/navigation/WorkspaceHelp';
-import { useWorkspaceNavigation } from '@/shared/navigation/workspaceNavigationContext';
 import { EditorScreen } from '@/shared/ui/EditorScreen';
 
 import { BedEditorHeader } from './BedEditorHeader';
@@ -25,65 +9,15 @@ import { BedPageNotices } from './BedPageNotices';
 import { BedEditorInspector } from './inspector/BedEditorInspector';
 import { BedEditorToolbar } from './inspector/BedEditorToolbar';
 
-type BedPageProps = {
-  bed: Bed;
-  garden: BedPageGarden;
-  session: BedPageSession;
-  frame: BedPageFrame;
-  actions: BedPageActions;
-};
-
 /** The bed editor: the bed's areas on a canvas, with its inspector, toolbar and header. */
-export function BedPage({ bed, garden, session, frame, actions }: BedPageProps) {
-  const { gardenId, getCurrent, status, locked, areaClipboard } = garden;
-  const { active = true, workflowBusy = false, historyDraft = false, draftHistory, initialAdvice } = session;
-  const { t } = useI18n();
-  const navigation = useWorkspaceNavigation();
-  const help = useWorkspaceHelp();
-  const wide = useWideLayout();
-  const phone = usePhoneLayout();
-  const recapOpen = !!draftHistory?.open;
-  const editor = useBedEditor({
-    bed,
-    onSavePlan: actions.onSavePlan,
-    beforeLeaving: actions.beforeLeaving,
-    onBack: actions.onBack,
-    initialAreaId: initialAdvice?.areaId,
-    gardenBeds: getCurrent().beds,
-    suggestionContext: {
-      gardenId,
-      location: getCurrent().location,
-      enabled: !historyDraft,
-      initialDate: initialAdvice?.date,
-    },
-  });
+export function BedPage(input: BedPageInput) {
+  const { bed, garden, session, frame, actions } = input;
+  const { status, locked, areaClipboard } = garden;
+  const { workflowBusy = false, historyDraft = false, draftHistory } = session;
+  const page = useBedPage(input);
+  const { editor, tools, shortcuts, canEdit, recapOpen, back } = page;
   const { draft, preview } = editor;
-  const tools = useBedPageTools({
-    editor,
-    wide,
-    phone,
-    openedForAdvice: !!initialAdvice,
-    recapOpen,
-    onCloseHistory: draftHistory?.onClose,
-  });
-  const { tool, editingArea } = tools;
-  const toolDisabled = editor.leaving || workflowBusy;
-  // Leaving holds the bed too; the camera keeps working.
-  const canEdit = garden.canEdit && !editor.leaving;
-  const shortcuts = useBedShortcuts({
-    bed,
-    editor,
-    areaClipboard,
-    enabled:
-      active &&
-      !help?.open &&
-      (!navigation || (navigation.destination === 'gardens' && !navigation.suspended)) &&
-      !editor.leaving &&
-      !editor.confirmLeave,
-    canEdit,
-    canRemove: !recapOpen,
-  });
-  useBedWorkspaceSync({ editor, active, recapOpen, destination: navigation?.destination, frame });
+  const { tool } = tools;
   return (
     <CropColorContext value={editor.cropColors}>
       <EditorScreen
@@ -93,11 +27,7 @@ export function BedPage({ bed, garden, session, frame, actions }: BedPageProps) 
             count={preview.points.length}
             renderHeader={frame.renderHeader}
             save={{ status }}
-            navigation={{
-              backLabel: backLabel(editingArea, session.returnToBedRecap, t),
-              onBack: editingArea ? tools.backToBed : editor.back,
-              leaving: editor.leaving,
-            }}
+            navigation={{ backLabel: back.label, onBack: back.go, leaving: editor.leaving }}
             history={{
               canUndo: editor.canUndo && canEdit,
               onUndo: editor.undo,
@@ -109,7 +39,7 @@ export function BedPage({ bed, garden, session, frame, actions }: BedPageProps) 
         toolbar={
           <BedEditorToolbar
             pressedTool={tools.pressedTool}
-            disabled={toolDisabled}
+            disabled={page.toolDisabled}
             onHistory={draftHistory?.onToggle}
             historyOpen={recapOpen}
             onTool={tools.openTool}
@@ -155,11 +85,10 @@ export function BedPage({ bed, garden, session, frame, actions }: BedPageProps) 
                 areas={{
                   deletionDisabled: !canEdit,
                   onCopy: draft.selected ? shortcuts.copyArea : undefined,
-                  onPaste: areaClipboard.hasCopy() ? shortcuts.pasteArea : undefined,
+                  onPaste: areaClipboard.hasCopy ? shortcuts.pasteArea : undefined,
                 }}
                 settings={{
-                  onSaveDetails: (details) =>
-                    saveBedDetails(details, { bed, editor, onSaveDetails: actions.onSaveDetails, t }),
+                  onSaveDetails: page.saveDetails,
                   onPosition: actions.onPosition,
                   onDelete: actions.onDelete,
                   onCopy: actions.onCopy,
@@ -173,11 +102,4 @@ export function BedPage({ bed, garden, session, frame, actions }: BedPageProps) 
       </EditorScreen>
     </CropColorContext>
   );
-}
-
-// The label of the way back: to the bed from an area's fields, to the bed's recap on a phone
-// that came from it, or else the header's own.
-function backLabel(editingArea: boolean, returnToBedRecap: boolean | undefined, t: Translator) {
-  if (editingArea) return t('editor.backBed');
-  return returnToBedRecap ? t('phone.backToBedRecap') : undefined;
 }

@@ -100,27 +100,19 @@ test('a change records one step, an unchanged plan none, and areas change in tur
 
 test('Undo and Redo keep a selection whose area is still there, and drop the handles', () => {
   const added = play(model.startBedPlan(plan, 'first'), { type: 'areaAdded', area: second });
-  const undone = play(added, { type: 'restored', direction: 'undo', error: '' });
+  const undone = play(added, { type: 'restored', direction: 'undo' });
   assert.deepEqual(ids(undone), ['first']);
   assert.equal(undone.selectedId, null, 'the added area is gone');
   assert.equal(undone.resizingId, null);
-  const redone = play(
-    undone,
-    { type: 'selected', id: 'first' },
-    { type: 'restored', direction: 'redo', error: 'Saved without its size' },
-  );
+  const redone = play(undone, { type: 'selected', id: 'first' }, { type: 'restored', direction: 'redo' });
   assert.deepEqual(ids(redone), ['first', 'second']);
   assert.equal(redone.selectedId, 'first');
-  assert.equal(redone.error, 'Saved without its size');
-  assert.equal(
-    play(model.startBedPlan(plan), { type: 'restored', direction: 'undo', error: '' }).history.past.length,
-    0,
-  );
+  assert.equal(play(model.startBedPlan(plan), { type: 'restored', direction: 'undo' }).history.past.length, 0);
   assert.equal(model.steppedPlan(added, 'undo'), plan);
   assert.equal(model.steppedPlan(model.startBedPlan(plan), 'redo'), null);
 });
 
-test('Undo with the selected area kept hides its handles and replaces the problem shown', () => {
+test('Undo with the selected area kept hides its handles and drops the problem shown', () => {
   const moved = play(
     model.startBedPlan(areaPlan(first, second), 'first'),
     { type: 'resizingSet', active: true },
@@ -128,17 +120,18 @@ test('Undo with the selected area kept hides its handles and replaces the proble
     { type: 'errorShown', error: 'This area cannot move there.' },
   );
   assert.equal(moved.resizingId, 'first');
-  const undone = play(moved, { type: 'restored', direction: 'undo', error: '' });
+  const undone = play(moved, { type: 'restored', direction: 'undo' });
   assert.equal(undone.selectedId, 'first', 'the area is still there');
   assert.equal(undone.resizingId, null);
   assert.equal(undone.error, '');
   const redone = play(
     undone,
     { type: 'resizingSet', active: true },
-    { type: 'restored', direction: 'redo', error: 'Saved without its size' },
+    { type: 'errorShown', error: 'Saved without its size' },
+    { type: 'restored', direction: 'redo' },
   );
   assert.equal(redone.resizingId, null);
-  assert.equal(redone.error, 'Saved without its size');
+  assert.equal(redone.error, '');
 });
 
 test('replacing the plan from the bed forgets the history, the selection and the sizes', () => {
@@ -147,7 +140,7 @@ test('replacing the plan from the bed forgets the history, the selection and the
     model.startBedPlan(plan, 'first'),
     { type: 'resized', plan: areaPlan({ ...first, widthCm: 150 }), before: size, after: size },
     { type: 'areaAdded', area: second },
-    { type: 'restored', direction: 'undo', error: '' },
+    { type: 'restored', direction: 'undo' },
     { type: 'errorShown', error: 'Problem' },
   );
   assert.equal(edited.history.future.length, 1);
@@ -205,9 +198,7 @@ test('removing with nothing selected, or removing all from an empty plan, gives 
   assert.equal(play(empty, { type: 'allRemoved' }), empty);
 });
 
-const red = { todo: 'red: the saved plan in the editing core (Stage 6)' };
-
-test('the plan opened counts as saved; a change does not, and saved marks the present plan', red, () => {
+test('the plan opened counts as saved; a change does not, and saved marks the present plan', () => {
   const opened = model.startBedPlan(plan);
   assert.equal(model.planUnsaved(opened), false);
   const refused = play(opened, { type: 'areaAdded', area: second }, { type: 'errorShown', error: 'Refused' });
@@ -219,14 +210,14 @@ test('the plan opened counts as saved; a change does not, and saved marks the pr
   assert.equal(play(saved, { type: 'saved' }), saved, 'a plan already saved gives the same state back');
 });
 
-test('Undo back to the saved plan is saved again, and Redo off it is not', red, () => {
+test('Undo back to the saved plan is saved again, and Redo off it is not', () => {
   const changed = play(model.startBedPlan(plan), { type: 'areaAdded', area: second });
   const back = play(changed, { type: 'restored', direction: 'undo' });
   assert.equal(model.planUnsaved(back), false);
   assert.equal(model.planUnsaved(play(back, { type: 'restored', direction: 'redo' })), true);
 });
 
-test('replacing the plan from the bed and a resize take their plan as saved', red, () => {
+test('replacing the plan from the bed and a resize take their plan as saved', () => {
   const changed = play(model.startBedPlan(plan), { type: 'areaAdded', area: second });
   assert.equal(model.planUnsaved(play(changed, { type: 'replacedFromBed', plan: areaPlan(first) })), false);
   const size = { widthCm: 100, lengthCm: 200 };
@@ -241,7 +232,7 @@ test('replacing the plan from the bed and a resize take their plan as saved', re
   assert.equal(model.planUnsaved(undone), true, 'the plan before a resize waits to be saved at its own size');
 });
 
-test('Undo and Redo drop the problem shown: the save that follows reports its own', red, () => {
+test('Undo and Redo drop the problem shown: the save that follows reports its own', () => {
   const refused = play(
     model.startBedPlan(plan),
     { type: 'areaAdded', area: second },

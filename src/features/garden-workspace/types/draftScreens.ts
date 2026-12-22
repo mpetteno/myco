@@ -113,7 +113,6 @@ export type CorrectionEditorCommands = {
   /** Opens the dialog that saves the correction. */
   readonly review: () => void;
   readonly bridge: RefObject<HistoryDraftBridge | null>;
-  readonly validityChanged: (valid: boolean) => void;
   readonly hasLocalChanges: () => boolean;
   readonly editorActions: GardenEditorActions;
 };

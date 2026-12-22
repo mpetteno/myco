@@ -48,8 +48,7 @@ export function GardenBedEditor({ editor, bed, feedback }: Props) {
       frame={{
         feedback,
         renderHeader: session.renderHeader,
-        onEditorContextChange: editor.actions.onEditorContextChange,
-        onValidityChange: editor.onBedValidityChange,
+        handle: editor.bedPage,
       }}
       actions={{
         onSaveDetails: (details) => layout.saveBed(details, bed.id),

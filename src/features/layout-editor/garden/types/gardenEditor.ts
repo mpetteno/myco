@@ -1,5 +1,7 @@
 /* The garden editor's callbacks to its screen, and the model its controller hook hands to the parts it draws. */
 
+import type { RefObject } from 'react';
+
 import type { SavedGarden } from '@/domain/gardens/gardenDocument';
 import type { Bed } from '@/domain/layout/bed';
 import type { Composter } from '@/domain/layout/composter';
@@ -8,6 +10,7 @@ import type { AdviceDraft } from '@/features/advice/types/gardenAdvice';
 import type { CameraHandle } from '@/features/canvas/utils/cameraHandle';
 import type { AreaClipboard } from '@/features/layout-editor/area/hooks/useAreaClipboard';
 import type { BedClipboard } from '@/features/layout-editor/bed/hooks/useBedClipboard';
+import type { BedPageHandle } from '@/features/layout-editor/bed/types/bedPage';
 import type { SettingsSave } from '@/features/layout-editor/garden/hooks/useSettingsSave';
 import type { GardenLayout, GardenPersistence } from '@/features/layout-editor/garden/types/gardenLayout';
 import type {
@@ -76,7 +79,8 @@ export type GardenEditorModel = GardenEditorInput & {
   readonly locked: boolean;
   /** Whether the layout may change now: not locked, leaving, running a workflow or saving settings. */
   readonly canEdit: boolean;
-  readonly onBedValidityChange: (valid: boolean) => void;
+  /** The handle the open bed page answers through: whether its plan is unsaved. */
+  readonly bedPage: RefObject<BedPageHandle | null>;
   readonly scopeBed: string | undefined;
   readonly selectedBed: Bed | undefined;
   readonly shownSelection: Bed | undefined;

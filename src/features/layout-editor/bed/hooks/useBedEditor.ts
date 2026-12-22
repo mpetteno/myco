@@ -1,13 +1,12 @@
 /*
  * The area plan of one bed while it is edited: the plan with its Undo history and the selected
  * area, in the editing core's reducer (`utils/bedPlanState.ts`), and the catalogues its pickers
- * offer. Each valid plan that differs from the last one
- * handed over goes once to onSavePlan; an invalid plan stays here as a draft, counts as dirty
- * and makes Back ask first. See docs/areas.md, "Editor".
+ * offer. The action that makes a new plan hands it to onSavePlan when it fits the bed; a plan
+ * that does not fit, or that the garden refused, stays here as a draft, counts as dirty and
+ * makes Back and closing the tab ask first. See docs/areas.md, "Editor".
  */
 
-import { useMemo, useReducer } from 'react';
-import type { Dispatch, SetStateAction } from 'react';
+import { useEffect, useMemo, useReducer } from 'react';
 
 import { planAdvice } from '@/domain/advice/plantingAdvice';
 import type { PlantingSuggestion } from '@/domain/advice/suggestionEngine';
@@ -27,8 +26,13 @@ import type { RowPattern } from '@/domain/layout/rowPattern';
 import type { SuggestionContext } from '@/features/advice/hooks/useBedSuggestions';
 import { useBedSuggestions } from '@/features/advice/hooks/useBedSuggestions';
 import type { BedAdvice } from '@/features/advice/types/bedAdvice';
-import { bedPlanReducer, startBedPlan, steppedPlan } from '@/features/layout-editor/bed/utils/bedPlanState';
-import type { HistoryDirection } from '@/features/layout-editor/bed/utils/bedPlanState';
+import {
+  bedPlanReducer,
+  planUnsaved,
+  startBedPlan,
+  steppedPlan,
+} from '@/features/layout-editor/bed/utils/bedPlanState';
+import type { BedPlanEvent, HistoryDirection } from '@/features/layout-editor/bed/utils/bedPlanState';
 import { useGardenCropColors } from '@/features/layout-editor/planting/hooks/CropColorContext';
 import { errorText } from '@/shared/errors/dataError';
 import { messageText } from '@/shared/i18n/i18n';
@@ -38,7 +42,6 @@ import { useAreaChanges } from './useAreaChanges';
 import { useBedLeave } from './useBedLeave';
 import { useEditorReferences } from './useEditorReferences';
 import { useMulchLayers } from './useMulchLayers';
-import { usePlanAutoSave } from './usePlanAutoSave';
 import { useSuggestionComponent } from './useSuggestionComponent';
 
 /** The plan of a bed while it is edited: its areas, the one selected, and what the catalogue offers. */
@@ -84,10 +87,13 @@ export type BedEditor = {
   cropColors: CropColorMap;
   advice: readonly PlantingAdvice[];
   validation: string | null;
+  /** The plan shown is not the one the garden last took. */
   dirty: boolean;
   leaving: boolean;
+  /** Back asked whether to discard an unsaved plan. */
   confirmLeave: boolean;
-  setConfirmLeave: Dispatch<SetStateAction<boolean>>;
+  /** Closes the question and stays in the editor. */
+  keepEditing: () => void;
   mulchCatalogue: MulchCatalogue | null;
   addLayer: () => void;
   chooseMaterial: (id: string, materialId: string) => void;
@@ -127,12 +133,23 @@ export function useBedEditor({
   initialAreaId,
 }: BedEditorOptions): BedEditor {
   const { t } = useI18n();
-  const [state, send] = useReducer(bedPlanReducer, bed, (opened) =>
+  const [state, dispatch] = useReducer(bedPlanReducer, bed, (opened) =>
     startBedPlan(areaPlanFromBed(opened), initialAreaId),
   );
   const { history, selectedId, resizingId, error } = state;
   const plan = history.present;
-  const showError = (text: string) => send({ type: 'errorShown', error: text });
+  const dirty = planUnsaved(state);
+  const showError = (text: string) => dispatch({ type: 'errorShown', error: text });
+  // Runs one event; a new plan it makes that is not saved goes to the garden when it fits the
+  // bed, at `size` when it is restored across a resize, and the garden's answer is shown.
+  function send(event: BedPlanEvent, size?: GardenDimensions) {
+    const next = bedPlanReducer(state, event);
+    dispatch(event);
+    const made = next.history.present;
+    if (made === plan || !planUnsaved(next) || validateAreaPlan(made, size ? { ...bed, ...size } : bed)) return;
+    const problem = onSavePlan({ areaPlan: made }, size);
+    dispatch(problem ? { type: 'errorShown', error: problem } : { type: 'saved' });
+  }
   const references = useEditorReferences();
   const { catalogue, mixtures, mulchCatalogue, loading, referenceError } = references;
   const selected = plan.areas.find((area) => area.id === selectedId);
@@ -156,43 +173,33 @@ export function useBedEditor({
     const problem = validateAreaPlan(plan, bed);
     return problem && messageText(t, problem);
   }, [plan, bed, t]);
-  const { dirty, markSaved, forgetAttempt } = usePlanAutoSave({ plan, validation, onSavePlan, showError });
   const leave = useBedLeave({ beforeLeaving, onBack, showError });
   const sources = { catalogue, mixtures, bed, t };
   const changes = useAreaChanges({ plan, selected, send, sources, loading, suggestionComponentId });
   const layers = useMulchLayers({ selected, mulchCatalogue, updateArea: changes.updateArea });
-  function removeAllAreas() {
-    forgetAttempt();
-    send({ type: 'allRemoved' });
-  }
-  function discardDraft() {
-    const value = areaPlanFromBed(bed);
-    send({ type: 'replacedFromBed', plan: value });
-    markSaved(value);
-    forgetAttempt();
-  }
-  // A resize from the settings as one step of the plan history; across it, Undo and Redo save
-  // the plan with its bed size in one change.
+  // An unsaved plan makes closing the tab ask first.
+  useEffect(() => {
+    if (!dirty) return;
+    const warn = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = '';
+    };
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [dirty]);
+  // A resize from the settings, which the garden already took, as one step of the plan history;
+  // across it, Undo and Redo save the plan with its bed size in one change.
   function recordResize(next: Bed) {
     const value = areaPlanFromBed(next);
     const before = { widthCm: bed.widthCm, lengthCm: bed.lengthCm };
     send({ type: 'resized', plan: value, before, after: { widthCm: next.widthCm, lengthCm: next.lengthCm } });
-    markSaved(value);
-    forgetAttempt();
   }
   function restore(direction: HistoryDirection) {
     const next = steppedPlan(state, direction);
     if (!next) return;
-    forgetAttempt();
-    send({ type: 'restored', direction, error: savedAtItsSize(next) ?? '' });
-  }
-  // Saves a plan restored across a resize with the bed size it had, and returns why that failed.
-  function savedAtItsSize(next: BedAreaPlan): string | null {
     const size = state.sizes.get(next);
-    if (!size || (size.widthCm === bed.widthCm && size.lengthCm === bed.lengthCm)) return null;
-    const problem = onSavePlan({ areaPlan: next }, size);
-    if (!problem) markSaved(next);
-    return problem;
+    const resized = size && (size.widthCm !== bed.widthCm || size.lengthCm !== bed.lengthCm);
+    send({ type: 'restored', direction }, resized ? size : undefined);
   }
   const { applySuggestion, ...areaChanges } = changes;
 
@@ -202,7 +209,7 @@ export function useBedEditor({
       plan,
       selected,
       selectedId,
-      selectArea: (id: string | null) => send({ type: 'selected', id }),
+      selectArea: (id: string | null) => dispatch({ type: 'selected', id }),
       pasteArea: (area: PlanArea) => send({ type: 'areaPasted', area }),
       catalogue,
       mixtures,
@@ -213,7 +220,7 @@ export function useBedEditor({
       ...areaChanges,
     },
     resizing: !!resizingId && resizingId === selectedId && plan.areas.some((area) => area.id === resizingId),
-    setResizing: (active: boolean) => send({ type: 'resizingSet', active }),
+    setResizing: (active: boolean) => dispatch({ type: 'resizingSet', active }),
     bedAdvice: {
       suggestions,
       location: suggestionContext?.location,
@@ -234,7 +241,7 @@ export function useBedEditor({
     dirty,
     leaving: leave.leaving,
     confirmLeave: leave.confirmLeave,
-    setConfirmLeave: leave.setConfirmLeave,
+    keepEditing: leave.dismissPrompt,
     mulchCatalogue,
     ...layers,
     canUndo: history.past.length > 0,
@@ -242,15 +249,15 @@ export function useBedEditor({
     undo: () => restore('undo'),
     redo: () => restore('redo'),
     back: () => {
-      if (dirty) leave.setConfirmLeave(true);
+      if (dirty) leave.askFirst();
       else void leave.returnToGarden();
     },
     discardAndBack: () => {
-      discardDraft();
-      leave.setConfirmLeave(false);
+      send({ type: 'replacedFromBed', plan: areaPlanFromBed(bed) });
+      leave.dismissPrompt();
       void leave.returnToGarden();
     },
     recordResize,
-    removeAllAreas,
+    removeAllAreas: () => send({ type: 'allRemoved' }),
   };
 }
