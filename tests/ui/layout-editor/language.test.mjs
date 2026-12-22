@@ -93,6 +93,18 @@ test('Italian mixed controls retain canonical Repeat, Shifted and Mirrored value
   assert.equal(globalThis.__fixture.saves.length, savedCount);
 });
 
+const copiedAfterSwitch = { todo: 'red: the bed keeps the copy message as worded when it was copied (Stage 6zl-2)' };
+
+test('the bed copy message shown before a language switch shows in the new language', copiedAfterSwitch, async () => {
+  await openBed({ ...bed, areaPlan: patternPlan(patternArea('single')) });
+  await selectArea();
+  await click('Copy area');
+  assert.match(document.body.textContent, /Copied “[^”]+”\./);
+  await renderEditorLocale('it');
+  assert.match(document.body.textContent, /«[^»]+» copiata\./);
+  assert.doesNotMatch(document.body.textContent, /Copied “/);
+});
+
 test('Italian planting controls include single crops, broadcast quantities, clearances and destructive confirmations', async () => {
   await openBed({ ...bed, areaPlan: patternPlan(patternArea('single')) }, { locale: 'it' });
   await selectArea();

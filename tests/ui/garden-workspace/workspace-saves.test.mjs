@@ -159,6 +159,23 @@ test('a workspace error shown before a language switch shows in the new language
   );
 });
 
+const checkAfterSwitch = { todo: 'red: the dialog keeps the check as worded when it ran (Stage 6zl-2)' };
+
+test('a dialog check refusal shown before a language switch shows in the new language', checkAfterSwitch, async () => {
+  await open({ tasks: [structuredClone(care)] });
+  await calendar();
+  const entry = agenda().find((item) => item.textContent.includes(care.title));
+  if (!entry.textContent.includes('Selected')) await act(async () => entry.click());
+  await click('Record done');
+  await act(async () => field('I confirm').click());
+  await change(field('Title'), '');
+  await submit();
+  const alerts = () => visible('[role="alert"]').map((item) => item.textContent);
+  assert.ok(alerts().includes('Enter a title of 1 to 120 characters.'), `in English: ${alerts()}`);
+  await act(async () => root.render(h(I18nProvider, { locale: 'it' }, h(GardensWorkspace))));
+  assert.ok(alerts().includes('Inserisci un titolo da 1 a 120 caratteri.'), `in Italian: ${alerts()}`);
+});
+
 test('work done from the calendar shows the record it made without a read of its own', async () => {
   await open({ tasks: [structuredClone(care)] });
   await switchPage('inspect');

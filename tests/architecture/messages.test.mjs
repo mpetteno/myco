@@ -19,6 +19,13 @@ const block = /^export const (\w+)[^=]*= \{\n([\s\S]*?)\n\}/gm;
 const keyLine = /^\s{2}'([^']+)':/gm;
 const builtKey = /\b(?:t|english|dataError)\(\s*`[^`]*\$\{/;
 
+// A setter handed text a translator wrote.
+const translatedSetter = /\bset[A-Z]\w*\(\s*(?:t|errorText|messageText|english)\(/g;
+
+// A message kept in a state that holds text.
+const stringMessage =
+  /\[(\w*(?:[Ee]rror|[Mm]essage|[Nn]otice|[Ss]tatus|[Pp]roblem)), set\w+\] = useState(?:<string>)?\(''\)/g;
+
 function sources(directory) {
   return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
     const path = join(directory, entry.name);
@@ -97,5 +104,51 @@ test('the check catches unused, untranslated, repeated and built keys', () => {
     'x.onlyItalian has no English',
     'x.unused is used by no code',
     'src/features/x/Panel.tsx:3 builds a key from a template',
+  ]);
+});
+
+/** Where a screen keeps a message as text in its state, given the text of every file in src by path. */
+export function keptTranslations(files = readAll(sources(join(root, 'src')))) {
+  const line = (text, index) => text.slice(0, index).split('\n').length;
+  return Object.entries(files)
+    .filter(([path]) => !isCatalog(path))
+    .flatMap(([path, text]) => [
+      ...[...text.matchAll(translatedSetter)].map((found) => `${path}:${line(text, found.index)} sets translated text`),
+      ...[...text.matchAll(stringMessage)].map(
+        (found) => `${path}:${line(text, found.index)} keeps ${found[1]} as text`,
+      ),
+    ]);
+}
+
+const keptAsText = { todo: 'red: the messages are kept as text in 15 files (Stage 6zl-2)' };
+
+test('a screen keeps a message as its key or its failure, and words it while it draws', keptAsText, () => {
+  assert.deepEqual(
+    keptTranslations(),
+    [],
+    'Keep a Message or the DataError in state and translate it in the render, so a language switch rewords it.',
+  );
+});
+
+test('the check catches translated setters and messages kept in string states', () => {
+  const files = {
+    'src/features/x/Panel.tsx': [
+      "const [message, setMessage] = useState('');",
+      "const [checkError, setCheckError] = useState<string>('');",
+      "const [name, setName] = useState('');",
+      'const [notice, setNotice] = useState<Message | null>(null);',
+      "setMessage(t('x.saved'));",
+      'setNotice(',
+      '  errorText(failure, t),',
+      ');',
+      "setNotice({ key: 'x.saved' });",
+      'setName(t.name);',
+    ].join('\n'),
+  };
+  assert.deepEqual(keptTranslations(files), [
+    'src/features/x/Panel.tsx:5 sets translated text',
+    'src/features/x/Panel.tsx:6 sets translated text',
+    'src/features/x/Panel.tsx:1 keeps message as text',
+    'src/features/x/Panel.tsx:2 keeps checkError as text',
   ]);
 });

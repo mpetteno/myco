@@ -78,10 +78,10 @@ function Probe() {
   return inWorkspace(m, h('div', null, h('p', { id: 'who' }, session.user.email), h(m.AccountPanel)));
 }
 
-async function render(fake) {
+async function render(fake, locale = 'en') {
   if (!root) setRoot(createRoot(document.getElementById('root')));
   await act(async () =>
-    root.render(h(m.I18nProvider, { locale: 'en' }, h(m.AuthServiceProvider, { service: fake.service }, h(Probe)))),
+    root.render(h(m.I18nProvider, { locale }, h(m.AuthServiceProvider, { service: fake.service }, h(Probe)))),
   );
 }
 
@@ -129,6 +129,21 @@ test('sign-up passes the app address for the confirmation link', async () => {
   await submit();
   assert.deepEqual(fake.calls, [['signUp', 'gardener@example.test', 'Fixture-password!', 'http://localhost:5173/']]);
   assert.match(document.body.textContent, /Check your email for a confirmation link/);
+});
+
+const noticeAfterSwitch = { todo: 'red: the sign-in page keeps its notice as worded when it was given (Stage 6zl-2)' };
+
+test('the sign-up notice shown before a language switch shows in the new language', noticeAfterSwitch, async () => {
+  const fake = fakeAuth({ confirmation: true });
+  await render(fake);
+  await click('Create an account');
+  await type('auth-email', 'gardener@example.test');
+  await type('auth-password', 'Fixture-password!');
+  await type('auth-confirmation', 'Fixture-password!');
+  await submit();
+  assert.match(document.body.textContent, /Check your email for a confirmation link/);
+  await render(fake, 'it');
+  assert.match(document.body.textContent, /Cerca nella posta il link di conferma/);
 });
 
 test('sign-up from the address of a draft still passes the app start, the one address the sign-in service allows', async (t) => {

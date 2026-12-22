@@ -101,6 +101,31 @@ test('administrators add and edit types; failed writes preserve the form and all
   assert.equal(globalThis.__fixture.writes.at(-1).current.version, 1);
 });
 
+const savedAfterSwitch = { todo: 'red: the panel keeps its saved line as worded when it saved (Stage 6zl-2)' };
+
+test('a saved line shown before a language switch shows in the new language', savedAfterSwitch, async () => {
+  await open({ isAdmin: true, types: [], categories: [organic] });
+  const shown = (locale) =>
+    act(async () =>
+      root.render(
+        createElement(panel.I18nProvider, { locale }, inWorkspace(panel, createElement(panel.MulchCataloguePanel))),
+      ),
+    );
+  await shown('en');
+  await click('Add mulch type');
+  await type('mulch-type-name', 'Straw');
+  await act(async () => {
+    const select = document.getElementById('mulch-category');
+    select.value = 'organic';
+    select.dispatchEvent(new window.Event('change', { bubbles: true }));
+  });
+  await click('Save mulch type');
+  await click('Back to catalogue');
+  assert.match(document.body.textContent, /Mulch type saved\./);
+  await shown('it');
+  assert.match(document.body.textContent, /Tipo di pacciamatura salvato\./);
+});
+
 test('load retry and refreshed administrator revocation remove editing controls', async () => {
   const data = {
     isAdmin: true,
