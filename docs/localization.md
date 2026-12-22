@@ -170,9 +170,10 @@ preference, saves it and falls back to the browser language.
 Use `const { t, locale } = useI18n()` in components. Keep full sentences in the
 catalogue and interpolate named values. Render text as React text, never HTML.
 Display-formatted numbers use the resolved locale; numeric input values and
-stored centimetres/densities stay unchanged. The layout's and the garden's
-checks return a message, never text; the other pure validators keep English
-defaults for non-UI callers.
+stored centimetres/densities stay unchanged. Every domain check returns a
+message, never text; code that writes text kept in a record, such as a copy's
+name or a task's generated work, takes a translator, English by default for
+callers outside the interface.
 
 ### Text stays in the catalogs
 
@@ -196,6 +197,11 @@ and the guide's content. Code passes a message key and the screen translates it:
   `messageText(t, message)` while it draws; a repository returns it as its
   invalid error with `invalidError(message)`, which `errorText` words the
   same way.
+- A screen keeps what it will say as the key, the `Message` or the
+  `DataError`, in its state, and words it while it draws: a saved line, a
+  refusal, a copied area's name and a notice are worded again after a
+  language switch. `tests/architecture/messages.test.mjs` fails on a setter
+  given translated text and on a message kept in a string state.
 - A field or section of the reference catalogue names its label by key
   (`Field.label` in `domain/catalogue/referenceModel.ts`).
 - A stored option, such as a planting method or a region, names its message
