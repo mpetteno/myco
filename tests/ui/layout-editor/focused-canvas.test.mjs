@@ -30,7 +30,7 @@ writeFileSync(
   export const Line=()=>null;
   export const Rect=props=>{if(props.fill)globalThis.__focusRect=props;return null};export const Shape=()=>null;
   export const Circle=(props)=>{globalThis.__focusHandles.push(props);return null};
-  export const BedShape=(grouped)=>{const props={bed:grouped.bed,...grouped.room,...grouped.look,...grouped.access,...grouped.handlers};const {bed,onOpen}=props;globalThis.__cameraShape=props;globalThis.__focusOpen=onOpen;globalThis.__focusShown=bed;(globalThis.__focusShapes??={})[bed.id]=bed;globalThis.__cameraAreas.push(bed.id);globalThis.__focusHandles=[];return null};
+  export const BedShape=(grouped)=>{const props={bed:grouped.bed,...grouped.room,...grouped.look,...grouped.access,...grouped.handlers};const {bed,onOpen}=props;globalThis.__cameraShape=props;globalThis.__focusOpen=onOpen;globalThis.__focusShown=bed;(globalThis.__focusShapes??={})[bed.id]=bed;(globalThis.__focusShapeProps??={})[bed.id]=props;globalThis.__cameraAreas.push(bed.id);globalThis.__focusHandles=[];return null};
   export const useElementSize=()=>({ref:useRef(null),sizePx:globalThis.__focusSize});
   export const useDarkMode=()=>globalThis.__focusDark??false;
   export const GardenGrid=()=>null;export const MulchMarks=()=>null;
@@ -87,6 +87,7 @@ afterEach(() => {
     '__focusLayer',
     '__focusOpen',
     '__focusRect',
+    '__focusShapeProps',
     '__focusShown',
     '__focusSize',
   ])
@@ -849,6 +850,33 @@ test('mixed canvas resizing preserves camera and patterns, shrinks neighbours an
     assert.deepEqual(plan.areas[0].pattern, patternArea('in-row').pattern);
     await unmount();
   }
+});
+
+test('an area being moved keeps its shape where the drag started: a move is not drawn as a resize', async () => {
+  globalThis.__focusSize = { width: 1000, height: 600 };
+  globalThis.__focusShapes = {};
+  const root = createRoot(document.getElementById('root'));
+  const first = rows({ id: 'first', widthCm: 50, lengthCm: 80 }),
+    second = rows({ id: 'second', xCm: 50, widthCm: 50, lengthCm: 80 });
+  const props = {
+    bed,
+    plan: areaPlan(first, second),
+    selection: { selectedId: first.id, onSelect() {} },
+    handlers: { onBounds() {} },
+  };
+  await act(async () => root.render(createElement(AreaPlanCanvas, props)));
+  const before = { ...globalThis.__focusShapes };
+  const shape = globalThis.__focusShapeProps[first.id];
+  await act(async () => {
+    shape.onMovingChange(true);
+    shape.onMovePreview({ ...before[first.id], yCm: before[first.id].yCm + 40 });
+  });
+  // Konva moves the dragged node itself: the moved area is drawn as a resize only while a handle is held.
+  assert.deepEqual(globalThis.__focusShapes[first.id], before[first.id]);
+  assert.deepEqual(globalThis.__focusShapes[second.id], before[second.id]);
+  await act(async () => shape.onMovingChange(false));
+  assert.deepEqual(globalThis.__focusShapes, before);
+  await unmount();
 });
 
 test('a canvas drawn again on the same handle starts fitted, and one back from zero size keeps its view', async () => {
