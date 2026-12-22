@@ -1,8 +1,9 @@
 /*
- * What a bed's area drawing shows: the plan with a resize in progress applied, its plants, and
- * the selected row area with its gaps. The resize is applied here once, and the drawing draws
- * the areas it gives; a camera gesture drops it. A plan's preview the screen already has serves
- * while no resize is in progress.
+ * What a bed's area drawing shows: the plan with the selected area's move or resize in progress
+ * applied, its plants, and the selected row area with its gaps. The change is applied here once;
+ * the drawing draws the areas it gives while a handle is held, and Konva moves a dragged area
+ * itself. A camera gesture drops it. A plan's preview the screen already has serves while
+ * nothing is in progress.
  */
 
 import { useState } from 'react';
@@ -32,7 +33,7 @@ export type AreaCanvasSceneInput = {
 export type AreaCanvasScene = {
   readonly setTransient: Dispatch<SetStateAction<Bed | null>>;
   readonly shown: BedAreaPlan;
-  /** The areas with the resize in progress applied, or null while none is. */
+  /** The areas with the selected area's move or resize in progress applied, or null while neither is. */
   readonly resized: readonly PlanArea[] | null;
   readonly preview: PlanPreview;
   readonly cropColor: (crop: CropIdentity) => string | undefined;

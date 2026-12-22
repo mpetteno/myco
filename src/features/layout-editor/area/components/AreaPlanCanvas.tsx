@@ -75,7 +75,7 @@ type Props = {
   camera?: AreaCanvasCamera;
   mode?: AreaCanvasMode;
   plantSelection?: PlantCanvasSelection;
-  /** The plan's preview, when the screen already has it: worked out again only while a resize is in progress. */
+  /** The plan's preview, when the screen already has it: worked out again only while an area is moved or resized. */
   preview?: PlanPreview;
 };
 

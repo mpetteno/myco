@@ -199,10 +199,12 @@ editor is hidden, covered by the draft history or left for another screen.
 The editor hands each part the slice it reads: `useBedEditor` gives the plan as
 shown, the catalogues, the advice, Undo and Redo, leaving and the changes, and
 `useBedPage` adds the side panel, the message a copy or paste left, and the
-groups of the header, the canvas and the inspector. While an area is resized
-on the canvas, the canvas applies the resize once, to its neighbours too, and
-the drawing, the plants and the measurements show that one result; with no
-resize in progress the canvas draws the plan's own preview.
+groups of the header, the canvas and the inspector. While an area is moved or
+resized on the canvas, the canvas applies the change once, to the neighbours a
+resize pushes too, and the plants and the measurements follow that one result;
+the areas are drawn from it while a resize handle is held, and a moved area is
+dragged as it is. With nothing in progress the canvas draws the plan's own
+preview.
 
 Mulch belongs to the area and has no independent rectangle. Zero to eight layers
 run bottom to top; deleting the final layer is allowed. The top layer renders
