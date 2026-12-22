@@ -96,11 +96,7 @@ test('the advice view is kept as the person chooses it', () => {
   assert.equal(play(panel, { type: 'deselected' }).adviceView, 'cropIdeas');
 });
 
-test(
-  'the view carries the advice view too',
-  { todo: 'red: everything the page reads comes from bedPanelView (Stage 6)' },
-  () => {
-    const panel = play(model.startBedPanel(false), { type: 'adviceViewChosen', view: 'cropIdeas' });
-    assert.equal(model.bedPanelView(panel, wide).adviceView, 'cropIdeas');
-  },
-);
+test('the view carries the advice view too', () => {
+  const panel = play(model.startBedPanel(false), { type: 'adviceViewChosen', view: 'cropIdeas' });
+  assert.equal(model.bedPanelView(panel, wide).adviceView, 'cropIdeas');
+});

@@ -24,7 +24,6 @@ export type BedPageToolOptions = {
 
 /** What the panel shows, and how the person moves between tools. */
 export type BedPageTools = BedPanelView & {
-  readonly adviceView: AdviceView;
   readonly showAdviceView: (view: AdviceView) => void;
   readonly openTool: (next: BedEditorTool) => void;
   /** Opens the selected area's fields, without resize handles. */
@@ -64,7 +63,6 @@ export function useBedPageTools(options: BedPageToolOptions): BedPageTools {
 
   return {
     ...view,
-    adviceView: panel.adviceView,
     showAdviceView: (adviceView: AdviceView) => send({ type: 'adviceViewChosen', view: adviceView }),
     openTool,
     editArea: () => {

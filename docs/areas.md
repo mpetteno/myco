@@ -177,7 +177,8 @@ The side panel is one reducer (`layout-editor/bed/utils/bedPanel.ts`): its tool
 (Summary, Settings, an area's fields or Advice), whether it is open, closed or
 follows the screen width, and the advice view; `bedPanelView` gives everything
 the page reads from it. Pressing the tool that shows closes the panel. Selecting
-an area on a wide screen opens its fields, but not on a phone or over Advice.
+an area on the canvas opens its fields, but not on a phone, over Advice or while
+the draft history covers the panel.
 Every deselection (Escape, Delete, Undo, Redo, removing every area) leaves an
 area's fields for the Summary, so the arrow keys to another area never bring
 them back. The plan, its Undo history (the last 20 steps), the selected area,

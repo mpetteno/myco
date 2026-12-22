@@ -198,13 +198,9 @@ test('only the last 20 steps can be undone, and the sizes keep only plans of the
   assert.equal(resized.sizes.size, kept.length);
 });
 
-test(
-  'removing with nothing selected, or removing all from an empty plan, gives the same state back',
-  { todo: 'red: an event that changes nothing gives the same state back (Stage 6)' },
-  () => {
-    const unselected = model.startBedPlan(plan);
-    assert.equal(play(unselected, { type: 'areaRemoved' }), unselected);
-    const empty = model.startBedPlan(areaPlan());
-    assert.equal(play(empty, { type: 'allRemoved' }), empty);
-  },
-);
+test('removing with nothing selected, or removing all from an empty plan, gives the same state back', () => {
+  const unselected = model.startBedPlan(plan);
+  assert.equal(play(unselected, { type: 'areaRemoved' }), unselected);
+  const empty = model.startBedPlan(areaPlan());
+  assert.equal(play(empty, { type: 'allRemoved' }), empty);
+});

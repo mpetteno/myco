@@ -2,7 +2,7 @@
  * The bed editor's side panel, as one reducer of named events: the tool it shows (the recap, the
  * bed's settings, the selected area's fields or advice), whether it is open, closed or follows
  * the screen width, and the advice view. Everything the page reads from it comes from
- * bedPanelView. A deselection leaves an area's fields for the recap, so the arrow keys to
+ * bedPanelView, the advice view too. A deselection leaves an area's fields for the recap, so the arrow keys to
  * another area never bring them back. An event that changes nothing gives the same panel back.
  * See docs/areas.md, "Editor".
  */
@@ -56,6 +56,7 @@ export type BedPanelView = {
   readonly editAreaShown: boolean;
   /** The toolbar's tool pressed, or none while the panel is closed or covered. */
   readonly pressedTool: BedEditorTool | null;
+  readonly adviceView: AdviceView;
 };
 
 /** Opened for advice, the panel starts open on the crop ideas; otherwise on the recap. */
@@ -88,6 +89,7 @@ export function bedPanelView(panel: BedPanel, screen: BedPanelScreen): BedPanelV
     settingsOpen: shown && tool === 'bed',
     editAreaShown: selected && ((phone && !editingArea) || adviceOpen || recapOpen),
     pressedTool: shown ? tool : null,
+    adviceView: panel.adviceView,
   };
 }
 

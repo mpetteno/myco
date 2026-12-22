@@ -103,17 +103,13 @@ export function steppedPlan(state: BedPlanState, direction: HistoryDirection): B
 // Removing areas, the history's own steps, the selection and the problem shown.
 function selectionChanged(state: BedPlanState, event: BedPlanEvent): BedPlanState {
   const plan = state.history.present;
-  const cleared = { selectedId: null, resizingId: null, error: '' };
   switch (event.type) {
     case 'areaRemoved':
-      return {
-        ...withPlan(state, { ...plan, areas: plan.areas.filter((area) => area.id !== state.selectedId) }),
-        ...cleared,
-      };
+      return cleared(withPlan(state, { ...plan, areas: plan.areas.filter((area) => area.id !== state.selectedId) }));
     case 'allRemoved':
-      return { ...withPlan(state, { ...plan, areas: [] }), ...cleared };
+      return cleared(withPlan(state, { ...plan, areas: [] }));
     case 'replacedFromBed':
-      return { history: startHistory(event.plan), sizes: new Map(), ...cleared };
+      return { history: startHistory(event.plan), sizes: new Map(), selectedId: null, resizingId: null, error: '' };
     case 'resized':
       return { ...resized(state, event), resizingId: null, error: '' };
     case 'restored':
@@ -129,6 +125,13 @@ function selectionChanged(state: BedPlanState, event: BedPlanEvent): BedPlanStat
     default:
       return state;
   }
+}
+
+// The state with nothing selected, no handles and no problem shown; the same state when it has none.
+function cleared(state: BedPlanState): BedPlanState {
+  return state.selectedId === null && state.resizingId === null && !state.error
+    ? state
+    : { ...state, selectedId: null, resizingId: null, error: '' };
 }
 
 // The state with the plan as one more step, or the same state when the plan is no change.
