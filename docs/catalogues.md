@@ -51,8 +51,16 @@ Each edit uses its loaded version. A stale save or revoked administrator role
 shows an error and keeps the form open. Return to the catalogue and refresh to
 load the latest entries. A save, a removal or an import reads the whole
 catalogue again while its form is still busy, so every open screen shows the
-saved state and the next save starts from it; when that read fails, the form
-says the entry was saved and asks for a refresh. When **Remove** is available, the administrator must
+saved state and the next save starts from it. A new entry is saved under an id
+the app chose for it and keeps until it saves, so **Save** pressed again after
+an answer was lost finds the entry the first press wrote instead of adding a
+second one. When the read after a save fails, the entry is still saved: the
+form keeps it, its next save starts from it, Back asks nothing, and it says
+"Saved, but the catalogue could not be read again"; **Refresh catalogue** then
+shows the change everywhere. A seed mixture stays open for its next save. A
+removal whose read fails closes and says the entry was removed. The crop editor
+and an import still say the entry was saved and ask for a refresh before saving
+again. When **Remove** is available, the administrator must
 confirm the named entry and resolve any dependencies. Saved planting and history
 references retain their captured identities.
 
@@ -339,7 +347,9 @@ specifies its percentage by seed weight. Components must be unique and total
 100%; one to fifty components are supported.
 
 All signed-in users can read mixtures. Only catalogue administrators can save
-them, using the atomic, revision-checked `save_seed_mixture` RPC. Direct table
+them, using the atomic, revision-checked `save_seed_mixture` RPC; a new
+mixture is created under the id the app sends, and a call again with that id
+answers the mixture the first one wrote. Direct table
 writes are denied, including to frontend administrators. Deferred database
 constraints also enforce complete composition when trusted tools write data.
 Referenced cultivars cannot be removed while a mixture uses them.
@@ -400,7 +410,7 @@ Administrators have Remove beside Edit for families, crops, cultivars, seed mixt
 
 Families with crops or relationship references cannot be removed. Crops used by cultivars or seed mixtures must have those references updated first. Removing an otherwise unreferenced crop also removes its owned care, depths, relationships and calendar guidance. Mixture removal also removes its component rows. Categories with stored materials or enabled living plants cannot be removed.
 
-Saved garden, activity and history snapshots remain unchanged. Removed seed mixtures remain visible as saved references in existing bed plans. Failed or stale requests keep the confirmation open with a recoverable error; duplicate submission and dismissal are blocked while pending.
+Saved garden, activity and history snapshots remain unchanged. Removed seed mixtures remain visible as saved references in existing bed plans. Failed or stale requests keep the confirmation open with a recoverable error; duplicate submission and dismissal are blocked while pending. Once the entry is removed the confirmation closes, also when the catalogue cannot be read again after it; the section then says so and asks for **Refresh catalogue**.
 
 ## Shared catalogue descriptions and living links
 

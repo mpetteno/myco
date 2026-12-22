@@ -153,6 +153,13 @@ of a garden and a member's account are indexed, for the garden list.
 Migrations leave the catalogue empty. Content comes from an import or from
 administrators; see [catalogue transfer](deployment.md#catalogue-transfer).
 
+Administrators insert a new entry of a form under the id the app chose for it,
+and change everything but the id once the row exists. A second insert of that
+id is refused as a duplicate (`23505`), and the app then reads the row of that
+id: a save sent again after a lost answer finds the entry the first one wrote.
+`save_seed_mixture` takes the new mixture's id too and answers the mixture a
+first call wrote under it.
+
 ### Photos
 
 `photo_uploads` tracks every uploaded photo, for notes and for the catalogue. A

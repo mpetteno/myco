@@ -33,8 +33,9 @@ sign-in, sign-up, sign-out, session observation, the interface-language
 update and the password change. Components read it with `useAuthService()` and receive Myco's `AppUser`
 (`id`, `email`, `language`, `mustChangePassword`; `src/shared/account/appUser.ts`), never Supabase's user type. `supabaseAuth` in
 `authRepository.ts` is the implementation and the only code that maps Supabase
-accounts and their `ui_language` metadata. `AuthServiceProvider` supplies a
-different implementation, as `tests/ui/account/auth-port.test.mjs` does with a fake.
+accounts and their `ui_language` metadata. `src/main.tsx` hands it to
+`AuthServiceProvider`; a test hands a different implementation, as
+`tests/ui/account/auth-port.test.mjs` does with a fake.
 
 The session is one store, built by `AuthServiceProvider` from the port's
 session observation (`src/shared/account/sessionStore.ts`). Its value is
