@@ -4,8 +4,8 @@
  * (cropDraftReducer), the cultivar's photo, the leave prompt and the save. What the editor works
  * on is that answer until a save reads it again: a change elsewhere does not move the draft. The
  * save (save_crop, on useSave) reads the catalogue again; when that read fails the draft counts
- * as saved, so Back asks nothing, and the next save waits for Refresh saved entry, since save_crop
- * answers no versions. An entry no longer in the data is missing, which no retry changes. The
+ * as saved, so Back asks nothing, and shows what it wrote (the photo too) while the next save
+ * waits for Refresh saved entry, since save_crop answers no versions. An entry no longer in the data is missing, which no retry changes. The
  * heading takes the focus once, when the editor is ready.
  */
 
@@ -15,7 +15,7 @@ import { useEffect, useReducer, useRef, useState } from 'react';
 import type { FormEvent, RefObject } from 'react';
 
 import { validSeedbedGrowingDays, validSeedbedSurvival } from '@/domain/catalogue/cropGuidance';
-import type { ReferenceData } from '@/domain/catalogue/referenceModel';
+import type { ReferenceData, ReferenceRow } from '@/domain/catalogue/referenceModel';
 import { fetchWithPlants, readCatalogueAgain, referenceRead, reloadCatalogue } from '@/features/catalogue/api/queries';
 import { useWithPlants } from '@/features/catalogue/hooks/useWithPlants';
 import { stageCataloguePhoto } from '@/features/catalogue/photos/api/cataloguePhotoRepository';
@@ -85,6 +85,9 @@ export type CropEditor = {
 // What one press sends: the entry at its loaded versions, and the draft beside the one loaded.
 type Press = { readonly entry: CropEntry; readonly edit: CropEdit };
 
+// What a save wrote that the editor has not read back: the cultivar's photo path, when it changed.
+type Written = { readonly photoPath?: string | null };
+
 const noRows: CropEditorRows = { depths: [], calendar: [], companions: [], rotations: [] };
 
 /** The crop editor of `target`: see the top of this file. */
@@ -96,7 +99,7 @@ export function useCropEditor({ cropId, cultivarId, onReady }: CropEditorTarget)
   const [loaded, setLoaded] = useState<LoadedCrop>();
   const [drafts, dispatch] = useReducer(cropDraftReducer, undefined);
   const [missing, setMissing] = useState(false);
-  const [unread, setUnread] = useState(false);
+  const [written, setWritten] = useState<Written>();
   const [said, setSaid] = useState<TranslationKey>();
   const [refusal, setRefusal] = useState<TranslationKey>();
   const headingRef = useRef<HTMLHeadingElement>(null);
@@ -114,7 +117,7 @@ export function useCropEditor({ cropId, cultivarId, onReady }: CropEditorTarget)
     save: async ({ entry, edit }: Press) => {
       const photoPath = entry.cultivarId ? await photo.resolve(stageCataloguePhoto) : undefined;
       await saveCropEditor(entry, edit, photoPath);
-      return readSaved(client);
+      return { data: await readSaved(client), photoPath };
     },
   });
   const reading = useSave({
@@ -123,17 +126,18 @@ export function useCropEditor({ cropId, cultivarId, onReady }: CropEditorTarget)
   });
   const pending = write.pending || reading.pending;
   const scope = editorScope(loaded, drafts, { cropId, cultivarId });
-  const view = scope && { ...scope, pending, locked: pending || unread };
+  const unread = written !== undefined;
+  const view = scope && { ...scope, owner: writtenOwner(scope.owner, written), pending, locked: pending || unread };
   const dirty = !missing && !!drafts && (draftChanged(drafts.draft, drafts.initial) || photo.dirty);
   function change(action: CropDraftAction) {
     setSaid(undefined);
     dispatch(action);
   }
-  function saved(data: ReferenceData | undefined) {
+  function saved(data: ReferenceData | undefined, photoPath?: string | null) {
     photo.change();
     if (data) adopt(data);
     else dispatch({ type: 'saved' });
-    setUnread(!data);
+    setWritten(data ? undefined : { photoPath });
     setSaid(data ? 'catalogue.savedAll' : 'translation.savedEntryNotReadAgain');
   }
   async function submit(event?: FormEvent<HTMLFormElement>): Promise<boolean> {
@@ -151,7 +155,7 @@ export function useCropEditor({ cropId, cultivarId, onReady }: CropEditorTarget)
       entry: { cropId, cultivarId, version: owner.version, cropVersion: crop.version },
       edit: { draft, initial },
     });
-    if (outcome.status === 'saved') saved(outcome.result);
+    if (outcome.status === 'saved') saved(outcome.result.data, outcome.result.photoPath);
     return outcome.status === 'saved';
   }
   async function refresh() {
@@ -173,7 +177,9 @@ export function useCropEditor({ cropId, cultivarId, onReady }: CropEditorTarget)
     headingRef.current?.focus({ preventScroll: true });
     onReady?.();
   }, [ready, onReady]);
-  const words = saveWords(write.failure ?? reading.failure, said, t);
+  // A Refresh saved entry that fails says so before the words of the save, which still hold.
+  const words = saveWords(write.failure, said, t);
+  const readAgainFailed = reading.failure ? errorText(reading.failure, t) : '';
   const readError = !loaded && reference.error && !reference.isFetching ? errorText(reference.error, t) : '';
   return {
     status: statusOf(missing, ready, readError),
@@ -186,7 +192,7 @@ export function useCropEditor({ cropId, cultivarId, onReady }: CropEditorTarget)
       changeRowValue: (key, field, value) => change({ type: 'changeRowValue', key, field, value }),
       changeRow: (key, values) => change({ type: 'changeRow', key, values }),
       linkRelationship: (table, { target, relationship }) =>
-        change({ type: 'linkRelationship', table, target, relationship }),
+        change({ type: 'linkRelationship', table, target, relationship, key: crypto.randomUUID() }),
       removeRelationship: (key) => change({ type: 'removeRelationship', key }),
       addCalendarActivity: () =>
         change({
@@ -205,7 +211,7 @@ export function useCropEditor({ cropId, cultivarId, onReady }: CropEditorTarget)
     save: {
       pending,
       unread,
-      error: refusal ? t(refusal) : words.error,
+      error: refusal ? t(refusal) : [readAgainFailed, words.error].filter(Boolean).join(' '),
       message: words.message,
       refresh: () => void refresh(),
     },
@@ -214,6 +220,11 @@ export function useCropEditor({ cropId, cultivarId, onReady }: CropEditorTarget)
     submit,
     discard,
   };
+}
+
+// The entry with the photo a save wrote, shown until the entry is read again.
+function writtenOwner(owner: ReferenceRow, written: Written | undefined): ReferenceRow {
+  return written?.photoPath === undefined ? owner : { ...owner, photo_path: written.photoPath };
 }
 
 // The reference data once the catalogue was read again after a save; none when a read failed.

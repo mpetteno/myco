@@ -105,11 +105,12 @@ export function cropChanges(draft: CropDraft, initial: CropDraft, cropId: string
   });
 }
 
+/** `draft` with `target` linked in `table`: an existing row moved, or a new row under `key`. */
 export function linkCropRelationship(
   draft: CropDraft,
   initial: CropDraft,
   table: RelationshipTable,
-  { target, relationship }: RelationshipLink,
+  { target, relationship, key }: RelationshipLink & { readonly key: string },
 ): CropDraft {
   const existing = draft.rows.find((row) => row.table === table && row.values.target === target);
   if (existing) {
@@ -129,7 +130,7 @@ export function linkCropRelationship(
     rows: [
       ...draft.rows,
       {
-        key: crypto.randomUUID(),
+        key,
         table,
         values: { target, relationship, notes: '' },
         inherited: false,
