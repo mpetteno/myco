@@ -58,6 +58,7 @@ export function useBedSuggestions(
   if (useChanged([gardenId, context?.initialDate])) setOverride(context?.initialDate ?? null);
   const date = override ?? today;
   const events = historyLoad.events;
+  // Kept by hand: it reads every record of the garden.
   const normalized = useMemo(() => {
     if (!events) return { observations: null, failed: false };
     try {
@@ -70,6 +71,7 @@ export function useBedSuggestions(
   const references = referenceLoad.data ?? null;
   const history = normalized.observations;
   const location = context?.location;
+  // Kept by hand: the crop ideas worked out with it, here and in each area's ideas, are kept while it stays the same.
   const forArea = useCallback(
     (areaId: string | null, componentId?: string | null) =>
       enabled && catalogue
@@ -88,6 +90,7 @@ export function useBedSuggestions(
         : null,
     [enabled, bed, plan, catalogue, mixtures, date, location, references, history],
   );
+  // Kept by hand: it works out the crop ideas of the bed.
   const result = useMemo(() => forArea(selectedId, componentId), [forArea, selectedId, componentId]);
   return {
     enabled,

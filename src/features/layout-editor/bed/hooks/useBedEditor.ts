@@ -189,9 +189,11 @@ export function useBedEditor({
     ...(gardenBeds ?? [bed]).filter((item) => item.id !== bed.id),
     { ...bed, areaPlan: plan },
   ]);
-  const rows = useMemo(() => rowAreas(plan), [plan]);
+  const rows = rowAreas(plan);
   const preview = previewPlan(plan, bed);
+  // Kept by hand: the advice compares every pair of crops in the plan.
   const advice = useMemo(() => (catalogue ? planAdvice(plan, catalogue) : []), [plan, catalogue]);
+  // Kept by hand: the check lays out every row of the plan.
   const validation = useMemo(() => {
     const problem = validateAreaPlan(plan, bed);
     return problem && messageText(t, problem);

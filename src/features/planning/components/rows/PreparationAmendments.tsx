@@ -47,6 +47,7 @@ export function PreparationAmendments({
   const { t, locale } = useI18n();
   const display = useCatalogueText();
   const targets = amendmentTargets(scope, transplants);
+  // Kept by hand: it reads every record of the garden.
   const recorded = useMemo(() => {
     if (!history.events) return;
     try {

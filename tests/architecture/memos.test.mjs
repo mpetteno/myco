@@ -1,7 +1,7 @@
 /*
  * The React Compiler keeps every value of a component or a hook, so a `useMemo` or a
  * `useCallback` written by hand needs a reason: a cost, or a value whose identity an effect, a
- * store or a context reads. The reason is the comment on the line above, after "Kept by hand:".
+ * store or a context reads. The reason is the comment just above it, after "Kept by hand:".
  * This test holds the files that keep one, with how many: the list may only get shorter.
  * See docs/code-style.md, "React".
  */
@@ -14,6 +14,7 @@ import { readSource, sourceFiles } from '../support/source-tree.mjs';
 const memoCall = /\buse(?:Memo|Callback)\s*\(/;
 const comment = /^\s*(?:\/\/|\/\*|\*)/;
 const reason = /^\s*\/\/ Kept by hand: \S.*$/;
+const lineComment = /^\s*\/\//;
 
 // The files with a hand-written memo, and how many each has.
 const kept = {
@@ -38,7 +39,7 @@ const kept = {
   'src/shared/navigation/WorkspaceNavigation.tsx': 2,
 };
 
-/** The hand-written memos of the app, counted by `file`, and those with no reason above them, as `path:line`. */
+/** The hand-written memos of the app, counted by file, and those with no reason above them, as `path:line`. */
 export function handWrittenMemos(paths = sourceFiles(), read = readSource) {
   const found = { files: {}, unexplained: [] };
   for (const path of paths) {
@@ -46,15 +47,16 @@ export function handWrittenMemos(paths = sourceFiles(), read = readSource) {
     for (const [index, line] of lines.entries()) {
       if (!memoCall.test(line) || comment.test(line) || /^\s*import\b/.test(line)) continue;
       found.files[path] = (found.files[path] ?? 0) + 1;
-      if (!reason.test(lines[index - 1] ?? '')) found.unexplained.push(`${path}:${index + 1}`);
+      // The comment just above, which may take several lines, starts with the reason.
+      let first = index - 1;
+      while (lineComment.test(lines[first - 1] ?? '') && lineComment.test(lines[first] ?? '')) first -= 1;
+      if (!reason.test(lines[first] ?? '')) found.unexplained.push(`${path}:${index + 1}`);
     }
   }
   return found;
 }
 
-const todoMemos = { todo: 'red: every hand-written memo says why, and only the listed ones stay (Stage 6zm)' };
-
-test('only the listed files keep a hand-written memo, each with its reason', todoMemos, () => {
+test('only the listed files keep a hand-written memo, each with its reason', () => {
   const { files, unexplained } = handWrittenMemos();
   assert.deepEqual(
     unexplained,
@@ -74,7 +76,8 @@ test('the check counts a memo, and finds one with no reason above it', () => {
       "import { useCallback, useMemo } from 'react';",
       '',
       'export function useX(plan: Plan) {',
-      '  // Kept by hand: the check lays out every row of the plan.',
+      '  // Kept by hand: the check lays out every row of the plan,',
+      '  // which a long plan makes slow.',
       '  const checked = useMemo(() => check(plan), [plan]);',
       '  // The plan, checked.',
       '  const again = useCallback(() => check(plan), [plan]);',
@@ -87,7 +90,7 @@ test('the check counts a memo, and finds one with no reason above it', () => {
     handWrittenMemos(Object.keys(files), (path) => files[path]),
     {
       files: { 'src/features/x/hooks/useX.ts': 2 },
-      unexplained: ['src/features/x/hooks/useX.ts:7'],
+      unexplained: ['src/features/x/hooks/useX.ts:8'],
     },
   );
 });

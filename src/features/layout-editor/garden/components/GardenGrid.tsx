@@ -12,6 +12,7 @@ type GardenGridProps = GardenDimensions & {
 };
 
 export function GardenGrid({ widthCm, lengthCm, pixelsPerCm, dark, surface = 'garden' }: GardenGridProps) {
+  // Kept by hand: the tile is a canvas, drawn once for each scale, theme and surface.
   const tile = useMemo(() => {
     const colors = canvasPalette(dark);
     // A repeating tile keeps the grid cheap even for large gardens.

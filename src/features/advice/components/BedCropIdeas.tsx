@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
 import { areaPlanFromBed } from '@/domain/layout/areaPlan';
@@ -29,7 +29,7 @@ export function BedCropIdeas({
   const { t } = useI18n();
   const display = useCatalogueText();
   const [areaId, setAreaId] = useState(areaChoice ?? '');
-  const plan = useMemo(() => areaPlanFromBed(bed), [bed]);
+  const plan = areaPlanFromBed(bed);
   const area = plan.areas.find((area) => area.id === areaId);
   return (
     <div className="space-y-3">

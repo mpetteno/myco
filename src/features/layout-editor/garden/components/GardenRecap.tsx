@@ -27,6 +27,7 @@ export function GardenRecap({
 }) {
   const { t, locale } = useI18n();
   const display = useCatalogueText();
+  // Kept by hand: the recap checks the plan of every bed.
   const recap = useMemo(() => getGardenRecap(garden.beds, display), [garden.beds, display]);
   const surfaceCm2 = garden.dimensions.widthCm * garden.dimensions.lengthCm;
   const areaOutsideBedsCm2 = surfaceCm2 - recap.occupiedAreaCm2;

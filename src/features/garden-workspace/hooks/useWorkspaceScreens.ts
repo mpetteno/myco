@@ -106,21 +106,20 @@ export function useWorkspaceScreens(ws: Parts): WorkspaceScreens {
     }
   }
   const currentEvent = latestRecorded(events, today);
+  // Kept by hand: it joins every task with its record.
   const entries = useMemo(() => combineWork(tasks, events, today), [tasks, events, today]);
-  const targets = useMemo(
-    () =>
-      noteTargets(actualGarden, (area) => display.area(area, t), {
-        events: seedbedEvents ?? [],
-        today,
-        plantName: display.plant,
-      }),
-    [actualGarden, seedbedEvents, today, display, t],
-  );
+  const targets = noteTargets(actualGarden, (area) => display.area(area, t), {
+    events: seedbedEvents ?? [],
+    today,
+    plantName: display.plant,
+  });
   const currentRecap = sameRecord(actualRecord, currentEvent);
+  // Kept by hand: it counts the plants of every record.
   const statistics = useMemo(
     () => lifecycleStatistics(today, events, seedbedEvents ?? [], tasks),
     [today, events, seedbedEvents, tasks],
   );
+  // Kept by hand: it counts the plants of every record up to the day shown.
   const inspectedStatistics = useMemo(
     () =>
       inspection.date === today ? statistics : lifecycleStatistics(inspection.date, events, seedbedEvents ?? [], tasks),

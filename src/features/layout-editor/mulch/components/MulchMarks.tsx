@@ -18,6 +18,7 @@ export function MulchMarks({
   pixelsPerCm: number;
 }) {
   const { widthCm, lengthCm } = bed;
+  // Kept by hand: the mulch is drawn on a canvas of the bed's size.
   const surface = useMemo(
     () => (areas.length ? createMulchSurface(areas, points, { bed: { widthCm, lengthCm }, pixelsPerCm }) : null),
     [areas, points, widthCm, lengthCm, pixelsPerCm],

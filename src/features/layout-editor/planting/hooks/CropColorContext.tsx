@@ -21,6 +21,7 @@ export const CropColorContext = createContext<CropColorMap | undefined>(undefine
 export function useGardenCropColors(beds: readonly Bed[]): CropColorMap {
   const inherited = useContext(CropColorContext);
   const signature = cropColorKeys(gardenCropIdentities(beds)).join(KEY_SEPARATOR);
+  // Kept by hand: made again only when the set of crops changes, so a new array of the same crops does not colour every crop again.
   return useMemo(
     () => createCropColorMap(signature ? signature.split(KEY_SEPARATOR) : [], inherited),
     [signature, inherited],

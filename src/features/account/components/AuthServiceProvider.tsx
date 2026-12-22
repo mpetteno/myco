@@ -14,7 +14,8 @@ const AuthServiceContext = createContext<AuthPort | null>(null);
 
 /** The screens under it sign in, out and change the account through `service`. */
 export function AuthServiceProvider({ service, children }: { service: AuthPort; children: ReactNode }) {
-  // One session store for one account service: it observes the service while a screen reads the session.
+  // Kept by hand: one session store for the account service, which it observes while a screen reads
+  // the session; a new store would start observing it again.
   const session = useMemo(
     () => createSessionStore((onSession, onError) => service.observeSession(onSession, onError)),
     [service],

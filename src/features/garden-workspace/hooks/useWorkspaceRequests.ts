@@ -7,7 +7,7 @@
  * Also the full calendar, whose reads follow the same rule.
  */
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import type { WorkEntry, WorkEvent } from '@/domain/activities/workModel';
 import type { SavedGarden } from '@/domain/gardens/gardenDocument';
@@ -154,6 +154,6 @@ export function useWorkspaceHistory(events: readonly WorkEvent[]): WorkspaceHist
   // The upcoming work reads its review itself, again when the events change (until it moves onto
   // a query); the History panel reads the records, which the workspace marks (useWorkspaceData.ts).
   const historyRevision = JSON.stringify(events.map((event) => [event.id, event.eventVersion, event.deleted]));
-  const onSaveError = useCallback((failure: DataError | null) => setDraftError(failure), []);
+  const onSaveError = (failure: DataError | null) => setDraftError(failure);
   return { historyRevision, draftError, onSaveError };
 }

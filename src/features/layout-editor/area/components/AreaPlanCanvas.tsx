@@ -1,5 +1,5 @@
 import type Konva from 'konva';
-import { useMemo, useRef } from 'react';
+import { useRef } from 'react';
 
 import type { CatalogueText } from '@/domain/catalogue/catalogueTranslation';
 import { mulchedAreas } from '@/domain/layout/areaPlan';
@@ -110,7 +110,7 @@ export function AreaPlanCanvas({
     { plan, bed, selectedId, preview: planPreview },
     camera.gesturing,
   );
-  const beds = useMemo(() => rectangles(plan, t, display), [plan, t, display]);
+  const beds = rectangles(plan, t, display);
   const keyboardEnabled = !readOnly || keyboardSelection;
   const { canInteract, canCommit } = camera;
   const select = (id: string | null, activate = true) => {

@@ -19,7 +19,7 @@
 
 import { useQueryClient } from '@tanstack/react-query';
 import type { QueryClient } from '@tanstack/react-query';
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react';
 
 import type { GardenDocument, GardenSummary, SavedGarden } from '@/domain/gardens/gardenDocument';
 import { createGarden, deleteGarden, listGardens, loadGarden } from '@/features/gardens/api/gardenRepository';
@@ -84,27 +84,23 @@ export function useGardens(ownerId: string): GardenList {
     setFailure(undefined);
   }
 
-  const remember = useCallback(
-    (garden: SavedGarden) => {
-      if (deleted.current.has(garden.id)) return;
-      setGardens((current) => withGarden(current, garden));
-      storedListChanged(client, (current) => withGarden(current, garden));
-    },
-    [client],
-  );
-  const listRead = useCallback(
-    (list: readonly GardenSummary[]) => {
-      const kept = list.filter((item) => !deleted.current.has(item.id));
-      setGardens(kept);
-      client.setQueryData(gardenListKey, kept);
-    },
-    [client],
-  );
-  const refresh = useCallback(async () => {
+  function remember(garden: SavedGarden) {
+    if (deleted.current.has(garden.id)) return;
+    setGardens((current) => withGarden(current, garden));
+    storedListChanged(client, (current) => withGarden(current, garden));
+  }
+
+  function listRead(list: readonly GardenSummary[]) {
+    const kept = list.filter((item) => !deleted.current.has(item.id));
+    setGardens(kept);
+    client.setQueryData(gardenListKey, kept);
+  }
+
+  async function refresh() {
     const read = ++latestList.current;
     const list = await listGardens();
     if (read === latestList.current) listRead(list);
-  }, [listRead]);
+  }
 
   // Back or Forward reached an entry that names another garden: it opens as on a reload of its
   // address, its data read afresh, on its calendar for a calendar's entry.
@@ -117,6 +113,8 @@ export function useGardens(ownerId: string): GardenList {
     setAttempt((value) => value + 1);
   });
 
+  // The read takes its list in through an effect event, so a new render does not start it again.
+  const onListRead = useEffectEvent(listRead);
   useEffect(() => {
     let alive = true;
     const read = ++latestList.current;
@@ -124,7 +122,7 @@ export function useGardens(ownerId: string): GardenList {
     openFirstGarden(ownerId, deleted.current, wantedGarden(latestPlace.current)).then(
       ({ list, garden }) => {
         if (!alive) return;
-        if (read === latestList.current) listRead(list);
+        if (read === latestList.current) onListRead(list);
         setLoading(false);
         if (opening !== openings.current) return;
         const opened = garden && !deleted.current.has(garden.id) ? garden : null;
@@ -142,7 +140,7 @@ export function useGardens(ownerId: string): GardenList {
     return () => {
       alive = false;
     };
-  }, [ownerId, attempt, latestPlace, navigate, listRead]);
+  }, [ownerId, attempt, latestPlace, navigate]);
 
   useLayoutEffect(() => {
     if (!loading && !failure) writeActiveGarden(ownerId, active?.id ?? null);

@@ -18,7 +18,7 @@ type Props = {
   positions: boolean;
 };
 
-type CountFieldProps = {
+type PlantCountProps = {
   id: string;
   label: string;
   value: string;
@@ -42,7 +42,7 @@ export function SeedbedCompletionLine({ line, type, index, fields, onChange, pos
         </p>
       )}
       {!positions && (
-        <CountField
+        <PlantCountField
           id={`seedbed-actual-${index}`}
           label={t(type === 'transplant' ? 'seedbed.actualTransplanted' : 'seedbed.actualSown')}
           required
@@ -52,13 +52,13 @@ export function SeedbedCompletionLine({ line, type, index, fields, onChange, pos
       )}
       {type === 'transplant' && (
         <div className="grid grid-cols-2 gap-3">
-          <CountField
+          <PlantCountField
             id={`seedbed-lost-${index}`}
             label={t('seedbed.lost')}
             value={fields?.lost ?? ''}
             onChange={(event) => onChange('lost', event.target.value)}
           />
-          <CountField
+          <PlantCountField
             id={`seedbed-discarded-${index}`}
             label={t('seedbed.discarded')}
             value={fields?.discarded ?? ''}
@@ -71,6 +71,6 @@ export function SeedbedCompletionLine({ line, type, index, fields, onChange, pos
 }
 
 // A count of plants: a whole number up to the most a seedbed holds.
-function CountField(props: CountFieldProps) {
+function PlantCountField(props: PlantCountProps) {
   return <NumberField {...props} unit="" inputMode="numeric" min={0} step={1} max={MAX_MANUAL_SEEDS} />;
 }

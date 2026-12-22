@@ -11,7 +11,7 @@
 
 import { useQueryClient } from '@tanstack/react-query';
 import type { QueryClient } from '@tanstack/react-query';
-import { useEffect, useReducer, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useReducer, useRef, useState } from 'react';
 import type { FormEvent, RefObject } from 'react';
 
 import { validSeedbedGrowingDays, validSeedbedSurvival } from '@/domain/catalogue/cropGuidance';
@@ -174,11 +174,13 @@ export function useCropEditor({ cropId, cultivarId, onReady }: CropEditorTarget)
   const blocker = saveBlocker(unread, photo.blocked);
   const formRef = useFormLeave({ dirty, pending, submit, saveUnavailable: blocker && t(blocker), discard });
   const ready = view !== undefined;
+  // The screen around the editor is told once, when the editor first shows.
+  const announceReady = useEffectEvent(() => onReady?.());
   useEffect(() => {
     if (!ready) return;
     headingRef.current?.focus({ preventScroll: true });
-    onReady?.();
-  }, [ready, onReady]);
+    announceReady();
+  }, [ready]);
   // A Refresh saved entry that fails says so before the words of the save, which still hold.
   const words = saveWords(write.failure, said, t);
   const readAgainFailed = reading.failure ? errorText(reading.failure, t) : '';

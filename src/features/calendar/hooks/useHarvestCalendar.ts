@@ -80,8 +80,10 @@ export function useHarvestCalendar({
 }): HarvestCalendar {
   const client = useQueryClient();
   const [loaded, setLoaded] = useState<Loaded>();
+  // Kept by hand: one cache for each person, view and set of records; a new one reads every snapshot again.
   const cache = useMemo(() => newCache({ userId, visible, events }), [userId, visible, events]);
   const singleDay = showMonth ? '' : day;
+  // Kept by hand: the read's effect and the answer it keeps are matched by this value.
   const requested = useMemo(() => {
     const days = singleDay
       ? [singleDay]
@@ -97,14 +99,12 @@ export function useHarvestCalendar({
   }, [gardens, events, month, today, singleDay]);
 
   const current = visible && loaded?.cache === cache && loaded.requested === requested ? loaded : undefined;
+  // Kept by hand: it matches every recorded crop with the harvest windows of the days asked for.
   const { byDay, counts, beds } = useMemo(
     () => harvestsByDay(current, gardens, requested, bedKey),
     [current, gardens, requested, bedKey],
   );
-  const matches = useMemo(
-    () => (day ? (byDay.get(day) ?? []) : harvestMatchesInMonth(byDay, month)),
-    [byDay, day, month],
-  );
+  const matches = day ? (byDay.get(day) ?? []) : harvestMatchesInMonth(byDay, month);
   useEffect(() => {
     if (!visible || !gardens.length) return;
     let active = true;

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import type { ReactNode } from 'react';
 
 import type { WorkEntry } from '@/domain/activities/workModel';
@@ -52,7 +52,7 @@ export function GardenCalendar({ source, status, navigation, panel, selectionAct
   const hasForm = !!form;
   const today = useToday();
   const day = inspection.date;
-  const gardens = useMemo(() => [garden], [garden]);
+  const gardens = [garden];
   const harvestBedId = bedId ?? filters.filters.bed;
   const harvest = useHarvestCalendar({
     userId,
@@ -65,19 +65,15 @@ export function GardenCalendar({ source, status, navigation, panel, selectionAct
     showMonth: false,
     bedKey: harvestBedId ? `${garden.id}:${harvestBedId}` : undefined,
   });
-  const records = useMemo(
-    () =>
-      events
-        .filter(
-          (event) =>
-            !event.deleted &&
-            !event.layoutOnly &&
-            event.status !== 'planned' &&
-            (!bedId || !event.bedId || event.bedId === bedId),
-        )
-        .sort(compareEvents),
-    [events, bedId],
-  );
+  const records = events
+    .filter(
+      (event) =>
+        !event.deleted &&
+        !event.layoutOnly &&
+        event.status !== 'planned' &&
+        (!bedId || !event.bedId || event.bedId === bedId),
+    )
+    .sort(compareEvents);
   useEffect(() => {
     if (hasForm) scrollPanelTop(content.current);
   }, [hasForm]);

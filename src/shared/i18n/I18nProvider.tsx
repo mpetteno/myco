@@ -8,6 +8,7 @@ const I18nContext = createContext(createI18n('en'));
 
 export function I18nProvider({ children, locale }: { children: ReactNode; locale?: string }) {
   const language = locale ?? (typeof navigator === 'undefined' ? 'en' : navigator.language);
+  // Kept by hand: the context's value: every screen that reads it draws again when it changes.
   const value = useMemo(() => createI18n(language, catalogues), [language]);
   useEffect(() => {
     const previous = document.documentElement.lang;

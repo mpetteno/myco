@@ -38,6 +38,7 @@ export function useTransplantRecording(
   const plannedHomeGrown = batch?.seedbedCount ?? 0;
   const [homeGrownText, setHomeGrownText] = useState(String(plannedHomeGrown));
   const [sourcesConfirmed, setSourcesConfirmed] = useState(false);
+  // Kept by hand: it lays out the plants of the area.
   const layout = useMemo(
     () => (batch && task ? transplantArea(task.plannedSnapshot ?? garden, task) : undefined),
     [batch, task, garden],

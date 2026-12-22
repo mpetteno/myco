@@ -52,12 +52,14 @@ export function WorkspaceNavigation({ destination, onNavigate, children, calenda
   const leaving = useSave<{ save: boolean }, void>({ name: 'leave prompt', save: ({ save }) => answer(save) });
   const saving = leaving.pending;
   const error = leaving.failure ? errorText(leaving.failure, t) : '';
+  // Kept by hand: a screen registers in an effect that runs again whenever this changes.
   const registerBeforeSignOut = useCallback((callback: () => Promise<DataError | null>) => {
     signOutChecks.current.push(callback);
     return () => {
       signOutChecks.current = signOutChecks.current.filter((item) => item !== callback);
     };
   }, []);
+  // Kept by hand: a screen registers in an effect that runs again whenever this changes.
   const registerLeaveCheck = useCallback((check: ScreenLeaveCheck) => {
     leaveChecks.current.push(check);
     return () => {

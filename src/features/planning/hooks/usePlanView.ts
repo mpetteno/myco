@@ -25,6 +25,7 @@ export function usePlanView(plan: PlanState): PlanViewState {
   const display = useCatalogueText();
   const reference = usePlanningReferences();
   const { garden, activityFocus, stagedRemovals } = plan;
+  // Kept by hand: it sums the seedbed of every bed.
   const transplantOptions = useMemo(() => transplantCandidates(garden.beds), [garden.beds]);
   const view = planView({
     source: plan.source,

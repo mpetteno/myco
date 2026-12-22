@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import type { Catalogue } from '@/domain/catalogue/catalogue';
 import { CatalogueLoadState } from '@/features/catalogue/components/CatalogueLoadState';
@@ -20,20 +20,13 @@ export function PlantDetailContent({ initial, siblings: initialSiblings, onBack 
   // The catalogue every screen shares: a family saved here shows in the list behind.
   const { data: catalogue, isAdmin, error, reload } = usePlantCatalogue(() => {});
   const container = useRef<HTMLDivElement>(null);
-  // A crop's editor focuses its own heading once it shows, then asks only to be brought into view.
-  const bringIntoView = useCallback(() => {
-    const element = container.current;
-    const scroller = element?.closest('[data-page-scroll]');
-    if (element && scroller)
-      scroller.scrollTop += element.getBoundingClientRect().top - scroller.getBoundingClientRect().top;
-  }, []);
   useEffect(() => {
-    bringIntoView();
+    bringIntoView(container.current);
     if (target.kind !== 'family') return;
     const heading = container.current?.querySelector<HTMLElement>('h3');
     heading?.setAttribute('tabindex', '-1');
     heading?.focus({ preventScroll: true });
-  }, [target.kind, target.id, bringIntoView]);
+  }, [target.kind, target.id]);
 
   function open(next: PlantDetailTarget, sequence: readonly PlantDetailTarget[]) {
     const action = () => {
@@ -54,7 +47,8 @@ export function PlantDetailContent({ initial, siblings: initialSiblings, onBack 
           name={target.name}
           onBack={onBack}
           navigation={links}
-          onReady={bringIntoView}
+          // A crop's editor focuses its own heading once it shows, then asks only to be brought into view.
+          onReady={() => bringIntoView(container.current)}
         />
       </div>
     );
@@ -82,4 +76,11 @@ export function PlantDetailContent({ initial, siblings: initialSiblings, onBack 
       )}
     </div>
   );
+}
+
+// Scrolls the page so that `element` starts at its top.
+function bringIntoView(element: HTMLElement | null) {
+  const scroller = element?.closest('[data-page-scroll]');
+  if (element && scroller)
+    scroller.scrollTop += element.getBoundingClientRect().top - scroller.getBoundingClientRect().top;
 }

@@ -19,6 +19,7 @@ export type DraftHistory = { ground: RecordedGround | undefined; error: boolean;
 export function useDraftHistory({ gardenId, shown, markedAt }: LayoutsRead, today: string): DraftHistory {
   const records = useGardenRecords(shown ? gardenId : undefined, markedAt);
   const snapshots = records.events;
+  // Kept by hand: it reads every record of the garden.
   const ground = useMemo(() => {
     if (!snapshots) return undefined;
     try {

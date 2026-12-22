@@ -63,7 +63,9 @@ export function usePlanModel({ initialFocus, request, ...opened }: Opened): Plan
   const { context, seedbedChanges, activityFocus } = model;
   const { source, review, proposals } = context;
   const focusedProposals = activityFocus ? proposals.filter((row) => activityKey(row) === activityFocus) : proposals;
+  // Kept by hand: a Map handed to a function, which the compiler would make again, with the garden after it, on every render.
   const savedSeedbedLinks = useMemo(() => seedbedLinksByKey(source.garden.seedbed?.links), [source.garden.seedbed]);
+  // Kept by hand: it reads the Map above.
   const garden = useMemo(
     () => gardenWithSeedbedChanges(source.garden, savedSeedbedLinks, seedbedChanges),
     [source.garden, savedSeedbedLinks, seedbedChanges],
