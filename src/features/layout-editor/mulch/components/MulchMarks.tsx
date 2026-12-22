@@ -3,7 +3,7 @@ import { Shape } from 'react-konva';
 
 import type { PlanArea } from '@/domain/layout/areaPlan';
 import type { GardenDimensions } from '@/domain/layout/garden';
-import type { PlantPoint } from '@/domain/layout/plantingPlan';
+import type { PointCm } from '@/domain/layout/geometry';
 import { createMulchSurface } from '@/features/layout-editor/mulch/utils/mulchRendering';
 
 export function MulchMarks({
@@ -13,7 +13,7 @@ export function MulchMarks({
   pixelsPerCm,
 }: {
   areas: readonly PlanArea[];
-  points: readonly PlantPoint[];
+  points: readonly PointCm[];
   bed: GardenDimensions;
   pixelsPerCm: number;
 }) {

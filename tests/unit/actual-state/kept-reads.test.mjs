@@ -1,8 +1,9 @@
 /*
- * What the React Compiler keeps between renders of a recorded bed: drawing a bed's plants runs
- * over every plant (about 18 ms for 20,000), so the bed's planting and the outcome's picked area
- * are kept while the bed, and the area, stay the same. Each file is compiled with the settings
- * of config/vite/react.ts, and the cache check in front of the call is read.
+ * What the React Compiler keeps between renders of a recorded bed: laying out a bed's plants
+ * runs over every plant (about 18 ms for 20,000), so the outcome's picked area is kept while the
+ * bed and the area stay the same. Each file is compiled with the settings of
+ * config/vite/react.ts, and the cache check in front of the call is read. The bed's planting is
+ * kept by previewPlan itself for the plan object (unit/layout/plan-preview.test.mjs).
  */
 
 import assert from 'node:assert/strict';
@@ -54,8 +55,4 @@ test('the outcome keeps the picked area’s plants while the bed and the area st
   assert.deepEqual(keptOn('src/features/actual-state/hooks/usePlantOutcome.ts', 'outcomeLayout'), [
     ['bed', 'state.area'],
   ]);
-});
-
-test('a recorded bed keeps its planting while the bed stays the same', () => {
-  assert.deepEqual(keptOn('src/features/actual-state/hooks/useRecordedBed.ts', 'previewPlanting'), [['bed']]);
 });

@@ -15,7 +15,8 @@ import type { BedAreaPlan, PlanArea } from '@/domain/layout/areaPlan';
 import { balancedAreaLayout } from '@/domain/layout/balancedAreaLayout';
 import type { Bed, BedBounds } from '@/domain/layout/bed';
 import { intersect } from '@/domain/layout/geometry';
-import type { PatternPreview } from '@/domain/layout/patternGeometry';
+import type { PatternWarning } from '@/domain/layout/patternGeometry';
+import type { PlanPreview } from '@/domain/layout/planPreview';
 import { validateClearances } from '@/domain/layout/plantClearances';
 import { defaultRowDirection, plantLabel } from '@/domain/layout/plantingPlan';
 import type { PlantSnapshot } from '@/domain/layout/plantingPlan';
@@ -54,7 +55,7 @@ export type SuggestionScope = {
   /** True when the selected area is a row pattern of several crops; advice is then for one of them. */
   readonly mixed: boolean;
   readonly component: RowComponent | undefined;
-  readonly patternPreview: PatternPreview | undefined;
+  readonly patternPreview: PlanPreview | undefined;
   readonly planKey: string | undefined;
   /** The ground the advice is for, in garden coordinates. */
   readonly target: readonly BedBounds[];
@@ -80,7 +81,7 @@ const patternWarningCodes = {
   'plant-spacing': 'suggestions.patternPlantSpacing',
   'row-spacing': 'suggestions.patternRowSpacing',
   'transition-spacing': 'suggestions.patternTransitionSpacing',
-} as const satisfies Record<PatternPreview['warnings'][number]['kind'], SuggestionReason['code']>;
+} as const satisfies Record<PatternWarning['kind'], SuggestionReason['code']>;
 
 /** The season and the reasons for growing `plants` together in the selected area. */
 export function evaluatePlants(
@@ -113,11 +114,11 @@ export function evaluatePlants(
 /** Adds the spacing warnings a row pattern gives for the advised crop, each once. */
 export function addPatternWarnings(
   reasons: SuggestionReason[],
-  preview: PatternPreview | undefined,
+  preview: PlanPreview | undefined,
   { areaId, componentId }: { areaId: string | undefined; componentId: string | undefined },
 ): void {
-  for (const warning of preview?.warnings ?? []) {
-    if (warning.areaId !== areaId || !warning.componentIds.includes(componentId ?? '')) continue;
+  for (const warning of preview?.areas.get(areaId ?? '')?.warnings ?? []) {
+    if (!warning.componentIds.includes(componentId ?? '')) continue;
     const code = patternWarningCodes[warning.kind];
     const known = reasons.some(
       (reason) =>

@@ -29,7 +29,7 @@ test('a check refuses with a message key, and with values that may hold another 
   assert.deepEqual(model.validateAreaPlan(null, bed), { key: 'planting.validation.invalidPlan' });
   assert.deepEqual(model.validateAreaPlan(areaPlan(rows({ rowCount: 50 })), bed), fit(50));
   assert.equal(model.validateAreaPlan(areaPlan(rows()), bed), null);
-  assert.deepEqual(model.previewPlanting(areaPlan(rows({ rowCount: 50 })), bed).error, fit(50));
+  assert.deepEqual(model.previewPlan(areaPlan(rows({ rowCount: 50 })), bed).error, fit(50));
 });
 
 test('a refused resize and a refused split hold the message of what failed', () => {

@@ -1,9 +1,7 @@
-import { useMemo } from 'react';
 import type { ComponentProps, ReactNode } from 'react';
 
-import { rowAreas } from '@/domain/layout/areaPlan';
 import type { Bed } from '@/domain/layout/bed';
-import { previewPlanting } from '@/domain/layout/plantingGeometry';
+import { previewPlan } from '@/domain/layout/planPreview';
 import { areaNoteTarget } from '@/domain/notes/noteModel';
 import { RecordedAreaDetails } from '@/features/actual-state/components/RecordedAreaDetails';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
@@ -24,13 +22,7 @@ export function PhoneBedAreas({
   const { t } = useI18n();
   const display = useCatalogueText();
   const areas = bed.areaPlan?.areas ?? [];
-  const rowCounts = useMemo(() => {
-    const rows = rowAreas(bed.areaPlan);
-    if (!bed.areaPlan || !rows.length) return undefined;
-    const preview = previewPlanting(bed.areaPlan, bed);
-    if (preview.error) return undefined;
-    return new Map(rows.map((area, index) => [area.id, preview.counts[index]]));
-  }, [bed]);
+  const rowCounts = previewPlan(bed.areaPlan, bed).areas;
 
   return (
     <section aria-label={t('editor.areas')} className="space-y-2">
@@ -75,7 +67,7 @@ export function PhoneBedAreas({
                     <RecordedAreaDetails
                       area={area}
                       showName={false}
-                      counts={area.kind === 'rows' ? rowCounts?.get(area.id) : undefined}
+                      counts={area.kind === 'rows' ? rowCounts.get(area.id) : undefined}
                     />
                     {areaStatistics?.(area.id)}
                   </div>

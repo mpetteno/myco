@@ -19,7 +19,7 @@ import {
 import { patternArea } from '../../support/fixtures/patterns.mjs';
 import { cleanupModules, loadModule } from '../../support/loader.mjs';
 
-const { suggest, rotationAdvice, groundHistory, precedingCrops, subtract, replacePatternCrop, previewAreaPlan } =
+const { suggest, rotationAdvice, groundHistory, precedingCrops, subtract, replacePatternCrop, previewPlan } =
   await loadModule('tests/unit/advice/suggestion-modules.ts', 'rotation-and-replacement');
 
 after(cleanupModules);
@@ -454,6 +454,15 @@ test('family fallback is reflected in candidate ranking and each green-manure co
   assert.equal(history[0].crop.familyId, savedFamily);
 });
 
+// Every crop region of a preview, area by area.
+const regionsOf = (preview) => [...preview.areas.values()].flatMap((area) => area.regions);
+
+// The plan with its first area changed: a new plan, as the app makes one.
+const withFirstArea = (value, changes) => ({
+  ...value,
+  areas: [{ ...value.areas[0], ...changes }, ...value.areas.slice(1)],
+});
+
 const mixedInput = (kind = 'alternating', values = {}) => {
   const selected = patternArea(kind, { id: 'area' }),
     next = plan(selected);
@@ -495,7 +504,7 @@ test('mixed suggestions target one stable entry and retain all configuration and
     assert.deepEqual(options.plan, original);
     const coordinates = (preview) =>
       preview.points.map(({ xCm, yCm, rowIndex, componentId }) => ({ xCm, yCm, rowIndex, componentId }));
-    assert.deepEqual(coordinates(result.preview), coordinates(previewAreaPlan(original, options.bed)));
+    assert.deepEqual(coordinates(result.preview), coordinates(previewPlan(original, options.bed)));
     assert.equal(result.plan.areas[0].pattern.entries[1].plantSpacingCm, component.plantSpacingCm);
   }
 });
@@ -546,7 +555,7 @@ test('rotation advice and evidence percentages use only the ground of the select
       options.plan.areas[0].lengthCm = 100;
       options.bed = { ...options.bed, widthCm: 200, lengthCm: 100 };
     }
-    const regions = previewAreaPlan(options.plan, options.bed).regions;
+    const regions = regionsOf(previewPlan(options.plan, options.bed));
     options.history = regions.map((region) => ({
       ...region,
       crop: plant(region.componentId === 'a' ? 'outside' : 'inside', 'family-a'),
@@ -579,7 +588,7 @@ test('repeated alternating entries use disjoint strips and affect only the selec
     area.pattern.entries[1],
   ];
   options.componentId = 'second-a';
-  const regions = previewAreaPlan(options.plan, options.bed).regions;
+  const regions = regionsOf(previewPlan(options.plan, options.bed));
   options.history = regions.map((region) => ({
     ...region,
     crop: plant(region.componentId, 'family-a'),
@@ -635,16 +644,15 @@ test('incomplete patterns, missing targets, invalid references and geometry-chan
   options.componentId = 'missing';
   assert.equal(suggest(options).candidates.length, 0);
   options.componentId = 'a';
-  options.plan.areas[0].rowSpacingCm = 0;
+  options.plan = withFirstArea(original, { rowSpacingCm: 0 });
   assert.equal(suggest(options).candidates[0].action, undefined);
   assert.ok(suggest(options).notices.some((reason) => reason.code === 'suggestions.patternIncomplete'));
-  options.plan = original;
-  options.plan.areas[0].clearancesCm = { left: 20 };
+  options.plan = withFirstArea(original, { clearancesCm: { left: 20 } });
   options.catalogue.plants[0].borderDistanceCm = 25;
   let candidate = suggest(options).candidates[0];
   assert.equal(candidate.action, undefined);
   assert.ok(codes(candidate).includes('suggestions.patternInvalid'));
-  delete options.plan.areas[0].clearancesCm;
+  options.plan = original;
   options.catalogue.plants[0].borderDistanceCm = 30;
   candidate = suggest(options).candidates[0];
   assert.equal(candidate.action, undefined);
@@ -695,7 +703,7 @@ test('all within-row arrangements allow targeted replacement without moving or r
     const options = mixedInput('in-row');
     options.plan.areas[0].pattern.sequence = sequence;
     options.componentId = 'b';
-    const before = previewAreaPlan(options.plan, options.bed),
+    const before = previewPlan(options.plan, options.bed),
       original = structuredClone(options.plan);
     const candidate = suggest(options).candidates.find((candidate) => candidate.id === 'new');
     assert.ok(candidate.action);

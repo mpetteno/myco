@@ -34,16 +34,72 @@ function validate(plan, bed) {
 }
 
 function look(plan, bed) {
-  const shown = model.previewPlanting(plan, bed);
-  const { patterns } = shown;
+  const shown = model.previewPlan(plan, bed);
+  const { preview, point } = recordedShape(plan, shown);
+  // A gap between two plants starts and ends at the plants themselves.
+  const ends = (measurement) => ({
+    ...measurement,
+    start: measurement.start.positionId ? point(measurement.start) : measurement.start,
+    end: measurement.end.positionId ? point(measurement.end) : measurement.end,
+  });
   return {
-    preview: {
-      ...shown,
-      error: worded(shown.error),
-      ...(patterns && { patterns: { ...patterns, error: worded(patterns.error) } }),
-    },
-    measurements: () => model.rowAreas(plan).map((area) => model.getAreaMeasurements(plan, area, bed)),
+    preview,
+    measurements: () => model.rowAreas(plan).map((area) => model.getAreaMeasurements(area, shown).map(ends)),
   };
+}
+
+// The preview in the shape the records were taken from: flat lists with each area's place among
+// the row areas and its crop colours, and the drawing's own result beside them.
+function recordedShape(plan, shown) {
+  const rows = model.rowAreas(plan);
+  const place = new Map(rows.map((area, index) => [area.id, index]));
+  const colors = model.createCropColorMap(
+    model.cropColorKeys(rows.flatMap((area) => model.patternComponents(area.pattern).map((entry) => entry.crop))),
+  );
+  const index = (areaId, componentId) => {
+    const crop = model
+      .patternComponents(rows[place.get(areaId)].pattern)
+      .find((entry) => entry.id === componentId)?.crop;
+    return crop?.id ? colors.get(model.cropColorKey(crop)) : undefined;
+  };
+  const areas = [...shown.areas];
+  const keys = new Map(
+    shown.points.map((point) => [JSON.stringify([point.areaId, point.componentId]), model.cropColorKey(point.crop)]),
+  );
+  const guide = ({ crop: _crop, warning, ...rest }) => rest;
+  const point = (item) => ({
+    ...item,
+    areaIndex: place.get(item.areaId),
+    colorKey: model.cropColorKey(item.crop),
+    cropColorIndex: index(item.areaId, item.componentId),
+  });
+  const error = worded(shown.error);
+  const preview = {
+    error,
+    counts: areas.map(([, area]) => ({ plants: area.plants, rows: area.rows, components: area.components })),
+    points: shown.points.map(point),
+    rowGuides: shown.rowGuides.map((item) => ({
+      ...guide(item),
+      areaIndex: place.get(item.areaId),
+      colorKey: keys.get(JSON.stringify([item.areaId, item.componentId])),
+      cropColorIndex: index(item.areaId, item.componentId),
+      warning: item.warning,
+    })),
+    patterns: {
+      points: shown.points,
+      rowGuides: shown.rowGuides.map(guide),
+      regions: areas.flatMap(([, area]) => area.regions),
+      warnings: areas.flatMap(([, area]) => area.warnings),
+      counts: areas.map(([areaId, area]) => ({
+        areaId,
+        plants: area.plants,
+        rows: area.rows,
+        components: area.components,
+      })),
+      error,
+    },
+  };
+  return { preview, point };
 }
 
 // JSON with sorted keys, so the order in which a result is built does not matter.

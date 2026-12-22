@@ -86,7 +86,7 @@ export function AreaPlanCanvas({ bed, plan, selection, handlers, camera: cameraI
     { handle, panning },
   );
   const view = camera.view;
-  const { setTransient, shown, preview, selected, index, row, measurements } = useAreaCanvasScene(
+  const { setTransient, shown, preview, cropColor, selected, index, row, measurements } = useAreaCanvasScene(
     { plan, bed, selectedId },
     camera.gesturing,
   );
@@ -103,7 +103,7 @@ export function AreaPlanCanvas({ bed, plan, selection, handlers, camera: cameraI
     if (plantSelection?.areaId) {
       const pointer = event.target.getStage()?.getPointerPosition();
       if (!view || !pointer || !canInteract()) return;
-      const id = plantAtPointer(preview.points, index, pointer, view);
+      const id = plantAtPointer(preview.points, row?.id ?? '', pointer, view);
       if (id) plantSelection.onToggle(id);
     } else if (event.target === event.target.getStage()) select(null);
   }
@@ -186,9 +186,12 @@ export function AreaPlanCanvas({ bed, plan, selection, handlers, camera: cameraI
                       points={preview.points}
                       rowGuides={preview.rowGuides}
                       pixelsPerCm={view.pixelsPerCm}
+                      cropColor={cropColor}
                       showRows
                       selection={
-                        plantSelection?.areaId ? { areaIndex: index, positions: plantSelection.positions } : undefined
+                        plantSelection?.areaId
+                          ? { areaId: row?.id ?? '', positions: plantSelection.positions }
+                          : undefined
                       }
                     />
                     {row && (

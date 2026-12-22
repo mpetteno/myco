@@ -1,17 +1,14 @@
-import { useContext, useState } from 'react';
+import { useState } from 'react';
 
 import type { PatternRowArea } from '@/domain/layout/areaPlan';
 import type { Bed } from '@/domain/layout/bed';
-import { patternComponentColors } from '@/domain/layout/cropColors';
 import type { PatternWarning } from '@/domain/layout/patternGeometry';
 import { patternComponents, rowPatternKinds } from '@/domain/layout/rowPattern';
 import type { RowPattern } from '@/domain/layout/rowPattern';
 import { addRowComponent } from '@/domain/layout/rowPatternEdits';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import type { BedEditor } from '@/features/layout-editor/bed/hooks/useBedEditor';
-import { CropColorContext } from '@/features/layout-editor/planting/hooks/CropColorContext';
-import { mixedCropColor } from '@/features/layout-editor/planting/utils/patternColors';
-import { useDarkMode } from '@/shared/hooks/useDarkMode';
+import { useCropColor } from '@/features/layout-editor/planting/hooks/CropColorContext';
 import type { TranslationKey } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
@@ -39,18 +36,17 @@ export function RowPatternFields({ area, bed, editor }: { area: PatternRowArea; 
   const { draft } = editor,
     { pattern } = area,
     components = patternComponents(pattern);
-  const dark = useDarkMode(),
-    colors = patternComponentColors(pattern, useContext(CropColorContext));
+  const cropColor = useCropColor();
   const colorFor = (id: string) => {
-    const index = colors.get(id);
-    return index === undefined ? undefined : mixedCropColor(index, dark);
+    const entry = components.find((item) => item.id === id);
+    return entry && cropColor(entry.crop);
   };
   const [confirmSingle, setConfirmSingle] = useState(false),
     [retained, setRetained] = useState('');
   const update = (pattern: RowPattern, extra: { rowSpacingCm?: number } = {}) =>
     draft.updateArea(area.id, { pattern, ...extra });
-  const totals = editor.preview.counts[editor.rows.findIndex((row) => row.id === area.id)];
-  const warnings = editor.preview.patterns?.warnings.filter((warning) => warning.areaId === area.id) ?? [];
+  const totals = editor.preview.areas.get(area.id);
+  const warnings = totals?.warnings ?? [];
   return (
     <div className="space-y-3">
       <RowLayoutFields area={area} onChange={(values) => draft.updateArea(area.id, values)} />
@@ -109,7 +105,7 @@ export function RowPatternFields({ area, bed, editor }: { area: PatternRowArea; 
                 index={index}
                 color={colorFor(entry.id)}
                 plants={
-                  totals?.components
+                  totals
                     ? (totals.components.find((component) => component.componentId === entry.id)?.plants ?? 0)
                     : undefined
                 }

@@ -7,11 +7,11 @@
 
 import type { Message } from '@/shared/i18n/i18n';
 
-import { plannedLayout, rowAreas } from './areaPlan';
+import { rowAreas } from './areaPlan';
 import { validateAreaPlan } from './areaPlanValidation';
 import type { Bed, BedBounds } from './bed';
 import { snapToGridCm, GRID_SIZE_CM, isOnGridCm } from './garden';
-import { previewPlanting } from './plantingGeometry';
+import { previewPlan } from './planPreview';
 
 /**
  * Map shared edges once, rather than rounding area widths independently.
@@ -56,10 +56,10 @@ export function resizeBedContents(original: Bed, bounds: BedBounds): { bed: Bed;
 // Areas are judged by their layout, not by what is in the ground: a row area whose layout held
 // plants must still hold some, and one whose layout held none may stay empty.
 function plantingFit(original: Bed, resized: Bed): Message | null {
-  const preview = previewPlanting(plannedLayout(resized.areaPlan!), resized);
+  const preview = previewPlan(resized.areaPlan, resized, { planned: true });
   if (preview.error) return preview.error;
-  const before = previewPlanting(plannedLayout(original.areaPlan!), original).counts;
-  return preview.counts.some((area, index) => !area.plants && before[index]?.plants)
+  const before = previewPlan(original.areaPlan, original, { planned: true }).areas;
+  return [...preview.areas].some(([id, area]) => !area.plants && before.get(id)?.plants)
     ? { key: 'planting.validation.eachFit' }
     : null;
 }

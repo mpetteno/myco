@@ -7,11 +7,11 @@
 
 import { useState } from 'react';
 
-import { emptyAreaPlan, rowAreas } from '@/domain/layout/areaPlan';
+import { emptyAreaPlan } from '@/domain/layout/areaPlan';
 import type { BedAreaPlan, PlanArea } from '@/domain/layout/areaPlan';
 import type { Bed } from '@/domain/layout/bed';
-import { previewPlanting } from '@/domain/layout/plantingGeometry';
-import type { PlantingPreview } from '@/domain/layout/plantingGeometry';
+import { previewPlan } from '@/domain/layout/planPreview';
+import type { AreaPreview } from '@/domain/layout/planPreview';
 import type { SeedbedChange, SeedbedEvent } from '@/domain/seedbed/recordedSeedbed';
 import { useCameraHandle } from '@/features/canvas/hooks/useCanvasCamera';
 import type { CanvasCamera } from '@/features/canvas/hooks/useCanvasCamera';
@@ -19,7 +19,7 @@ import type { CanvasCamera } from '@/features/canvas/hooks/useCanvasCamera';
 /** The details of the picked area, as `RecordedAreaDetails` draws them. */
 export type RecordedAreaShown = {
   readonly area: PlanArea;
-  readonly counts?: PlantingPreview['counts'][number];
+  readonly counts?: AreaPreview;
   readonly transplants?: readonly SeedbedChange[];
 };
 
@@ -47,13 +47,11 @@ export function useRecordedBed(bed: Bed, areaId: string | undefined, transplant?
   const [selectedId, setSelectedId] = useState<string | null>(() =>
     areaId && bed.areaPlan?.areas.some((area) => area.id === areaId) ? areaId : null,
   );
-  // The compiler keeps these while the bed stays the same: drawing the bed's plants takes about
-  // 18 ms for 20,000 of them. The counts are a `Map` made here, read with no function around
-  // them, so the compiler knows that the area picked and the camera leave them unchanged.
+  // The preview is kept for the bed's plan, so the area picked and the camera do not lay the
+  // plants out again (about 18 ms for 20,000).
   const plan = bed.areaPlan ?? emptyAreaPlan();
-  const rows = rowAreas(bed.areaPlan);
-  const planting = bed.areaPlan && rows.length ? previewPlanting(bed.areaPlan, bed) : undefined;
-  const counts = new Map(rows.map((row, index) => [row.id, planting?.counts[index]]));
+  const planting = previewPlan(bed.areaPlan, bed);
+  const counts = planting.areas;
   const area = plan.areas.find((item) => item.id === selectedId);
   return {
     camera: { handle, panning, togglePan: () => setPanning(!panning) },
@@ -70,6 +68,6 @@ export function useRecordedBed(bed: Bed, areaId: string | undefined, transplant?
     },
     select: (id) => setSelectedId(id),
     hasPlants: (id) => !!id && !!counts.get(id)?.plants,
-    planted: !!planting?.points.length,
+    planted: !!planting.points.length,
   };
 }

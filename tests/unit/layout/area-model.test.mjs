@@ -197,9 +197,9 @@ test('area spacing is independent and preserves border distances', () => {
   const first = rows({ widthCm: 50, rowCount: 1, rowSpacingCm: 100, crop: plant });
   const second = { ...structuredClone(first), id: 'second', xCm: 50 };
   const plan = areaPlan(first, second);
-  const preview = model.previewPlanting(plan, bed);
+  const preview = model.previewPlan(plan, bed);
   assert.deepEqual(
-    preview.counts.map((count) => count.plants),
+    [...preview.areas.values()].map((area) => area.plants),
     [6, 6],
   );
   assert.equal(model.validateAreaPlan(plan, bed), null);

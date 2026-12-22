@@ -1,20 +1,15 @@
-import { useContext } from 'react';
-
 import { areaClearances } from '@/domain/layout/areaMeasurements';
-import { plannedLayout, rowAreas } from '@/domain/layout/areaPlan';
+import { rowAreas } from '@/domain/layout/areaPlan';
 import type { BedAreaPlan } from '@/domain/layout/areaPlan';
-import { patternComponentColors, plantingPlanColors } from '@/domain/layout/cropColors';
 import type { GardenDimensions } from '@/domain/layout/garden';
+import { previewPlan } from '@/domain/layout/planPreview';
+import type { PlanPreview } from '@/domain/layout/planPreview';
 import { clearanceSideNames, clearanceSides } from '@/domain/layout/plantClearances';
 import type { ClearanceSide } from '@/domain/layout/plantClearances';
-import { areaPlantCounts, previewPlanting } from '@/domain/layout/plantingGeometry';
-import type { PlantingPreview } from '@/domain/layout/plantingGeometry';
 import type { PlantingAdvice } from '@/domain/layout/plantingPlan';
 import { patternComponents, plantedPatternComponents } from '@/domain/layout/rowPattern';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
-import { CropColorContext } from '@/features/layout-editor/planting/hooks/CropColorContext';
-import { mixedCropColor } from '@/features/layout-editor/planting/utils/patternColors';
-import { useDarkMode } from '@/shared/hooks/useDarkMode';
+import { useCropColor } from '@/features/layout-editor/planting/hooks/CropColorContext';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { mutedText } from '@/shared/ui/classNames';
 import { Hint } from '@/shared/ui/Hint';
@@ -28,17 +23,16 @@ export function PlantingSummary({
   bed,
 }: {
   plan: BedAreaPlan;
-  preview: PlantingPreview;
+  preview: PlanPreview;
   advice: readonly PlantingAdvice[];
   bed: GardenDimensions;
 }) {
   const { t, locale } = useI18n();
   const display = useCatalogueText();
-  const dark = useDarkMode(),
-    cropColors = plantingPlanColors(plan, useContext(CropColorContext));
+  const cropColor = useCropColor();
   const rows = rowAreas(plan);
   // Clearances are measured on the planned layout, laid out once for every area.
-  const layout = previewPlanting(plannedLayout(plan), bed);
+  const planned = previewPlan(plan, bed, { planned: true });
   const clearanceText = (values: Partial<Record<ClearanceSide, number>>) =>
     clearanceSides
       .map((side) => `${t(clearanceSideNames[side])} ${values[side] === undefined ? '—' : `${values[side]} cm`}`)
@@ -48,7 +42,7 @@ export function PlantingSummary({
     <div className="space-y-3 text-sm">
       <p role="status" className="font-semibold">
         {t('editor.plants', { count: preview.points.length })} ·{' '}
-        {t('editor.rows', { count: preview.counts.reduce((sum, count) => sum + count.rows, 0) })}
+        {t('editor.rows', { count: [...preview.areas.values()].reduce((sum, area) => sum + area.rows, 0) })}
       </p>
       <ul className="space-y-1">
         {rows.map((area, index) => (
@@ -57,12 +51,7 @@ export function PlantingSummary({
               <span
                 aria-hidden="true"
                 className="mt-1 h-3 w-3 shrink-0 rounded-full"
-                style={{
-                  backgroundColor: mixedCropColor(
-                    patternComponentColors(area.pattern, cropColors).get('single')!,
-                    dark,
-                  ),
-                }}
+                style={{ backgroundColor: cropColor(area.pattern.crop) }}
               />
             )}
             <span className="min-w-0 break-words">
@@ -72,22 +61,17 @@ export function PlantingSummary({
                 .join(' → ')}{' '}
               ·{' '}
               {t('editor.areaPlantCount', {
-                plants: preview.counts[index]?.plants ?? 0,
-                rows: preview.counts[index]?.rows ?? 0,
+                plants: preview.areas.get(area.id)?.plants ?? 0,
+                rows: preview.areas.get(area.id)?.rows ?? 0,
               })}
               {area.pattern.kind !== 'single' && (
                 <span className="flex flex-wrap gap-x-3 gap-y-1 text-xs">
-                  {areaPlantCounts(area, preview, index).map((component) => (
+                  {(preview.areas.get(area.id)?.components ?? []).map((component) => (
                     <span key={component.componentId} className="inline-flex items-center gap-1.5">
                       <span
                         aria-hidden="true"
                         className="h-3 w-3 shrink-0 rounded-full"
-                        style={{
-                          backgroundColor: mixedCropColor(
-                            patternComponentColors(area.pattern, cropColors).get(component.componentId)!,
-                            dark,
-                          ),
-                        }}
+                        style={{ backgroundColor: cropColor(component.crop) }}
                       />
                       {display.plant(component.crop)}: {component.plants}
                     </span>
@@ -99,7 +83,7 @@ export function PlantingSummary({
               </span>
               <span className={`block text-xs ${mutedText}`}>
                 {t('editor.actualClearances', {
-                  values: clearanceText(areaClearances(plan, area, bed, layout)),
+                  values: clearanceText(areaClearances(area, planned)),
                 })}
               </span>
             </span>

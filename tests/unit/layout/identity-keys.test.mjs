@@ -60,7 +60,9 @@ test("a crop's colour key keeps its text, so no crop changes colour", () => {
   assert.equal(colors.cropColorKey({ id: 'crop-a' }), '["crop-a",null]');
   assert.equal(colors.cropColorKey({ id: 'crop-a', cultivarId: 'cultivar-a' }), '["crop-a","cultivar-a"]');
   // The colours are given out by this key: two crops, two places in the palette's order.
-  const map = colors.createCropColorMap([{ id: 'crop-a' }, { id: 'crop-a', cultivarId: 'cultivar-a' }]);
+  const map = colors.createCropColorMap(
+    colors.cropColorKeys([{ id: 'crop-a' }, { id: 'crop-a', cultivarId: 'cultivar-a' }]),
+  );
   assert.deepEqual([...map.keys()], ['["crop-a","cultivar-a"]', '["crop-a",null]']);
 });
 

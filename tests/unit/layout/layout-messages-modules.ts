@@ -4,7 +4,7 @@ export { mulchedAreas } from '@/domain/layout/areaPlan';
 export { validateAreaPlan } from '@/domain/layout/areaPlanValidation';
 export { getResizedBed } from '@/domain/layout/bedResize';
 export { validateMulchLayers } from '@/domain/layout/mulchPlan';
-export { previewPlanting } from '@/domain/layout/plantingGeometry';
+export { previewPlan } from '@/domain/layout/planPreview';
 export { resizeBedContents } from '@/domain/layout/resizeBedContents';
 export { splitPlanArea } from '@/domain/layout/rowPatternEdits';
 export { editGarden } from '@/domain/gardens/gardenEdits';

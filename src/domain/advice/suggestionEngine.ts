@@ -14,8 +14,8 @@ import type { GardenLocation } from '@/domain/gardens/gardenLocation';
 import type { BedAreaPlan } from '@/domain/layout/areaPlan';
 import type { Bed, BedBounds } from '@/domain/layout/bed';
 import { areaCm2, intersect, subtract } from '@/domain/layout/geometry';
-import type { PatternPreview } from '@/domain/layout/patternGeometry';
-import { previewAreaPlan } from '@/domain/layout/patternGeometry';
+import { previewPlan } from '@/domain/layout/planPreview';
+import type { PlanPreview } from '@/domain/layout/planPreview';
 import { plantLabel, plantSelectionKey } from '@/domain/layout/plantingPlan';
 import type { PlantSnapshot } from '@/domain/layout/plantingPlan';
 import type { RowComponent } from '@/domain/layout/rowPattern';
@@ -93,7 +93,7 @@ function suggestionScope(input: SuggestionInput): SuggestionScope {
   const mixedPattern = selected?.kind === 'rows' && selected.pattern.kind !== 'single' ? selected.pattern : undefined;
   const mixed = !!mixedPattern;
   const component = mixedPattern ? patternComponent(mixedPattern.entries, input.componentId) : undefined;
-  const patternPreview = mixed ? previewAreaPlan(plan, bed) : undefined;
+  const patternPreview = mixed ? previewPlan(plan, bed) : undefined;
   const target = mixed
     ? componentRegions(bed, patternPreview, { areaId: selected?.id, componentId: component?.id })
     : [selected ? { ...selected, xCm: bed.xCm + selected.xCm, yCm: bed.yCm + selected.yCm } : bed];
@@ -125,11 +125,11 @@ function patternComponent(entries: readonly RowComponent[], componentId: string 
 // Where one crop of a row pattern grows, in garden coordinates.
 function componentRegions(
   bed: Bed,
-  preview: PatternPreview | undefined,
+  preview: PlanPreview | undefined,
   { areaId, componentId }: { areaId: string | undefined; componentId: string | undefined },
 ): BedBounds[] {
-  return (preview?.regions ?? [])
-    .filter((region) => region.areaId === areaId && region.componentId === componentId)
+  return (preview?.areas.get(areaId ?? '')?.regions ?? [])
+    .filter((region) => region.componentId === componentId)
     .map((region) => ({ ...region, xCm: bed.xCm + region.xCm, yCm: bed.yCm + region.yCm }));
 }
 

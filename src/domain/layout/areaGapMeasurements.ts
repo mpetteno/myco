@@ -7,14 +7,11 @@
 
 import type { AreaMeasurement } from './areaMeasurements';
 import { getAreaMeasurements } from './areaMeasurements';
-import { rowAreas } from './areaPlan';
-import type { BedAreaPlan, PatternRowArea } from './areaPlan';
+import type { PatternRowArea } from './areaPlan';
 import type { LayoutFootprint } from './bed';
-import type { GardenDimensions } from './garden';
 import { facing } from './geometry';
+import type { PlanPreview } from './planPreview';
 import type { ClearanceSide } from './plantClearances';
-import { previewPlanting } from './plantingGeometry';
-import type { PlantingPreview } from './plantingGeometry';
 
 type Extents = Record<ClearanceSide, number>;
 
@@ -30,20 +27,15 @@ type Stretch = { id: string; start: number; end: number };
 /** Canvas-only distances. Keep getAreaMeasurements' individual border clearances
  * unchanged for the fields and recaps. Across a neighbouring area, draw the full
  * normal gap between facing plant envelopes, including any space between areas.
- * `obstacles` default to the row areas; `preview` is the drawing's previewPlanting of the plan. */
+ * `obstacles` are the plan's areas, which stand between a row area and the next. */
 export function getEditorAreaMeasurements(
-  plan: BedAreaPlan,
   area: PatternRowArea,
-  bed: GardenDimensions,
-  {
-    obstacles = rowAreas(plan),
-    preview = previewPlanting(plan, bed),
-  }: { obstacles?: readonly LayoutFootprint[]; preview?: PlantingPreview } = {},
+  preview: PlanPreview,
+  obstacles: readonly LayoutFootprint[],
 ): AreaMeasurement[] {
-  const individual = getAreaMeasurements(plan, area, bed, preview);
+  const individual = getAreaMeasurements(area, preview);
   if (!individual.length) return individual;
-  if (preview.error) return individual;
-  const extents = plantExtents(preview, rowAreas(plan));
+  const extents = plantExtents(preview);
   const selected = extents.get(area.id);
   if (!selected) return individual;
   const sides: Record<string, ClearanceSide> =
@@ -60,10 +52,10 @@ export function getEditorAreaMeasurements(
 }
 
 // The outermost plants of each area, by side.
-function plantExtents(preview: PlantingPreview, rows: readonly PatternRowArea[]): Map<string, Extents> {
+function plantExtents(preview: PlanPreview): Map<string, Extents> {
   const extents = new Map<string, Extents>();
   for (const point of preview.points) {
-    const id = rows[point.areaIndex].id;
+    const id = point.areaId;
     const bounds = extents.get(id) ?? { left: Infinity, right: -Infinity, top: Infinity, bottom: -Infinity };
     bounds.left = Math.min(bounds.left, point.xCm);
     bounds.right = Math.max(bounds.right, point.xCm);

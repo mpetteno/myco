@@ -5,7 +5,7 @@
 
 import type { PatternRowArea } from './areaPlan';
 import { GRID_SIZE_CM } from './garden';
-import type { PatternPreview, PatternPoint, PatternRegion } from './patternGeometry';
+import type { AreaCount, PatternPoint, PatternRegion, PatternRows } from './patternGeometry';
 
 // A plant stands in the middle of the grid cell it takes.
 const HALF_CELL_CM = GRID_SIZE_CM / 2;
@@ -18,7 +18,7 @@ type OccupiedCount = { rows: Set<number>; components: Map<string, number> };
  * Drops what is not in the ground: positions not recorded as occupied. A crop with only some
  * positions left keeps a region per plant.
  */
-export function withoutUnplanted(result: PatternPreview, areas: readonly PatternRowArea[]): PatternPreview {
+export function withoutUnplanted(result: PatternRows, areas: readonly PatternRowArea[]): PatternRows {
   const occupied = new Map(
     areas.flatMap((area) =>
       area.occupiedPlantPositions === undefined ? [] : [[area.id, new Set(area.occupiedPlantPositions)] as const],
@@ -66,10 +66,7 @@ function countOccupied(
   return counts;
 }
 
-function occupiedCount(
-  count: PatternPreview['counts'][number],
-  item: OccupiedCount | undefined,
-): PatternPreview['counts'][number] {
+function occupiedCount(count: AreaCount, item: OccupiedCount | undefined): AreaCount {
   const components = count.components.flatMap((component) => {
     const plants = item?.components.get(component.componentId);
     return plants ? [{ ...component, plants }] : [];

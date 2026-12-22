@@ -1,10 +1,9 @@
 /*
  * Which plant of an area a pointer is on: the pointer, in canvas pixels, is turned back into
- * bed cm through the camera, and the nearest position within 22 pixels wins. Only positions
- * that carry an id can be picked.
+ * bed cm through the camera, and the nearest position within 22 pixels wins.
  */
 
-import type { PlantPoint } from '@/domain/layout/plantingPlan';
+import type { PatternPoint } from '@/domain/layout/patternGeometry';
 import type { CanvasPoint, PlanCamera } from '@/features/canvas/utils/planCamera';
 
 export type PlantCanvasSelection = {
@@ -14,8 +13,8 @@ export type PlantCanvasSelection = {
 };
 
 export function plantAtPointer(
-  points: readonly PlantPoint[],
-  areaIndex: number,
+  points: readonly PatternPoint[],
+  areaId: string,
   pointer: CanvasPoint,
   view: PlanCamera,
 ): string | undefined {
@@ -26,7 +25,7 @@ export function plantAtPointer(
   let nearest: string | undefined;
   let limit = (22 / view.pixelsPerCm) ** 2;
   for (const point of points) {
-    if (point.areaIndex !== areaIndex || !point.positionId) continue;
+    if (point.areaId !== areaId) continue;
     const distance = (point.xCm - xCm) ** 2 + (point.yCm - yCm) ** 2;
     if (distance < limit) {
       nearest = point.positionId;

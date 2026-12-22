@@ -70,14 +70,14 @@ test('client and database agree on capacity across patterns, directions, row cou
               clearancesCm: { left: 20, bottom: 25 },
             });
             const document = { ...bed, widthCm, lengthCm, areaPlan: patternPlan(area) },
-              preview = model.previewAreaPlan(document.areaPlan, document);
+              error = model.validateAreaPlan(document.areaPlan, document);
             assert.equal(
               await serverValid(document),
-              preview.error === null,
-              JSON.stringify({ kind, rowDirection, rowCount, widthCm, lengthCm, error: preview.error }),
+              error === null,
+              JSON.stringify({ kind, rowDirection, rowCount, widthCm, lengthCm, error }),
             );
-            if (!preview.error) {
-              assert.equal(await candidates(area), preview.points.length);
+            if (!error) {
+              assert.equal(await candidates(area), model.previewPlan(document.areaPlan, document).points.length);
             }
           }
 });
@@ -178,9 +178,10 @@ test('fractional chosen spacing, cultivar identity, missing references and the e
         if (kind === 'single') area.pattern.plantSpacingCm = plantSpacingCm;
         else for (const entry of area.pattern.entries) entry.plantSpacingCm = plantSpacingCm;
         const document = { ...bed, areaPlan: patternPlan(area) },
-          result = model.previewAreaPlan(document.areaPlan, bed);
-        assert.equal(await serverValid(document), !result.error);
-        if (!result.error) {
+          error = model.validateAreaPlan(document.areaPlan, bed),
+          result = model.previewPlan(document.areaPlan, bed);
+        assert.equal(await serverValid(document), !error);
+        if (!error) {
           assert.equal(await candidates(area), result.points.length);
           const keys = result.points.map((p) => `${p.xCm},${p.yCm}`);
           assert.equal(new Set(keys).size, keys.length);
@@ -303,13 +304,14 @@ test('within-row sequence schemas, chosen gaps, partial cycles and candidate cou
           area.pattern.entries.push(component('c'));
           area.pattern.entries[0].plantSpacingCm = plantSpacingCm;
           const document = { ...bed, widthCm: 155, lengthCm, areaPlan: patternPlan(area) },
-            preview = model.previewAreaPlan(document.areaPlan, document);
+            error = model.validateAreaPlan(document.areaPlan, document);
           assert.equal(
             await serverValid(document),
-            !preview.error,
-            JSON.stringify({ sequence, rowCount, plantSpacingCm, lengthCm, error: preview.error }),
+            !error,
+            JSON.stringify({ sequence, rowCount, plantSpacingCm, lengthCm, error }),
           );
-          if (!preview.error) assert.equal(await candidates(area), preview.points.length);
+          if (!error)
+            assert.equal(await candidates(area), model.previewPlan(document.areaPlan, document).points.length);
         }
   for (const mutation of [
     (a) => delete a.pattern.sequence,

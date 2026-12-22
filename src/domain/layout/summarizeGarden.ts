@@ -7,13 +7,13 @@
 
 import type { Mutable } from '@/shared/types/mutable';
 
-import { mulchedAreas, rowAreas, sowingQuantity, seedLabel } from './areaPlan';
+import { mulchedAreas, sowingQuantity, seedLabel } from './areaPlan';
 import type { BedAreaPlan, PlanArea, SeedSelection } from './areaPlan';
 import { validateAreaPlan } from './areaPlanValidation';
 import type { Bed } from './bed';
-import { previewPlanting, areaPlantCounts } from './plantingGeometry';
+import { plantTotalsByType, previewPlan } from './planPreview';
 import type { PlantSnapshot } from './plantingPlan';
-import { plantSelectionKey, plantLabel } from './plantingPlan';
+import { plantLabel } from './plantingPlan';
 
 // The totals a garden's recap shows.
 // How the recap names plants and seed.
@@ -57,15 +57,16 @@ export function getGardenRecap(beds: readonly Bed[], labels: RecapLabels = defau
       sowings.push(...bedSowings(bed, bed.areaPlan, labels));
     }
     mulchAreas.push(...mulchedAreas(bed.areaPlan));
-    const rows = rowAreas(bed.areaPlan);
-    if (!bed.areaPlan || !rows.length) continue;
-    const preview = previewPlanting(bed.areaPlan, bed);
+    const preview = previewPlan(bed.areaPlan, bed);
     if (preview.error) {
       invalidBeds.push(bed.name);
       continue;
     }
     totalPlants += preview.points.length;
-    rows.forEach((area, index) => addPlantCounts(byType, areaPlantCounts(area, preview, index), labels));
+    for (const { id, name, plants } of plantTotalsByType(preview, labels.plant)) {
+      const known = byType.get(id);
+      byType.set(id, { id, name: known?.name ?? name, plants: (known?.plants ?? 0) + plants });
+    }
   }
   return {
     occupiedAreaCm2,
@@ -92,18 +93,4 @@ function bedSowings(bed: Bed, plan: BedAreaPlan, labels: RecapLabels): GardenRec
         ]
       : [],
   );
-}
-
-// Adds an area's plants to the totals by crop and cultivar.
-function addPlantCounts(
-  byType: Map<string, { id: string; name: string; plants: number }>,
-  counts: readonly { crop: PlantSnapshot; plants: number }[],
-  labels: RecapLabels,
-): void {
-  for (const component of counts) {
-    const key = plantSelectionKey(component.crop),
-      total = byType.get(key) ?? { id: key, name: labels.plant(component.crop), plants: 0 };
-    total.plants += component.plants;
-    byType.set(key, total);
-  }
 }

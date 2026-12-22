@@ -24,12 +24,12 @@ test('two rows keep the requested spacing and maximise balanced border gaps unti
     const layout = model.balancedAreaLayout(layoutArea({ widthCm, rowCount: 2 }));
     assert.deepEqual([layout.rowPosition(0), layout.rowPosition(1)], expected);
     assert.equal(layout.error, null);
-    const preview = model.previewPlanting(draft, size);
-    assert.equal(preview.counts[0].rows, 2);
+    const preview = model.previewPlan(draft, size);
+    assert.equal(preview.areas.get(area.id).rows, 2);
     assert.equal(preview.rowGuides[0].warning, widthCm < 70);
     assert.ok(
       model
-        .getAreaMeasurements(draft, area, size)
+        .getAreaMeasurements(area, model.previewPlan(draft, size))
         .filter((item) => item.kind === 'border')
         .every((item) => item.distanceCm >= 15),
     );
@@ -52,10 +52,10 @@ test('both orientations and shifted areas stay on the grid with centred row-dist
     const area = row({ xCm: 10, yCm: 20, widthCm: 95, lengthCm: 185, rowDirection, rowCount: 4 });
     const draft = areaPlan(area),
       size = { widthCm: 300, lengthCm: 300 };
-    const preview = model.previewPlanting(draft, size);
+    const preview = model.previewPlan(draft, size);
     assert.equal(preview.error, null);
     assert.ok(preview.points.every((point) => point.xCm % 5 === 0 && point.yCm % 5 === 0));
-    const all = model.getAreaMeasurements(draft, area, size);
+    const all = model.getAreaMeasurements(area, model.previewPlan(draft, size));
     const coordinate = rowDirection === 'length' ? 'yCm' : 'xCm';
     const centre = rowDirection === 'length' ? area.yCm + area.lengthCm / 2 : area.xCm + area.widthCm / 2;
     for (const gap of all.filter((item) => item.kind === 'row-gap')) {
@@ -87,10 +87,10 @@ test('automatic counts, single rows, fractional spacing and explicit overrides r
 test('tight rows produce warning measurements and guides while the plan remains applicable', () => {
   const area = row({ rowCount: 4 });
   const draft = areaPlan(area);
-  const preview = model.previewPlanting(draft, bed);
-  const measurements = model.getAreaMeasurements(draft, area, bed);
+  const preview = model.previewPlan(draft, bed);
+  const measurements = model.getAreaMeasurements(area, model.previewPlan(draft, bed));
   assert.equal(preview.error, null);
-  assert.equal(preview.counts[0].rows, 4);
+  assert.equal(preview.areas.get(area.id).rows, 4);
   assert.ok(measurements.filter((item) => item.kind === 'row-gap').every((item) => item.warning));
   assert.deepEqual(
     preview.rowGuides.slice(0, 3).map((row) => row.warning),
@@ -98,27 +98,29 @@ test('tight rows produce warning measurements and guides while the plan remains 
   );
   assert.ok(measurements.filter((item) => item.kind === 'border').every((item) => !item.warning));
   const safe = row({ rowCount: 2 });
-  assert.ok(model.getAreaMeasurements(areaPlan(safe), safe, bed).every((item) => !item.warning));
+  assert.ok(model.getAreaMeasurements(safe, model.previewPlan(areaPlan(safe), bed)).every((item) => !item.warning));
 });
 
 test('a tight gap flags both of its rows', () => {
   const tightPair = row({ widthCm: 60, rowCount: 2 });
   assert.deepEqual(
-    model.previewPlanting(areaPlan(tightPair), { ...bed, widthCm: 60 }).rowGuides.map((guide) => guide.warning),
+    model.previewPlan(areaPlan(tightPair), { ...bed, widthCm: 60 }).rowGuides.map((guide) => guide.warning),
     [true, true],
   );
   const tightFour = row({ rowCount: 4 });
   assert.deepEqual(
-    model.previewPlanting(areaPlan(tightFour), bed).rowGuides.map((guide) => guide.warning),
+    model.previewPlan(areaPlan(tightFour), bed).rowGuides.map((guide) => guide.warning),
     [true, true, true, true],
   );
 });
 
 test('measurements remain bounded and malformed spacing does not produce invalid drawing coordinates', () => {
   const area = row({ widthCm: 100, lengthCm: 200, rowCount: 13 });
-  assert.ok(model.visibleAreaMeasurements(model.getAreaMeasurements(areaPlan(area), area, bed)).length <= 8);
+  assert.ok(
+    model.visibleAreaMeasurements(model.getAreaMeasurements(area, model.previewPlan(areaPlan(area), bed))).length <= 8,
+  );
   for (const malformed of [row({ rowCount: 13, plantSpacingCm: 0 }), row({ rowCount: 0 })])
-    assert.deepEqual(model.getAreaMeasurements(areaPlan(malformed), malformed, bed), []);
+    assert.deepEqual(model.getAreaMeasurements(malformed, model.previewPlan(areaPlan(malformed), bed)), []);
 });
 
 test('three rows whose gaps cannot be equal report the smallest gap as their step', () => {

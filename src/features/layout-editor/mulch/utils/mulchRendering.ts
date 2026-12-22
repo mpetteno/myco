@@ -7,8 +7,8 @@
 
 import type { PlanArea } from '@/domain/layout/areaPlan';
 import type { GardenDimensions } from '@/domain/layout/garden';
+import type { PointCm } from '@/domain/layout/geometry';
 import { PLANT_CLEARANCE_RADIUS_CM } from '@/domain/layout/mulchPlan';
-import type { PlantPoint } from '@/domain/layout/plantingPlan';
 import { mulchColors } from '@/shared/theme/canvasPalette';
 
 /** How a mulch surface is drawn: the bed it covers and the scale. */
@@ -26,7 +26,7 @@ export function mulchColor(id: string): string {
 export function paintMulch(
   context: CanvasRenderingContext2D,
   areas: readonly PlanArea[],
-  points: readonly PlantPoint[],
+  points: readonly PointCm[],
 ): void {
   for (const area of areas) {
     const layer = area.mulch.at(-1);
@@ -48,7 +48,7 @@ export function paintMulch(
 
 export function createMulchSurface(
   areas: readonly PlanArea[],
-  points: readonly PlantPoint[],
+  points: readonly PointCm[],
   { bed, pixelsPerCm }: MulchSurfaceView,
 ): HTMLCanvasElement {
   const surface = document.createElement('canvas');

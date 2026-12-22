@@ -5,15 +5,14 @@
  * See docs/planting.md, "Placement and overrides".
  */
 
-import { plannedLayout, rowAreas, rowClearances } from './areaPlan';
-import type { BedAreaPlan, PatternRowArea } from './areaPlan';
-import type { GardenDimensions } from './garden';
+import { rowClearances } from './areaPlan';
+import type { PatternRowArea } from './areaPlan';
 import { framePoint, rowFrame } from './geometry';
 import type { PointCm, RowFrame } from './geometry';
+import type { PatternPoint } from './patternGeometry';
+import type { PlanPreview } from './planPreview';
 import { effectiveClearances } from './plantClearances';
 import type { ClearanceSide } from './plantClearances';
-import { previewPlanting } from './plantingGeometry';
-import type { PlantingPreview } from './plantingGeometry';
 import type { RowDirection } from './plantingPlan';
 import { patternComponents } from './rowPattern';
 
@@ -30,21 +29,13 @@ export type AreaMeasurement = {
 // With more gaps than this, only the first, the last, the smallest and the largest are shown.
 const MAX_GAPS_SHOWN = 4;
 
-type AreaPoint = PlantingPreview['points'][number];
-
 /**
- * The distances of one row area as the plan lays it out: borders, row gaps and plant gaps.
- * `preview` is previewPlanting of the plan, which a caller that has it passes.
+ * The distances of one row area as a preview of its plan lays it out: borders, row gaps and
+ * plant gaps.
  */
-export function getAreaMeasurements(
-  plan: BedAreaPlan,
-  area: PatternRowArea,
-  bed: GardenDimensions,
-  preview: PlantingPreview = previewPlanting(plan, bed),
-): AreaMeasurement[] {
-  const index = rowAreas(plan).findIndex((row) => row.id === area.id);
-  const points = preview.points.filter((point) => point.areaIndex === index);
-  if (preview.error || !points.length) return [];
+export function getAreaMeasurements(area: PatternRowArea, preview: PlanPreview): AreaMeasurement[] {
+  const points = preview.areas.get(area.id)?.points ?? [];
+  if (!points.length) return [];
   const frame = rowFrame(area);
   const across = [...new Set(points.map((point) => (frame.alongWidth ? point.yCm : point.xCm)))].sort((a, b) => a - b);
   // The real index of each drawn row: a row waiting or cleared leaves a gap in the drawing, not in the pattern.
@@ -57,18 +48,13 @@ export function getAreaMeasurements(
 }
 
 /**
- * The distance from each side of a row area to its plants as planned: every position of its
- * layout, planted, waiting or cleared, as the clearance fields edit them. The fields and the bed
- * recap both show this. No side has a value when the plan's rows cannot be laid out. `layout` is
- * previewPlanting of plannedLayout(plan), which a caller showing several areas works out once.
+ * The distance from each side of a row area to its plants as planned: `planned` is the planned
+ * preview of its plan, every position of the layout, planted, waiting or cleared, as the
+ * clearance fields edit them. The fields and the bed recap both show this. No side has a value
+ * when the plan's rows cannot be laid out.
  */
-export function areaClearances(
-  plan: BedAreaPlan,
-  area: PatternRowArea,
-  bed: GardenDimensions,
-  layout: PlantingPreview = previewPlanting(plannedLayout(plan), bed),
-): Partial<Record<ClearanceSide, number>> {
-  return actualClearances(getAreaMeasurements(plan, area, bed, layout), area);
+export function areaClearances(area: PatternRowArea, planned: PlanPreview): Partial<Record<ClearanceSide, number>> {
+  return actualClearances(getAreaMeasurements(area, planned), area);
 }
 
 export function actualClearances(
@@ -97,7 +83,7 @@ export function visibleAreaMeasurements(all: readonly AreaMeasurement[]): readon
 function borderMeasurements(
   area: PatternRowArea,
   frame: RowFrame,
-  points: readonly AreaPoint[],
+  points: readonly PatternPoint[],
   across: readonly number[],
 ): AreaMeasurement[] {
   const { alongWidth, alongOrigin, acrossOrigin, alongSize, acrossSize } = frame;
@@ -162,7 +148,7 @@ function rowGapMeasurements(
 }
 
 // In an in-row pattern, the gap between neighbouring plants of the first row.
-function plantGapMeasurements(area: PatternRowArea, points: readonly AreaPoint[]): AreaMeasurement[] {
+function plantGapMeasurements(area: PatternRowArea, points: readonly PatternPoint[]): AreaMeasurement[] {
   if (area.pattern.kind !== 'in-row') return [];
   const entries = patternComponents(area.pattern);
   const firstRow = points.filter((point) => point.rowIndex === 0);

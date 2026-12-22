@@ -21,15 +21,15 @@ test('rejects invalid per-area row controls and preserves zero capacity inside t
     assert.ok(model.validateAreaPlan(areaPlan(row({ rowCount })), bed));
   assert.ok(model.validateAreaPlan(areaPlan(row({ rowDirection: undefined })), bed));
   const small = { widthCm: 25, lengthCm: 25 };
-  assert.equal(model.previewPlanting(areaPlan(row(small)), small).points.length, 0);
+  assert.equal(model.previewPlan(areaPlan(row(small)), small).points.length, 0);
   const smallest = { widthCm: 30, lengthCm: 30 };
-  assert.equal(model.previewPlanting(areaPlan(row(smallest)), smallest).points.length, 1);
+  assert.equal(model.previewPlan(areaPlan(row(smallest)), smallest).points.length, 1);
 });
 
 test('rounds fractional spacing up to the grid and supports denser plan-specific overrides', () => {
   const custom = areaPlan(row({ plantSpacingCm: 12.5, rowSpacingCm: 15 }));
-  const preview = model.previewPlanting(custom, bed);
-  assert.ok(preview.points.length > model.previewPlanting(areaPlan(row()), bed).points.length);
+  const preview = model.previewPlan(custom, bed);
+  assert.ok(preview.points.length > model.previewPlan(areaPlan(row()), bed).points.length);
   assert.equal(preview.points[1].yCm - preview.points[0].yCm, 15);
   assert.equal(custom.areas[0].pattern.crop.plantSpacingCm, 30, 'catalogue snapshot is retained');
 });
@@ -38,8 +38,8 @@ test('free ground is found beside an area and enlarging the bed does not expand 
   assert.equal(model.freeArea(bed, [row()]), null);
   assert.ok(model.freeArea(bed, [row({ lengthCm: 100 })]));
   assert.equal(
-    model.previewPlanting(areaPlan(rows()), { widthCm: 150, lengthCm: 250 }).points.length,
-    model.previewPlanting(areaPlan(rows()), bed).points.length,
+    model.previewPlan(areaPlan(rows()), { widthCm: 150, lengthCm: 250 }).points.length,
+    model.previewPlan(areaPlan(rows()), bed).points.length,
     'enlarging the bed does not silently expand saved areas',
   );
 });
@@ -65,7 +65,7 @@ test('companion cautions are advice and never block a plan', () => {
   assert.equal(advice[0].relationship, 'caution');
   assert.equal(advice[0].notes, 'Fixture warning');
   assert.equal(model.validateAreaPlan(draft, bed), null);
-  assert.equal(model.previewPlanting(draft, bed).error, null);
+  assert.equal(model.previewPlan(draft, bed).error, null);
 });
 
 test('two areas of the same crop give no companion advice, with or without a mixed area elsewhere', () => {
@@ -106,10 +106,10 @@ test('invalid inputs and oversized plans fail promptly without partial counts or
   ])
     assert.ok(model.validateAreaPlan(bad, bed));
   const huge = { widthCm: 100000000, lengthCm: 100000000 };
-  const preview = model.previewPlanting(areaPlan(row({ ...huge, plantSpacingCm: 5, rowSpacingCm: 5 })), huge);
+  const preview = model.previewPlan(areaPlan(row({ ...huge, plantSpacingCm: 5, rowSpacingCm: 5 })), huge);
   assert.deepEqual(preview.error, { key: 'planting.validation.tooManyRows' });
   assert.equal(preview.points.length, 0);
-  assert.deepEqual(preview.counts, []);
+  assert.equal(preview.areas.size, 0);
 });
 
 test('plans from before the current format are refused', () => {

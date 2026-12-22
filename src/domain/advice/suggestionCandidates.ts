@@ -97,12 +97,7 @@ function cropCandidate(
   const evaluated = evaluatePlants(scope, [plant]);
   const replacement =
     mixed && component
-      ? replacePatternCrop(
-          scope.plan,
-          scope.bed,
-          { areaId: selected.id, componentId: component.id, crop: plant },
-          scope.patternPreview,
-        )
+      ? replacePatternCrop(scope.plan, scope.bed, { areaId: selected.id, componentId: component.id, crop: plant })
       : undefined;
   if (replacement?.issue && replacement.issue !== 'suggestions.patternIncomplete')
     evaluated.reasons.push({ code: replacement.issue, caution: replacement.issue !== 'suggestions.alreadySelected' });

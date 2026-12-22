@@ -1,23 +1,41 @@
+/*
+ * The garden's crop colours for every drawing and list under a screen, and the colour each
+ * crop is shown in. See docs/mixed-crop-planting.md, "Pattern choices".
+ */
+
 import { createContext, useContext, useMemo } from 'react';
 
 import type { Bed } from '@/domain/layout/bed';
-import { createCropColorMap, cropColorKey, gardenCropIdentities } from '@/domain/layout/cropColors';
+import { createCropColorMap, cropColorKey, cropColorKeys, gardenCropIdentities } from '@/domain/layout/cropColors';
 import type { CropColorMap, CropIdentity } from '@/domain/layout/cropColors';
+import { mixedCropColor } from '@/features/layout-editor/planting/utils/patternColors';
+import { useDarkMode } from '@/shared/hooks/useDarkMode';
+
+// Colour keys are JSON, which never holds a raw line break, so one joins them into a memo key.
+const KEY_SEPARATOR = '\n';
 
 export const CropColorContext = createContext<CropColorMap | undefined>(undefined);
 
+/** The colours of the screen's garden with the crops of `beds` added. The map is made again
+ * only when the set of crops changes, not on every new array of the same crops. */
 export function useGardenCropColors(beds: readonly Bed[]): CropColorMap {
   const inherited = useContext(CropColorContext);
-  const plants = gardenCropIdentities(beds);
-  const signature = JSON.stringify([...new Set(plants.map(cropColorKey))].sort());
-  return useMemo(() => createCropColorMap(identitiesOf(signature), inherited), [signature, inherited]);
+  const signature = cropColorKeys(gardenCropIdentities(beds)).join(KEY_SEPARATOR);
+  return useMemo(
+    () => createCropColorMap(signature ? signature.split(KEY_SEPARATOR) : [], inherited),
+    [signature, inherited],
+  );
 }
 
-// The crops a signature lists. The map depends only on these keys, so it is rebuilt only when
-// the set of crops changes, not on every new array of the same crops.
-function identitiesOf(signature: string): CropIdentity[] {
-  return (JSON.parse(signature) as string[]).map((key) => {
-    const [id, cultivarId] = JSON.parse(key) as [string, string | null];
-    return { id, cultivarId: cultivarId ?? undefined };
-  });
+/**
+ * The colour each crop is shown in, for the theme: its place among the garden's crop colours,
+ * with the crops of the `beds` a screen draws added. A crop not chosen yet has none.
+ */
+export function useCropColor(beds: readonly Bed[] = []): (crop: CropIdentity) => string | undefined {
+  const colors = useGardenCropColors(beds);
+  const dark = useDarkMode();
+  return (crop) => {
+    const index = colors.get(cropColorKey(crop));
+    return index === undefined ? undefined : mixedCropColor(index, dark);
+  };
 }

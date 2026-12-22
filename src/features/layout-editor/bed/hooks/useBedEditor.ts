@@ -20,8 +20,8 @@ import { validateAreaPlan } from '@/domain/layout/areaPlanValidation';
 import type { Bed, BedBounds, BedPlanSave } from '@/domain/layout/bed';
 import type { CropColorMap } from '@/domain/layout/cropColors';
 import type { GardenDimensions } from '@/domain/layout/garden';
-import type { PlantingPreview } from '@/domain/layout/plantingGeometry';
-import { previewPlanting } from '@/domain/layout/plantingGeometry';
+import { previewPlan } from '@/domain/layout/planPreview';
+import type { PlanPreview } from '@/domain/layout/planPreview';
 import type { PlantSnapshot, PlantingAdvice } from '@/domain/layout/plantingPlan';
 import type { RowPattern } from '@/domain/layout/rowPattern';
 import type { BedSuggestionState, SuggestionContext } from '@/features/advice/hooks/useBedSuggestions';
@@ -85,7 +85,7 @@ export type BedEditor = {
   applySuggestion: (suggestion: PlantingSuggestion) => void;
   applyAreaSuggestion: (suggestion: PlantingSuggestion, areaId?: string, componentId?: string | null) => void;
   rows: readonly PatternRowArea[];
-  preview: PlantingPreview;
+  preview: PlanPreview;
   cropColors: CropColorMap;
   advice: readonly PlantingAdvice[];
   validation: string | null;
@@ -164,11 +164,7 @@ export function useBedEditor({
     { ...bed, areaPlan: plan },
   ]);
   const rows = useMemo(() => rowAreas(plan), [plan]);
-  const preview = useMemo(
-    () =>
-      rows.length ? previewPlanting(plan, bed, cropColors) : { points: [], rowGuides: [], counts: [], error: null },
-    [plan, rows, bed, cropColors],
-  );
+  const preview = previewPlan(plan, bed);
   const advice = useMemo(() => (catalogue ? planAdvice(plan, catalogue) : []), [plan, catalogue]);
   const validation = useMemo(() => {
     const problem = validateAreaPlan(plan, bed);

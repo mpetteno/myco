@@ -10,7 +10,7 @@ import type { PlanArea } from '@/domain/layout/areaPlan';
 import type { BedBounds } from '@/domain/layout/bed';
 import { areaCm2, intersect, subtract } from '@/domain/layout/geometry';
 import type { PatternRegion } from '@/domain/layout/patternGeometry';
-import { previewPlanting } from '@/domain/layout/plantingGeometry';
+import { previewPlan } from '@/domain/layout/planPreview';
 import type { PlantSnapshot } from '@/domain/layout/plantingPlan';
 import { plantedPatternComponents } from '@/domain/layout/rowPattern';
 import type { GardenEventSnapshot } from '@/domain/records/gardenHistory';
@@ -104,12 +104,12 @@ function eventGround(event: GardenEventSnapshot): GroundCrop[] {
   return event.document.beds.flatMap((bed) => {
     const plan = areaPlanFromBed(bed);
     // Only the rows are laid out, so a problem elsewhere in the plan does not hide its crops.
-    const regions = previewPlanting(plan, bed).patterns?.regions ?? [];
-    return plan.areas.flatMap((area) => areaGround(bed, area, regions));
+    const { areas } = previewPlan(plan, bed);
+    return plan.areas.flatMap((area) => areaGround(bed, area, areas.get(area.id)?.regions ?? []));
   });
 }
 
-// A row area's crops stand on their drawn regions; any other area's crops share the whole area.
+// A row area's crops stand on its drawn regions; any other area's crops share the whole area.
 function areaGround(
   bed: Pick<BedBounds, 'xCm' | 'yCm'>,
   area: PlanArea,
@@ -119,15 +119,13 @@ function areaGround(
     const bounds = { xCm: bed.xCm + area.xCm, yCm: bed.yCm + area.yCm, widthCm: area.widthCm, lengthCm: area.lengthCm };
     return areaPlants(area).map((crop) => ({ crop, bounds }));
   }
-  return regions
-    .filter((region) => region.areaId === area.id)
-    .map((region) => ({
-      crop: region.crop,
-      bounds: {
-        xCm: bed.xCm + region.xCm,
-        yCm: bed.yCm + region.yCm,
-        widthCm: region.widthCm,
-        lengthCm: region.lengthCm,
-      },
-    }));
+  return regions.map((region) => ({
+    crop: region.crop,
+    bounds: {
+      xCm: bed.xCm + region.xCm,
+      yCm: bed.yCm + region.yCm,
+      widthCm: region.widthCm,
+      lengthCm: region.lengthCm,
+    },
+  }));
 }

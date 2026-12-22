@@ -9,10 +9,9 @@ import { seedbedSurvivalPercent } from '@/domain/catalogue/cropGuidance';
 import type { ReferenceData } from '@/domain/catalogue/referenceModel';
 import { DATABASE_INTEGER_MAX, MAX_ID_LENGTH } from '@/domain/fieldLimits';
 import { rowAreas } from '@/domain/layout/areaPlan';
-import type { PatternRowArea } from '@/domain/layout/areaPlan';
 import type { Bed } from '@/domain/layout/bed';
-import { areaPlantCounts, previewPlanting } from '@/domain/layout/plantingGeometry';
-import type { PlantingPreview } from '@/domain/layout/plantingGeometry';
+import { previewPlan } from '@/domain/layout/planPreview';
+import type { AreaPreview } from '@/domain/layout/planPreview';
 import { MAX_PREVIEW_PLANTS, plantSelectionKey, validCropIdentity } from '@/domain/layout/plantingPlan';
 import type { CropIdentity } from '@/domain/layout/plantingPlan';
 import { patternComponents } from '@/domain/layout/rowPattern';
@@ -180,13 +179,11 @@ function addBedSources(
   bed: Bed,
   { scope, links }: { scope: SeedbedScope; links: ReadonlySet<string> },
 ): void {
-  const rows = rowAreas(bed.areaPlan);
-  if (!bed.areaPlan || !rows.length) return;
-  const preview = previewPlanting(bed.areaPlan, bed);
-  if (preview.error) return;
+  const preview = previewPlan(bed.areaPlan, bed);
+  if (!bed.areaPlan || preview.error) return;
   const areas = bed.areaPlan.areas;
-  for (const [index, area] of rows.entries()) {
-    for (const [key, { crop: plant, count: areaCount }] of seedbedAreaCrops(area, preview, index)) {
+  for (const area of rowAreas(bed.areaPlan)) {
+    for (const [key, { crop: plant, count: areaCount }] of seedbedAreaCrops(preview.areas.get(area.id))) {
       const destination = seedbedLinkKey({ bedId: bed.id, areaId: area.id, cropKey: key });
       if (!areaCount || (scope !== 'all' && !links.has(destination))) continue;
       const group = groups.get(key) ?? { key, crop: plant, sources: [] };
@@ -202,21 +199,10 @@ function addBedSources(
   }
 }
 
-// The plants of one row area by crop. `index` is the area's place among the plan's row areas.
-function seedbedAreaCrops(
-  area: PatternRowArea | undefined,
-  preview: PlantingPreview,
-  index: number,
-): Map<
-  string,
-  {
-    crop: SeedbedPlant;
-    count: number;
-  }
-> {
+// The plants of one row area by crop.
+function seedbedAreaCrops(area: AreaPreview | undefined): Map<string, { crop: SeedbedPlant; count: number }> {
   const counts = new Map<string, { crop: SeedbedPlant; count: number }>();
-  if (!area || preview.error) return counts;
-  for (const { crop: plant, plants } of areaPlantCounts(area, preview, index)) {
+  for (const { crop: plant, plants } of area?.components ?? []) {
     if (!plant.id) continue;
     const key = plantSelectionKey(plant);
     const previous = counts.get(key);

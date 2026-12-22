@@ -1,16 +1,14 @@
 /*
  * The plants of a plan's rows: every point, row guide, crop region and spacing warning,
- * built from the row layouts of a plan that passed its checks. See docs/areas.md.
+ * built from the row layouts of rows that passed their checks. planPreview.ts is the one
+ * entry point that checks them and calls it. See docs/areas.md.
  */
 
-import type { Message } from '@/shared/i18n/i18n';
 import type { Mutable } from '@/shared/types/mutable';
 
 import type { PatternRowArea } from './areaPlan';
-import { checkAreaPlan } from './areaPlanValidation';
 import type { Stretch } from './balancedAreaLayout';
 import type { BedBounds } from './bed';
-import type { GardenDimensions } from './garden';
 import { framePoint } from './geometry';
 import type { PointCm } from './geometry';
 import type { Band, PatternRowLayout } from './patternLayout';
@@ -33,6 +31,7 @@ export type PatternGuide = {
   readonly areaId: string;
   readonly rowIndex: number;
   readonly componentId: string;
+  readonly crop: PlantSnapshot;
   readonly x1Cm: number;
   readonly y1Cm: number;
   readonly x2Cm: number;
@@ -54,39 +53,37 @@ export type PatternRegion = BedBounds & {
   readonly crop: PlantSnapshot;
 };
 
-export type PatternPreview = {
+/** The plants of one crop of a row pattern. */
+export type CropCount = { readonly componentId: string; readonly crop: PlantSnapshot; readonly plants: number };
+
+/** The plants and rows of one row area, and its plants by crop. */
+export type AreaCount = {
+  readonly areaId: string;
+  readonly plants: number;
+  readonly rows: number;
+  readonly components: readonly CropCount[];
+};
+
+/** What the rows draw, each item with its area's id, and the counts of each area in the rows' order. */
+export type PatternRows = {
   readonly points: readonly PatternPoint[];
   readonly rowGuides: readonly PatternGuide[];
   readonly regions: readonly PatternRegion[];
   readonly warnings: readonly PatternWarning[];
-  readonly counts: readonly {
-    readonly areaId: string;
-    readonly plants: number;
-    readonly rows: number;
-    readonly components: readonly {
-      readonly componentId: string;
-      readonly crop: PlantSnapshot;
-      readonly plants: number;
-    }[];
-  }[];
-  readonly error: Message | null;
-};
-
-type AreaCount = {
-  areaId: string;
-  plants: number;
-  rows: number;
-  components: { componentId: string; crop: PlantSnapshot; plants: number }[];
+  readonly counts: readonly AreaCount[];
 };
 
 // One area being drawn: where its points, guides, regions and warnings go.
 type Canvas = {
-  readonly result: Mutable<PatternPreview>;
+  readonly result: Mutable<PatternRows>;
   readonly area: PatternRowArea;
   readonly item: PatternRowLayout;
   readonly entries: readonly RowComponent[];
-  readonly count: AreaCount;
+  readonly count: Tally;
 };
+
+// The counts of the area being drawn, as they grow.
+type Tally = Omit<Mutable<AreaCount>, 'components'> & { readonly components: Mutable<CropCount>[] };
 
 // A spacing measured in a row, and the crops it is measured between.
 type SpacingCheck = {
@@ -96,26 +93,19 @@ type SpacingCheck = {
   readonly ids: readonly string[];
 };
 
-/** Draws the rows of a plan. A plan that cannot be saved has no plants, only the reason. */
-export function previewAreaPlan(value: unknown, bed: GardenDimensions): PatternPreview {
-  const checked = checkAreaPlan(value, bed);
-  const result: Mutable<PatternPreview> = {
-    points: [],
-    rowGuides: [],
-    regions: [],
-    warnings: [],
-    counts: [],
-    error: checked.error,
-  };
-  if (checked.error !== null) return result;
-  const { rows: areas, layouts } = checked;
+/**
+ * Draws row areas that passed their checks, each with its layout, leaving out the positions
+ * not in the ground.
+ */
+export function drawPatternRows(areas: readonly PatternRowArea[], layouts: readonly PatternRowLayout[]): PatternRows {
+  const result: Mutable<PatternRows> = { points: [], rowGuides: [], regions: [], warnings: [], counts: [] };
   for (const [index, area] of areas.entries()) drawArea(result, area, layouts[index]);
   return withoutUnplanted(result, areas);
 }
 
-function drawArea(result: Mutable<PatternPreview>, area: PatternRowArea, item: PatternRowLayout): void {
+function drawArea(result: Mutable<PatternRows>, area: PatternRowArea, item: PatternRowLayout): void {
   const entries = patternComponents(area.pattern);
-  const count: AreaCount = {
+  const count: Tally = {
     areaId: area.id,
     plants: 0,
     rows: item.rows,
@@ -160,7 +150,7 @@ function drawInRowRow(canvas: Canvas, band: Band, sequence: InRowSequence, rowIn
       const next = entries[inRowComponentIndex(sequence, rowIndex, column + 1, entries.length)];
       addGuide(canvas, {
         rowIndex,
-        componentId: entry.id,
+        entry,
         from: point,
         to: framePoint(item.frame, along + band.step, across),
       });
@@ -204,7 +194,7 @@ function drawBand(canvas: Canvas, band: Band, rowIndex: number): void {
   if (band.count)
     addGuide(canvas, {
       rowIndex,
-      componentId: band.entry.id,
+      entry: band.entry,
       from: framePoint(item.frame, band.start, across),
       to: framePoint(item.frame, band.end, across),
     });
@@ -257,12 +247,13 @@ function addPoint(
 
 function addGuide(
   { result, area }: Canvas,
-  { rowIndex, componentId, from, to }: { rowIndex: number; componentId: string; from: PointCm; to: PointCm },
+  { rowIndex, entry, from, to }: { rowIndex: number; entry: RowComponent; from: PointCm; to: PointCm },
 ): void {
   result.rowGuides.push({
     areaId: area.id,
     rowIndex,
-    componentId,
+    componentId: entry.id,
+    crop: entry.crop,
     x1Cm: from.xCm,
     y1Cm: from.yCm,
     x2Cm: to.xCm,

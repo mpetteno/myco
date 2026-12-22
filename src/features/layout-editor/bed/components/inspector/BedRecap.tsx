@@ -1,8 +1,7 @@
 import { mulchedAreas, sowingQuantity } from '@/domain/layout/areaPlan';
 import type { PlanArea } from '@/domain/layout/areaPlan';
 import type { Bed } from '@/domain/layout/bed';
-import { areaPlantCounts } from '@/domain/layout/plantingGeometry';
-import { plantSelectionKey } from '@/domain/layout/plantingPlan';
+import { plantTotalsByType } from '@/domain/layout/planPreview';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import type { BedEditor } from '@/features/layout-editor/bed/hooks/useBedEditor';
 import { MulchEstimateSummary } from '@/features/layout-editor/mulch/components/MulchEstimateSummary';
@@ -36,18 +35,7 @@ export function BedRecap({
   const { draft, rows, preview, advice } = editor;
   const surface = bed.widthCm * bed.lengthCm,
     assigned = draft.plan.areas.reduce((total, area) => total + area.widthCm * area.lengthCm, 0);
-  const totals = new Map<string, { name: string; plants: number; areas: number }>();
-  rows.forEach((area, index) => {
-    const seen = new Set<string>();
-    for (const component of areaPlantCounts(area, preview, index)) {
-      const key = plantSelectionKey(component.crop),
-        total = totals.get(key) ?? { name: display.plant(component.crop), plants: 0, areas: 0 };
-      total.plants += component.plants;
-      if (!seen.has(key)) total.areas++;
-      seen.add(key);
-      totals.set(key, total);
-    }
-  });
+  const totals = plantTotalsByType(preview, display.plant);
   return (
     <div className="space-y-4 text-sm">
       <p className="font-medium">
@@ -82,10 +70,10 @@ export function BedRecap({
           <section aria-label={t('editor.plantsByType')} className="space-y-2">
             <h3 className="font-semibold">{t('editor.plantsByType')}</h3>
             <ul className="space-y-2">
-              {[...totals.entries()]
-                .sort(([, a], [, b]) => a.name.localeCompare(b.name))
-                .map(([id, total]) => (
-                  <li key={id} className="flex justify-between gap-3">
+              {totals
+                .sort((a, b) => a.name.localeCompare(b.name))
+                .map((total) => (
+                  <li key={total.id} className="flex justify-between gap-3">
                     <span>{total.name}</span>
                     <span>
                       {t('editor.bedTotals', {

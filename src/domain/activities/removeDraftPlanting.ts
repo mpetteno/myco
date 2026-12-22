@@ -9,7 +9,7 @@ import type { GardenDocument } from '@/domain/gardens/gardenDocument';
 import { AREA_PLAN_FORMAT, areaPlanFromBed } from '@/domain/layout/areaPlan';
 import type { PlanArea, PatternRowArea } from '@/domain/layout/areaPlan';
 import type { Bed } from '@/domain/layout/bed';
-import { previewAreaPlan } from '@/domain/layout/patternGeometry';
+import { previewPlan } from '@/domain/layout/planPreview';
 import { plantSelectionKey } from '@/domain/layout/plantingPlan';
 import { patternComponents } from '@/domain/layout/rowPattern';
 import type { RowPattern } from '@/domain/layout/rowPattern';
@@ -152,8 +152,9 @@ function keptPlanting(
 
 // Every position of a row's pattern, planted or not, with its crop, and its crop and place as one key.
 function patternPoints(area: PatternRowArea, bed: Bed): { positionId: string; crop: string; place: string }[] {
-  const { occupiedPlantPositions: _occupied, ...template } = area;
-  const preview = previewAreaPlan({ version: AREA_PLAN_FORMAT, respectAreaSpacing: false, areas: [template] }, bed);
+  const preview = previewPlan({ version: AREA_PLAN_FORMAT, respectAreaSpacing: false, areas: [area] }, bed, {
+    planned: true,
+  });
   const at = (cm: number) => Math.round(cm * PLACE_STEPS_PER_CM) / PLACE_STEPS_PER_CM;
   return preview.points.map((point) => {
     const crop = plantSelectionKey(point.crop);

@@ -12,9 +12,7 @@ import { component, patternArea } from '../../support/fixtures/patterns.mjs';
 import { snapshot } from '../../support/fixtures/planting.mjs';
 import { cleanupModules, loadModule } from '../../support/loader.mjs';
 
-const todo = { todo: 'red: one plan preview, previewPlan, and plant totals by crop (Stage 6)' };
-
-const model = await loadModule('tests/unit/layout/plan-preview-modules.ts', 'plan-preview').catch(() => ({}));
+const model = await loadModule('tests/unit/layout/plan-preview-modules.ts', 'plan-preview');
 
 after(cleanupModules);
 
@@ -24,7 +22,7 @@ const plan = areaPlan(first, second);
 
 const plantsOf = (preview) => [...preview.areas.values()].map((area) => area.plants);
 
-test('each row area of a preview holds its own plants, guides and counts, under its id', todo, () => {
+test('each row area of a preview holds its own plants, guides and counts, under its id', () => {
   const preview = model.previewPlan(plan, bed);
   assert.equal(preview.error, null);
   assert.deepEqual([...preview.areas.keys()], ['area-a', 'area-b']);
@@ -56,7 +54,7 @@ test('each row area of a preview holds its own plants, guides and counts, under 
   );
 });
 
-test('a problem outside the rows hides no plant; one in the rows hides them all, with its message', todo, () => {
+test('a problem outside the rows hides no plant; one in the rows hides them all, with its message', () => {
   const overlapping = areaPlan(first, broadcast({ id: 'area-c', widthCm: 10, lengthCm: 10 }));
   assert.deepEqual(model.validateAreaPlan(overlapping, bed), { key: 'planting.validation.areaOverlap' });
   const shown = model.previewPlan(overlapping, bed);
@@ -67,7 +65,7 @@ test('a problem outside the rows hides no plant; one in the rows hides them all,
   assert.deepEqual([crowded.areas.size, crowded.points.length, crowded.rowGuides.length], [0, 0, 0]);
 });
 
-test('the same plan object and bed size give the same preview back; a copy or another size a new one', todo, () => {
+test('the same plan object and bed size give the same preview back; a copy or another size a new one', () => {
   const preview = model.previewPlan(plan, bed);
   assert.equal(model.previewPlan(plan, { ...bed }), preview);
   const copy = structuredClone(plan);
@@ -78,7 +76,7 @@ test('the same plan object and bed size give the same preview back; a copy or an
   assert.equal(model.previewPlan(plan, { widthCm: 120, lengthCm: bed.lengthCm }), wider);
 });
 
-test('a planned preview shows every position of the layout, a shown one what is in the ground', todo, () => {
+test('a planned preview shows every position of the layout, a shown one what is in the ground', () => {
   const position = model.previewPlan(plan, bed).areas.get('area-a').points[0].positionId;
   const partly = areaPlan({ ...first, occupiedPlantPositions: [position] }, second);
   assert.deepEqual(plantsOf(model.previewPlan(partly, bed)), [1, 7]);
@@ -86,7 +84,7 @@ test('a planned preview shows every position of the layout, a shown one what is 
   assert.deepEqual(plantsOf(model.previewPlan(partly, bed)), [1, 7]);
 });
 
-test('no plan, or a plan without rows, previews as no plants and no error', todo, () => {
+test('no plan, or a plan without rows, previews as no plants and no error', () => {
   for (const value of [null, undefined, areaPlan(), areaPlan(unplanted())]) {
     const preview = model.previewPlan(value, bed);
     assert.deepEqual(
@@ -96,7 +94,7 @@ test('no plan, or a plan without rows, previews as no plants and no error', todo
   }
 });
 
-test('the measurements of a row area read it from a preview', todo, () => {
+test('the measurements of a row area read it from a preview', () => {
   const preview = model.previewPlan(plan, bed);
   const shown = (measurements) =>
     measurements.map(({ id, distanceCm, recommendedCm }) => [id, distanceCm, recommendedCm]);
@@ -122,7 +120,7 @@ test('the measurements of a row area read it from a preview', todo, () => {
   });
 });
 
-test("plant totals count the plants and the areas of each crop, in the plan's order", todo, () => {
+test("plant totals count the plants and the areas of each crop, in the plan's order", () => {
   const left = rows({ id: 'area-a', widthCm: 50, lengthCm: 100 }),
     right = rows({ id: 'area-c', xCm: 50, widthCm: 50, lengthCm: 100 });
   const preview = model.previewPlan(areaPlan(left, second, right), bed);
@@ -135,14 +133,22 @@ test("plant totals count the plants and the areas of each crop, in the plan's or
       { id: key(component('b').crop), name: 'CROP B', plants: 3, areas: 1 },
     ],
   );
+  // Rows of A, B and A again: A's plants are added up, and its area counted once.
   const twice = patternArea('alternating', {
     id: 'area-b',
     yCm: 100,
     lengthCm: 100,
-    pattern: { kind: 'alternating', entries: [component('a'), component('b', { crop: component('a').crop })] },
+    rowCount: 3,
+    pattern: {
+      kind: 'alternating',
+      entries: [component('a'), component('b'), component('c', { crop: component('a').crop })],
+    },
   });
   assert.deepEqual(
     model.plantTotalsByType(model.previewPlan(areaPlan(twice), bed), (crop) => crop.name),
-    [{ id: key(component('a').crop), name: 'Crop a', plants: 7, areas: 1 }],
+    [
+      { id: key(component('a').crop), name: 'Crop a', plants: 7, areas: 1 },
+      { id: key(component('b').crop), name: 'Crop b', plants: 3, areas: 1 },
+    ],
   );
 });

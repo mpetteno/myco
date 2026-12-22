@@ -1,7 +1,7 @@
 import type { SeedMixtureSnapshot } from '@/domain/catalogue/seedMixture';
 import { sowingQuantity } from '@/domain/layout/areaPlan';
 import type { PlanArea } from '@/domain/layout/areaPlan';
-import type { PlantingPreview } from '@/domain/layout/plantingGeometry';
+import type { AreaPreview } from '@/domain/layout/planPreview';
 import { plantSelectionKey } from '@/domain/layout/plantingPlan';
 import { plantedPatternComponents, inRowSequenceLabels } from '@/domain/layout/rowPattern';
 import type { RowPattern } from '@/domain/layout/rowPattern';
@@ -33,7 +33,7 @@ export function RecordedAreaDetails({
   showName = true,
 }: {
   area: PlanArea;
-  counts?: PlantingPreview['counts'][number];
+  counts?: AreaPreview;
   transplants?: readonly SeedbedChange[];
   showName?: boolean;
 }) {

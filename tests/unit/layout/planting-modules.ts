@@ -1,5 +1,5 @@
 export * from '@/domain/layout/plantingPlan';
-export * from '@/domain/layout/plantingGeometry';
+export * from '@/domain/layout/planPreview';
 export * from '@/domain/layout/balancedAreaLayout';
 export * from '@/domain/layout/areaMeasurements';
 export * from '@/domain/layout/plantingAreas';

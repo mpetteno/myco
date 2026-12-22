@@ -11,8 +11,8 @@ import { MAX_ID_LENGTH } from '@/domain/fieldLimits';
 import type { SavedGarden } from '@/domain/gardens/gardenDocument';
 import { mulchedAreas, rowAreas, seedLabel, sowingQuantity } from '@/domain/layout/areaPlan';
 import type { BroadcastArea, PatternRowArea } from '@/domain/layout/areaPlan';
-import { previewPlanting, areaPlantCounts } from '@/domain/layout/plantingGeometry';
-import type { PlantingPreview } from '@/domain/layout/plantingGeometry';
+import { previewPlan } from '@/domain/layout/planPreview';
+import type { PlanPreview } from '@/domain/layout/planPreview';
 import { plantLabel } from '@/domain/layout/plantingPlan';
 import type { PlantSnapshot } from '@/domain/layout/plantingPlan';
 import type { InRowSequence } from '@/domain/layout/rowPattern';
@@ -72,7 +72,7 @@ type WorkWriter = {
 type BedWork = {
   readonly bed: SavedGarden['beds'][number];
   readonly rows: readonly PatternRowArea[];
-  readonly preview: PlantingPreview | null;
+  readonly preview: PlanPreview;
   readonly areaId: string | undefined;
   readonly inScope: (area: { id: string }) => boolean;
 };
@@ -152,27 +152,32 @@ function workWriter({ t, locale, display }: WorkLanguage): WorkWriter {
 
 function bedWork(bed: SavedGarden['beds'][number], areaId: string | undefined): BedWork {
   const rows = rowAreas(bed.areaPlan);
-  const preview = bed.areaPlan && rows.length ? previewPlanting(bed.areaPlan, bed) : null;
-  return { bed, rows, preview, areaId, inScope: (area) => !areaId || area.id === areaId };
+  return {
+    bed,
+    rows,
+    preview: previewPlan(bed.areaPlan, bed),
+    areaId,
+    inScope: (area) => !areaId || area.id === areaId,
+  };
 }
 
 // The recap lines of one bed: its size and plant count, its crops, its sowings and its mulch.
 function summaryLines(writer: WorkWriter, { bed, rows, preview, areaId, inScope }: BedWork): string[] {
   const { t, number, plant } = writer;
-  const valid = preview && !preview.error ? preview : null;
-  const rowIndex = rows.findIndex((area) => area.id === areaId);
-  const rowPlants = areaId ? (preview?.counts[rowIndex]?.plants ?? 0) : (preview?.points.length ?? 0);
+  // A bed without rows has no row plants to count.
+  const valid = rows.length && !preview.error ? preview : null;
+  const rowPlants = areaId ? (preview.areas.get(areaId)?.plants ?? 0) : preview.points.length;
   const dimensions = { bed: bed.name, width: number(bed.widthCm), length: number(bed.lengthCm) };
   // Only the whole bed or a row area has row plants to count.
   const plantCount =
-    valid && (!areaId || rowIndex >= 0)
+    valid && (!areaId || valid.areas.has(areaId))
       ? ` · ${t(rowPlants === 1 ? 'work.rowPlant' : 'work.rowPlants', { count: number(rowPlants) })}`
       : '';
   const lines = [`${t('work.bedSize', dimensions)}${plantCount}`];
-  const rowLabels = rows.flatMap((area, index) => {
+  const rowLabels = rows.flatMap((area) => {
     if (!inScope(area)) return [];
     if (!valid) return patternComponents(area.pattern).map((entry) => plant(entry.crop));
-    return areaPlantCounts(area, valid, index).map((component) =>
+    return (valid.areas.get(area.id)?.components ?? []).map((component) =>
       t('work.cropCount', { crop: plant(component.crop), count: plantCountText(writer, component.plants) }),
     );
   });
@@ -214,10 +219,9 @@ function rowInstructions(
     if (!inScope(area)) return [];
     const areaIndex = bed.areaPlan ? bed.areaPlan.areas.findIndex((item) => item.id === area.id) : index;
     const location = t('work.area', { bed: bed.name, number: number(areaIndex + 1) });
-    const components =
-      preview && !preview.error
-        ? areaPlantCounts(area, preview, index)
-        : patternComponents(area.pattern).map((entry) => ({ ...entry, plants: undefined }));
+    const components = !preview.error
+      ? (preview.areas.get(area.id)?.components ?? [])
+      : patternComponents(area.pattern).map((entry) => ({ ...entry, plants: undefined }));
     return components.map((component, componentIndex) => {
       const crop = writer.plant(component.crop);
       if (activity === 'care') return t('work.care', { crop, location });

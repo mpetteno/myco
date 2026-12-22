@@ -59,18 +59,6 @@ export type PlantingAdvice = {
   readonly secondPlant?: PlantSnapshot;
 };
 
-export type PlantPoint = {
-  readonly xCm: number;
-  readonly yCm: number;
-  readonly areaIndex: number;
-  readonly rowIndex: number;
-  readonly positionId?: string;
-  readonly componentId?: string;
-  readonly crop?: PlantSnapshot;
-  readonly colorKey?: string;
-  readonly cropColorIndex?: number;
-};
-
 export const defaultRowDirection = (bed: { widthCm: number; lengthCm: number }): RowDirection =>
   bed.widthCm >= bed.lengthCm ? 'width' : 'length';
 

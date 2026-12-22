@@ -8,8 +8,8 @@
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
 import { AREA_PLAN_FORMAT } from '@/domain/layout/areaPlan';
 import type { AreaScope, PatternRowArea } from '@/domain/layout/areaPlan';
-import { previewAreaPlan } from '@/domain/layout/patternGeometry';
 import type { PatternPoint } from '@/domain/layout/patternGeometry';
+import { previewPlan } from '@/domain/layout/planPreview';
 import { plantSelectionKey } from '@/domain/layout/plantingPlan';
 import type { SeedbedPlanLine } from '@/domain/seedbed/recordedSeedbed';
 
@@ -41,8 +41,9 @@ export function transplantArea(garden: GardenDocument, { bedId, areaId }: AreaSc
   if (!bed || !areaId) return;
   const saved = bed.areaPlan?.areas.find((area) => area.id === areaId);
   if (!saved || saved.kind !== 'rows') return;
-  const { occupiedPlantPositions: _occupied, ...template } = saved;
-  const preview = previewAreaPlan({ version: AREA_PLAN_FORMAT, respectAreaSpacing: false, areas: [template] }, bed);
+  const preview = previewPlan({ version: AREA_PLAN_FORMAT, respectAreaSpacing: false, areas: [saved] }, bed, {
+    planned: true,
+  });
   if (!preview.error) return { area: saved, points: preview.points };
 }
 
