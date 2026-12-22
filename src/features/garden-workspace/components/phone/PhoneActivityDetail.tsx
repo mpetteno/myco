@@ -7,8 +7,8 @@ import { PlantOutcomeDetails } from '@/features/actual-state/components/PlantOut
 import { TimelinePreview } from '@/features/actual-state/components/TimelinePreview';
 import type { GardenInspection } from '@/features/actual-state/utils/gardenInspection';
 import { inspectionDocument } from '@/features/actual-state/utils/gardenInspection';
+import { TaskWorkPreview } from '@/features/calendar/components/TaskWorkPreview';
 import { GreenManureCutAdvice } from '@/features/planning/components/work/GreenManureCutAdvice';
-import { TaskWorkPreview } from '@/features/planning/components/work/TaskWorkPreview';
 import { SeedbedPlanPreview } from '@/features/seedbed/components/SeedbedPlanPreview';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';

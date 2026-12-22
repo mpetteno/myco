@@ -3,13 +3,12 @@ import type { PatternRowArea } from '@/domain/layout/areaPlan';
 import { widestRowSpacingCm } from '@/domain/layout/rowPattern';
 import type { MixedPattern, RowComponent, RowPattern } from '@/domain/layout/rowPattern';
 import { removeRowComponent, reorderRowComponent } from '@/domain/layout/rowPatternEdits';
+import { CropCultivarFields } from '@/features/catalogue/plants/components/CropCultivarFields';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { fieldGroup } from '@/shared/ui/classNames';
 import { NumberField } from '@/shared/ui/NumberField';
 import { SMALLEST_POSITIVE_AMOUNT } from '@/shared/ui/numberInput';
-
-import { CropCultivarFields } from './CropCultivarFields';
 
 type Props = {
   area: PatternRowArea;

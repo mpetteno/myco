@@ -1,6 +1,6 @@
 import { activityTypeLabels, workStatusLabels } from '@/domain/activities/workModel';
 import type { WorkEntry, WorkStatus } from '@/domain/activities/workModel';
-import { TaskWorkPreview } from '@/features/planning/components/work/TaskWorkPreview';
+import { TaskWorkPreview } from '@/features/calendar/components/TaskWorkPreview';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { faintText, warningText } from '@/shared/ui/classNames';

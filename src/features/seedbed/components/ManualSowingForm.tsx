@@ -5,7 +5,7 @@ import { plantSelectionKey } from '@/domain/layout/plantingPlan';
 import type { PlantSnapshot } from '@/domain/layout/plantingPlan';
 import { MAX_MANUAL_SEEDS } from '@/domain/seedbed/seedbed';
 import type { ManualSowing, SeedbedPlant } from '@/domain/seedbed/seedbed';
-import { CropCultivarFields } from '@/features/layout-editor/planting/components/CropCultivarFields';
+import { CropCultivarFields } from '@/features/catalogue/plants/components/CropCultivarFields';
 import { useSowingCatalogue } from '@/features/seedbed/hooks/useSowingCatalogue';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { useFormLeave } from '@/shared/navigation/workspaceNavigationContext';

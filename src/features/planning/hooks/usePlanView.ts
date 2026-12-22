@@ -8,9 +8,9 @@ import { useMemo } from 'react';
 
 import { planView } from '@/domain/activities/planView';
 import { transplantCandidates } from '@/domain/seedbed/recordedSeedbed';
-import { usePlanningReferences } from '@/features/advice/hooks/usePlanningReferences';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import { useGroundCatalogue } from '@/features/catalogue/products/hooks/useGroundCatalogue';
+import { usePlanningReferences } from '@/features/planning/hooks/usePlanningReferences';
 import type { PlanRunner } from '@/features/planning/hooks/usePlanRunner';
 import type { PlanCards, PlanInputs, PlanModelState, PlanViewState } from '@/features/planning/types/planDraftTypes';
 import { useI18n } from '@/shared/i18n/I18nProvider';

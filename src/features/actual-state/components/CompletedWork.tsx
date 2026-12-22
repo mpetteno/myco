@@ -1,5 +1,5 @@
 import type { GardenInspection } from '@/features/actual-state/utils/gardenInspection';
-import { TaskWorkPreview } from '@/features/planning/components/work/TaskWorkPreview';
+import { TaskWorkPreview } from '@/features/calendar/components/TaskWorkPreview';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
 export function CompletedWork({

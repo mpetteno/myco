@@ -1,7 +1,7 @@
 import type { WorkEntry } from '@/domain/activities/workModel';
 import { workStatusLabels } from '@/domain/activities/workModel';
 import { isSeedbedOnlyActivity } from '@/domain/seedbed/recordedSeedbed';
-import { TaskWorkPreview } from '@/features/planning/components/work/TaskWorkPreview';
+import { TaskWorkPreview } from '@/features/calendar/components/TaskWorkPreview';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
 const statusTones = {

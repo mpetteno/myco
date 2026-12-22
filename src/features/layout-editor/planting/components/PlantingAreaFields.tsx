@@ -5,13 +5,13 @@ import { balancedAreaLayout } from '@/domain/layout/balancedAreaLayout';
 import type { GardenDimensions } from '@/domain/layout/garden';
 import type { PlantClearances } from '@/domain/layout/plantClearances';
 import type { PlantSnapshot } from '@/domain/layout/plantingPlan';
+import { CropCultivarFields } from '@/features/catalogue/plants/components/CropCultivarFields';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { fieldGroup } from '@/shared/ui/classNames';
 import { ErrorText } from '@/shared/ui/ErrorText';
 import { NumberField } from '@/shared/ui/NumberField';
 
-import { CropCultivarFields } from './CropCultivarFields';
 import { PlantClearanceFields } from './PlantClearanceFields';
 
 // The crop, plant spacing and clearances of a row of one crop.

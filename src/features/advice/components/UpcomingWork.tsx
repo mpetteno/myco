@@ -7,11 +7,11 @@ import { activityPlants, draftActivityTiming, plantingActivity } from '@/domain/
 import type { DraftSource } from '@/domain/activities/gardenTimeline';
 import { plantingActivityLabels } from '@/domain/advice/activityTiming';
 import type { AreaScope } from '@/domain/layout/areaPlan';
-import { usePlanningReferences } from '@/features/advice/hooks/usePlanningReferences';
 import type { GardenAdviceSession } from '@/features/advice/types/gardenAdvice';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import { ActivityReadiness } from '@/features/planning/components/timing/ActivityReadiness';
 import { ActivityWindow } from '@/features/planning/components/timing/ActivityWindow';
+import { usePlanningReferences } from '@/features/planning/hooks/usePlanningReferences';
 import { reviewDraftActivities } from '@/features/records/api/activityRepository';
 import { useToday } from '@/shared/hooks/useToday';
 import { useI18n } from '@/shared/i18n/I18nProvider';

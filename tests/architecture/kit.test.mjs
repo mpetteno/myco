@@ -27,6 +27,7 @@ const rawButtons = [
   'src/features/catalogue/plants/components/CalendarEntryEditor.tsx',
   'src/features/catalogue/plants/components/CropCalendarSection.tsx',
   'src/features/catalogue/plants/components/CropEditorFooter.tsx',
+  'src/features/catalogue/plants/components/CropSearchField.tsx',
   'src/features/catalogue/plants/components/EditorRowHeader.tsx',
   'src/features/catalogue/plants/components/RelationshipEntry.tsx',
   'src/features/catalogue/plants/components/RelationshipGroup.tsx',
@@ -40,7 +41,6 @@ const rawButtons = [
   'src/features/garden-workspace/components/phone/PhoneTabBar.tsx',
   'src/features/layout-editor/bed/components/BedPageNotices.tsx',
   'src/features/layout-editor/garden/components/GardenEditorCanvas.tsx',
-  'src/features/layout-editor/planting/components/CropSearchField.tsx',
   'src/features/planning/components/cards/SowingDateCard.tsx',
   'src/features/planning/components/timing/DateChoice.tsx',
   'src/features/planning/components/work/PositionPoint.tsx',
@@ -59,6 +59,7 @@ const ownButtons = {
 // The files that draw a `<details>` of their own.
 const rawDisclosures = [
   'src/features/actual-state/components/PlantStatistics.tsx',
+  'src/features/calendar/components/TaskWorkPreview.tsx',
   'src/features/catalogue/plants/components/PlantDetailLinks.tsx',
   'src/features/catalogue/reference/components/CalendarProfileSummary.tsx',
   'src/features/catalogue/reference/components/CalendarSettings.tsx',
@@ -75,7 +76,6 @@ const rawDisclosures = [
   'src/features/planning/components/rows/DraftRowDetails.tsx',
   'src/features/planning/components/rows/PreparationAmendments.tsx',
   'src/features/planning/components/timing/ActivityCalendar.tsx',
-  'src/features/planning/components/work/TaskWorkPreview.tsx',
 ];
 
 // The files outside the kit with a status or alert role on an element of their own (`<p>`, `<div>`, `<span>`…).
