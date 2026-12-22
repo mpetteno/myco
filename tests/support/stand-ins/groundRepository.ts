@@ -1,18 +1,31 @@
 /*
  * The stand-in for groundRepository in the UI tests: the product catalogue is the fixture's
- * `groundCatalogue`, and a save is logged in `writes` and stored as the database would keep it.
+ * `groundCatalogue` (`groundLoadError` fails its load), and a save is logged in `writes` and
+ * stored as the database would keep it.
  */
 
 import type { Product, ProductCategory, ProductUnit } from '@/domain/catalogue/productCatalogue';
 import { productSaveTexts } from '@/features/catalogue/products/api/groundErrors';
 import type * as Real from '@/features/catalogue/products/api/groundRepository';
+import { toDataError } from '@/shared/errors/dataError';
 
 import { wordedBy } from './failures';
-import { answer, catalogueWrite, clone, createdBefore, fixture, noteRead, savedRevision, standsInFor } from './fixture';
+import {
+  answer,
+  catalogueWrite,
+  clone,
+  createdBefore,
+  fixture,
+  noteRead,
+  offline,
+  savedRevision,
+  standsInFor,
+} from './fixture';
 
 export const loadGroundCatalogue: typeof Real.loadGroundCatalogue = async () => {
   noteRead('products');
-  const { groundCatalogue } = fixture();
+  const { groundCatalogue, groundLoadError } = fixture();
+  if (groundLoadError) throw toDataError(offline);
   if (!groundCatalogue) throw new Error('No product catalogue in the stand-in fixture');
   return clone(groundCatalogue);
 };

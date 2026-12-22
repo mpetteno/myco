@@ -32,6 +32,7 @@ const catalogueKeys = [
   'referenceLoadError',
   'adminCheckError',
   'groundCatalogue',
+  'groundLoadError',
   'mulchCatalogue',
   'mulchLoadError',
   'seedMixtures',

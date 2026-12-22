@@ -129,9 +129,10 @@ const sectionLabels = {
   plant_calendar_entries: ['Calendar', 'Growing calendar'],
   materials: ['Mulch', 'Mulch materials'],
   mulch_categories: ['Mulch', 'Configure mulch categories'],
+  products: ['Products', 'Products'],
 };
 
-/** Shows a catalogue section: clicks its group (Plants, Calendar or Mulch), then the section. */
+/** Shows a catalogue section: clicks its group (Plants, Calendar, Mulch or Products), then the section. */
 export async function showCatalogueSection(section) {
   assert.ok(sectionLabels[section], 'Unknown catalogue section ' + section);
   const [group, label] = sectionLabels[section];

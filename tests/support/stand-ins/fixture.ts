@@ -93,6 +93,7 @@ export type StandInFixture = {
   /** `isCatalogueAdmin` fails as with no connection. */
   adminCheckError?: boolean;
   groundCatalogue?: GroundCatalogue;
+  groundLoadError?: boolean;
   /** The saved materials and the categories; the living mulch choices come from `catalogue`. */
   mulchCatalogue?: MulchCatalogue;
   mulchLoadError?: boolean;
