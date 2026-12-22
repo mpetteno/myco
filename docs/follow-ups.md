@@ -118,7 +118,7 @@ Done on the branch `stage/4-database-baseline`: every item this section listed o
 - **A transplant batch need not name an existing sowing.** "Plan sowing" on a transplant links it to a new, unscheduled sowing (on a scheduled transplant too, through `revise_garden_transplant`), and the app already shows "The linked sowing is unavailable" when the sowing is missing. A used batch id answers P4513, and 23505 shows the same message. This closes the rest of the item "A dated sowing's batch id stays reserved after a cancel".
 - An id that belongs to another garden answers 42501 ("not yours"), as `docs/database.md` says; a missing row answers P0002, and deleting a row that is gone succeeds quietly.
 - "Today" is the day in the browser's time zone, which the app sends with every write that needs it; a zone further than 14 hours from UTC is refused.
-- The catalogue file is format 3. Today's production exports format 2, which `scripts/data/convert-catalogue.mjs` converts; it also gives the four amendment categories their kind and the compost material its role by their English names, and lists pairs with one value filled (`docs/deployment.md`, "Catalogue transfer"). The 14 December export converts and imports with nothing to fix.
+- The catalogue file is format 1 again since Stage 7. Today's production exports format 2, which `scripts/data/convert-catalogue.mjs` converts; it also gives the four amendment categories their kind and the compost material its role by their English names, and lists pairs with one value filled (`docs/deployment.md`, "Catalogue transfer"). The 14 December export converts and imports with nothing to fix.
 - The planner's unscheduled rows have their table, `save_garden_draft_activities` and the repository functions `loadDraftActivities` and `saveDraftActivities`; recording a whole draft empties its list. The planner starts using them in Stage 6 ("Planner: the client switch of the unscheduled rows").
 - Watering notes stay nullable: empty means "use the crop's notes", and the editor sends null for an empty field.
 - The columns that point to `auth.users` have no index, on purpose (`docs/database.md`).
@@ -247,7 +247,7 @@ Choices made on the way, which stay:
 - **Days.** The helpers are in `shared`, not in `domain/calendar` as this file said: the shared clock reads them, and `shared` imports no domain file. `shiftDay` is `addDays`, which answers `null` outside the years 1 to 9999 for every caller. `shiftYears` moves 29 February to 1 March in a year without one. Text that is not a day is written as it is, everywhere. No day changed its look: each place asks the style it had.
 - **The clock** keeps no day of its own: it tells its readers to ask again at midnight, once a minute, on window focus and when the page is shown. The minute is for a computer that slept through midnight and woke without telling the page; the calendars and the workspace asked every 30 seconds before. The month grid's today mark now moves at midnight (it stayed on yesterday before).
 - **An unplanted area's name** shows on every screen, the bed editor included. The app saves an empty name, so only older or imported data has one. A note's area keeps its name in memory beside the label; the saved note still holds the label only.
-- **The target kind stays `plant`.** The plan renamed it `crop`; the database orders companion rules by the word (see "A crop of the catalogue is the target kind `plant`" in Stage 7).
+- **The target kind stayed `plant`** until Stage 7, which renamed it with the stored keys. The database orders companion rules by the word, so a pair with a crop now names it first.
 - **Keys.** The crop colour key keeps its text, so no crop changed colour. `positionScopeKey` is gone for `areaKey`.
 
 The review of the part (17 December; five readers, each finding checked by a second reader) found ten problems. None changes saved data, and none is a wrong result on a screen that the part caused. Five were wrong statements in the guides, corrected with this section (who still reads today while rendering, what the keys rule covers, where an unplanted area's name shows, what the media-query store shares, who reads the day helpers); the two forms and the drawn lists they brought up are rows of "Smaller repeated code" below. The other five were fixed on the branch `stage/6a-review-fixes`, the two that change what the app does each from a failing test: the crop colour key is built once again; a comment is back on its function; the link's look is measured in a browser (`tests/browser/smoke.spec.mjs`) in place of a test of class names, and the day formatter's test runs in a time zone behind UTC and in one ahead of it; the parts that ask one media query share one listener; and the clock looks again once a minute. Two forms the review named beside these read the clock too: the seedbed's loss form kept the latest day of the moment its sheet opened, so a form open through midnight refused the new day (fixed from a failing test); the note form was already drawn again with the workspace, and now does not depend on it.
@@ -1310,6 +1310,15 @@ Every place the review found that breaks a rule of the State part of `docs/code-
 
 ## Stage 7. Names
 
+### Part 7a, done: the names in saved data, one word on screen
+
+- **Four names in saved data, renamed in the baseline files.** A mixed row pattern holds `components` (was `entries`), a planned sowing or transplant `seedbedLines` (`seedbed_lines`, was `seedbed_plan`), a saved planner row `sowingLines`, and a companion or rotation rule names a `crop` (was `plant`).
+- **The catalogue file starts again at format 1.** The owner's choice: the new production begins with it, so no migration is needed later. The converter reads formats 2 and 3 until the owner's catalogue is imported (see "Fresh start checklist").
+- **One word on screen.** Summary at every width, Activities for the calendar's tab, "cronologia", "Panoramica" for the phone's first tab in Italian, "cultivar" in English. The in-app guide says the same.
+- **No new name exported twice.** The test lists the names shared today.
+
+### What is left
+
 The screens mostly use one word for each idea; the code often uses three to six, so a search finds only part of the code and an auto-import can pick the wrong one of two types that share a name. Names come after the rebuild because a module gets its names when it is written: do each area's renames in the same change as its rebuild in Stage 6, and the rest as one mechanical change per area. The SQL side of these names (tables, columns, functions, error codes, the version counter) is in Stage 4. When this stage is done, the code uses the words of the screen and the database, no exported name is defined twice, and each message key sits in the namespace of the place that shows it.
 
 Skip any rename whose code Stage 3 deleted.
@@ -1329,7 +1338,6 @@ One word per idea, from the database to the screen. "Files" counts the files in 
 | A product (compost, fertiliser) | product, ground | **product** | 18 src + 2 tests |
 | The plan of a bed's areas | area plan, `BedPlans`, planting plan | **area plan**; "plan" keeps this meaning. (Default: the review's recommendation.) | 34 src |
 | The totals panel of a garden or bed | Summary, Recap; Italian "Riepilogo" for both | **Summary** for the panel; **Recap** only for the phone home tab | 10 src + messages |
-| "History" in Italian | storico (5 keys), cronologia (10 keys) | **cronologia**. (Default: the review's recommendation.) | 5 message keys |
 | The photo of a note | photo, image | **photo** | 7 src + 5 tests |
 | The version counter of a row | version, revision, `updated_at` | **version** (the SQL part was done in Stage 4) | notes and drafts repositories |
 | A composter | composter, bin | **composter** in the client (SQL's "bins" is a matter of taste) | 26 src + 10 tests |
@@ -1353,8 +1361,6 @@ One word per idea, from the database to the screen. "Files" counts the files in 
 
 - **A crop is `PlantType` in the code.** The screens say crop for the kind and plant for one plant in the ground. Stage 4 renamed the tables to `crops` and the saved key to `crop`; the code still says `PlantType`, `PlantSnapshot` and `CompanionPlant` for a crop, next to `plants++` counts of single plants. Where: `src/domain/layout/plantingPlan.ts:2`, `src/domain/catalogue/catalogue.ts:86` (`CompanionPlant`), `src/domain/layout/patternGeometry.ts:242`. Action: `PlantType` → `Crop`, `PlantSnapshot` → `CropSnapshot`, `CompanionPlant` → `CompanionCrop`. Size: M.
 
-- **A crop of the catalogue is the target kind `plant`.** A family, a crop or a variety that a companion or rotation rule names is a `CompanionTarget` of kind `family`, `plant` or `cultivar`, while `PlantDetailTarget` says `crop`. The word is the database's too: `companion_rules.first_key` and `second_key` are written as `'plant:' || crop_id`, the table refuses a pair whose keys are out of order, and the client puts the two sides in order by the same text. `crop` sorts before `family` and `plant` after it, so renaming the client alone turns every family-and-crop pair around and the save is refused (found in Stage 6, where a test now pins the link). Where: `src/domain/catalogue/catalogue.ts` (`targetKinds`, `orderedTargets`), `db/migrations/202612130003_catalogue.sql:242`, `tests/unit/catalogue/catalogue-model.test.mjs`. Action: decide with the stored names: either rename in the migration (in place), the client and the catalogue export in one change, turning the family-and-crop pairs of an older export around on import, or keep `plant` and write it in the vocabulary. Size: S to keep, M to rename.
-
 - **What the draft review offers is a `Suggestion`, and one line of the plan has four type names.** The review answers with `proposals` typed `Suggestion`, the word for crop ideas; one line is `PlannerRow`, `PlanItem`, `ScheduleRow` or `SavedPlanRow`. Where: `src/domain/activities/draftActivityPlan.ts:39`, `src/domain/activities/draftActivityPlan.ts:69`, `src/domain/activities/draftActivityPlan.ts:77`, `src/domain/activities/draftActivityPlan.ts:246`, `src/domain/activities/plannerRows.ts:25`. Action: `Suggestion` → `ActivityProposal` (field `suggestion` → `proposal`, `suggestionInstructions` → `proposalInstructions`), `PlannerRow` → `DraftActivity`, `ScheduleRow` → `ActivityToSchedule`; the other renames of these files are in the domain table below. Size: M (about 30 src files). (Default: the review's recommendation.)
 
 - **The client and SQL name the same values differently.** A value followed from the screen to SQL is translated at almost every step. Action: rename the client side as below; Stage 4 renamed the SQL side. Size: M (about 15 src files).
@@ -1376,8 +1382,6 @@ One word per idea, from the database to the screen. "Files" counts the files in 
 
 - **Products are called "ground" in the code.** `groundRepository`, `useGroundCatalogue`, `GroundCatalogue`, `GroundEntry`, `GroundSection`, `GroundDetail`, `groundList`, `GroundCataloguePanel`, `GroundCatalogueForm`, `GroundEntryDetail` and the `ground.*` messages name products, while "ground work" is another idea. `groundSaveError` returns a message key, not an error. Where: `src/domain/catalogue/productCatalogue.ts:71`, `src/features/catalogue/products/api/groundRepository.ts:101`, `src/features/catalogue/products/components/GroundEntryDetail.tsx:22`. Action: `Ground*` → `Product*` (types, hooks, files and `ground.*` messages); `groundSaveError` → `productSaveMessage`. (Stage 3 deleted `rateSaveError` with the preparation-rate editor.) Size: M (18 src + 2 test files).
 
-- **The screen uses two words for one idea.** One bed-editor button shows "Recap" on phones and "Summary" on wider screens; "Recap" is also the phone home tab, and Italian says "Riepilogo" for both. Italian says "storico" in 5 keys and "cronologia" in 10. Garden settings is "Impostazioni orto" and "Impostazioni dell'orto". Where: `src/features/layout-editor/bed/components/inspector/BedEditorToolbar.tsx:46`, `src/features/layout-editor/bed/components/inspector/BedEditorToolbar.tsx:71`, `src/shared/i18n/messages/phoneMessages.ts:8`, `src/shared/i18n/messages/uiMessages.ts:254`, `src/shared/i18n/messages/uiMessages.ts:310`, `src/shared/i18n/messages/uiMessages.ts:312`, `src/shared/i18n/messages/composterMessages.ts:128`, `src/shared/i18n/messages/groundMessages.ts:79`, `src/shared/i18n/messages/editorMessages.ts:414`, `src/shared/i18n/messages/gardenWorkspaceMessages.ts:139`. Action: show "Summary" on phones too and keep "Recap" only for the phone tab (give the Italian panel and tab two different words). Use "cronologia" in the 5 "storico" keys. Use "Impostazioni dell'orto" for garden settings. The calendar tab is in the activity item above. Only message files change. Size: S. (Default: the review's recommendation, for "cronologia".)
-
 - **Repository names that still say something else.** A repository's exported names are the contract a backend rewrite keeps. The record repositories took their names when they moved into the `records` area (Stage 5): `loadActivity`, `loadGardensWork`, `reviseActivity` and `cancelActivity`, `completeActivity`, `loadRecord`, `loadRecords`, `saveRecord`, `deleteRecord`, `recordWithSceneFromRow`, and the files `recordRepository.ts`, `recordCorrectionRepository.ts` and `recordingRepository.ts`. Left: the rows below. Action: rename as in the table. Size: S to M (2 to 17 files per name).
 
   | Where | Today | Rename to |
@@ -1391,7 +1395,7 @@ One word per idea, from the database to the screen. "Files" counts the files in 
   | `src/features/catalogue/products/api/groundRepository.ts:101` | `groundRepository`, `useGroundCatalogue` | `productRepository`; the hook, a query hook since Stage 5, becomes `useProductCatalogue`, after its result `ProductCatalogueState` |
   | `src/shared/photos/photoStorage.ts:14` | file `photoStorage.ts` (the words of a photo failure) | `photoErrors.ts` |
 
-- **Thirteen exported names are defined twice for different things.** An import suggestion can pick the wrong one, and the type checker notices only when the shapes differ. Action: rename one of each pair by what it holds. Size: S (2 to 10 files each).
+- **Twenty-two exported names are defined twice for different things.** An import suggestion can pick the wrong one, and the type checker notices only when the shapes differ. `tests/architecture/unique-names.test.mjs` lists them and refuses a new one. Action: rename one of each pair by what it holds, and take it off that list. Size: S (2 to 10 files each).
 
   | Name | First | Second | Rename |
   | --- | --- | --- | --- |
@@ -2044,7 +2048,7 @@ In order. Each part starts with what needs deciding or checking.
 4. Whether to rewrite the commit authors (the repository section above).
 
 **1. Before anything is deleted**
-1. Export the catalogue in format 2 from the database that holds the real catalogue; keep the file outside the repository. Convert it to format 3 with `scripts/data/convert-catalogue.mjs` and fix any pair it lists.
+1. Export the catalogue in format 2 from the database that holds the real catalogue; keep the file outside the repository. Convert it with `scripts/data/convert-catalogue.mjs`, which writes today's format 1, and fix any pair it lists.
 2. Download the files of the `catalogue-images` bucket. The catalogue file carries no photos, and the guide's backups cover the database, not Storage.
 3. Run the three `supabase db dump` commands of `docs/deployment.md` into `backups/`.
 4. Run `supabase unlink` in the working copy.
@@ -2062,7 +2066,8 @@ In order. Each part starts with what needs deciding or checking.
 4. Check that both Storage buckets exist after the migrations, then upload the catalogue photos again.
 5. Administrator: invite yourself from the dashboard, set the password, then run the `INSERT` from `docs/catalogues.md`.
 6. Production import: turn import on, import, check the counts, turn import off; Catalogue → Data then offers export only.
-7. Photo cleanup: enable pg_cron and pg_net, store the secret key in Vault, schedule the call every 5 minutes, call it once by hand.
+7. Then the older catalogue formats go: export the catalogue from the new production, keep that format 1 file as the backup, and delete `scripts/data/convert-catalogue.mjs`, its test and what `docs/deployment.md` and `docs/catalogues.md` say of formats 2 and 3.
+8. Photo cleanup: enable pg_cron and pg_net, store the secret key in Vault, schedule the call every 5 minutes, call it once by hand.
 
 **4. New deployment**
 1. Supabase projects (the Free plan allows two active ones, and the old production counts): back up the old production (part 1); delete the old dev and create the new dev; rehearse everything on dev; pause or delete the old production; create the new production in the same region.

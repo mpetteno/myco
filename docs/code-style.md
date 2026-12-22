@@ -95,6 +95,9 @@ are sorted. `db/`, `docs/`, `dist/`, Markdown, workflow files and
   in `types` exports nothing but types. [`feature-folders.test.mjs`]
 - One exported component to a file, named like the file; see [React](#react).
   [lint: `react-budgets/component-file`]
+- No two files export the same name, whether a value, a component or a type: an
+  import suggestion offers both. The names shared today are listed in the test
+  and only go. [`unique-names.test.mjs`]
 - Exports are named. `src` has no default export, no file that only re-exports
   others and no `console` call. [lint]
 - Every file is reached from `src/main.tsx`, and every value a file exports
