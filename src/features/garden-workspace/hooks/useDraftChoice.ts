@@ -97,7 +97,7 @@ export function useDraftChoice(workspace: Parts, { refresh }: WorkspaceRefresh):
     if (id === selected?.id) {
       const bedId = bedForNextDraft();
       if (bedId) {
-        const document = draftEditor.current?.getCurrent() ?? selected.document;
+        const document = draftEditor.current?.lastSavedGarden() ?? selected.document;
         if (document.beds.some((bed) => bed.id === bedId)) workspace.bedOpened(bedId);
         else if (phoneBedEdit?.id === bedId) return missingBed('phone.draftMissingBed', phoneBedEdit.name);
       }
@@ -174,7 +174,7 @@ export function useDraftChoice(workspace: Parts, { refresh }: WorkspaceRefresh):
 
   // The layout shown, or else the open draft.
   function shownDocument(selection: ShownState | undefined) {
-    return selection ? shownScene(selection) : draftEditor.current?.getCurrent();
+    return selection ? shownScene(selection) : draftEditor.current?.lastSavedGarden();
   }
 
   function openDraftDialog(
@@ -182,7 +182,7 @@ export function useDraftChoice(workspace: Parts, { refresh }: WorkspaceRefresh):
     { date = localDay(), bedId, title, surface, manualDate, activityFocus }: DraftStart = {},
   ) {
     saveDraftThen(async () => {
-      const current = draftEditor.current?.getCurrent();
+      const current = draftEditor.current?.lastSavedGarden();
       const selected = workspace.savedDraft();
       if (!current || !selected) return;
       send({

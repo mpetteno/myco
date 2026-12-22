@@ -41,7 +41,7 @@ export function useWorkspaceSteps(workspace: Parts): WorkspaceSteps {
     const problem = await draftEditor.current?.beforeLeaving();
     if (problem)
       throw new DataError('refused', { messageKey: problem.messageKey, values: problem.values, cause: problem });
-    return draftEditor.current?.getCurrent();
+    return draftEditor.current?.lastSavedGarden();
   }
 
   function whenLeaveAllowed(operation: () => void) {

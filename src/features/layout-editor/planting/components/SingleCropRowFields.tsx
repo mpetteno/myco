@@ -15,7 +15,7 @@ import { NumberField } from '@/shared/ui/NumberField';
 import { PlantClearanceFields } from './PlantClearanceFields';
 
 // The crop, plant spacing and clearances of a row of one crop.
-type PlantingAreaFieldsProps = {
+type SingleCropRowFieldsProps = {
   area: PatternRowArea;
   crop: SingleCrop;
   plan: AreaPlan;
@@ -26,7 +26,7 @@ type PlantingAreaFieldsProps = {
   onClearances: (values: { clearancesCm: PlantClearances | undefined }) => void;
 };
 
-export function PlantingAreaFields({
+export function SingleCropRowFields({
   area,
   crop,
   plan,
@@ -35,7 +35,7 @@ export function PlantingAreaFields({
   onCrop,
   onPlantSpacing,
   onClearances,
-}: PlantingAreaFieldsProps) {
+}: SingleCropRowFieldsProps) {
   const { t } = useI18n();
   const layout =
     crop.plantSpacingCm > 0 && area.rowSpacingCm > 0 ? balancedAreaLayout(singleRowLayout(area, crop)) : null;

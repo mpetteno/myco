@@ -8,13 +8,13 @@ import { MulchEstimateSummary } from '@/features/layout-editor/mulch/components/
 import { PlantingSummary } from '@/features/layout-editor/planting/components/PlantingSummary';
 import type { TranslationKey } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
-import { mutedText, dangerText, recapBox } from '@/shared/ui/classNames';
+import { mutedText, dangerText, summaryBox } from '@/shared/ui/classNames';
 import { formatArea } from '@/shared/units/area';
 import { formatGrams } from '@/shared/units/mass';
 
 import { DeleteAllAreas } from './DeleteAllAreas';
 
-// How each kind of area is planted, as the recap names it.
+// How each kind of area is planted, as the summary names it.
 const plantingLabels = {
   broadcast: 'editor.broadcast',
   unplanted: 'editor.unplanted',
@@ -29,11 +29,11 @@ type Props = {
   onRemoveAll: () => void;
 };
 
-/** The bed's recap: its surface and areas, the plants by crop, the rows, broadcast sowing and mulch. */
-export function BedRecap({ bed, plan, removeDisabled, onRemoveAll }: Props) {
+/** The bed's summary: its surface and areas, the plants by crop, the rows, broadcast sowing and mulch. */
+export function BedSummary({ bed, plan, removeDisabled, onRemoveAll }: Props) {
   const { t, locale } = useI18n();
   const display = useCatalogueText();
-  const { areaPlan, rows, preview, advice, validation } = plan;
+  const { areaPlan, rows, preview, advice, validationError } = plan;
   const surface = bed.widthCm * bed.lengthCm,
     assigned = areaPlan.areas.reduce((total, area) => total + area.widthCm * area.lengthCm, 0);
   const totals = plantTotalsByType(preview, display.crop);
@@ -42,7 +42,7 @@ export function BedRecap({ bed, plan, removeDisabled, onRemoveAll }: Props) {
       <p className="font-medium">
         {bed.name} · {bed.widthCm} × {bed.lengthCm} cm
       </p>
-      <dl className={recapBox}>
+      <dl className={summaryBox}>
         <div className="flex justify-between gap-3">
           <dt>{t('editor.bedSurface')}</dt>
           <dd>{formatArea(surface, locale)}</dd>
@@ -61,12 +61,12 @@ export function BedRecap({ bed, plan, removeDisabled, onRemoveAll }: Props) {
         </div>
       </dl>
       {!areaPlan.areas.length && <p>{t('editor.noAreas')}</p>}
-      {validation && (
+      {validationError && (
         <p role="alert" className={dangerText}>
           {t('editor.invalidQuantities')}
         </p>
       )}
-      {!validation && rows.length > 0 && (
+      {!validationError && rows.length > 0 && (
         <>
           <section aria-label={t('editor.plantsByType')} className="space-y-2">
             <h3 className="font-semibold">{t('editor.plantsByType')}</h3>
@@ -104,7 +104,7 @@ export function BedRecap({ bed, plan, removeDisabled, onRemoveAll }: Props) {
               {area.purpose === 'green_manure' ? t('editor.greenManure') : t('editor.harvestCrop')} ·{' '}
               {t(plantingLabels[area.kind])}
             </p>
-            {area.kind === 'broadcast' && !validation && (
+            {area.kind === 'broadcast' && !validationError && (
               <p>
                 {display.seed(area.sowing)} · {area.density} g/m² · {t('editor.totalSeed')}:{' '}
                 {formatGrams(sowingQuantity(area).total, locale)}

@@ -57,7 +57,7 @@ export class GardenDocumentSession {
   }
 
   getSnapshot = (): GardenDocumentSnapshot => this.snapshot;
-  getCurrent = (): SavedGarden => this.queue.getCurrent();
+  lastSavedGarden = (): SavedGarden => this.queue.lastSavedGarden();
   subscribe = (listener: () => void): (() => void) => {
     this.listeners.add(listener);
     return () => {

@@ -69,7 +69,7 @@ export function useWorkspaceMoves(workspace: Parts, { actualState, choice }: Mov
 
   function editPhoneBed(bed: BedFocus) {
     saveDraftThen(async () => {
-      const current = draftEditor.current?.getCurrent() ?? workspace.savedDraft()?.document;
+      const current = draftEditor.current?.lastSavedGarden() ?? workspace.savedDraft()?.document;
       const inDraft = !!current?.beds.some((item) => item.id === bed.id);
       bedOpened(inDraft ? bed.id : undefined);
       send({ type: 'phoneBedEdited', bed, inDraft });
@@ -89,7 +89,7 @@ export function useWorkspaceMoves(workspace: Parts, { actualState, choice }: Mov
   function changePage(next: WorkspacePage, bed?: BedFocus) {
     const navigate = () => {
       if (next === 'drafts') {
-        const current = draftEditor.current?.getCurrent() ?? workspace.savedDraft()?.document;
+        const current = draftEditor.current?.lastSavedGarden() ?? workspace.savedDraft()?.document;
         if (bed && current?.beds.some((value) => value.id === bed.id)) {
           const enterDraftBed = () => {
             bedOpened(bed.id);

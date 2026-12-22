@@ -49,12 +49,12 @@ export function gardenCropIdentities(beds: readonly Bed[]): CropColorIdentity[] 
   return beds.flatMap((bed) => {
     const crops: CropColorIdentity[] = [];
     for (const area of bed.areaPlan?.areas ?? []) {
-      if (area.kind === 'rows') crops.push(...patternComponents(area.pattern).map((entry) => entry.crop));
+      if (area.kind === 'rows') crops.push(...patternComponents(area.pattern).map((component) => component.crop));
       if (area.kind === 'broadcast')
         crops.push(
           ...(area.sowing.kind === 'crop'
             ? [area.sowing.crop]
-            : area.sowing.mixture.components.map((entry) => entry.crop)),
+            : area.sowing.mixture.components.map((component) => component.crop)),
         );
       for (const layer of area.mulch)
         if (layer.material.cropId)

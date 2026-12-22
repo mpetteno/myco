@@ -8,17 +8,17 @@ import type { RectCm } from '@/domain/layout/geometry';
 
 export type CanvasSize = { widthPx: number; heightPx: number };
 export type CanvasPoint = { xPx: number; yPx: number };
-export type PlanCamera = { xPx: number; yPx: number; pixelsPerCm: number; rotationDeg: 0 | 90 };
+export type CanvasCamera = { xPx: number; yPx: number; pixelsPerCm: number; rotationDeg: 0 | 90 };
 
 /** Zooms about `anchor`, between half and 32 times `fitScale`, the scale at which the plan fits. */
-export function zoomCamera(view: PlanCamera, anchor: CanvasPoint, factor: number, fitScale: number): PlanCamera {
-  const pixelsPerCm = zoomRange(view.pixelsPerCm * factor, fitScale);
-  const ratio = pixelsPerCm / view.pixelsPerCm;
+export function zoomCamera(camera: CanvasCamera, anchor: CanvasPoint, factor: number, fitScale: number): CanvasCamera {
+  const pixelsPerCm = zoomRange(camera.pixelsPerCm * factor, fitScale);
+  const ratio = pixelsPerCm / camera.pixelsPerCm;
   return {
-    ...view,
+    ...camera,
     pixelsPerCm,
-    xPx: anchor.xPx - (anchor.xPx - view.xPx) * ratio,
-    yPx: anchor.yPx - (anchor.yPx - view.yPx) * ratio,
+    xPx: anchor.xPx - (anchor.xPx - camera.xPx) * ratio,
+    yPx: anchor.yPx - (anchor.yPx - camera.yPx) * ratio,
   };
 }
 
@@ -26,8 +26,13 @@ export function zoomCamera(view: PlanCamera, anchor: CanvasPoint, factor: number
  * Centres `bounds` with at least 32 px to spare on each side, keeping the view's rotation. With
  * `fitScale`, the scale stays in the zoom buttons' range, so a later Zoom in never shrinks it.
  */
-export function fitBoundsCamera(bounds: RectCm, size: CanvasSize, view: PlanCamera, fitScale?: number): PlanCamera {
-  const turned = view.rotationDeg === 90;
+export function fitBoundsCamera(
+  bounds: RectCm,
+  size: CanvasSize,
+  camera: CanvasCamera,
+  fitScale?: number,
+): CanvasCamera {
+  const turned = camera.rotationDeg === 90;
   const room = Math.min(
     Math.max(1, size.widthPx - 64) / (turned ? bounds.lengthCm : bounds.widthCm),
     Math.max(1, size.heightPx - 64) / (turned ? bounds.widthCm : bounds.lengthCm),
@@ -35,15 +40,15 @@ export function fitBoundsCamera(bounds: RectCm, size: CanvasSize, view: PlanCame
   const scale = fitScale ? zoomRange(room, fitScale) : room;
   const center = { x: bounds.xCm + bounds.widthCm / 2, y: bounds.yCm + bounds.lengthCm / 2 };
   return {
-    ...view,
+    ...camera,
     pixelsPerCm: scale,
     xPx: size.widthPx / 2 - (turned ? -center.y : center.x) * scale,
     yPx: size.heightPx / 2 - (turned ? center.x : center.y) * scale,
   };
 }
 
-export function panCamera(view: PlanCamera, delta: CanvasPoint): PlanCamera {
-  return { ...view, xPx: view.xPx + delta.xPx, yPx: view.yPx + delta.yPx };
+export function panCamera(camera: CanvasCamera, delta: CanvasPoint): CanvasCamera {
+  return { ...camera, xPx: camera.xPx + delta.xPx, yPx: camera.yPx + delta.yPx };
 }
 
 // A scale between half and 32 times the scale at which the plan fits.

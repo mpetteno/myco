@@ -179,7 +179,7 @@ export async function openBed(currentBed = bed, options = {}) {
         updatedAt: '2026-01-01',
         location,
       },
-      actions: {
+      screenCallbacks: {
         onSaved: () => {},
         onReload: onReload ?? (async () => {}),
         onDiscardChanges: () => {},

@@ -36,7 +36,7 @@ export type AreaEdit =
   | null;
 
 /** A new kind for an area, with its purpose and the crop of a mixed pattern to keep. */
-export type KindChoice = { readonly kind: AreaKind; readonly purpose: AreaPurpose; readonly retainedId?: string };
+export type KindChoice = { readonly kind: AreaKind; readonly purpose: AreaPurpose; readonly keptComponentId?: string };
 
 // The fields every kind of area keeps when it is rebuilt.
 type AreaShape = Pick<PlanArea, 'id' | 'name' | 'xCm' | 'yCm' | 'widthCm' | 'lengthCm' | 'mulch'>;
@@ -75,13 +75,13 @@ export function mixtureChoice(selected: PlanArea, id: string, sources: AreaSourc
 /** The area rebuilt with a new kind and purpose, keeping its crop where it has one. */
 export function kindChange(
   selected: PlanArea,
-  { kind, purpose, retainedId }: KindChoice,
+  { kind, purpose, keptComponentId }: KindChoice,
   sources: AreaSources,
 ): AreaEdit {
   if (selected.kind === kind && selected.purpose === purpose) return null;
   if (kind === 'rows' && purpose !== 'crop') return null;
   const base = { ...areaBase(selected), purpose };
-  const crop = keptCrop(selected, retainedId, sources.catalogue);
+  const crop = keptCrop(selected, keptComponentId, sources.catalogue);
   if (kind === 'rows')
     return crop ? { area: singleRowArea(base, crop, sources.bed) } : { error: { key: 'editor.addCropForRows' } };
   if (!crop) return { error: { key: 'editor.addCropForBroadcast' } };
@@ -173,12 +173,12 @@ function firstCrop(catalogue: PlantCatalogue | null): CropSnapshot | undefined {
   return crop && catalogue ? snapshotCrop(crop, catalogue) : undefined;
 }
 
-// The crop an area keeps when its kind changes: the retained or first crop of its rows, its
+// The crop an area keeps when its kind changes: the kept or first crop of its rows, its
 // broadcast crop, or else the first crop of the catalogue.
-function keptCrop(selected: PlanArea, retainedId: string | undefined, catalogue: PlantCatalogue | null) {
+function keptCrop(selected: PlanArea, keptComponentId: string | undefined, catalogue: PlantCatalogue | null) {
   if (selected.kind === 'rows') {
     const components = patternComponents(selected.pattern);
-    return (components.find((entry) => entry.id === retainedId) ?? components[0]).crop;
+    return (components.find((component) => component.id === keptComponentId) ?? components[0]).crop;
   }
   if (selected.kind === 'broadcast' && selected.sowing.kind === 'crop') return selected.sowing.crop;
   return firstCrop(catalogue);

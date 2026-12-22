@@ -7,7 +7,6 @@
  */
 
 import { useState } from 'react';
-import type { Dispatch, SetStateAction } from 'react';
 
 import { rowAreaGapGuides } from '@/domain/layout/areaGapMeasurements';
 import type { AreaMeasurement } from '@/domain/layout/areaMeasurements';
@@ -15,49 +14,64 @@ import { rowAreas } from '@/domain/layout/areaPlan';
 import type { AreaPlan, PatternRowArea, PlanArea } from '@/domain/layout/areaPlan';
 import type { Bed } from '@/domain/layout/bed';
 import type { CropColorIdentity } from '@/domain/layout/cropColors';
+import type { RectCm } from '@/domain/layout/geometry';
 import { previewPlan } from '@/domain/layout/planPreview';
 import type { PlanPreview } from '@/domain/layout/planPreview';
 import { resizePlanAreas } from '@/domain/layout/resizeAreas';
-import { useCropColor } from '@/features/layout-editor/planting/hooks/CropColorContext';
+import { useCropColor } from '@/features/layout-editor/planting/hooks/CropColorIndexContext';
 import { useChanged } from '@/shared/hooks/useChanged';
 
 /** The plan, its bed, the selected area, and the plan's preview when the screen has it. */
-export type AreaCanvasSceneInput = {
+export type AreaCanvasPlanInput = {
   readonly plan: AreaPlan;
   readonly bed: Bed;
   readonly selectedId: string | null;
   readonly preview?: PlanPreview;
 };
 
+/** The bounds an area is being moved or resized to, before they are saved. */
+export type DraggedArea = RectCm & { readonly id: string };
+
 /** The plan as drawn, its plants and their colours, and the selected area with its index among the row areas. */
-export type AreaCanvasScene = {
-  readonly setTransient: Dispatch<SetStateAction<Bed | null>>;
+export type AreaCanvasPlan = {
+  /** Shows an area at the bounds it is being moved or resized to; null ends it. */
+  readonly previewArea: (preview: DraggedArea | null) => void;
   readonly shown: AreaPlan;
   /** The areas with the selected area's move or resize in progress applied, or null while neither is. */
   readonly resized: readonly PlanArea[] | null;
   readonly preview: PlanPreview;
   readonly cropColor: (crop: CropColorIdentity) => string | undefined;
   readonly selected: PlanArea | undefined;
-  readonly index: number;
-  readonly row: PatternRowArea | undefined;
+  readonly rowIndex: number;
+  readonly selectedRow: PatternRowArea | undefined;
   readonly measurements: readonly AreaMeasurement[];
 };
 
-export function useAreaCanvasScene(
-  { plan, bed, selectedId, preview: planPreview }: AreaCanvasSceneInput,
+export function useAreaCanvasPlan(
+  { plan, bed, selectedId, preview: planPreview }: AreaCanvasPlanInput,
   gesturing: boolean,
-): AreaCanvasScene {
-  const [transient, setTransient] = useState<Bed | null>(null);
-  if (useChanged([gesturing]) && gesturing) setTransient(null);
-  const resized = transient?.id === selectedId ? resizePlanAreas(plan, transient.id, transient, bed) : null;
+): AreaCanvasPlan {
+  const [draggedArea, setDraggedArea] = useState<DraggedArea | null>(null);
+  if (useChanged([gesturing]) && gesturing) setDraggedArea(null);
+  const resized = draggedArea?.id === selectedId ? resizePlanAreas(plan, draggedArea.id, draggedArea, bed) : null;
   const shown = resized ? { ...plan, areas: resized } : plan;
   const cropColor = useCropColor([{ ...bed, areaPlan: shown }]);
   const rows = rowAreas(shown);
   // One preview serves the drawing and the measurements of the selected row.
   const preview = shown === plan && planPreview ? planPreview : previewPlan(shown, bed);
   const selected = shown.areas.find((area) => area.id === selectedId),
-    index = rows.findIndex((area) => area.id === selectedId);
-  const row: PatternRowArea | undefined = rows[index],
-    measurements = row ? rowAreaGapGuides(row, preview, shown.areas) : [];
-  return { setTransient, shown, resized, preview, cropColor, selected, index, row, measurements };
+    rowIndex = rows.findIndex((area) => area.id === selectedId);
+  const selectedRow: PatternRowArea | undefined = rows[rowIndex],
+    measurements = selectedRow ? rowAreaGapGuides(selectedRow, preview, shown.areas) : [];
+  return {
+    previewArea: setDraggedArea,
+    shown,
+    resized,
+    preview,
+    cropColor,
+    selected,
+    rowIndex,
+    selectedRow,
+    measurements,
+  };
 }

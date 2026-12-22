@@ -27,7 +27,7 @@ export function ActualStateCanvas({ scene, controls }: Props) {
   return (
     <div className="flex min-h-0 flex-1">
       <CanvasNavigation
-        scope="Garden"
+        scope="garden"
         disabled={false}
         camera={camera}
         focusId={shown.selectedBed?.id ?? shown.selectedComposter?.id}

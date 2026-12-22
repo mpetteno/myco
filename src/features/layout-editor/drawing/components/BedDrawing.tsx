@@ -6,9 +6,9 @@ import type {
   BedEdits,
   BedObstacles,
   BedOverlays,
-  BedScene,
+  BedDrawingContext,
   BedSelection,
-} from '@/features/layout-editor/bed/types/bedDrawing';
+} from '@/features/layout-editor/drawing/types/bedDrawing';
 import { useChanged } from '@/shared/hooks/useChanged';
 
 import { BedAlignmentGuides } from './BedAlignmentGuides';
@@ -19,7 +19,7 @@ import { BedShape } from './BedShape';
 
 type Props = {
   beds: readonly Bed[];
-  scene: BedScene;
+  context: BedDrawingContext;
   selection: BedSelection;
   edits: BedEdits;
   obstacles?: BedObstacles;
@@ -27,8 +27,8 @@ type Props = {
   aids?: BedAids;
 };
 
-export function BedDrawing({ beds, scene, selection, edits, obstacles = {}, overlays = {}, aids = {} }: Props) {
-  const { garden, pixelsPerCm, dark, viewRotationDeg } = scene;
+export function BedDrawing({ beds, context, selection, edits, obstacles = {}, overlays = {}, aids = {} }: Props) {
+  const { garden, pixelsPerCm, dark, cameraRotationDeg } = context;
   const { selectedId: selectedBedId, onSelect: onSelectBed, onOpen: onOpenBed, onPreview: onPreviewBed } = selection;
   const { allowReadOnlyOpen = false } = selection;
   const { onMove: onMoveBed, onResize: onResizeBed, canResize, onResizeBlocked } = edits;
@@ -116,7 +116,7 @@ export function BedDrawing({ beds, scene, selection, edits, obstacles = {}, over
           garden={garden}
           pixelsPerCm={pixelsPerCm}
           dark={dark}
-          viewRotationDeg={viewRotationDeg}
+          cameraRotationDeg={cameraRotationDeg}
         />
       )}
       {showLabels &&

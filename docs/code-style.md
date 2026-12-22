@@ -88,7 +88,7 @@ are sorted. `db/`, `docs/`, `dist/`, Markdown, workflow files and
   has its own. Where an area has many components, `components` groups them
   one level deeper by topic: `planning/components/cards`, `rows`, `timing`
   and `work`; `garden-workspace/components/screens`, `phone` and `header`;
-  `layout-editor/bed/components/drawing` and `inspector`. `domain` and
+  `layout-editor/bed/components/inspector`. `domain` and
   `shared` are not split this way. Every file of an area sits in one of these
   folders. A `use….ts` file goes in `hooks`, a `…Repository.ts` or
   `…Errors.ts` file in `api`, only `.tsx` files go in `components`, and a file

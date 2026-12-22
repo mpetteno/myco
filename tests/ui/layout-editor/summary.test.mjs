@@ -14,7 +14,7 @@ import {
   deselectBed,
 } from '../../support/ui/layout-editor.mjs';
 
-test('Recap groups plant totals by type, shows area dimensions and updates without making edits', async () => {
+test('the bed summary groups plant totals by type, shows area dimensions and updates without making edits', async () => {
   await openBed();
   assert.equal(button('Plan'), undefined);
   await click('Summary');
@@ -43,7 +43,7 @@ test('Recap groups plant totals by type, shows area dimensions and updates witho
   assert.equal(globalThis.__fixture.saves.length, writes + 1, 'switching menus does not save garden changes');
 });
 
-test('garden Recap totals plants across copied beds and shows their full footprint without creating edits', async () => {
+test('the garden summary totals plants across copied beds and shows their full footprint without creating edits', async () => {
   const plan = areaPlan(
     rows({ lengthCm: 100 }),
     rows({ id: 'area-b', yCm: 100, lengthCm: 100, crop: { ...snapshot, id: 'type-b', name: 'Type B' } }),
@@ -64,29 +64,29 @@ test('garden Recap totals plants across copied beds and shows their full footpri
     writes = fixture.saves.length;
   await deselectBed();
   await click('Summary');
-  const recap = document.querySelector('aside[aria-label="Garden summary"]');
+  const summary = document.querySelector('aside[aria-label="Garden summary"]');
   assert.equal(document.querySelector('dialog'), null);
-  assert.match(recap.textContent, /Garden summary/);
-  assert.match(recap.textContent, /Garden surface25 m²/);
-  assert.match(recap.textContent, /Beds2/);
-  assert.match(recap.textContent, /Total plants24/);
-  assert.match(recap.textContent, /Area occupied by beds4 m²/);
-  assert.match(recap.textContent, /Area outside beds21 m²/);
-  const totals = recap.querySelector('section[aria-label="Garden plants by type"]');
+  assert.match(summary.textContent, /Garden summary/);
+  assert.match(summary.textContent, /Garden surface25 m²/);
+  assert.match(summary.textContent, /Beds2/);
+  assert.match(summary.textContent, /Total plants24/);
+  assert.match(summary.textContent, /Area occupied by beds4 m²/);
+  assert.match(summary.textContent, /Area outside beds21 m²/);
+  const totals = summary.querySelector('section[aria-label="Garden plants by type"]');
   assert.match(totals.textContent, /Type A12 plants/);
   assert.match(totals.textContent, /Type B12 plants/);
-  assert.equal(recap.querySelector('input'), null);
+  assert.equal(summary.querySelector('input'), null);
   assert.equal(fixture.saves.length, writes, 'opening Recap does not change the garden');
 });
 
-test('garden Recap shows zero plants while counting beds without planting plans', async () => {
+test('the garden summary shows zero plants while counting beds without planting plans', async () => {
   await openBed();
   await click('Back to garden');
   await deselectBed();
   await click('Summary');
-  const recap = document.querySelector('aside[aria-label="Garden summary"]');
-  assert.match(recap.textContent, /No plant rows or broadcast sowing in these beds yet/);
-  assert.match(recap.textContent, /Area occupied by beds2 m²/);
+  const summary = document.querySelector('aside[aria-label="Garden summary"]');
+  assert.match(summary.textContent, /No plant rows or broadcast sowing in these beds yet/);
+  assert.match(summary.textContent, /Area occupied by beds2 m²/);
   assert.equal(globalThis.__fixture.saves.length, 0);
 });
 

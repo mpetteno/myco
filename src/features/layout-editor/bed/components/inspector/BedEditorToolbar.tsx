@@ -10,7 +10,7 @@ import { useFieldPrefix } from '@/shared/ui/FieldScope';
 type BedEditorToolbarProps = {
   /** The tool pressed, or none while the inspector is closed or covered. */
   pressedTool: BedEditorTool | null;
-  onTool: (tool: 'recap' | 'suggestions') => void;
+  onTool: (tool: 'summary' | 'suggestions') => void;
   disabled: boolean;
   historyOpen?: boolean;
   onHistory?: () => void;
@@ -43,7 +43,7 @@ export function BedEditorToolbar({
         )}
         {(
           [
-            ['recap', t('editor.summary')],
+            ['summary', t('editor.summary')],
             ['history', ''],
             ['suggestions', t('editor.advice')],
           ] as const

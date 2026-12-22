@@ -50,7 +50,7 @@ export function areaMeasurements(area: PatternRowArea, preview: PlanPreview): Ar
 /**
  * The distance from each side of a row area to its plants as planned: `planned` is the planned
  * preview of its plan, every position of the layout, planted, waiting or cleared, as the
- * clearance fields edit them. The fields and the bed recap both show this. No side has a value
+ * clearance fields edit them. The fields and the bed summary both show this. No side has a value
  * when the plan's rows cannot be laid out.
  */
 export function areaClearances(area: PatternRowArea, planned: PlanPreview): Partial<Record<ClearanceSide, number>> {
@@ -144,7 +144,7 @@ function rowGapMeasurements(
         kind: 'row-gap',
         start: framePoint(frame, centre, across[row - 1]),
         end: framePoint(frame, centre, across[row]),
-        recommendedCm: recommended(adjacent.map((entry) => entry.crop.rowSpacingCm)),
+        recommendedCm: recommended(adjacent.map((component) => component.crop.rowSpacingCm)),
       }),
     );
   }
@@ -162,7 +162,7 @@ function plantGapMeasurements(area: PatternRowArea, points: readonly PatternPoin
       after = firstRow[i];
     // A crop missing from the pattern makes the pair's recommendation unknown.
     const spacings = [before, after].map(
-      (point) => components.find((entry) => entry.id === point.componentId)?.crop.plantSpacingCm ?? null,
+      (point) => components.find((component) => component.id === point.componentId)?.crop.plantSpacingCm ?? null,
     );
     measurements.push(
       measurement({

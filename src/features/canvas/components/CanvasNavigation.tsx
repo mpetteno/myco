@@ -1,14 +1,14 @@
 import type { ReactNode } from 'react';
 
-import type { CanvasCamera } from '@/features/canvas/hooks/useCanvasCamera';
+import type { CameraControls } from '@/features/canvas/hooks/useCameraControls';
 import type { TranslationKey } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
 import { CanvasControl } from './CanvasControl';
 
 type Props = {
-  scope: 'Bed' | 'Garden';
-  camera: CanvasCamera;
+  scope: 'bed' | 'garden';
+  camera: CameraControls;
   /** What Focus centres on: the selected bed, area or composter; Focus is off without one. */
   focusId: string | undefined;
   composterSelected?: boolean;
@@ -20,12 +20,12 @@ type Props = {
 export function CanvasNavigation({ scope, camera, focusId, composterSelected, disabled, actions }: Props) {
   const { handle, panning, togglePan } = camera;
   const { t } = useI18n();
-  const garden = scope === 'Garden';
+  const garden = scope === 'garden';
   const fit = t(garden ? 'editor.fitGarden' : 'editor.fitBed');
   const focus = t(focusKey({ composterSelected, garden }));
   return (
     <div
-      data-canvas-sidebar={scope.toLowerCase()}
+      data-canvas-sidebar={scope}
       className="flex min-h-0 shrink-0 flex-col justify-center border-r border-stone-200 bg-white p-1 dark:border-stone-800 dark:bg-stone-900"
     >
       <nav aria-label={t(garden ? 'editor.gardenView' : 'editor.bedView')} className="flex min-h-0 flex-col gap-0.5">

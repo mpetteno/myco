@@ -44,6 +44,6 @@ export type GardenPersistence = {
   readonly beforeLeaving: () => Promise<DataError | null>;
   /** Drops what a failed save left waiting. */
   readonly discard: () => void;
-  readonly getCurrent: () => SavedGarden;
+  readonly lastSavedGarden: () => SavedGarden;
   readonly adopt: (garden: SavedGarden) => void;
 };

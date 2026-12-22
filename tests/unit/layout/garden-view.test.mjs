@@ -34,7 +34,7 @@ test('an editor opened on a bed selects it and has it open; one opened on the ga
     selectedId: 'bed-a',
     resizingId: null,
     editingBedId: 'bed-a',
-    bedAdvice: undefined,
+    adviceOrigin: undefined,
     adviceSelection: undefined,
     panel: null,
     historyOpen: false,
@@ -57,16 +57,16 @@ test('another bed selected ends a resize and closes a composter; the same one ke
 });
 
 test('the garden summary and the add panels close once something is selected; the bed summary once it is not a bed', () => {
-  for (const panel of ['recap', 'add', 'add-composter']) {
+  for (const panel of ['summary', 'add-bed', 'add-composter']) {
     const open = viewAfter([{ type: 'panelToggled', panel }]);
     assert.equal(open.panel, panel);
     assert.equal(viewAfter([pick('bed-a')], open).panel, null, panel);
     assert.equal(viewAfter([pick(null)], open).panel, panel, `${panel} stays with nothing selected`);
   }
-  const bedRecap = viewAfter([pick('bed-a'), { type: 'panelToggled', panel: 'bed-recap' }]);
-  assert.equal(viewAfter([pick('bed-b')], bedRecap).panel, 'bed-recap');
-  assert.equal(viewAfter([pick('bin-a', 'composter')], bedRecap).panel, null);
-  assert.equal(viewAfter([pick(null)], bedRecap).panel, null);
+  const summaryBed = viewAfter([pick('bed-a'), { type: 'panelToggled', panel: 'bed-summary' }]);
+  assert.equal(viewAfter([pick('bed-b')], summaryBed).panel, 'bed-summary');
+  assert.equal(viewAfter([pick('bin-a', 'composter')], summaryBed).panel, null);
+  assert.equal(viewAfter([pick(null)], summaryBed).panel, null);
 });
 
 test('a composter chosen on the canvas opens its panel and closes the history; one only selected does not', () => {
@@ -85,12 +85,12 @@ test('a bed opened from Advice keeps what it was opened for; closing it reopens 
     { type: 'bedShown', id: 'bed-a', advice },
   ]);
   assert.deepEqual(
-    [shown.selectedId, shown.editingBedId, shown.panel, shown.bedAdvice],
+    [shown.selectedId, shown.editingBedId, shown.panel, shown.adviceOrigin],
     ['bed-a', 'bed-a', null, advice],
   );
   assert.deepEqual(shown.adviceSelection, { bedId: 'bed-a', ...advice });
   const closed = viewAfter([{ type: 'bedClosed' }], shown);
-  assert.deepEqual([closed.editingBedId, closed.panel, closed.bedAdvice], [null, 'advice', undefined]);
+  assert.deepEqual([closed.editingBedId, closed.panel, closed.adviceOrigin], [null, 'advice', undefined]);
   assert.deepEqual(closed.adviceSelection, { bedId: 'bed-a', ...advice }, 'the selection outlives the bed');
   assert.equal(viewAfter([{ type: 'panelToggled', panel: 'advice' }], closed).panel, null);
   const reopened = viewAfter([{ type: 'panelToggled', panel: 'advice' }], viewAfter([{ type: 'panelClosed' }], closed));
@@ -98,10 +98,14 @@ test('a bed opened from Advice keeps what it was opened for; closing it reopens 
 });
 
 test('a bed opened without advice closes the panel and ends a resize; closing it reopens nothing', () => {
-  const resizing = viewAfter([pick('bed-a'), { type: 'resizeToggled' }, { type: 'panelToggled', panel: 'bed-recap' }]);
+  const resizing = viewAfter([
+    pick('bed-a'),
+    { type: 'resizeToggled' },
+    { type: 'panelToggled', panel: 'bed-summary' },
+  ]);
   const shown = viewAfter([{ type: 'bedShown', id: 'bed-b' }], resizing);
   assert.deepEqual(
-    [shown.selectedId, shown.editingBedId, shown.resizingId, shown.panel, shown.bedAdvice],
+    [shown.selectedId, shown.editingBedId, shown.resizingId, shown.panel, shown.adviceOrigin],
     ['bed-b', 'bed-b', null, null, undefined],
   );
   assert.equal(viewAfter([{ type: 'bedClosed' }], shown).panel, null);
@@ -117,18 +121,18 @@ test('a bed removed drops the selection, the panel and the open bed; restoring s
   );
   const open = viewAfter([
     { type: 'bedShown', id: 'bed-a' },
-    { type: 'panelToggled', panel: 'actions' },
+    { type: 'panelToggled', panel: 'more' },
   ]);
   const gone = viewAfter([{ type: 'bedRemoved' }], open);
   assert.deepEqual([gone.panel, gone.editingBedId], [null, null], 'removed while open, with its sheet open');
-  const recap = viewAfter([{ type: 'panelToggled', panel: 'recap' }], removed);
-  const restored = viewAfter([{ type: 'bedRestored', id: 'bed-a' }], recap);
-  assert.deepEqual([restored.selectedId, restored.panel], ['bed-a', 'recap'], 'the panel open since stays');
+  const summary = viewAfter([{ type: 'panelToggled', panel: 'summary' }], removed);
+  const restored = viewAfter([{ type: 'bedRestored', id: 'bed-a' }], summary);
+  assert.deepEqual([restored.selectedId, restored.panel], ['bed-a', 'summary'], 'the panel open since stays');
 });
 
 test('a new bed is selected for resizing and its panel closes; a new composter opens its own', () => {
   const bed = viewAfter([
-    { type: 'panelToggled', panel: 'add' },
+    { type: 'panelToggled', panel: 'add-bed' },
     { type: 'bedAdded', id: 'bed-b' },
   ]);
   assert.deepEqual([bed.selectedId, bed.resizingId, bed.panel], ['bed-b', 'bed-b', null]);
@@ -141,17 +145,17 @@ test('a new bed is selected for resizing and its panel closes; a new composter o
 
 test('a panel toggles, closes the history and ends a resize; Add drops the selection and stops panning', () => {
   const busy = viewAfter([pick('bed-a'), { type: 'resizeToggled' }, { type: 'historyToggled' }]);
-  const summary = viewAfter([{ type: 'panelToggled', panel: 'bed-recap' }], busy);
-  assert.deepEqual([summary.panel, summary.historyOpen], ['bed-recap', false]);
+  const summary = viewAfter([{ type: 'panelToggled', panel: 'bed-summary' }], busy);
+  assert.deepEqual([summary.panel, summary.historyOpen], ['bed-summary', false]);
   const resizing = viewAfter([pick('bed-a'), { type: 'resizeToggled' }]);
-  assert.equal(viewAfter([{ type: 'panelToggled', panel: 'bed-recap' }], resizing).resizingId, null, 'a resize ends');
+  assert.equal(viewAfter([{ type: 'panelToggled', panel: 'bed-summary' }], resizing).resizingId, null, 'a resize ends');
   assert.equal(
-    viewAfter([{ type: 'panelToggled', panel: 'bed-recap' }], summary).panel,
+    viewAfter([{ type: 'panelToggled', panel: 'bed-summary' }], summary).panel,
     null,
     'pressed again it closes',
   );
   const panning = viewAfter([pick('bed-a'), { type: 'panToggled' }]);
-  for (const panel of ['add', 'add-composter']) {
+  for (const panel of ['add-bed', 'add-composter']) {
     const add = viewAfter([{ type: 'panelToggled', panel }], panning);
     assert.deepEqual([add.selectedId, add.panning], [null, false], panel);
   }
@@ -160,7 +164,7 @@ test('a panel toggles, closes the history and ends a resize; Add drops the selec
 });
 
 test('Resize toggles on the selected bed, closing the panel and the history and stopping a pan', () => {
-  const busy = viewAfter([pick('bed-a'), { type: 'panToggled' }, { type: 'panelToggled', panel: 'bed-recap' }]);
+  const busy = viewAfter([pick('bed-a'), { type: 'panToggled' }, { type: 'panelToggled', panel: 'bed-summary' }]);
   const resizing = viewAfter([{ type: 'resizeToggled' }], viewAfter([{ type: 'historyToggled' }], busy));
   assert.deepEqual(
     [resizing.resizingId, resizing.panel, resizing.historyOpen, resizing.panning],
@@ -206,7 +210,7 @@ test('Undo or Redo drops the selection and ends a resize; the bed summary and a 
   const stepped = viewAfter([{ type: 'historyStepped' }], resizing);
   assert.deepEqual([stepped.selectedId, stepped.resizingId], [null, null]);
   for (const opened of [
-    [pick('bed-a'), { type: 'panelToggled', panel: 'bed-recap' }],
+    [pick('bed-a'), { type: 'panelToggled', panel: 'bed-summary' }],
     [pick('bin-a', 'composter', true)],
   ])
     assert.equal(viewAfter([{ type: 'historyStepped' }], viewAfter(opened)).panel, null);
@@ -216,7 +220,7 @@ test('Undo or Redo drops the selection and ends a resize; the bed summary and a 
 
 test('a paste closes the panel and the history', () => {
   assert.equal(viewAfter([{ type: 'historyToggled' }, { type: 'pasted' }]).historyOpen, false);
-  assert.equal(viewAfter([{ type: 'panelToggled', panel: 'recap' }, { type: 'pasted' }]).panel, null);
+  assert.equal(viewAfter([{ type: 'panelToggled', panel: 'summary' }, { type: 'pasted' }]).panel, null);
 });
 
 // Why a resize was refused, made anew each time the handle moves.

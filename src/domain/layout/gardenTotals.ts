@@ -1,8 +1,8 @@
 /*
- * The totals of a garden's recap: the footprint of the beds in cm², plants by crop and
+ * The totals of a garden's summary: the footprint of the beds in cm², plants by crop and
  * cultivar, seed to sow in grams and the mulched areas. A bed whose plan is not valid is named
  * and adds its footprint only: nothing is counted from a plan that could not be saved.
- * See docs/planting.md, "Garden recap".
+ * See docs/planting.md, "Garden summary".
  */
 
 import type { Mutable } from '@/shared/types/mutable';
@@ -15,16 +15,16 @@ import type { CropSnapshot } from './cropSnapshot';
 import { cropLabel } from './cropSnapshot';
 import { plantTotalsByType, previewPlan } from './planPreview';
 
-// How the recap names plants and seed.
-type RecapLabels = {
+// How the summary names plants and seed.
+type TotalsLabels = {
   readonly crop: (crop: CropSnapshot) => string;
   readonly seed: (selection: SeedSelection) => string;
 };
 
-const defaultLabels: RecapLabels = { crop: cropLabel, seed: seedLabel };
+const defaultLabels: TotalsLabels = { crop: cropLabel, seed: seedLabel };
 
-/** The totals a garden's recap shows. */
-export type GardenRecapTotals = {
+/** The totals a garden's summary shows. */
+export type GardenTotals = {
   readonly occupiedAreaCm2: number;
   readonly totalPlants: number;
   /** Names of the beds whose plan is not valid. */
@@ -40,10 +40,10 @@ export type GardenRecapTotals = {
   readonly crops: readonly { readonly id: string; readonly name: string; readonly plants: number }[];
 };
 
-export function gardenRecap(beds: readonly Bed[], labels: RecapLabels = defaultLabels): GardenRecapTotals {
+export function gardenTotals(beds: readonly Bed[], labels: TotalsLabels = defaultLabels): GardenTotals {
   const byType = new Map<string, { id: string; name: string; plants: number }>();
   const invalidBeds: string[] = [];
-  const sowings: Mutable<GardenRecapTotals['sowings'][number]>[] = [];
+  const sowings: Mutable<GardenTotals['sowings'][number]>[] = [];
   const mulchAreas: PlanArea[] = [];
   let occupiedAreaCm2 = 0,
     totalPlants = 0;
@@ -79,7 +79,7 @@ export function gardenRecap(beds: readonly Bed[], labels: RecapLabels = defaultL
 }
 
 // The seed to sow in each broadcast area of a bed.
-function bedSowings(bed: Bed, plan: AreaPlan, labels: RecapLabels): GardenRecapTotals['sowings'] {
+function bedSowings(bed: Bed, plan: AreaPlan, labels: TotalsLabels): GardenTotals['sowings'] {
   return plan.areas.flatMap((area) =>
     area.kind === 'broadcast'
       ? [

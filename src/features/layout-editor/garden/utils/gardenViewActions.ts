@@ -13,13 +13,13 @@ import type { GardenViewEvent, SelectionTarget } from '@/features/layout-editor/
 export type ViewActionScope = {
   readonly send: (event: GardenViewEvent) => void;
   readonly layout: GardenLayout;
-  readonly scopeBed: string | undefined;
+  readonly correctionBedId: string | undefined;
   /** Told once a bed was removed, with its id. */
   readonly onBedRemoved: (id: string) => void;
 };
 
 /** Every action of the editor's controls that the view alone cannot take, for this render. */
-export function gardenViewActions({ send, layout, scopeBed, onBedRemoved }: ViewActionScope): GardenViewActions {
+export function gardenViewActions({ send, layout, correctionBedId, onBedRemoved }: ViewActionScope): GardenViewActions {
   const isBed = (id: string) => layout.beds.some((bed) => bed.id === id);
   function target(id: string | null): SelectionTarget {
     if (id === null) return undefined;
@@ -30,7 +30,7 @@ export function gardenViewActions({ send, layout, scopeBed, onBedRemoved }: View
     select: (id, { openDetails } = { openDetails: false }) =>
       send({ type: 'selected', id, target: target(id), openDetails }),
     editBed: (id) => {
-      if (!scopeBed || scopeBed === id) send({ type: 'bedShown', id });
+      if (!correctionBedId || correctionBedId === id) send({ type: 'bedShown', id });
     },
     undo: () => {
       layout.undo();
@@ -41,7 +41,7 @@ export function gardenViewActions({ send, layout, scopeBed, onBedRemoved }: View
       send({ type: 'historyStepped' });
     },
     removeBed: (id) => {
-      if (scopeBed || !isBed(id)) return;
+      if (correctionBedId || !isBed(id)) return;
       layout.deleteBed(id);
       send({ type: 'bedRemoved' });
       onBedRemoved(id);

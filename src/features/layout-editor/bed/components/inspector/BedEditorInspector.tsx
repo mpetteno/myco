@@ -17,7 +17,7 @@ import { Hint } from '@/shared/ui/Hint';
 import { BedAreaControls } from './BedAreaControls';
 import { BedAreaScopeField } from './BedAreaScopeField';
 import { BedForm } from './BedForm';
-import { BedRecap } from './BedRecap';
+import { BedSummary } from './BedSummary';
 import { InspectorPanel } from './InspectorPanel';
 
 type BedEditorInspectorProps = {
@@ -31,7 +31,7 @@ type BedEditorInspectorProps = {
   areaTools: BedAreaTools;
 };
 
-/** The bed editor's inspector: the selected area, the recap, advice, or the bed's settings. */
+/** The bed editor's inspector: the selected area, the summary, advice, or the bed's settings. */
 export function BedEditorInspector({
   bed,
   plan,
@@ -53,7 +53,7 @@ export function BedEditorInspector({
   const titles = {
     area: t('editor.areas'),
     bed: t('editor.bedSettings'),
-    recap: t('editor.bedSummary'),
+    summary: t('editor.bedSummary'),
     suggestions: t('editor.advice'),
   };
   return (
@@ -76,8 +76,13 @@ export function BedEditorInspector({
             <BedAreaControls key={selected.id} plan={plan} act={act} tools={areaTools} />
           </>
         )}
-        {tool === 'recap' && (
-          <BedRecap bed={bed} plan={plan} removeDisabled={areaTools.removeDisabled} onRemoveAll={act.removeAllAreas} />
+        {tool === 'summary' && (
+          <BedSummary
+            bed={bed}
+            plan={plan}
+            removeDisabled={areaTools.removeDisabled}
+            onRemoveAll={act.removeAllAreas}
+          />
         )}
         {tool === 'suggestions' && (
           <>
@@ -107,8 +112,8 @@ export function BedEditorInspector({
                 onSave={settings.position}
               />
             )}
-            <Hint>{settings.historyDraft ? t('editor.bedHistoryHelp') : t('editor.bedSettingsHelp')}</Hint>
-            {!settings.historyDraft && (
+            <Hint>{settings.correctingRecord ? t('editor.bedHistoryHelp') : t('editor.bedSettingsHelp')}</Hint>
+            {!settings.correctingRecord && (
               <>
                 <div className="space-y-3">
                   <Button variant="secondary" onClick={settings.copy}>

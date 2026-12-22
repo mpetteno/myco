@@ -10,7 +10,7 @@ import { clearanceSideNames, clearanceSides } from '@/domain/layout/plantClearan
 import type { ClearanceSide } from '@/domain/layout/plantClearances';
 import { patternComponents, plantedPatternComponents } from '@/domain/layout/rowPattern';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
-import { useCropColor } from '@/features/layout-editor/planting/hooks/CropColorContext';
+import { useCropColor } from '@/features/layout-editor/planting/hooks/CropColorIndexContext';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { mutedText } from '@/shared/ui/classNames';
 import { Hint } from '@/shared/ui/Hint';

@@ -4,13 +4,13 @@ import { WorkspacePageHeader } from '@/features/garden-workspace/components/head
 import type { DraftEditorScreen } from '@/features/garden-workspace/types/draftScreens';
 import type { HeaderPage } from '@/features/garden-workspace/types/workspaceHeader';
 import { GardenEditor } from '@/features/layout-editor/garden/components/GardenEditor';
-import type { GardenSession } from '@/features/layout-editor/garden/types/gardenSession';
+import type { GardenEditorHost } from '@/features/layout-editor/garden/types/gardenEditorHost';
 
 type Props = DraftEditorScreen & { header: HeaderPage; draft: GardenDraft };
 
 /** The open draft in the layout editor, with its history and the advice on its plan. */
 export function WorkspaceDraftEditor({ shown, data, commands, header, draft }: Props) {
-  const session: GardenSession = {
+  const host: GardenEditorHost = {
     kind: 'draft',
     renderHeader: (context) => <WorkspacePageHeader page={header} context={context} />,
     settings: commands.settings,
@@ -52,9 +52,9 @@ export function WorkspaceDraftEditor({ shown, data, commands, header, draft }: P
     <GardenEditor
       key={`${draft.id}:${data.editorRevision}`}
       garden={{ ...data.garden, ...draft.document, version: draft.version }}
-      session={session}
+      host={host}
       active={shown.editorActive}
-      actions={commands.editorActions}
+      screenCallbacks={commands.editorActions}
     />
   );
 }

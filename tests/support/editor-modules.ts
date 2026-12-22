@@ -1,10 +1,10 @@
 export { TestGardenPage as GardenPage } from './garden-page';
-export { GardenGrid } from '@/features/layout-editor/garden/components/GardenGrid';
-export { BedResizeHandles } from '@/features/layout-editor/bed/components/drawing/BedResizeHandles';
+export { GardenGrid } from '@/features/layout-editor/drawing/components/GardenGrid';
+export { BedResizeHandles } from '@/features/layout-editor/drawing/components/BedResizeHandles';
 export { AreaCanvasInfo } from '@/features/layout-editor/planting/components/AreaCanvasInfo';
 
 export { BedForm } from '@/features/layout-editor/bed/components/inspector/BedForm';
-export { BedShape } from '@/features/layout-editor/bed/components/drawing/BedShape';
+export { BedShape } from '@/features/layout-editor/drawing/components/BedShape';
 export { PlantEntryForm } from '@/features/catalogue/plants/components/PlantEntryForm';
 
 export { WorkspaceNavigationProvider } from '@/shared/navigation/WorkspaceNavigationProvider';

@@ -11,6 +11,9 @@ import type { PointCm } from '@/domain/layout/geometry';
 import { MULCH_OPENING_RADIUS_CM } from '@/domain/layout/mulchPlan';
 import { mulchColors } from '@/shared/theme/canvasPalette';
 
+// The longest side a surface's own canvas may have: browsers refuse a much larger one.
+const MAX_SURFACE_PX = 4096;
+
 /** How a mulch surface is drawn: the bed it covers and the scale. */
 export type MulchSurfaceView = {
   readonly bed: SizeCm;
@@ -54,7 +57,7 @@ export function createMulchSurface(
   const surface = document.createElement('canvas');
   const scalePxPerCm = Math.min(
     pixelsPerCm * (window.devicePixelRatio || 1),
-    4096 / Math.max(bed.widthCm, bed.lengthCm),
+    MAX_SURFACE_PX / Math.max(bed.widthCm, bed.lengthCm),
   );
   surface.width = Math.max(1, Math.ceil(bed.widthCm * scalePxPerCm));
   surface.height = Math.max(1, Math.ceil(bed.lengthCm * scalePxPerCm));

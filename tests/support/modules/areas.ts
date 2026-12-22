@@ -5,7 +5,7 @@ export * from '@/domain/catalogue/seedMixture';
 export { validateGarden } from '@/domain/gardens/gardenDocument';
 export { pastedBed } from '@/domain/layout/bedClipboard';
 export { bedClearances } from '@/domain/layout/bedClearances';
-export { gardenRecap } from '@/domain/layout/gardenRecap';
+export { gardenTotals } from '@/domain/layout/gardenTotals';
 
 export { previewPlan } from '@/domain/layout/planPreview';
 

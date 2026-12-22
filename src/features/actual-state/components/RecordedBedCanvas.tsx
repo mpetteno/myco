@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import type { AreaPlan } from '@/domain/layout/areaPlan';
 import type { Bed } from '@/domain/layout/bed';
 import { CanvasNavigation } from '@/features/canvas/components/CanvasNavigation';
-import type { CanvasCamera } from '@/features/canvas/hooks/useCanvasCamera';
+import type { CameraControls } from '@/features/canvas/hooks/useCameraControls';
 import { AreaPlanCanvas } from '@/features/layout-editor/area/components/AreaPlanCanvas';
 import type { AreaFocus } from '@/features/layout-editor/area/components/AreaPlanCanvas';
 import type { PlantCanvasSelection } from '@/features/layout-editor/planting/utils/plantSelection';
@@ -17,7 +17,7 @@ type Props = {
     readonly keyboard: boolean;
     readonly onSelect: (id: string | null, options?: { openDetails?: boolean }) => void;
   };
-  camera: CanvasCamera;
+  camera: CameraControls;
   plantSelection?: PlantCanvasSelection;
   /** Controls below the camera buttons; nothing is drawn for them when absent. */
   actions?: ReactNode;
@@ -34,7 +34,7 @@ export function RecordedBedCanvas({ bed, plan, selection, camera, plantSelection
   return (
     <div className="flex min-h-0 flex-1">
       <CanvasNavigation
-        scope="Bed"
+        scope="bed"
         disabled={false}
         camera={camera}
         focusId={selectedId ?? undefined}

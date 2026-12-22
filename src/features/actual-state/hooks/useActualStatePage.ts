@@ -18,7 +18,7 @@ import { actualStateFocus } from '@/features/actual-state/utils/actualStateFocus
 import { actualStatePanelsReducer, actualStatePanelsStart } from '@/features/actual-state/utils/actualStatePanels';
 import type { ActualStatePanels } from '@/features/actual-state/utils/actualStatePanels';
 import { shownScene } from '@/features/actual-state/utils/shownState';
-import { useCameraHandle } from '@/features/canvas/hooks/useCanvasCamera';
+import { useCameraHandle } from '@/features/canvas/hooks/useCameraControls';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import { useSettingsSave } from '@/features/layout-editor/garden/hooks/useSettingsSave';
 import { useChanged } from '@/shared/hooks/useChanged';

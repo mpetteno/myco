@@ -9,15 +9,15 @@ export type AreaConversion = 'broadcast' | 'green_manure';
 
 type Props = {
   conversion: AreaConversion;
-  entries: readonly RowComponent[];
-  retained: string;
-  onRetain: (id: string) => void;
+  components: readonly RowComponent[];
+  keptComponentId: string;
+  onKeep: (id: string) => void;
   onConfirm: () => void;
   onClose: () => void;
 };
 
 /** Asks before a mixed row area becomes broadcast or green manure, and which crop a broadcast keeps. */
-export function AreaConversionSheet({ conversion, entries, retained, onRetain, onConfirm, onClose }: Props) {
+export function AreaConversionSheet({ conversion, components, keptComponentId, onKeep, onConfirm, onClose }: Props) {
   const { t } = useI18n();
   const display = useCatalogueText();
   return (
@@ -28,12 +28,12 @@ export function AreaConversionSheet({ conversion, entries, retained, onRetain, o
           <SelectField
             id="conversion-retained-crop"
             label={t('editor.retainCrop')}
-            value={retained}
-            onChange={(event) => onRetain(event.target.value)}
+            value={keptComponentId}
+            onChange={(event) => onKeep(event.target.value)}
           >
-            {entries.map((entry, index) => (
-              <option key={entry.id} value={entry.id}>
-                {index + 1}. {entry.crop.id ? display.crop(entry.crop) : t('editor.chooseCrop')}
+            {components.map((component, index) => (
+              <option key={component.id} value={component.id}>
+                {index + 1}. {component.crop.id ? display.crop(component.crop) : t('editor.chooseCrop')}
               </option>
             ))}
           </SelectField>

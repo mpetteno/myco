@@ -467,7 +467,7 @@ test('a plan the garden refuses stays unsaved with its reason, and Undo and Redo
   await act(async () => editor().act.updateArea('area-a', { name: 'West', widthCm: bed.widthCm + 50 }));
   assert.deepEqual(offered.at(-1), 'East', 'a plan that does not fit the bed is not offered');
   assert.equal(editor().plan.dirty, true);
-  assert.ok(editor().plan.validation);
+  assert.ok(editor().plan.validationError);
 });
 
 test('an edit back to the saved plan keeps the problem shown', async () => {

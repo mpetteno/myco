@@ -34,7 +34,7 @@ writeFileSync(
   export const useElementSize=()=>({ref:useRef(null),sizePx:globalThis.__focusSize});
   export const useDarkMode=()=>globalThis.__focusDark??false;
   export const GardenGrid=()=>null;export const MulchMarks=()=>null;
-  export const PlantingMarks=()=>null;export const AreaRowDistanceGuides=()=>null;
+  export const PlantingMarks=()=>null;export const AreaMeasurementGuides=()=>null;
   export const BedAlignmentGuides=()=>null;export const BedDistanceGuides=()=>null;
 `,
 );
@@ -43,7 +43,7 @@ const entry = join(directory, 'entry.ts');
 
 writeFileSync(
   entry,
-  `export * from ${JSON.stringify(resolve('src/features/canvas/utils/planCamera.ts'))}; export { GardenCanvas } from ${JSON.stringify(resolve('src/features/layout-editor/garden/components/GardenCanvas.tsx'))}; export { AreaPlanCanvas } from ${JSON.stringify(resolve('src/features/layout-editor/area/components/AreaPlanCanvas.tsx'))};`,
+  `export * from ${JSON.stringify(resolve('src/features/canvas/utils/canvasCamera.ts'))}; export { GardenCanvas } from ${JSON.stringify(resolve('src/features/layout-editor/garden/components/GardenCanvas.tsx'))}; export { AreaPlanCanvas } from ${JSON.stringify(resolve('src/features/layout-editor/area/components/AreaPlanCanvas.tsx'))};`,
 );
 
 const { GardenCanvas, AreaPlanCanvas, zoomCamera, fitBoundsCamera } = await loadModule(entry, 'canvas', {
@@ -61,7 +61,7 @@ const { GardenCanvas, AreaPlanCanvas, zoomCamera, fitBoundsCamera } = await load
             '/GardenGrid',
             '/MulchMarks',
             '/PlantingMarks',
-            '/AreaRowDistanceGuides',
+            '/AreaMeasurementGuides',
             '/BedAlignmentGuides',
             '/BedDistanceGuides',
           ].some((suffix) => source.endsWith(suffix))
@@ -619,7 +619,7 @@ test('garden keyboard selection replaces the removed bed list and respects read-
   await render({ selectedId: other.id, readOnly: true });
   await key('Enter');
   assert.equal(opened.length, 1);
-  await render({ selectedId: other.id, editableBedId: bed.id });
+  await render({ selectedId: other.id, correctionBedId: bed.id });
   await key('Enter');
   assert.equal(opened.length, 1);
   await render({ selectedId: other.id, readOnly: true, allowReadOnlyOpen: true });

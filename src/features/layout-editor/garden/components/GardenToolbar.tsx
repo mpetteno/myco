@@ -63,7 +63,7 @@ export function GardenToolbar({ workflow, hasSelection, onOpen, open, tools, dis
             <GardenSummaryButton
               bedSelected={hasSelection}
               open={summaryOpen}
-              onToggle={() => onOpen(hasSelection ? 'bed-recap' : 'recap')}
+              onToggle={() => onOpen(hasSelection ? 'bed-summary' : 'summary')}
             />
           </div>
           {advice && (
@@ -96,7 +96,7 @@ export function GardenToolbar({ workflow, hasSelection, onOpen, open, tools, dis
                 variant="secondary"
                 aria-haspopup="dialog"
                 aria-label={hasSelection ? t('editor.moreBedActions') : t('editor.moreGardenActions')}
-                onClick={() => onOpen('actions')}
+                onClick={() => onOpen('more')}
               >
                 {t('editor.more')}
               </Button>

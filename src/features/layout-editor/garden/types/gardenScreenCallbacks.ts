@@ -7,7 +7,7 @@ import type { SavedGarden } from '@/domain/gardens/gardenDocument';
 import type { EditorContext } from '@/shared/navigation/address';
 
 /** What the editor reports to the screen that opened it. */
-export type GardenEditorActions = {
+export type GardenScreenCallbacks = {
   readonly onSaved: (garden: SavedGarden) => void;
   readonly onReload: () => Promise<void>;
   readonly onDiscardChanges: () => void;

@@ -8,23 +8,24 @@ import type { Bed } from '@/domain/layout/bed';
 import type { RectCm } from '@/domain/layout/geometry';
 import type { PlanPreview } from '@/domain/layout/planPreview';
 import { resizePlanAreas } from '@/domain/layout/resizeAreas';
-import { usePlanCamera } from '@/features/canvas/hooks/usePlanCamera';
+import { useCanvasCamera } from '@/features/canvas/hooks/useCanvasCamera';
 import type { CameraHandle } from '@/features/canvas/utils/cameraHandle';
+import type { CanvasCamera } from '@/features/canvas/utils/canvasCamera';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
-import { useAreaCanvasScene } from '@/features/layout-editor/area/hooks/useAreaCanvasScene';
-import { handleAreaCanvasKey } from '@/features/layout-editor/area/utils/areaCanvasKeyboard';
-import { BedDrawing } from '@/features/layout-editor/bed/components/drawing/BedDrawing';
+import { useAreaCanvasPlan } from '@/features/layout-editor/area/hooks/useAreaCanvasPlan';
+import { selectAreaByKey } from '@/features/layout-editor/area/utils/areaCanvasKeyboard';
+import { BedDrawing } from '@/features/layout-editor/drawing/components/BedDrawing';
+import { GardenGrid } from '@/features/layout-editor/drawing/components/GardenGrid';
 import type {
   BedAids,
   BedEdits,
   BedObstacles,
   BedOverlays,
-  BedScene,
+  BedDrawingContext,
   BedSelection,
-} from '@/features/layout-editor/bed/types/bedDrawing';
-import { GardenGrid } from '@/features/layout-editor/garden/components/GardenGrid';
+} from '@/features/layout-editor/drawing/types/bedDrawing';
 import { MulchMarks } from '@/features/layout-editor/mulch/components/MulchMarks';
-import { AreaRowDistanceGuides } from '@/features/layout-editor/planting/components/AreaRowDistanceGuides';
+import { AreaMeasurementGuides } from '@/features/layout-editor/planting/components/AreaMeasurementGuides';
 import { BedAreaBoundaryMarks } from '@/features/layout-editor/planting/components/BedAreaBoundaryMarks';
 import { PlantingMarks } from '@/features/layout-editor/planting/components/PlantingMarks';
 import { plantAtPointer } from '@/features/layout-editor/planting/utils/plantSelection';
@@ -101,19 +102,16 @@ export function AreaPlanCanvas({
   const { ref, sizePx } = useElementSize(),
     dark = useDarkMode();
   const stage = useRef<Konva.Stage>(null);
-  const camera = usePlanCamera(
+  const { camera, gesturing, canInteract, canCommit } = useCanvasCamera(
     { element: ref, stage },
     { dimensions: bed, targets: plan.areas, size: sizePx },
     { handle, panning },
   );
-  const view = camera.view;
-  const { setTransient, shown, resized, preview, cropColor, selected, index, row, measurements } = useAreaCanvasScene(
-    { plan, bed, selectedId, preview: planPreview },
-    camera.gesturing,
-  );
-  const beds = rectangles(plan, t, display);
+  const { previewArea, shown, resized, preview, cropColor, selected, rowIndex, selectedRow, measurements } =
+    useAreaCanvasPlan({ plan, bed, selectedId, preview: planPreview }, gesturing);
+  const areaRectangles = rectangles(plan, t, display);
+  const selectedRowId = selectedRow?.id ?? '';
   const keyboardEnabled = !readOnly || keyboardSelection;
-  const { canInteract, canCommit } = camera;
   const select = (id: string | null, openDetails = true) => {
     if (!plantSelection?.areaId && canInteract()) onSelect(id, { openDetails });
   };
@@ -123,31 +121,31 @@ export function AreaPlanCanvas({
   function tapCanvas(event: Konva.KonvaEventObject<MouseEvent | TouchEvent>) {
     if (plantSelection?.areaId) {
       const pointer = event.target.getStage()?.getPointerPosition();
-      if (!view || !pointer || !canInteract()) return;
-      const id = plantAtPointer(preview.points, row?.id ?? '', { xPx: pointer.x, yPx: pointer.y }, view);
+      if (!camera || !pointer || !canInteract()) return;
+      const id = plantAtPointer(preview.points, selectedRowId, { xPx: pointer.x, yPx: pointer.y }, camera);
       if (id) plantSelection.onToggle(id);
     } else if (event.target === event.target.getStage()) select(null);
   }
   const drawnBed = { ...bed, areaPlan: shown };
-  const drawing = view && {
-    scene: { garden: bed, pixelsPerCm: view.pixelsPerCm, dark, viewRotationDeg: view.rotationDeg } satisfies BedScene,
+  const drawing = camera && {
+    context: drawingContext(bed, camera, dark),
     edits: {
-      readOnly: readOnly || panning || camera.gesturing,
+      readOnly: readOnly || panning || gesturing,
       resizeEnabled: resizing,
       canResize: (next: Bed) => !!resizePlanAreas(plan, next.id, next, bed),
       resized: resized && rectangles({ ...plan, areas: resized }, t, display),
       onMove: (id: string, position: { xCm: number; yCm: number }) => {
-        const area = beds.find((item) => item.id === id);
+        const area = areaRectangles.find((item) => item.id === id);
         if (area) commit(id, { ...area, ...position });
       },
       onResize: commit,
     } satisfies BedEdits,
-    obstacles: { move: beds, resize: [] } satisfies BedObstacles,
-    aids: { showLabels: false, showDistanceGuides: !row } satisfies BedAids,
+    obstacles: { move: areaRectangles, resize: [] } satisfies BedObstacles,
+    aids: { showLabels: false, showDistanceGuides: !selectedRow } satisfies BedAids,
     selection: {
       selectedId,
       onSelect: select,
-      onPreview: setTransient,
+      onPreview: previewArea,
       onOpen: plantSelection
         ? undefined
         : (id: string) => {
@@ -158,12 +156,12 @@ export function AreaPlanCanvas({
     overlays: {
       surface: (
         <>
-          <AreaSurfaceMarks plan={shown} pixelsPerCm={view.pixelsPerCm} dark={dark} />
-          <MulchMarks areas={mulchedAreas(shown)} points={preview.points} bed={bed} pixelsPerCm={view.pixelsPerCm} />
+          <AreaSurfaceMarks plan={shown} pixelsPerCm={camera.pixelsPerCm} dark={dark} />
+          <MulchMarks areas={mulchedAreas(shown)} points={preview.points} bed={bed} pixelsPerCm={camera.pixelsPerCm} />
           <GardenGrid
             widthCm={bed.widthCm}
             lengthCm={bed.lengthCm}
-            pixelsPerCm={view.pixelsPerCm}
+            pixelsPerCm={camera.pixelsPerCm}
             dark={dark}
             surface="bed"
           />
@@ -171,25 +169,25 @@ export function AreaPlanCanvas({
       ),
       content: (
         <>
-          <BedAreaBoundaryMarks bed={drawnBed} pixelsPerCm={view.pixelsPerCm} dark={dark} />
+          <BedAreaBoundaryMarks bed={drawnBed} pixelsPerCm={camera.pixelsPerCm} dark={dark} />
           <PlantingMarks
             dark={dark}
             points={preview.points}
             rowGuides={preview.rowGuides}
-            pixelsPerCm={view.pixelsPerCm}
+            pixelsPerCm={camera.pixelsPerCm}
             cropColor={cropColor}
             showRows
             selection={
-              plantSelection?.areaId ? { areaId: row?.id ?? '', positions: plantSelection.positions } : undefined
+              plantSelection?.areaId ? { areaId: selectedRowId, positions: plantSelection.positions } : undefined
             }
           />
-          {row && (
-            <AreaRowDistanceGuides
+          {selectedRow && (
+            <AreaMeasurementGuides
               measurements={measurements}
-              bed={bed}
-              pixelsPerCm={view.pixelsPerCm}
+              bedSize={bed}
+              pixelsPerCm={camera.pixelsPerCm}
               dark={dark}
-              viewRotationDeg={view.rotationDeg}
+              cameraRotationDeg={camera.rotationDeg}
             />
           )}
         </>
@@ -198,7 +196,7 @@ export function AreaPlanCanvas({
   };
   return (
     <section className="flex h-full min-h-0 w-full flex-col overflow-hidden">
-      <AreaCanvasHeader row={row} index={index} measurements={measurements} selected={selected} />
+      <AreaCanvasHeader row={selectedRow} index={rowIndex} measurements={measurements} selected={selected} />
       <div
         ref={ref}
         data-editor-drawing
@@ -208,17 +206,17 @@ export function AreaPlanCanvas({
         aria-label={`${t('editor.canvasArea', { name: bed.name, width: bed.widthCm, length: bed.lengthCm, areas: plan.areas.length, plants: preview.points.length })}${keyboardEnabled ? ` ${t('editor.canvasAreaKeys')}` : ''}`}
         onKeyDown={
           keyboardEnabled && !panning && !plantSelection?.areaId
-            ? (event) => handleAreaCanvasKey(event, beds, selectedId, onSelect)
+            ? (event) => selectAreaByKey(event, areaRectangles, selectedId, onSelect)
             : undefined
         }
-        className={`min-h-0 flex-1 touch-none overflow-hidden bg-stone-100 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-green-600 dark:bg-stone-950 ${panCursor(panning, camera.gesturing)}`}
+        className={`min-h-0 flex-1 touch-none overflow-hidden bg-stone-100 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-green-600 dark:bg-stone-950 ${panCursor(panning, gesturing)}`}
       >
-        {view && drawing && (
-          <AreaCanvasStage stage={stage} size={sizePx} view={view} bed={bed} dark={dark} onTap={tapCanvas}>
+        {camera && drawing && (
+          <AreaCanvasStage stage={stage} size={sizePx} camera={camera} bed={bed} dark={dark} onTap={tapCanvas}>
             <BedDrawing
-              key={camera.gesturing ? 'camera' : 'edit'}
-              beds={beds}
-              scene={drawing.scene}
+              key={gesturing ? 'camera' : 'edit'}
+              beds={areaRectangles}
+              context={drawing.context}
               edits={drawing.edits}
               obstacles={drawing.obstacles}
               aids={drawing.aids}
@@ -234,6 +232,13 @@ export function AreaPlanCanvas({
 
 const rectangles = (plan: AreaPlan, t: Translator, display: CatalogueText): Bed[] =>
   plan.areas.map((area) => ({ ...area, name: display.area(area, t) }));
+
+const drawingContext = (bed: Bed, camera: CanvasCamera, dark: boolean): BedDrawingContext => ({
+  garden: bed,
+  pixelsPerCm: camera.pixelsPerCm,
+  dark,
+  cameraRotationDeg: camera.rotationDeg,
+});
 
 // The pointer while panning: a closed hand during a drag, an open one otherwise.
 function panCursor(panning: boolean, gesturing: boolean): string {

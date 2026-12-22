@@ -17,8 +17,8 @@ import type { WorkspaceModel } from '@/features/garden-workspace/types/workspace
 import type { ScreenShown } from '@/features/garden-workspace/types/workspaceScreens';
 import type { WorkspaceCorrection, WorkspaceDraft } from '@/features/garden-workspace/types/workspaceTypes';
 import type { EditorBridge } from '@/features/layout-editor/garden/types/editorBridge';
-import type { GardenEditorActions } from '@/features/layout-editor/garden/types/gardenEditorActions';
-import type { GardenSession } from '@/features/layout-editor/garden/types/gardenSession';
+import type { GardenEditorHost } from '@/features/layout-editor/garden/types/gardenEditorHost';
+import type { GardenScreenCallbacks } from '@/features/layout-editor/garden/types/gardenScreenCallbacks';
 import type { GardenSettingsOptions } from '@/features/layout-editor/garden/types/gardenSettings';
 import type { DataError } from '@/shared/errors/dataError';
 
@@ -83,14 +83,14 @@ export type DraftEditorCommands = {
   readonly settings: GardenSettingsOptions;
   /** What the workspace reads the editor through. */
   readonly bridge: RefObject<EditorBridge | null>;
-  readonly save: GardenSession['save'];
+  readonly save: GardenEditorHost['save'];
   readonly onSaveError: (failure: DataError | null) => void;
   readonly returnToBedRecap: () => void;
   /** Opens the planner on an activity the advice names. */
   readonly planActivity: (key: string) => void;
   /** Reads the work again, and leaves the day as it is. */
   readonly refreshWork: () => void;
-  readonly editorActions: GardenEditorActions;
+  readonly editorActions: GardenScreenCallbacks;
 };
 
 /** The open draft in the layout editor, with its history and the advice on its plan. */
@@ -115,7 +115,7 @@ export type CorrectionEditorCommands = {
   readonly review: () => void;
   readonly bridge: RefObject<EditorBridge | null>;
   readonly hasLocalChanges: () => boolean;
-  readonly editorActions: GardenEditorActions;
+  readonly editorActions: GardenScreenCallbacks;
 };
 
 /** A record of the garden opened in the layout editor to correct it. */

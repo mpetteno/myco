@@ -2,19 +2,19 @@ import { useMemo } from 'react';
 import type { ReactNode } from 'react';
 
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
-import { gardenRecap } from '@/domain/layout/gardenRecap';
-import type { GardenRecapTotals } from '@/domain/layout/gardenRecap';
+import { gardenTotals } from '@/domain/layout/gardenTotals';
+import type { GardenTotals } from '@/domain/layout/gardenTotals';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import { MulchEstimateSummary } from '@/features/layout-editor/mulch/components/MulchEstimateSummary';
 import type { Translator } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
-import { mutedText, dangerText, recapBox } from '@/shared/ui/classNames';
+import { mutedText, dangerText, summaryBox } from '@/shared/ui/classNames';
 import { formatArea } from '@/shared/units/area';
 import { formatGrams } from '@/shared/units/mass';
 
 import { CompostSummary } from './CompostSummary';
 
-export function GardenRecap({
+export function GardenSummary({
   garden,
   scope = 'garden',
   phoneLayout,
@@ -27,12 +27,12 @@ export function GardenRecap({
 }) {
   const { t, locale } = useI18n();
   const display = useCatalogueText();
-  // Kept by hand: the recap checks the plan of every bed.
-  const recap = useMemo(() => gardenRecap(garden.beds, display), [garden.beds, display]);
+  // Kept by hand: the totals check the plan of every bed.
+  const totals = useMemo(() => gardenTotals(garden.beds, display), [garden.beds, display]);
   const surfaceCm2 = garden.dimensions.widthCm * garden.dimensions.lengthCm;
-  const areaOutsideBedsCm2 = surfaceCm2 - recap.occupiedAreaCm2;
+  const areaOutsideBedsCm2 = surfaceCm2 - totals.occupiedAreaCm2;
   const compost = scope === 'garden' && (
-    <CompostSummary occupiedAreaCm2={recap.occupiedAreaCm2} composters={garden.composters} />
+    <CompostSummary occupiedAreaCm2={totals.occupiedAreaCm2} composters={garden.composters} />
   );
   const surface = (
     <div className="flex justify-between gap-3">
@@ -44,7 +44,7 @@ export function GardenRecap({
     <>
       <div className="flex justify-between gap-3">
         <dt>{t('editor.occupiedBeds')}</dt>
-        <dd className="shrink-0">{formatArea(recap.occupiedAreaCm2, locale)}</dd>
+        <dd className="shrink-0">{formatArea(totals.occupiedAreaCm2, locale)}</dd>
       </div>
       <div className="flex justify-between gap-3">
         <dt>{t('editor.areaOutsideBeds')}</dt>
@@ -52,7 +52,7 @@ export function GardenRecap({
       </div>
     </>
   );
-  const mulch = <MulchEstimateSummary areas={recap.mulchAreas} showLayers={scope === 'bed'} />;
+  const mulch = <MulchEstimateSummary areas={totals.mulchAreas} showLayers={scope === 'bed'} />;
   return (
     <div className="space-y-4 text-sm">
       {!phoneLayout && (
@@ -65,7 +65,7 @@ export function GardenRecap({
         className={
           phoneLayout
             ? 'space-y-2 rounded-xl border border-stone-200 bg-white p-3 dark:border-stone-700 dark:bg-stone-900'
-            : recapBox
+            : summaryBox
         }
       >
         {!phoneLayout && surface}
@@ -77,17 +77,17 @@ export function GardenRecap({
         )}
         <div className="flex justify-between gap-3">
           <dt>{t('editor.totalPlants')}</dt>
-          <dd>{recap.invalidBeds.length ? '—' : recap.totalPlants.toLocaleString(locale)}</dd>
+          <dd>{totals.invalidBeds.length ? '—' : totals.totalPlants.toLocaleString(locale)}</dd>
         </div>
         {!phoneLayout && footprint}
       </dl>
       {!phoneLayout && compost}
-      <PlantTotals recap={recap} bedCount={garden.beds.length} />
-      {recap.sowings.length > 0 && (
+      <PlantTotals totals={totals} bedCount={garden.beds.length} />
+      {totals.sowings.length > 0 && (
         <section aria-label={t('editor.broadcastQuantities')} className="space-y-2">
           <h3 className="font-semibold">{t('editor.broadcastQuantities')}</h3>
           <ul className="space-y-2">
-            {recap.sowings.map((sowing) => (
+            {totals.sowings.map((sowing) => (
               <li key={sowing.id}>
                 <span className="font-medium">{sowing.name}</span> · {formatGrams(sowing.quantity, locale)}
                 {(scope === 'garden' || sowing.greenManure) && (
@@ -123,20 +123,20 @@ export function GardenRecap({
   );
 }
 
-function PlantTotals({ recap, bedCount }: { recap: GardenRecapTotals; bedCount: number }) {
+function PlantTotals({ totals, bedCount }: { totals: GardenTotals; bedCount: number }) {
   const { t, locale } = useI18n();
-  if (recap.invalidBeds.length)
+  if (totals.invalidBeds.length)
     return (
       <p role="alert" className={dangerText}>
-        {t('editor.invalidTotals', { beds: recap.invalidBeds.join(', ') })}
+        {t('editor.invalidTotals', { beds: totals.invalidBeds.join(', ') })}
       </p>
     );
-  if (recap.crops.length)
+  if (totals.crops.length)
     return (
       <section aria-label={t('editor.gardenPlantsByType')} className="space-y-2">
         <h3 className="font-semibold">{t('editor.plantsByType')}</h3>
         <ul className="space-y-2">
-          {recap.crops.map((crop) => (
+          {totals.crops.map((crop) => (
             <li key={crop.id} className="flex justify-between gap-3">
               <span className="min-w-0 break-words">{crop.name}</span>
               <span className="shrink-0">{t('editor.plants', { count: crop.plants.toLocaleString(locale) })}</span>
@@ -145,7 +145,7 @@ function PlantTotals({ recap, bedCount }: { recap: GardenRecapTotals; bedCount: 
         </ul>
       </section>
     );
-  if (recap.sowings.length) return null;
+  if (totals.sowings.length) return null;
   return <p className={mutedText}>{bedCount ? t('editor.emptyRows') : t('editor.noBeds')}</p>;
 }
 

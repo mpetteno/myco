@@ -6,7 +6,7 @@
 
 import type { KeyboardEvent } from 'react';
 
-export function handleAreaCanvasKey(
+export function selectAreaByKey(
   event: KeyboardEvent<HTMLElement>,
   areas: readonly { id: string }[],
   selectedId: string | null,

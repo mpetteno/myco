@@ -5,7 +5,7 @@ import { Group, Rect } from 'react-konva';
 import type { Bed } from '@/domain/layout/bed';
 import { bedMovePosition } from '@/domain/layout/bedMovement';
 import type { PointCm } from '@/domain/layout/geometry';
-import type { BedAccess, BedLook, BedRoom, BedShapeHandlers } from '@/features/layout-editor/bed/types/bedDrawing';
+import type { BedAccess, BedLook, BedRoom, BedShapeHandlers } from '@/features/layout-editor/drawing/types/bedDrawing';
 import { BedPlantingMarks } from '@/features/layout-editor/planting/components/BedPlantingMarks';
 import { canvasPalette } from '@/shared/theme/canvasPalette';
 

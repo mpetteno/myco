@@ -15,7 +15,10 @@ import type { GardenDocument } from '@/domain/gardens/gardenDocument';
 import type { ActualStateWork } from '@/features/actual-state/utils/actualStateFocus';
 import { missingMessage } from '@/features/actual-state/utils/shownState';
 import type { ShownState } from '@/features/actual-state/utils/shownState';
-import { CropColorContext, useGardenCropColors } from '@/features/layout-editor/planting/hooks/CropColorContext';
+import {
+  CropColorIndexContext,
+  useGardenCropColors,
+} from '@/features/layout-editor/planting/hooks/CropColorIndexContext';
 import { TransplantPositionPicker } from '@/features/planning/components/work/TransplantPositionPicker';
 import { SeedbedLinesPreview } from '@/features/seedbed/components/SeedbedLinesPreview';
 import { useI18n } from '@/shared/i18n/I18nProvider';
@@ -51,7 +54,7 @@ export function ShownStateBody({ shownState, work, scene, bed, garden, missing }
   const layout = transplantPlan && scene && activity ? transplantArea(scene, activity) : undefined;
   const drawn = bed || garden;
   return (
-    <CropColorContext value={colors}>
+    <CropColorIndexContext value={colors}>
       <TransplantNotice activity={activity} transplanted={!!work.transplant} />
       {layout && transplantPlan ? (
         <div className="min-h-0 overflow-y-auto p-4">
@@ -61,7 +64,7 @@ export function ShownStateBody({ shownState, work, scene, bed, garden, missing }
       ) : (
         drawn || missing || <p className="p-4 text-center text-sm">{t(missingMessage(shownState, scene))}</p>
       )}
-    </CropColorContext>
+    </CropColorIndexContext>
   );
 }
 

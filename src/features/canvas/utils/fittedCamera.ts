@@ -7,9 +7,9 @@
 
 import type { SizeCm } from '@/domain/layout/garden';
 import type { RectCm } from '@/domain/layout/geometry';
-import type { CanvasSize, PlanCamera } from '@/features/canvas/utils/planCamera';
+import type { CanvasSize, CanvasCamera } from '@/features/canvas/utils/canvasCamera';
 
-export function getLayoutBounds(garden: SizeCm, footprints: readonly RectCm[]): RectCm {
+export function boundsWithFootprints(garden: SizeCm, footprints: readonly RectCm[]): RectCm {
   let left = 0,
     top = 0,
     right = garden.widthCm,
@@ -23,7 +23,7 @@ export function getLayoutBounds(garden: SizeCm, footprints: readonly RectCm[]): 
   return { xCm: left, yCm: top, widthCm: right - left, lengthCm: bottom - top };
 }
 
-export function getGardenViewport(garden: SizeCm, sizePx: CanvasSize, layout?: RectCm): PlanCamera | null {
+export function fittedCamera(garden: SizeCm, sizePx: CanvasSize, layout?: RectCm): CanvasCamera | null {
   const paddingPx = layout ? 28 : 18; // Leave room for labels outside composter footprints.
   const availableWidthPx = sizePx.widthPx - paddingPx * 2;
   const availableHeightPx = sizePx.heightPx - paddingPx * 2;

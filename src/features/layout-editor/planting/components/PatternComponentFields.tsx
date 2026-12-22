@@ -13,7 +13,7 @@ import { SMALLEST_POSITIVE_AMOUNT } from '@/shared/ui/numberInput';
 type Props = {
   area: PatternRowArea;
   pattern: MixedPattern;
-  entry: RowComponent;
+  component: RowComponent;
   index: number;
   color: string | undefined;
   /** The plants of this entry, when the preview counts them. */
@@ -23,10 +23,10 @@ type Props = {
 };
 
 /** One entry of a mixed pattern: its crop, the gap between its plants and its place in the sequence. */
-export function PatternEntryFields({ area, pattern, entry, index, color, plants, catalogue, onChange }: Props) {
+export function PatternComponentFields({ area, pattern, component, index, color, plants, catalogue, onChange }: Props) {
   const { t } = useI18n();
   const withEntry = (change: Partial<RowComponent>) =>
-    pattern.components.map((item) => (item.id === entry.id ? { ...item, ...change } : item));
+    pattern.components.map((item) => (item.id === component.id ? { ...item, ...change } : item));
   return (
     <li className={fieldGroup}>
       <p className="flex items-center gap-2 text-sm font-semibold">
@@ -37,8 +37,8 @@ export function PatternEntryFields({ area, pattern, entry, index, color, plants,
       <CropCultivarFields
         searchable
         catalogue={catalogue}
-        idPrefix={`pattern-${entry.id}`}
-        crop={entry.crop.id ? entry.crop : undefined}
+        idPrefix={`pattern-${component.id}`}
+        crop={component.crop.id ? component.crop : undefined}
         onCrop={(crop) => {
           const components = withEntry({ crop, plantSpacingCm: crop.plantSpacingCm ?? 0 });
           // A row gap already set stays; otherwise the widest crop's, once every entry has a crop that names one.
@@ -49,22 +49,22 @@ export function PatternEntryFields({ area, pattern, entry, index, color, plants,
       />
       <div className="flex items-end gap-2">
         <NumberField
-          id={`pattern-spacing-${entry.id}`}
+          id={`pattern-spacing-${component.id}`}
           label={t('editor.betweenPlants')}
           required
           min={SMALLEST_POSITIVE_AMOUNT}
           step="any"
-          value={entry.plantSpacingCm || ''}
+          value={component.plantSpacingCm || ''}
           onChange={(event) =>
             onChange({ ...pattern, components: withEntry({ plantSpacingCm: Number(event.target.value) }) })
           }
         />
         <Button
           variant="secondary"
-          disabled={!entry.crop.plantSpacingCm}
+          disabled={!component.crop.plantSpacingCm}
           aria-label={t('editor.resetEntrySpacing', { number: index + 1 })}
           onClick={() => {
-            const spacing = entry.crop.plantSpacingCm;
+            const spacing = component.crop.plantSpacingCm;
             if (spacing) onChange({ ...pattern, components: withEntry({ plantSpacingCm: spacing }) });
           }}
         >

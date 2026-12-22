@@ -2,7 +2,7 @@ import type { PlanArea } from '@/domain/layout/areaPlan';
 import { formatMulchEstimate, totalMulchEstimates } from '@/domain/layout/mulchEstimate';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import { useI18n } from '@/shared/i18n/I18nProvider';
-import { mutedText, recapBox } from '@/shared/ui/classNames';
+import { mutedText, summaryBox } from '@/shared/ui/classNames';
 import { Hint } from '@/shared/ui/Hint';
 import { formatArea } from '@/shared/units/area';
 
@@ -26,7 +26,7 @@ export function MulchEstimateSummary({
       <h3 className="font-semibold">{t('mulch.quantities')}</h3>
       {totals.length > 0 && (
         <>
-          <dl className={recapBox}>
+          <dl className={summaryBox}>
             {totals.map((total) => {
               const { key, name, layersWithoutDepth, layersWithoutWeight } = total;
               const amount = formatMulchEstimate(total, locale);

@@ -12,7 +12,7 @@ export type EditorBridge = {
   beforeLeaving: () => Promise<DataError | null>;
   /** Whether a bed open in the editor shows a plan the garden has not taken. */
   bedUnsaved?: () => boolean;
-  getCurrent: () => SavedGarden;
+  lastSavedGarden: () => SavedGarden;
   getEditingBedId?: () => string | null;
   adopt?: (garden: SavedGarden) => void;
 };

@@ -18,9 +18,9 @@ export type DraftHistoryScope =
   | { kind: 'bed'; bed: Bed; plan?: AreaPlan; areaId?: string }
   | { kind: 'seedbed' };
 
-// What both kinds of session give the editor: its header, its bridge, its save and whether a
+// What both kinds of host give the editor: its header, its bridge, its save and whether a
 // workflow holds it.
-type SessionBase = {
+type EditorHostBase = {
   readonly renderHeader: EditorHeaderRenderer;
   readonly bridge: Ref<EditorBridge>;
   readonly save: (current: SavedGarden, document: GardenDocument) => Promise<SavedGarden>;
@@ -28,7 +28,7 @@ type SessionBase = {
 };
 
 /** A draft open in the editor: its settings, history and advice, and the bed to open. */
-export type DraftGardenSession = SessionBase & {
+export type DraftEditorHost = EditorHostBase & {
   readonly kind: 'draft';
   readonly settings?: GardenSettingsOptions;
   readonly draftHistory?: {
@@ -48,9 +48,9 @@ export type DraftGardenSession = SessionBase & {
 };
 
 /** A record corrected in the editor: the bed it is limited to, its two actions, Reload, and its local changes. */
-export type CorrectionGardenSession = SessionBase & {
+export type CorrectionEditorHost = EditorHostBase & {
   readonly kind: 'correction';
-  readonly bedId?: string;
+  readonly correctionBedId?: string;
   readonly primaryAction: ReactNode;
   readonly secondaryAction: ReactNode;
   readonly onReloadVersion: () => void;
@@ -58,4 +58,4 @@ export type CorrectionGardenSession = SessionBase & {
 };
 
 /** What the layout editor is opened for. */
-export type GardenSession = DraftGardenSession | CorrectionGardenSession;
+export type GardenEditorHost = DraftEditorHost | CorrectionEditorHost;

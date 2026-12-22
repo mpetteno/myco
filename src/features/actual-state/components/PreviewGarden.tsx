@@ -2,7 +2,7 @@ import { useState } from 'react';
 
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
 import { CanvasNavigation } from '@/features/canvas/components/CanvasNavigation';
-import { useCanvasCamera } from '@/features/canvas/hooks/useCanvasCamera';
+import { useCameraControls } from '@/features/canvas/hooks/useCameraControls';
 import { ComposterDetails } from '@/features/composters/components/ComposterDetails';
 import { ComposterFill } from '@/features/composters/components/ComposterFill';
 import { GardenCanvas, gardenCanvasId } from '@/features/layout-editor/garden/components/GardenCanvas';
@@ -12,13 +12,13 @@ const readOnlyMode = { readOnly: true };
 
 export function PreviewGarden({ scene, day, gardenId }: { scene: GardenDocument; day: string; gardenId?: string }) {
   const [selected, setSelected] = useState<string | null>(null);
-  const camera = useCanvasCamera();
+  const camera = useCameraControls();
   const composter = scene.composters?.find((bin) => bin.id === selected);
   return (
     <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
       <div className="flex min-h-0 min-w-0 flex-1">
         <CanvasNavigation
-          scope="Garden"
+          scope="garden"
           disabled={false}
           camera={camera}
           focusId={selected ?? undefined}

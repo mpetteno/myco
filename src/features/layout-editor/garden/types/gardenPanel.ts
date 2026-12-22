@@ -2,10 +2,10 @@
 
 export type GardenPanel =
   | 'settings'
-  | 'recap'
-  | 'bed-recap'
+  | 'summary'
+  | 'bed-summary'
   | 'advice'
-  | 'add'
+  | 'add-bed'
   | 'add-composter'
   | 'composter'
-  | 'actions';
+  | 'more';

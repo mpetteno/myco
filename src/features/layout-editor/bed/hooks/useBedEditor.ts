@@ -33,7 +33,7 @@ import {
   steppedPlan,
 } from '@/features/layout-editor/bed/utils/bedPlanState';
 import type { BedPlanEvent, BedPlanState, HistoryDirection } from '@/features/layout-editor/bed/utils/bedPlanState';
-import { useGardenCropColors } from '@/features/layout-editor/planting/hooks/CropColorContext';
+import { useGardenCropColors } from '@/features/layout-editor/planting/hooks/CropColorIndexContext';
 import { errorText, invalidError } from '@/shared/errors/dataError';
 import type { DataError } from '@/shared/errors/dataError';
 import { messageText } from '@/shared/i18n/i18n';
@@ -58,7 +58,7 @@ export type BedPlanView = {
   readonly cropColors: CropColorMap;
   readonly advice: readonly CompanionPair[];
   /** Why the plan cannot be saved, or null. */
-  readonly validation: string | null;
+  readonly validationError: string | null;
   /** Why the last action was refused, or empty. */
   readonly error: string;
   /** The plan shown is not the one the garden last took. */
@@ -194,7 +194,7 @@ export function useBedEditor({
   // Kept by hand: the advice compares every pair of crops in the plan.
   const advice = useMemo(() => (catalogue ? areaCompanionAdvice(plan, catalogue) : []), [plan, catalogue]);
   // Kept by hand: the check lays out every row of the plan.
-  const validation = useMemo(() => {
+  const validationError = useMemo(() => {
     const problem = validateAreaPlan(plan, bed);
     return problem && messageText(t, problem);
   }, [plan, bed, t]);
@@ -238,7 +238,7 @@ export function useBedEditor({
       preview,
       cropColors,
       advice,
-      validation,
+      validationError,
       error: error ? errorText(error, t) : '',
       dirty,
       resizing: !!resizingId && resizingId === selectedId && plan.areas.some((area) => area.id === resizingId),

@@ -39,7 +39,7 @@ export class GardenSaveQueue {
   ) {}
 
   getSnapshot = (): GardenSaveStatus => this.status;
-  getCurrent = (): SavedGarden => this.current;
+  lastSavedGarden = (): SavedGarden => this.current;
   adopt = (garden: SavedGarden): void => {
     if (this.pending || this.running) throw new Error('Finish saving before refreshing the current garden.');
     this.current = garden;

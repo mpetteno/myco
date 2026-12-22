@@ -118,7 +118,7 @@ test('copy, paste and reload preserve independent overrides and summary quantiti
     [first.clearancesCm, first.clearancesCm],
   );
   const count = model.previewPlan(loaded, size).points.length;
-  assert.equal(areas.gardenRecap([{ ...size, areaPlan: loaded }]).totalPlants, count);
+  assert.equal(areas.gardenTotals([{ ...size, areaPlan: loaded }]).totalPlants, count);
 });
 
 test('a row gap in an alternating pattern with a crop not planted is judged by the crops of the rows on each side', () => {

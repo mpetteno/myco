@@ -20,15 +20,7 @@ const declared =
 const passedOn = /^export (?:type )?(?:\{|\*).*/gm;
 
 // Rename one of each pair, then take its name off this list.
-const sharedNames = [
-  'BedAdvice',
-  'BedLeave',
-  'CalendarActivity',
-  'CalendarFilters',
-  'ComposterDetails',
-  'PlantOutcome',
-  'WorkCalendar',
-];
+const sharedNames = ['CalendarActivity', 'CalendarFilters', 'ComposterDetails', 'PlantOutcome', 'WorkCalendar'];
 
 function sources(directory) {
   return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {

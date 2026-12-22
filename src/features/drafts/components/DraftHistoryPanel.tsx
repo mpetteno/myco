@@ -8,7 +8,7 @@ import {
   draftHistoryButtonId,
   draftHistoryPanelId,
 } from '@/features/layout-editor/garden/components/DraftHistoryButton';
-import type { DraftHistoryScope } from '@/features/layout-editor/garden/types/gardenSession';
+import type { DraftHistoryScope } from '@/features/layout-editor/garden/types/gardenEditorHost';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { EditorSidebar } from '@/shared/ui/EditorSidebar';
 import { SidebarSubtitle } from '@/shared/ui/SidebarSubtitle';

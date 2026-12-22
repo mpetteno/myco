@@ -1,21 +1,21 @@
 import { Group, Line, Text } from 'react-konva';
 
 import type { SizeCm } from '@/domain/layout/garden';
-import type { PlanCamera } from '@/features/canvas/utils/planCamera';
+import type { CanvasCamera } from '@/features/canvas/utils/canvasCamera';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { canvasPalette } from '@/shared/theme/canvasPalette';
 
 type Props = {
   dimensions: SizeCm;
-  view: PlanCamera;
+  camera: CanvasCamera;
   dark: boolean;
 };
 
-export function GardenDimensionGuides({ dimensions, view, dark }: Props) {
+export function GardenDimensionGuides({ dimensions, camera, dark }: Props) {
   const { locale } = useI18n();
   const format = new Intl.NumberFormat(locale, { style: 'unit', unit: 'centimeter' });
   const colors = canvasPalette(dark);
-  const { pixelsPerCm, rotationDeg } = view;
+  const { pixelsPerCm, rotationDeg } = camera;
   const turned = rotationDeg === 90;
   const horizontalCm = turned ? dimensions.lengthCm : dimensions.widthCm;
   const verticalCm = turned ? dimensions.widthCm : dimensions.lengthCm;

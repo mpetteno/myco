@@ -4,7 +4,7 @@ import { areaNoteTarget } from '@/domain/notes/notes';
 import { useActualStateCommands, useActualStateShown } from '@/features/actual-state/hooks/actualStateContext';
 import type { ShownBedState } from '@/features/actual-state/hooks/useShownBed';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
-import { GardenRecap } from '@/features/layout-editor/garden/components/GardenRecap';
+import { GardenSummary } from '@/features/layout-editor/garden/components/GardenSummary';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
 import { RecordedAreaDetails } from './RecordedAreaDetails';
@@ -22,7 +22,7 @@ export function ShownBedPanel({ bed, scene, state }: Props) {
   const { area, details } = state.recorded;
   const showingArea = shown.bedTool === 'area' && !!area;
   const hide = () => commands.showBedTool({ tool: shown.bedTool, open: false });
-  const recap = { ...scene, name: bed.name, dimensions: bed, beds: [bed] };
+  const bedAsGarden = { ...scene, name: bed.name, dimensions: bed, beds: [bed] };
   const openNotes = shown.openNotes;
   return (
     <RecordedBedPanel
@@ -46,7 +46,7 @@ export function ShownBedPanel({ bed, scene, state }: Props) {
           {records.renderPlantStatistics?.(bed.id, area.id)}
         </>
       ) : (
-        <GardenRecap scope="bed" garden={recap} afterCrops={records.renderPlantStatistics?.(bed.id)} />
+        <GardenSummary scope="bed" garden={bedAsGarden} afterCrops={records.renderPlantStatistics?.(bed.id)} />
       )}
     </RecordedBedPanel>
   );

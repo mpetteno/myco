@@ -131,7 +131,6 @@ export function settersHandedOut(files = sourceFiles(), read = readSource) {
 // What breaks the rule today. A file that stops carrying a raw setter leaves the list, and
 // a count only falls. Stage 6 rebuilds these screens and empties both lists.
 const rawSetterFiles = {
-  'src/features/layout-editor/area/hooks/useAreaCanvasScene.ts': 1,
   'src/shared/photos/usePhotoDraft.ts': 1,
 };
 
@@ -140,7 +139,7 @@ const hooksWithSetters = [
   'src/features/drafts/hooks/useDraftListView.ts useDraftListView: setChoice',
   'src/features/garden-workspace/hooks/useEditorReturn.ts useEditorReturn: setReported',
   'src/features/garden-workspace/hooks/usePhoneNavigation.ts usePhoneNavigation: setNoteSaved',
-  'src/features/layout-editor/area/hooks/useAreaCanvasScene.ts useAreaCanvasScene: setTransient',
+  'src/features/layout-editor/area/hooks/useAreaCanvasPlan.ts useAreaCanvasPlan: setDraggedArea',
   'src/features/notes/hooks/useGardenNotes.ts useGardenNotes: setPending',
   'src/features/planning/hooks/useAmendmentAmount.ts useAmendmentAmount: setAdded',
   'src/shared/photos/usePhotoDraft.ts usePhotoDraft: setBlocked',

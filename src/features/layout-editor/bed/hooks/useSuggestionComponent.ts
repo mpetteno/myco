@@ -25,7 +25,7 @@ export function useSuggestionComponent(selected: PlanArea | undefined): Suggesti
   return {
     suggestionComponentId: mixedPattern ? pickedComponent(mixedPattern, selected?.id, suggestionTarget) : null,
     selectSuggestionComponent: (componentId: string) => {
-      if (selected && mixedPattern?.components.some((entry) => entry.id === componentId))
+      if (selected && mixedPattern?.components.some((component) => component.id === componentId))
         setSuggestionTarget({ areaId: selected.id, componentId });
     },
   };
@@ -34,5 +34,5 @@ export function useSuggestionComponent(selected: PlanArea | undefined): Suggesti
 // The crop picked for this area while the pattern still has it, or else the first crop.
 function pickedComponent(pattern: MixedPattern, areaId: string | undefined, target: Target | null) {
   const componentId = target?.areaId === areaId ? target?.componentId : undefined;
-  return (pattern.components.find((entry) => entry.id === componentId) ?? pattern.components[0]).id;
+  return (pattern.components.find((component) => component.id === componentId) ?? pattern.components[0]).id;
 }

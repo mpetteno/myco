@@ -9,7 +9,7 @@ import type { RowPattern } from '@/domain/layout/rowPattern';
 import { addRowComponent } from '@/domain/layout/rowPatternEdits';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import type { BedPlanActions, BedPlanView } from '@/features/layout-editor/bed/hooks/useBedEditor';
-import { useCropColor } from '@/features/layout-editor/planting/hooks/CropColorContext';
+import { useCropColor } from '@/features/layout-editor/planting/hooks/CropColorIndexContext';
 import type { TranslationKey } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
@@ -18,10 +18,10 @@ import { Hint } from '@/shared/ui/Hint';
 import { SelectField } from '@/shared/ui/SelectField';
 
 import { InRowSequenceFields } from './InRowSequenceFields';
-import { PatternEntryFields } from './PatternEntryFields';
+import { PatternComponentFields } from './PatternComponentFields';
 import { PlantClearanceFields } from './PlantClearanceFields';
-import { PlantingAreaFields } from './PlantingAreaFields';
 import { RowLayoutFields } from './RowLayoutFields';
+import { SingleCropRowFields } from './SingleCropRowFields';
 import { SinglePatternSheet } from './SinglePatternSheet';
 
 // The message that names each kind of gap that is narrower than recommended.
@@ -45,7 +45,7 @@ export function RowPatternFields({ area, bed, plan, catalogue, act }: Props) {
     return entry && cropColor(entry.crop);
   };
   const [confirmSingle, setConfirmSingle] = useState(false),
-    [retained, setRetained] = useState('');
+    [keptComponentId, setKeptComponentId] = useState('');
   const update = (pattern: RowPattern, extra: { rowSpacingCm?: number } = {}) =>
     act.updateArea(area.id, { pattern, ...extra });
   const totals = plan.preview.areas.get(area.id);
@@ -60,7 +60,7 @@ export function RowPatternFields({ area, bed, plan, catalogue, act }: Props) {
         values={rowPatternKinds}
         onChoose={(kind) => {
           if (kind === 'single' && pattern.kind !== 'single') {
-            setRetained(components[0].id);
+            setKeptComponentId(components[0].id);
             setConfirmSingle(true);
           } else act.changePattern(kind);
         }}
@@ -82,7 +82,7 @@ export function RowPatternFields({ area, bed, plan, catalogue, act }: Props) {
         </div>
       )}
       {pattern.kind === 'single' && (
-        <PlantingAreaFields
+        <SingleCropRowFields
           area={area}
           crop={pattern}
           plan={plan.areaPlan}
@@ -100,11 +100,11 @@ export function RowPatternFields({ area, bed, plan, catalogue, act }: Props) {
           </Hint>
           <ol className="space-y-3">
             {pattern.components.map((entry, index) => (
-              <PatternEntryFields
+              <PatternComponentFields
                 key={entry.id}
                 area={area}
                 pattern={pattern}
-                entry={entry}
+                component={entry}
                 index={index}
                 color={colorFor(entry.id)}
                 plants={
@@ -149,10 +149,10 @@ export function RowPatternFields({ area, bed, plan, catalogue, act }: Props) {
       {confirmSingle && (
         <SinglePatternSheet
           components={components}
-          retained={retained}
-          onRetain={setRetained}
+          keptComponentId={keptComponentId}
+          onKeep={setKeptComponentId}
           onConfirm={() => {
-            act.changePattern('single', retained);
+            act.changePattern('single', keptComponentId);
             setConfirmSingle(false);
           }}
           onClose={() => setConfirmSingle(false)}

@@ -1,7 +1,7 @@
 /*
  * Edits to the rows of a plan: changing the kind of pattern, adding, removing and moving its
- * entries, splitting an area in two. Each returns a new value. Only a split is checked: the
- * others may leave a blank entry or a row spacing of 0, which a plan cannot be saved with.
+ * components, splitting an area in two. Each returns a new value. Only a split is checked: the
+ * others may leave a blank component or a row spacing of 0, which a plan cannot be saved with.
  * See docs/mixed-crop-planting.md, "Controls and draft behavior".
  */
 
@@ -19,7 +19,7 @@ export function changeRowPattern(
   plan: AreaPlan,
   areaId: string,
   kind: RowPattern['kind'],
-  retainedId?: string,
+  keptComponentId?: string,
 ): AreaPlan {
   const current = plan.areas.find((area) => area.id === areaId);
   if (!current || current.kind !== 'rows') return plan;
@@ -28,7 +28,7 @@ export function changeRowPattern(
   const previous = patternComponents(old);
   let pattern: RowPattern;
   if (kind === 'single') {
-    const kept = previous.find((component) => component.id === retainedId) ?? previous[0];
+    const kept = previous.find((component) => component.id === keptComponentId) ?? previous[0];
     pattern = { kind, crop: kept.crop, plantSpacingCm: kept.plantSpacingCm };
   } else {
     const mixed = old.kind === 'single' ? [{ ...previous[0], id: crypto.randomUUID() }, blank(previous[0])] : previous;

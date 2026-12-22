@@ -6,11 +6,11 @@ import type { LayoutFootprint } from '@/domain/layout/bed';
 import { composterBounds, composterMovePosition } from '@/domain/layout/composter';
 import type { Composter } from '@/domain/layout/composter';
 import type { PointCm } from '@/domain/layout/geometry';
-import type { PlanCamera } from '@/features/canvas/utils/planCamera';
+import type { CanvasCamera } from '@/features/canvas/utils/canvasCamera';
 import { canvasPalette } from '@/shared/theme/canvasPalette';
 
 /** The canvas a composter is drawn on: its colours, camera and width on screen. */
-export type ComposterCanvas = { dark: boolean; view: PlanCamera; widthPx: number };
+export type ComposterCanvas = { dark: boolean; camera: CanvasCamera; widthPx: number };
 
 type Props = {
   bin: Composter;
@@ -23,16 +23,16 @@ type Props = {
 };
 
 export function ComposterDrawing({ bin, canvas, occupied, selected, movable, onSelect, onMove }: Props) {
-  const { dark, view, widthPx: canvasWidthPx } = canvas;
+  const { dark, camera, widthPx: canvasWidthPx } = canvas;
   const colors = canvasPalette(dark);
   const group = useRef<Konva.Group>(null);
   const lastValid = useRef<PointCm>(bin);
   const bounds = composterBounds(bin);
   const size = bounds.widthCm;
-  const { pixelsPerCm, rotationDeg } = view;
+  const { pixelsPerCm, rotationDeg } = camera;
   const turned = rotationDeg === 90;
   const labelGap = 6 / pixelsPerCm;
-  const labelCenterPx = view.xPx + (turned ? -bin.yCm - size / 2 : bin.xCm + size / 2) * pixelsPerCm;
+  const labelCenterPx = camera.xPx + (turned ? -bin.yCm - size / 2 : bin.xCm + size / 2) * pixelsPerCm;
   const spaceOnEitherSidePx = Math.min(labelCenterPx, canvasWidthPx - labelCenterPx) - 8;
   const labelWidthCm = Math.min(200, 2 * spaceOnEitherSidePx) / pixelsPerCm;
   const style = {

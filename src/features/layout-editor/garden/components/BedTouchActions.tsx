@@ -1,5 +1,5 @@
 import type { Bed } from '@/domain/layout/bed';
-import type { BedClipboard } from '@/features/layout-editor/bed/hooks/useBedClipboard';
+import type { BedClipboard } from '@/features/layout-editor/garden/hooks/useBedClipboard';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 

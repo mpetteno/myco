@@ -10,12 +10,12 @@ import type { SizeCm } from '@/domain/layout/garden';
 import type { RectCm, PointCm } from '@/domain/layout/geometry';
 import type { Message } from '@/shared/i18n/i18n';
 
-/** Where the beds are drawn: the space they sit in, the scale, the theme and the view's turn. */
-export type BedScene = {
+/** Where the beds are drawn: the space they sit in, the scale, the theme and the camera's turn. */
+export type BedDrawingContext = {
   readonly garden: SizeCm;
   readonly pixelsPerCm: number;
   readonly dark: boolean;
-  readonly viewRotationDeg: 0 | 90;
+  readonly cameraRotationDeg: 0 | 90;
 };
 
 /** Which bed is chosen, and what choosing, opening or previewing one reports. */

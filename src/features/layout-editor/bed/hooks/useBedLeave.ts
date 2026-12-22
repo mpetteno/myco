@@ -17,7 +17,7 @@ export type BedLeaveOptions = {
 };
 
 /** Whether the editor is leaving, whether it asks first, and the way back. */
-export type BedLeave = {
+export type BedLeaveState = {
   readonly leaving: boolean;
   readonly confirmLeave: boolean;
   /** Asks whether to discard the unsaved plan before going back. */
@@ -29,7 +29,7 @@ export type BedLeave = {
 };
 
 /** Goes back to the garden once beforeLeaving reports no problem, or shows the problem. */
-export function useBedLeave({ beforeLeaving, onBack, showError }: BedLeaveOptions): BedLeave {
+export function useBedLeave({ beforeLeaving, onBack, showError }: BedLeaveOptions): BedLeaveState {
   const [confirmLeave, setConfirmLeave] = useState(false);
   const leave = useSave({ name: 'bed-leave', save: () => beforeLeaving() });
   async function returnToGarden() {

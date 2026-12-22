@@ -92,7 +92,7 @@ export function useCorrectionFlow(workspace: Parts): CorrectionFlow {
           const problem = await correctionEditor.current?.beforeLeaving();
           if (problem) throw problem;
           const record = correctionRef.current?.record;
-          const current = correctionEditor.current?.getCurrent();
+          const current = correctionEditor.current?.lastSavedGarden();
           if (record && current)
             send({
               type: 'dialogOpened',

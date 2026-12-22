@@ -5,7 +5,7 @@ import { Circle } from 'react-konva';
 import type { Bed } from '@/domain/layout/bed';
 import { resizedBed, resizeHandlePosition, RESIZE_HANDLES } from '@/domain/layout/bedResize';
 import type { ResizeHandle } from '@/domain/layout/bedResize';
-import type { BedRoom } from '@/features/layout-editor/bed/types/bedDrawing';
+import type { BedRoom } from '@/features/layout-editor/drawing/types/bedDrawing';
 import type { Message } from '@/shared/i18n/i18n';
 import { canvasPalette } from '@/shared/theme/canvasPalette';
 

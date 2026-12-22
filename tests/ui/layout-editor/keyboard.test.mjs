@@ -67,7 +67,7 @@ async function open(beds = [bed], options = {}) {
         { WorkspaceNavigationProvider },
         createElement(GardenPage, {
           garden: { ...document, id: 'garden-a', ownerId: 'owner-a', version: 1, updatedAt: '2026-01-01' },
-          actions: {
+          screenCallbacks: {
             onSaved() {},
             onReload: async () => {},
             onDiscardChanges() {},

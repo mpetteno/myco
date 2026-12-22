@@ -11,7 +11,7 @@ import { ActualStateWideTools } from './ActualStateWideTools';
 /** The bar under Actual state: notes, inspect bed, summary, and on wide screens calendar, settings and more. */
 export function ActualStateToolbar() {
   const { t } = useI18n();
-  const summaryId = useScopedId('bed-tool-recap');
+  const summaryId = useScopedId('bed-tool-summary');
   const inspectorId = useScopedId('bed-inspector');
   const shown = useActualStateShown();
   const actions = useActualStateCommands();

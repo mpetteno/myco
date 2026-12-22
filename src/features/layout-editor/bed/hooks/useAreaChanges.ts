@@ -38,11 +38,11 @@ export type AreaChangeOptions = {
 /** Every change the editor makes to the areas. */
 export type AreaChanges = {
   readonly updateArea: (id: string, values: Partial<PlanArea>) => void;
-  readonly bounds: (id: string, next: RectCm) => Message | null;
+  readonly setAreaBounds: (id: string, next: RectCm) => Message | null;
   readonly chooseCrop: (crop: CropSnapshot) => void;
   readonly chooseMixture: (id: string) => void;
-  readonly changePattern: (kind: RowPattern['kind'], retainedId?: string) => void;
-  readonly changeKind: (kind: AreaKind, purpose?: AreaPurpose, retainedId?: string) => void;
+  readonly changePattern: (kind: RowPattern['kind'], keptComponentId?: string) => void;
+  readonly changeKind: (kind: AreaKind, purpose?: AreaPurpose, keptComponentId?: string) => void;
   readonly changePurpose: (purpose: AreaPurpose) => void;
   readonly addArea: () => boolean;
   readonly splitSelected: () => void;
@@ -64,7 +64,7 @@ export function useAreaChanges(options: AreaChangeOptions): AreaChanges {
     else if ('plan' in edit) send({ type: 'planChanged', plan: edit.plan });
     else send({ type: 'areaReplaced', id, area: edit.area });
   }
-  function bounds(id: string, next: RectCm): Message | null {
+  function setAreaBounds(id: string, next: RectCm): Message | null {
     const areas = resizePlanAreas(plan, id, next, sources.bed);
     if (!areas) return { key: 'editor.areaPositionBlocked' };
     send({ type: 'planChanged', plan: { ...plan, areas } });
@@ -95,18 +95,18 @@ export function useAreaChanges(options: AreaChangeOptions): AreaChanges {
 
   return {
     updateArea,
-    bounds,
+    setAreaBounds,
     chooseCrop: (crop: CropSnapshot) => {
       if (selected) apply(selected.id, cropChoice(selected, crop), { keepError: true });
     },
     chooseMixture: (id: string) => {
       if (selected) apply(selected.id, mixtureChoice(selected, id, sources), { keepError: true });
     },
-    changePattern: (kind: RowPattern['kind'], retainedId?: string) => {
-      if (selected) send({ type: 'planChanged', plan: changeRowPattern(plan, selected.id, kind, retainedId) });
+    changePattern: (kind: RowPattern['kind'], keptComponentId?: string) => {
+      if (selected) send({ type: 'planChanged', plan: changeRowPattern(plan, selected.id, kind, keptComponentId) });
     },
-    changeKind: (kind: AreaKind, purpose: AreaPurpose = selected?.purpose ?? 'crop', retainedId?: string) => {
-      if (selected) apply(selected.id, kindChange(selected, { kind, purpose, retainedId }, sources));
+    changeKind: (kind: AreaKind, purpose: AreaPurpose = selected?.purpose ?? 'crop', keptComponentId?: string) => {
+      if (selected) apply(selected.id, kindChange(selected, { kind, purpose, keptComponentId }, sources));
     },
     changePurpose: (purpose: AreaPurpose) => {
       if (selected) apply(selected.id, purposeChange(selected, purpose, sources));

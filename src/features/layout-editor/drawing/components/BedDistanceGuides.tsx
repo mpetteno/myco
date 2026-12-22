@@ -11,13 +11,13 @@ type BedDistanceGuidesProps = {
   garden: SizeCm;
   pixelsPerCm: number;
   dark: boolean;
-  viewRotationDeg: 0 | 90;
+  cameraRotationDeg: 0 | 90;
 };
 
-export function BedDistanceGuides({ bed, beds, garden, pixelsPerCm, dark, viewRotationDeg }: BedDistanceGuidesProps) {
+export function BedDistanceGuides({ bed, beds, garden, pixelsPerCm, dark, cameraRotationDeg }: BedDistanceGuidesProps) {
   const tickCm = 4 / pixelsPerCm;
   const labelHeightCm = 20 / pixelsPerCm;
-  const turned = viewRotationDeg === 90;
+  const turned = cameraRotationDeg === 90;
   const colors = canvasPalette(dark);
 
   return (
@@ -53,7 +53,7 @@ export function BedDistanceGuides({ bed, beds, garden, pixelsPerCm, dark, viewRo
                 }
               />
             ))}
-            <Label x={xCm} y={yCm + (turned ? labelWidthCm : 0)} rotation={-viewRotationDeg}>
+            <Label x={xCm} y={yCm + (turned ? labelWidthCm : 0)} rotation={-cameraRotationDeg}>
               <Tag fill={colors.label} stroke={color} strokeWidth={0.75 / pixelsPerCm} cornerRadius={3 / pixelsPerCm} />
               <Text
                 text={text}

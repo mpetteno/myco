@@ -30,7 +30,7 @@ export const detailCard = 'space-y-2 rounded-lg border border-stone-200 p-3 text
 export const outlinedCard = 'rounded-xl border border-stone-200 p-3 dark:border-stone-700';
 
 /** A tinted block that sums something up. */
-export const recapBox = 'space-y-2 rounded-lg bg-stone-50 p-3 dark:bg-stone-950';
+export const summaryBox = 'space-y-2 rounded-lg bg-stone-50 p-3 dark:bg-stone-950';
 
 /** A section set off from what is above it by a line. */
 export const dividedSection = 'space-y-3 border-t border-stone-200 pt-3 dark:border-stone-700';

@@ -1,6 +1,6 @@
 /*
  * Which tool the bed editor's inspector shows, and whether it is open: the selected area, the bed
- * settings, the recap or advice, through the side panel's reducer (`utils/bedPanel.ts`).
+ * settings, the summary or advice, through the side panel's reducer (`utils/bedPanel.ts`).
  * See docs/areas.md, "Editor".
  */
 
@@ -19,7 +19,7 @@ export type BedPageToolOptions = {
   readonly wide: boolean;
   readonly phoneLayout: boolean;
   readonly openedForAdvice: boolean;
-  readonly recapOpen: boolean;
+  readonly historyOpen: boolean;
   readonly onCloseHistory: (() => void) | undefined;
 };
 
@@ -39,11 +39,11 @@ export type BedPageTools = BedPanelView & {
   readonly closeInspector: () => void;
 };
 
-/** Opened for advice, the inspector starts open on the crop ideas; otherwise on the recap. */
+/** Opened for advice, the inspector starts open on the crop ideas; otherwise on the summary. */
 export function useBedPageTools(options: BedPageToolOptions): BedPageTools {
-  const { plan, act, wide, phoneLayout, openedForAdvice, recapOpen, onCloseHistory } = options;
+  const { plan, act, wide, phoneLayout, openedForAdvice, historyOpen, onCloseHistory } = options;
   const [panel, send] = useReducer(bedPanelReducer, openedForAdvice, startBedPanel);
-  const screen = { wide, phoneLayout, recapOpen, selected: !!plan.selected };
+  const screen = { wide, phoneLayout, historyOpen, selected: !!plan.selected };
   // Every deselection (Escape, Remove, Undo, Redo, removing all areas) leaves the area's fields,
   // as selectArea does, so the arrow keys to another area never bring them back.
   if (useChanged([!!plan.selected]) && !plan.selected && panel.tool === 'area') send({ type: 'deselected' });

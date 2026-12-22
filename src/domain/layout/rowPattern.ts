@@ -1,7 +1,7 @@
 /*
  * The pattern of a row area: one crop, crops alternating row by row, or crops alternating
  * along every row. A mixed pattern holds two to eight components with at least two different
- * crops, and a planted position is named 'row:entry:column'. The database checks the same.
+ * crops, and a planted position is named 'row:component:column'. The database checks the same.
  * See docs/mixed-crop-planting.md, "Pattern choices".
  */
 
@@ -46,7 +46,7 @@ export const patternComponents = (pattern: RowPattern): readonly RowComponent[] 
     : pattern.components;
 
 /**
- * The widest row spacing the pattern's crops name, once every entry has a crop that names one;
+ * The widest row spacing the pattern's crops name, once every component has a crop that names one;
  * 0 while one does not, so that the row target waits for a value. See docs/mixed-crop-planting.md,
  * "Between rows".
  */
@@ -59,13 +59,13 @@ export function widestRowSpacingCm(pattern: RowPattern): number {
   return widest;
 }
 
-/** The gap between the plants along an in-row pattern's rows: its widest entry's, on the grid; null while an entry has none. */
+/** The gap between the plants along an in-row pattern's rows: its widest component's, on the grid; null while a component has none. */
 export function inRowGapCm(pattern: Extract<RowPattern, { kind: 'in-row' }>): number | null {
-  const spacings = pattern.components.map((entry) => entry.plantSpacingCm);
+  const spacings = pattern.components.map((component) => component.plantSpacingCm);
   return spacings.every((spacing) => spacing > 0) ? ceilToGridCm(Math.max(...spacings)) : null;
 }
 
-/** Names a planted position by row, entry and column, each counted from 0. Records keep them. */
+/** Names a planted position by row, component and column, each counted from 0. Records keep them. */
 export const plantPositionId = (row: number, component: number, column: number): string =>
   `${row}:${component}:${column}`;
 
@@ -108,20 +108,20 @@ export function validateRowPattern(value: unknown): Message | null {
     return { key: 'planting.validation.componentCount' };
   const ids = new Set<string>(),
     crops = new Set<string>();
-  for (const entry of value.components) {
+  for (const component of value.components) {
     if (
-      !object(entry) ||
-      Object.keys(entry).some((key) => !['id', 'crop', 'plantSpacingCm'].includes(key)) ||
-      typeof entry.id !== 'string' ||
-      !entry.id.trim() ||
-      entry.id.length > MAX_ID_LENGTH ||
-      ids.has(entry.id) ||
-      !validCropSnapshot(entry.crop) ||
-      !distance(entry.plantSpacingCm)
+      !object(component) ||
+      Object.keys(component).some((key) => !['id', 'crop', 'plantSpacingCm'].includes(key)) ||
+      typeof component.id !== 'string' ||
+      !component.id.trim() ||
+      component.id.length > MAX_ID_LENGTH ||
+      ids.has(component.id) ||
+      !validCropSnapshot(component.crop) ||
+      !distance(component.plantSpacingCm)
     )
       return { key: 'planting.validation.invalidRowComponent' };
-    ids.add(entry.id);
-    crops.add(cropSelectionKey(entry.crop));
+    ids.add(component.id);
+    crops.add(cropSelectionKey(component.crop));
   }
   return crops.size < 2 ? { key: 'planting.validation.differentCrops' } : null;
 }

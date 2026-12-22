@@ -14,7 +14,7 @@ import type { SaveComposters } from '@/features/actual-state/types/actualStatePa
 import { saveComposters } from '@/features/composters/api/composterRepository';
 import { describeComposterChange } from '@/features/composters/utils/composterActivity';
 import type { WorkspaceState } from '@/features/garden-workspace/types/workspaceTypes';
-import type { GardenSession } from '@/features/layout-editor/garden/types/gardenSession';
+import type { GardenEditorHost } from '@/features/layout-editor/garden/types/gardenEditorHost';
 import { saveDraft } from '@/features/records/api/draftRepository';
 import type { DraftChange } from '@/features/records/api/draftRepository';
 import { recordPlantOutcome } from '@/features/records/api/recordingRepository';
@@ -48,7 +48,7 @@ export type WorkspaceSaves = {
   saveSeedbedAdjustment: SaveSeedbedAdjustment;
   savePlantOutcome: (layout: RecordWithScene, bedId: string, outcome: PlantOutcomeInput) => Promise<void>;
   saveComposters: SaveComposters;
-  draftSave: GardenSession['save'];
+  draftSave: GardenEditorHost['save'];
   /** Keeps what the editor saved as the open draft. */
   draftSaved: (current: SavedGarden) => void;
 };
@@ -148,7 +148,7 @@ export function useWorkspaceSaves(
     return sent.failure;
   };
 
-  const draftSave: GardenSession['save'] = async (current, document) => {
+  const draftSave: GardenEditorHost['save'] = async (current, document) => {
     const selected = workspace.savedDraft();
     if (!selected) throw dataError('workspace.noDrafts');
     const snapshot = documentOf(document);

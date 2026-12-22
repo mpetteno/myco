@@ -124,7 +124,9 @@ export function plannedLayout(plan: AreaPlan): AreaPlan {
 /** The smallest distance from the border that every crop of a row allows. */
 export function minimumBorderCm(area: PatternRowArea): number {
   return Math.max(
-    ...patternComponents(area.pattern).map((entry) => entry.crop.borderDistanceCm ?? DEFAULT_BORDER_DISTANCE_CM),
+    ...patternComponents(area.pattern).map(
+      (component) => component.crop.borderDistanceCm ?? DEFAULT_BORDER_DISTANCE_CM,
+    ),
   );
 }
 

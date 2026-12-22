@@ -15,14 +15,14 @@ import type { ListedRecord, RecordWithScene } from '@/domain/records/records';
 import type { SeedbedEvent } from '@/domain/seedbed/recordedSeedbed';
 import type { GardenCorrection, ShownState } from '@/features/actual-state/utils/shownState';
 import type { EditorBridge } from '@/features/layout-editor/garden/types/editorBridge';
-import type { GardenEditorActions } from '@/features/layout-editor/garden/types/gardenEditorActions';
+import type { GardenScreenCallbacks } from '@/features/layout-editor/garden/types/gardenScreenCallbacks';
 import type { DataError } from '@/shared/errors/dataError';
 import type { SaveOutcome } from '@/shared/hooks/useSave';
 
 import type { LeaveMove, StartingView, WorkspaceEvent, WorkspaceModel } from './workspaceModel';
 
 /** What the app's shell does for the garden: the editor's actions, and the moves to the gardens, the calendar and away. */
-export type ShellActions = GardenEditorActions & {
+export type ShellActions = GardenScreenCallbacks & {
   readonly onChooseGardens: () => void;
   readonly onDeleteGarden: (current: SavedGarden) => Promise<void>;
   /** The signed-in editor leaves the shared garden. */

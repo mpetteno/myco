@@ -13,8 +13,8 @@ import type { Bed } from '@/domain/layout/bed';
 import { previewPlan } from '@/domain/layout/planPreview';
 import type { AreaPreview } from '@/domain/layout/planPreview';
 import type { SeedbedCropTotals, SeedbedEvent } from '@/domain/seedbed/recordedSeedbed';
-import { useCameraHandle } from '@/features/canvas/hooks/useCanvasCamera';
-import type { CanvasCamera } from '@/features/canvas/hooks/useCanvasCamera';
+import { useCameraHandle } from '@/features/canvas/hooks/useCameraControls';
+import type { CameraControls } from '@/features/canvas/hooks/useCameraControls';
 
 /** The details of the picked area, as `RecordedAreaDetails` draws them. */
 export type RecordedAreaShown = {
@@ -25,7 +25,7 @@ export type RecordedAreaShown = {
 
 /** One recorded bed, read-only. */
 export type RecordedBed = {
-  readonly camera: CanvasCamera;
+  readonly camera: CameraControls;
   /** Turns pan off, as picking plants does. */
   readonly stopPanning: () => void;
   readonly plan: AreaPlan;

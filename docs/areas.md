@@ -43,7 +43,7 @@ A plan is checked and drawn along one path, in three files of `src/domain/layout
   a row pattern or in a sowing, passes the same `validCropSnapshot`.
 
 `previewPlan(plan, bed)` (`planPreview.ts`) is the one preview every canvas,
-summary, recap, work text and piece of advice reads. It runs the same check on
+bed and garden summary, work text and piece of advice reads. It runs the same check on
 the plan's rows and draws them (`planPreviewRows.ts`) from the same layouts,
 so a plan that can be saved can always be drawn. It looks at the rows only, so
 a problem in a broadcast area, in the mulch or in the plan's own fields does
@@ -145,7 +145,7 @@ Top, Right, Bottom and Left follow the bed axes regardless of view rotation or
 row direction. Each uses 5 cm increments and defaults to the saved crop minimum
 (15 cm when the snapshot has none). Overrides cannot go below that minimum.
 The controls show actual gaps, which may be larger after balanced placement.
-They and the bed recap measure the planned layout, every position, whether
+They and the bed summary measure the planned layout, every position, whether
 planted or cleared; when a row of the bed cannot be laid out, neither
 shows a value.
 Reset clearances removes all overrides. Broadcast sowing still uses the full area.

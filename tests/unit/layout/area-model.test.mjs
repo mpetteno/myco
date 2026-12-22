@@ -123,7 +123,7 @@ test('resizing and copying keep mixed-area content and give areas and mulch inde
     { id: 'copy' },
   );
   assert.notEqual(pasted.areaPlan.areas[1].id, 'sown');
-  const recap = model.gardenRecap([{ ...bed, areaPlan: source }]);
+  const recap = model.gardenTotals([{ ...bed, areaPlan: source }]);
   assert.equal(recap.totalPlants, 0);
 });
 

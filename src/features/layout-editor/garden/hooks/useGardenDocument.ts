@@ -81,7 +81,7 @@ export function useGardenDocument(garden: SavedGarden, options: GardenDocumentOp
       retry: session.retry,
       beforeLeaving,
       discard: session.discard,
-      getCurrent: session.getCurrent,
+      lastSavedGarden: session.lastSavedGarden,
       adopt: session.adopt,
     },
   };

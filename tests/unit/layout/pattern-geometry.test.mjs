@@ -214,7 +214,7 @@ test('mixed counts, activity quantities, companion guidance and spatial history 
   const area = patternArea('alternating'),
     plan = patternPlan(area),
     current = { ...bed, areaPlan: plan };
-  const recap = model.gardenRecap([current]);
+  const recap = model.gardenTotals([current]);
   assert.equal(recap.totalPlants, 15);
   assert.deepEqual(
     recap.crops.map((crop) => crop.plants),
@@ -389,7 +389,7 @@ test('mixed crop colors distinguish all eight selections, including cultivars, a
     const plan = patternPlan(area),
       colors = entryColors(area.pattern);
     for (const dark of [false, true])
-      assert.equal(new Set([...colors.values()].map((index) => model.mixedCropColor(index, dark))).size, 8);
+      assert.equal(new Set([...colors.values()].map((index) => model.cropColorAt(index, dark))).size, 8);
     const shown = model.previewPlan(plan, area);
     const cropColors = model.createCropColorMap(
       model.cropColorKeys(area.pattern.components.map((entry) => entry.crop)),
@@ -439,7 +439,7 @@ test('a garden-wide crop map distinguishes more than eight crops and retains ide
     colors = model.createCropColorMap(model.cropColorKeys(identities));
   assert.equal(colors.size, 24);
   for (const dark of [false, true])
-    assert.equal(new Set([...colors.values()].map((index) => model.mixedCropColor(index, dark))).size, 24);
+    assert.equal(new Set([...colors.values()].map((index) => model.cropColorAt(index, dark))).size, 24);
   for (const current of beds) {
     const shown = model.previewPlan(current.areaPlan, { ...current, lengthCm: 1000 });
     // Individual components use the same global assignment, even in another pattern.

@@ -323,7 +323,7 @@ test('global Account checks protect an invalid bed draft and wait for the garden
         createElement(Probe),
         createElement(GardenPage, {
           garden,
-          actions: {
+          screenCallbacks: {
             onSaved() {},
             onReload: async () => {},
             onDiscardChanges() {},

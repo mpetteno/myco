@@ -13,13 +13,13 @@ type Props = { editor: GardenEditorModel; feedback: ReactNode };
 /** The garden editor's canvas with its camera and bed tools, and the save, clipboard and resize messages over it. */
 export function GardenEditorCanvas({ editor, feedback }: Props) {
   const { t } = useI18n();
-  const { layout, view, send, handlers, flags, shownSelection, scopeBed, clipboard, session } = editor;
+  const { layout, view, send, viewActions, flags, shownSelection, correctionBedId, clipboard, host } = editor;
   const camera = { handle: editor.camera, panning: view.panning, togglePan: () => send({ type: 'panToggled' }) };
   const resizing = !!view.resizingId && view.resizingId === view.selectedId;
   return (
-    <div inert={session.busy || editor.settingsPending} className="flex min-h-0 min-w-0 flex-1">
+    <div inert={host.busy || editor.settingsPending} className="flex min-h-0 min-w-0 flex-1">
       <CanvasNavigation
-        scope="Garden"
+        scope="garden"
         camera={camera}
         focusId={shownSelection?.id ?? editor.selectedComposter?.id}
         composterSelected={!!editor.selectedComposter}
@@ -30,17 +30,17 @@ export function GardenEditorCanvas({ editor, feedback }: Props) {
               name: shownSelection?.name,
               resizing,
               onEdit: () => {
-                if (shownSelection) handlers.editBed(shownSelection.id);
+                if (shownSelection) viewActions.editBed(shownSelection.id);
               },
               onResize: () => send({ type: 'resizeToggled' }),
-              onMore: flags.bedActionsInSidebar ? () => send({ type: 'panelToggled', panel: 'actions' }) : undefined,
+              onMore: flags.bedActionsInSidebar ? () => send({ type: 'panelToggled', panel: 'more' }) : undefined,
             }}
             add={{
-              open: flags.addOpen,
+              open: flags.addBedOpen,
               composterOpen: flags.addComposterOpen,
-              canAdd: !!layout.dimensions && !scopeBed,
+              canAdd: !!layout.dimensions && !correctionBedId,
               canPaste: clipboard.canPaste,
-              onAdd: () => send({ type: 'panelToggled', panel: 'add' }),
+              onAdd: () => send({ type: 'panelToggled', panel: 'add-bed' }),
               onAddComposter: flags.canEditComposters
                 ? () => send({ type: 'panelToggled', panel: 'add-composter' })
                 : undefined,
@@ -62,7 +62,7 @@ export function GardenEditorCanvas({ editor, feedback }: Props) {
               <button
                 type="button"
                 className="min-h-11 cursor-pointer px-2 underline"
-                onClick={clipboard.dismissFeedback}
+                onClick={clipboard.feedback.dismiss}
               >
                 {t('editor.dismiss')}
               </button>
@@ -81,23 +81,23 @@ export function GardenEditorCanvas({ editor, feedback }: Props) {
           dimensions={layout.dimensions}
           beds={layout.beds}
           composters={layout.composters}
-          selection={{ selectedId: view.selectedId, onSelect: handlers.select }}
+          selection={{ selectedId: view.selectedId, onSelect: viewActions.select }}
           camera={camera}
           handlers={{
             onMoveBed: (id, position) => {
-              if (!scopeBed || scopeBed === id) layout.moveBed(id, position);
+              if (!correctionBedId || correctionBedId === id) layout.moveBed(id, position);
             },
             onMoveComposter: flags.canEditComposters ? layout.moveComposter : undefined,
             onResizeBed: (id, bounds) => {
-              if (!scopeBed || scopeBed === id) layout.resizeBed(id, bounds);
+              if (!correctionBedId || correctionBedId === id) layout.resizeBed(id, bounds);
             },
             onResizeBlocked: (message) => send({ type: 'resizeRefused', message }),
-            onEditBed: handlers.editBed,
+            onEditBed: viewActions.editBed,
           }}
           mode={{
             showDimensions: true,
             resizing: resizing && !editor.locked,
-            editableBedId: scopeBed,
+            correctionBedId,
             // A garden changed elsewhere: beds still open, to read, until Reload.
             readOnly: editor.locked,
             allowReadOnlyOpen: true,

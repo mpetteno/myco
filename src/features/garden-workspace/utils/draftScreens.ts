@@ -42,7 +42,7 @@ export function draftEditorScreen(parts: WorkspaceParts, shown: ScreenShown): Dr
   return {
     shown,
     data: {
-      garden: garden,
+      garden,
       today: parts.today,
       layouts: {
         gardenId: garden.id,

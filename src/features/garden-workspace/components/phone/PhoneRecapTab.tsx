@@ -4,7 +4,7 @@ import { wholeGarden } from '@/domain/notes/notes';
 import type { NoteTarget } from '@/domain/notes/notes';
 import type { PhonePlace, PhoneStatus, PhoneWork } from '@/features/garden-workspace/types/phoneWorkspace';
 import { phoneScrollClass } from '@/features/garden-workspace/utils/phoneTabs';
-import { GardenRecap } from '@/features/layout-editor/garden/components/GardenRecap';
+import { GardenSummary } from '@/features/layout-editor/garden/components/GardenSummary';
 import { PhoneNoteActions } from '@/features/notes/components/PhoneNoteActions';
 import type { PhoneNoteMode } from '@/features/notes/components/PhoneNoteActions';
 import { useI18n } from '@/shared/i18n/I18nProvider';
@@ -63,7 +63,7 @@ export function PhoneRecapTab({
         {recordedDate ? (
           <>
             <p className="text-sm font-medium">{t('workspace.effective', { date: formatDay(recordedDate, locale) })}</p>
-            <GardenRecap
+            <GardenSummary
               garden={garden}
               phoneLayout
               afterCrops={
