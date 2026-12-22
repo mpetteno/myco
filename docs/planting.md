@@ -155,6 +155,9 @@ explains why complete plant totals are unavailable.
   Row-side clearances grow to split the space left over at the chosen row spacing.
 - Coordinates are relative to the bed and lie on the 5 cm grid.
 - Positive chosen plant spacing and automatic-row spacing round upward to the next 5 cm.
+- A crop chosen for rows brings its catalogue row spacing. A crop with none keeps
+  the area's own row spacing, and a new area of such a crop starts at 5 cm, so
+  choosing it never leaves the plan unsaved (`rowSpacingFor`).
 - Explicit row counts keep the chosen spacing when it fits, compressing evenly
   on the grid only when needed to preserve its saved minimum border clearance.
 - Area rectangles cannot overlap or leave the bed. Their margins are measured

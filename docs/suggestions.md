@@ -141,6 +141,13 @@ by the previous criterion.
 5. Favorable rotation, then favorable companions.
 6. Candidate name, then ID.
 
+Notes about the advice itself come in three groups, each shown in its own place:
+where the garden is (no region set, or no calendar for it) under the advice date;
+the ground (the crops recorded on it, part of it with no known history, a crop
+still growing there) in the ground's history; the rest (a mixed pattern that
+cannot be laid out, a pattern crop that is gone) above the shortlist. Crop ideas
+from the garden's Advice show every note but the crops recorded on the ground.
+
 The first five choices are visible by default. An in-season option can outrank
 an out-of-season option even if the in-season option carries a rotation
 warning. An explicitly unavailable calendar removes the Apply action. Other

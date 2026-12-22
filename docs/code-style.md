@@ -588,8 +588,8 @@ Beside these:
   [`days.test.mjs`]
 - **Keys.** A key that names a thing by text is built by one function, and
   read back by its partner when it is read at all: `plantSelectionKey` (a
-  crop and its variety), `pickerKey` and `parsePickerKey` (a choice of a crop
-  picker), `targetKey` and `parseTargetKey` (a family, a crop or a variety of
+  crop and its variety), `pickerKey` and `parsePickerKey` (a picker's options
+  and a suggestion's choice; a picker hands back the crop itself), `targetKey` and `parseTargetKey` (a family, a crop or a variety of
   the catalogue, in the database's words), `areaKey` (an area of a bed).
   Code that looks a thing up by such a key, compares two or reads one back
   uses these, and does not write the key with a template or cut it with
