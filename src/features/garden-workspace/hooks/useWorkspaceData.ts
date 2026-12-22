@@ -20,7 +20,14 @@ import type { GardenEventSnapshot } from '@/domain/records/gardenHistory';
 import type { WorkspaceActual, WorkspaceWork } from '@/features/garden-workspace/types/workspaceTypes';
 import { readNow, settled, shownFailure } from '@/features/garden-workspace/utils/askedReads';
 import type { Failure } from '@/features/garden-workspace/utils/askedReads';
-import { latestRecordKey, latestRecordQuery, recordsKey, workKey, workQuery } from '@/features/records/api/queries';
+import {
+  latestRecordKey,
+  latestRecordQuery,
+  otherGardensWork,
+  recordsKey,
+  workKey,
+  workQuery,
+} from '@/features/records/api/queries';
 import type { GardenWork } from '@/features/records/api/queries';
 import { seedbedKey, seedbedQuery } from '@/features/seedbed/api/queries';
 import { errorText, toDataError } from '@/shared/errors/dataError';
@@ -182,6 +189,7 @@ export function useWorkspaceData(garden: SavedGarden, today: string): WorkspaceD
       changeWork((current) => ({ ...current, events: current.events.filter((item) => item.id !== id) }));
       followEvents();
     },
+    otherWorkChanged: () => void client.invalidateQueries({ predicate: otherGardensWork(gardenId) }),
     recordsMarkedAt: asked.recordsMarkedAt ?? 0,
     pendingEvents: work.data !== onScreen.data ? work.data?.events : undefined,
     pendingAt: work.data !== onScreen.data ? work.dataUpdatedAt : 0,

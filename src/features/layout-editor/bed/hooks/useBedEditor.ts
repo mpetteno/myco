@@ -255,6 +255,7 @@ export function useBedEditor({
       selected,
       areas: plan.areas,
       busy: leave.leaving || loading,
+      catalogueFailed: !!referenceError,
       apply: (suggestion: PlantingSuggestion) => applySuggestion(suggestion),
       applyToArea: applySuggestion,
       addArea: changes.addArea,
@@ -268,10 +269,7 @@ export function useBedEditor({
     leave: {
       leaving: leave.leaving,
       asking: leave.confirmLeave,
-      back: () => {
-        if (dirty) leave.askFirst();
-        else void leave.returnToGarden();
-      },
+      back: () => (dirty ? leave.askFirst() : void leave.returnToGarden()),
       discard: () => {
         send({ type: 'replacedFromBed', plan: areaPlanFromBed(bed) });
         leave.dismissPrompt();

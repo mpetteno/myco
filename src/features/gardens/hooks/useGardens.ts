@@ -11,16 +11,19 @@
  * remembered here so that a slower response cannot bring it back, and of two list reads only
  * the later one started is kept. A garden
  * opened again, from the list, by Back or by Reload after a conflict, drops what the store kept
- * of it, so its workspace reads it afresh.
+ * of it, so its workspace reads it afresh. The store's copy of the list, which the full calendar
+ * reads, follows this one: a read puts its list there, and a garden opened, renamed, deleted or
+ * left changes it in place.
  * See docs/saved-gardens.md, "Garden identity and draft layouts".
  */
 
 import { useQueryClient } from '@tanstack/react-query';
+import type { QueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 import type { GardenDocument, GardenSummary, SavedGarden } from '@/domain/gardens/gardenDocument';
 import { createGarden, deleteGarden, listGardens, loadGarden } from '@/features/gardens/api/gardenRepository';
-import { gardenKey } from '@/features/gardens/api/queries';
+import { gardenKey, gardenListKey } from '@/features/gardens/api/queries';
 import { leaveGarden } from '@/features/gardens/api/sharingRepository';
 import { readActiveGarden, writeActiveGarden } from '@/features/gardens/utils/workspaceSession';
 import type { DataError } from '@/shared/errors/dataError';
@@ -81,19 +84,27 @@ export function useGardens(ownerId: string): GardenList {
     setFailure(undefined);
   }
 
-  const remember = useCallback((garden: SavedGarden) => {
-    if (deleted.current.has(garden.id)) return;
-    setGardens((current) =>
-      current.some((item) => item.id === garden.id)
-        ? current.map((item) => (item.id === garden.id ? garden : item))
-        : [...current, garden],
-    );
-  }, []);
+  const remember = useCallback(
+    (garden: SavedGarden) => {
+      if (deleted.current.has(garden.id)) return;
+      setGardens((current) => withGarden(current, garden));
+      storedListChanged(client, (current) => withGarden(current, garden));
+    },
+    [client],
+  );
+  const listRead = useCallback(
+    (list: readonly GardenSummary[]) => {
+      const kept = list.filter((item) => !deleted.current.has(item.id));
+      setGardens(kept);
+      client.setQueryData(gardenListKey, kept);
+    },
+    [client],
+  );
   const refresh = useCallback(async () => {
     const read = ++latestList.current;
     const list = await listGardens();
-    if (read === latestList.current) setGardens(list.filter((item) => !deleted.current.has(item.id)));
-  }, []);
+    if (read === latestList.current) listRead(list);
+  }, [listRead]);
 
   // Back or Forward reached an entry that names another garden: it opens as on a reload of its
   // address, its data read afresh, on its calendar for a calendar's entry.
@@ -113,7 +124,7 @@ export function useGardens(ownerId: string): GardenList {
     openFirstGarden(ownerId, deleted.current, wantedGarden(latestPlace.current)).then(
       ({ list, garden }) => {
         if (!alive) return;
-        if (read === latestList.current) setGardens(list.filter((item) => !deleted.current.has(item.id)));
+        if (read === latestList.current) listRead(list);
         setLoading(false);
         if (opening !== openings.current) return;
         const opened = garden && !deleted.current.has(garden.id) ? garden : null;
@@ -131,7 +142,7 @@ export function useGardens(ownerId: string): GardenList {
     return () => {
       alive = false;
     };
-  }, [ownerId, attempt, latestPlace, navigate]);
+  }, [ownerId, attempt, latestPlace, navigate, listRead]);
 
   useLayoutEffect(() => {
     if (!loading && !failure) writeActiveGarden(ownerId, active?.id ?? null);
@@ -162,6 +173,7 @@ export function useGardens(ownerId: string): GardenList {
   function forget(garden: SavedGarden) {
     deleted.current.add(garden.id);
     setGardens((current) => current.filter((item) => item.id !== garden.id));
+    storedListChanged(client, (current) => current.filter((item) => item.id !== garden.id));
     if (active?.id !== garden.id) return;
     answered.current = undefined;
     setActive(null);
@@ -192,6 +204,25 @@ export function useGardens(ownerId: string): GardenList {
     refresh,
     retry: () => setAttempt((value) => value + 1),
   };
+}
+
+// The list with `garden` in the place of the one with its id, or added.
+function withGarden(list: readonly GardenSummary[], garden: SavedGarden): readonly GardenSummary[] {
+  return list.some((item) => item.id === garden.id)
+    ? list.map((item) => (item.id === garden.id ? garden : item))
+    : [...list, garden];
+}
+
+// The store's copy of the list, which the full calendar reads, changed in place by a garden
+// opened, renamed, deleted or left here; it stays as old as its last read.
+function storedListChanged(
+  client: QueryClient,
+  change: (current: readonly GardenSummary[]) => readonly GardenSummary[],
+) {
+  const updatedAt = client.getQueryState(gardenListKey)?.dataUpdatedAt;
+  client.setQueryData<readonly GardenSummary[]>(gardenListKey, (current) => current && change(current), {
+    updatedAt,
+  });
 }
 
 function wantedGarden(place: Place): Wanted {

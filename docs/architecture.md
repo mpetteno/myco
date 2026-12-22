@@ -410,9 +410,14 @@ without the person knowing.
   while it reads, and a read the store makes on its own fails quietly while
   there is work to show. **Refresh calendar** reads the list and the work
   again whatever their age and says why it failed until the next Refresh or
-  an entry opened; a chosen garden no longer in the list says so. A save in
-  the workspace reaches the calendar through its garden's copy, so nothing
-  tells the calendar to read again. A seedbed activity it previews reads its
+  an entry opened; a chosen garden no longer in the list says so, and the
+  open garden is never gone. A save of the workspace's own garden reaches
+  the calendar through that garden's copy; a save made from the calendar,
+  which may be of another garden's entry, marks every other garden's work
+  out of date (`otherWorkChanged`), so the calendar reads it again. The list
+  follows the one the garden picker holds (`useGardens`): a read there puts
+  its list in the calendar's copy, and a garden opened, renamed, deleted or
+  left changes that copy in place. A seedbed activity it previews reads its
   garden's seedbed through the workspace's query (`useGardenSeedbed` in
   `features/seedbed/hooks`), so the workspace and the preview of the same
   garden share one read, and the preview of the garden shown reads none of

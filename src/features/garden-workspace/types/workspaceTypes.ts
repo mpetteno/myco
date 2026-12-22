@@ -128,6 +128,11 @@ export type WorkspaceWork = {
   /** Drops an event a save deleted. */
   eventRemoved: (id: string) => void;
   /**
+   * A save made from the full calendar, which may be of another garden's entry: every other
+   * garden's work is marked out of date, so the calendar reads it again.
+   */
+  otherWorkChanged: () => void;
+  /**
    * When the garden's records were last marked out of date, 0 before that: the events shown
    * changed, by a save or a read, and a record panel that read them earlier says when a read fails.
    */

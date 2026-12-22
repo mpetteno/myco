@@ -32,9 +32,7 @@ import {
   visible,
 } from '../../support/ui/workspace.mjs';
 
-const listed = { todo: "red: the calendar's record and gardens as the app has them (Stage 6zj)" };
-
-test("a record of this garden is listed once over every garden's work", listed, async (t) => {
+test("a record of this garden is listed once over every garden's work", async (t) => {
   await openTwoGardens(t);
   await chooseScope('all');
   assert.equal(agendaText().match(/Record existing/g)?.length, 1, agendaText());
@@ -49,9 +47,7 @@ async function pressInEntry(pattern, label) {
   await settle();
 }
 
-const otherSave = { todo: "red: a save on another garden's entry reaches the full calendar (Stage 6zj)" };
-
-test('an activity of another garden cancelled from the full calendar leaves its agenda', otherSave, async (t) => {
+test('an activity of another garden cancelled from the full calendar leaves its agenda', async (t) => {
   await openTwoGardens(t);
   await chooseScope('all');
   await pressInEntry(/Water there/, 'Open activity');
@@ -69,29 +65,25 @@ test('an activity of another garden cancelled from the full calendar leaves its 
 
 const orchard = { ...garden, id: 'garden-b', name: 'Orchard' };
 
-test(
-  'a garden shared after the calendar read the list, then chosen, shows its own work on its calendar',
-  listed,
-  async (t) => {
-    t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-12-20T12:00:00Z') });
-    await open({
-      garden,
-      gardens: [garden],
-      tasks: [task('here', garden.id, 'Water here'), task('orchard', orchard.id, 'Water orchard')],
-    });
-    await openCalendar();
-    assert.match(agendaText(), /Water here/);
-    await click('Back to garden');
-    await settle();
-    f().gardens = [garden, orchard];
-    await pickGarden('Garden', 'Orchard');
-    await openCalendar();
-    assert.equal(alerts(), '');
-    assert.match(agendaText(), /Water orchard/);
-  },
-);
+test('a garden shared after the calendar read the list, then chosen, shows its own work on its calendar', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-12-20T12:00:00Z') });
+  await open({
+    garden,
+    gardens: [garden],
+    tasks: [task('here', garden.id, 'Water here'), task('orchard', orchard.id, 'Water orchard')],
+  });
+  await openCalendar();
+  assert.match(agendaText(), /Water here/);
+  await click('Back to garden');
+  await settle();
+  f().gardens = [garden, orchard];
+  await pickGarden('Garden', 'Orchard');
+  await openCalendar();
+  assert.equal(alerts(), '');
+  assert.match(agendaText(), /Water orchard/);
+});
 
-test("a garden deleted in the app is no longer covered by another garden's calendar", listed, async (t) => {
+test("a garden deleted in the app is no longer covered by another garden's calendar", async (t) => {
   await openTwoGardens(t, { gardenDeletions: [] });
   await chooseScope('all');
   assert.match(agendaText(), /Water there/);
@@ -113,22 +105,16 @@ test("a garden deleted in the app is no longer covered by another garden's calen
   assert.match(agendaText(), /Water here/);
 });
 
-const openGarden = { todo: "red: the open garden is never gone from the calendar's list (Stage 6zj)" };
-
-test(
-  "the open garden's calendar shows its work from a list read before the garden was there",
-  openGarden,
-  async (t) => {
-    t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-12-20T12:00:00Z') });
-    await open({ garden, gardens: [garden, orchard], tasks: [task('orchard', orchard.id, 'Water orchard')] });
-    await pickGarden('Garden', 'Orchard');
-    // The list as a read before Orchard was made or shared would have answered.
-    await act(async () => queries().setQueryData(['garden', 'list'], [garden]));
-    await openCalendar();
-    assert.equal(alerts(), '');
-    assert.match(agendaText(), /Water orchard/);
-  },
-);
+test("the open garden's calendar shows its work from a list read before the garden was there", async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-12-20T12:00:00Z') });
+  await open({ garden, gardens: [garden, orchard], tasks: [task('orchard', orchard.id, 'Water orchard')] });
+  await pickGarden('Garden', 'Orchard');
+  // The list as a read before Orchard was made or shared would have answered.
+  await act(async () => queries().setQueryData(['garden', 'list'], [garden]));
+  await openCalendar();
+  assert.equal(alerts(), '');
+  assert.match(agendaText(), /Water orchard/);
+});
 
 test('an entry that cannot be opened says why, and a second press while it opens does nothing', async (t) => {
   await openTwoGardens(t);

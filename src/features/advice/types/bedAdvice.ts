@@ -21,6 +21,11 @@ export type BedAdvice = {
   readonly areas: readonly PlanArea[];
   /** True while the editor leaves the bed or loads its catalogues: nothing can be applied. */
   readonly busy: boolean;
+  /**
+   * A catalogue could not be read: the editor says so, and its Retry references reads the
+   * suggestions' references again too, so the suggestions do not say theirs over it.
+   */
+  readonly catalogueFailed: boolean;
   /** Applies a suggestion to the selected area, for the advised pattern crop. */
   readonly apply: (suggestion: PlantingSuggestion) => void;
   readonly applyToArea: (suggestion: PlantingSuggestion, areaId: string, componentId: string | null) => void;

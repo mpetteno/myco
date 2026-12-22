@@ -24,7 +24,7 @@ import type { WorkspaceRefresh } from './useWorkspaceRefresh';
 // The parts of the workspace this hook reads.
 type Parts = Pick<
   WorkspaceState,
-  'action' | 'leaveFullCalendar' | 'metadata' | 'selectedDraft' | 'send' | 'sendChange'
+  'action' | 'leaveFullCalendar' | 'metadata' | 'otherWorkChanged' | 'selectedDraft' | 'send' | 'sendChange'
 > &
   Pick<WorkspaceSteps, 'leave'>;
 
@@ -62,6 +62,7 @@ export function useActionSubmit(ws: Parts, { drafts, records, choice, correction
     // The dialog shows why it was not saved.
     if (sent?.status === 'busy') throw dataError('workspace.busy');
     if (sent?.status === 'failed') throw sent.failure;
+    if (action.surface === 'full') ws.otherWorkChanged();
     send({ type: 'dialogClosed' });
     if (opened.draft) choice.reviewRequestedPlan(opened.draft);
     void refresh.refresh('keepDay');

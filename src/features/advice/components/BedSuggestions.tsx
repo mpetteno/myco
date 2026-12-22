@@ -45,7 +45,7 @@ export function BedSuggestions({ advice: bedAdvice, onEditMulch }: { advice: Bed
       )}
       <SuggestionStatus
         loading={advice.loading}
-        referenceError={advice.referenceError}
+        referenceError={advice.referenceError && !bedAdvice.catalogueFailed}
         historyError={advice.historyError}
         onRetry={advice.retry}
       />

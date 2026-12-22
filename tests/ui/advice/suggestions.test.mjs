@@ -298,9 +298,7 @@ test("the bed editor's suggestion failures are said as alerts", async () => {
   assert.match(alerts, /Rotation advice is unavailable/);
 });
 
-const saidOnce = { todo: 'red: the bed editor says each failure of its suggestions once (Stage 6zj)' };
-
-test('the bed editor says each failure of its suggestions in an alert of its own', saidOnce, async () => {
+test('the bed editor says each failure of its suggestions in an alert of its own', async () => {
   await openBed(
     { ...bed, areaPlan: areaPlan(rows()) },
     {
@@ -319,7 +317,7 @@ test('the bed editor says each failure of its suggestions in an alert of its own
   assert.ok(alerts.includes('History could not be loaded. Rotation advice is unavailable.'), alerts.join(' | '));
 });
 
-test('a bed whose plant catalogue cannot load says so once, not again among its suggestions', saidOnce, async () => {
+test('a bed whose plant catalogue cannot load says so once, not again among its suggestions', async () => {
   await openBed({ ...bed, areaPlan: areaPlan(rows()) }, { ...suggestionOptions(), catalogueLoadError: true });
   await click('Suggestions');
   const alerts = [...document.querySelectorAll('[role="alert"]')].map((item) => item.textContent).filter(Boolean);

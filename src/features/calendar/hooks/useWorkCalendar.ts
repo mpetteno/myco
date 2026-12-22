@@ -24,7 +24,7 @@ import {
   workCalendarReducer,
 } from '@/features/calendar/utils/workCalendarState';
 import { scopeGardenIds } from '@/features/calendar/utils/workScope';
-import { gardenListQuery } from '@/features/gardens/api/queries';
+import { gardenListKey, gardenListQuery } from '@/features/gardens/api/queries';
 import { workKey, workQuery } from '@/features/records/api/queries';
 import type { GardenWork } from '@/features/records/api/queries';
 import { useSignedInUser } from '@/shared/account/SessionProvider';
@@ -188,7 +188,7 @@ function useCoveredWork(garden: SavedGarden, filters: CoveredFilters, visible: b
     ids,
     noneChosen: chosen.length === 0,
     gone: gone.length > 0,
-    keys: [gardenListQuery.queryKey, ...ids.map(workKey)],
+    keys: [gardenListKey, ...ids.map(workKey)],
     loaded: work.loaded && list.read,
     reading: work.reading || list.reading,
     failed: work.failed || list.failed,
@@ -208,14 +208,15 @@ function useCoveredGardens(garden: SavedGarden, filters: CoveredFilters, visible
 }
 
 // The gardens chosen, those of them gone from the list, and those it covers: the list is the
-// person's gardens once read, else the workspace's own.
+// person's gardens once read, else the workspace's own. The workspace's garden is open, so it
+// is never gone, even from a list read before it was made or shared.
 function gardenChoice(
   listed: readonly GardenSummary[] | undefined,
   garden: SavedGarden,
   scope: string,
   selected: readonly string[],
 ) {
-  const gardens = listed ?? [garden];
+  const gardens = listed?.some((item) => item.id === garden.id) ? listed : [...(listed ?? []), garden];
   const chosen = scopeGardenIds(scope, { all: gardens.map((item) => item.id), selected, current: garden.id });
   const gone = listed ? chosen.filter((id) => !gardens.some((item) => item.id === id)) : [];
   const ids = chosen.filter((id) => !gone.includes(id));

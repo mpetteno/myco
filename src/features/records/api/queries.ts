@@ -4,10 +4,12 @@
  * holds the garden's planned and recorded work; one holds the garden as its latest record left
  * it, keyed by that record's id and version, so a newer record is a read of its own; one
  * holds the garden's drafts, as the picker lists them; one holds a draft's review, as of a day
- * and of the history it was read after. See docs/architecture.md, "Loaded data".
+ * and of the history it was read after. A save made from the full calendar marks the work of
+ * the other gardens out of date by `otherGardensWork`. See docs/architecture.md, "Loaded data".
  */
 
 import { skipToken } from '@tanstack/react-query';
+import type { Query as StoredQuery } from '@tanstack/react-query';
 
 import type { ActivityReview } from '@/domain/activities/draftActivityPlan';
 import type { DraftSource, GardenDraftSummary, PlannedTask } from '@/domain/activities/gardenTimeline';
@@ -34,6 +36,14 @@ export const recordsQuery = (gardenId: string): Query<GardenEventSnapshot[]> => 
 
 /** The key of a garden's work. */
 export const workKey = (gardenId: string) => ['garden', gardenId, 'work'] as const;
+
+/** Whether a query of the store holds the work of a garden other than `gardenId`. */
+export const otherGardensWork =
+  (gardenId: string) =>
+  (query: StoredQuery): boolean => {
+    const [scope, id, part, ...rest] = query.queryKey;
+    return scope === 'garden' && part === 'work' && !rest.length && id !== gardenId;
+  };
 
 /** A garden's planned and recorded work. */
 export const workQuery = (gardenId: string): Query<GardenWork> => ({

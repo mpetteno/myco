@@ -4,7 +4,8 @@
  * catalogue key: they come with the catalogue's planting calendars, and every catalogue save or
  * import reads the catalogue keys again. The people a garden is shared with are kept under the
  * garden. The list of the person's gardens, which the full calendar covers, has a key of its own
- * beside the gardens' keys. See docs/architecture.md, "Loaded data".
+ * beside the gardens' keys; useGardens keeps it in step with the list the picker holds. See
+ * docs/architecture.md, "Loaded data".
  */
 
 import type { GardenSummary } from '@/domain/gardens/gardenDocument';
@@ -21,9 +22,12 @@ export const coveredRegionsQuery: Query<RegionCode[]> = {
   queryFn: loadCoveredRegions,
 };
 
+/** The key of the list of the person's gardens. */
+export const gardenListKey = ['garden', 'list'] as const;
+
 /** The gardens the person can open, for the calendar of several gardens. */
 export const gardenListQuery: Query<readonly GardenSummary[]> = {
-  queryKey: ['garden', 'list'],
+  queryKey: gardenListKey,
   queryFn: listGardens,
 };
 

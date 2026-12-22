@@ -152,7 +152,8 @@ async function until(done) {
 
 test("the browser's Back to another garden asks before giving up a changed correction, and Keep editing keeps it", async () => {
   const orchard = { ...garden, id: 'garden-b', name: 'Orchard' };
-  await open({ gardens: [garden, orchard] });
+  const orchardRecord = { ...record('orchard', '2026-01-01', orchard), gardenId: orchard.id };
+  await open({ gardens: [garden, orchard], historyEvents: [record('existing', '2026-01-01'), orchardRecord] });
   await click('Choose garden. Current garden: Garden.');
   const row = visible('dialog[open] button').find((item) => item.textContent.startsWith('Orchard'));
   await act(async () => row.click());
