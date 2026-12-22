@@ -202,11 +202,7 @@ test('work done from the full calendar shows in Actual state back in the garden,
   assert.doesNotMatch(document.body.textContent, nothingRecorded, 'the record reached Actual state');
 });
 
-const workKept = {
-  todo: 'red: a record from the full calendar keeps the finished work Actual state shows (Stage 6zl)',
-};
-
-test('work done from the full calendar keeps the finished work Actual state was showing', workKept, async () => {
+test('work done from the full calendar keeps the finished work Actual state was showing', async () => {
   // Work finished with no record of the garden, shown in Actual state before the full calendar opens.
   const weeded = {
     ...structuredClone(care),
