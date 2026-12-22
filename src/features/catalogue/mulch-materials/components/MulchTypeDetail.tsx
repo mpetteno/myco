@@ -10,7 +10,7 @@ type Props = {
   editing: MulchEditing;
   onOpen: (editing: MulchEditing) => void;
   onCancel: () => void;
-  onSaved: (entry: MulchType) => void;
+  onSaved: (entry: MulchType, readAgain: boolean) => void;
 };
 
 /** A material's form, with links to the previous and next material of its group. */

@@ -19,6 +19,7 @@ import { archiveProduct, saveProduct, saveProductCategory } from '@/features/cat
 import { isProduct } from '@/features/catalogue/products/utils/groundEntry';
 import type { GroundEntry, GroundSection } from '@/features/catalogue/products/utils/groundEntry';
 import { savedKey, saveWords } from '@/features/catalogue/utils/saveWords';
+import type { SaveWords } from '@/features/catalogue/utils/saveWords';
 import { dataError } from '@/shared/errors/dataError';
 import { useSave } from '@/shared/hooks/useSave';
 import type { TranslationKey } from '@/shared/i18n/i18n';
@@ -41,7 +42,8 @@ export type GroundEntryFormOptions = {
   readonly current: GroundEntry | undefined;
   readonly readOnly: boolean;
   readonly onBack: () => void;
-  readonly onSaved: (entry: GroundEntry) => void;
+  /** Called with the entry as saved, and whether the catalogue was read again after it. */
+  readonly onSaved: (entry: GroundEntry, readAgain: boolean) => void;
 };
 
 export type GroundEntryForm = {
@@ -92,9 +94,9 @@ export function useGroundEntryForm({
     unsaved: photo.dirty,
     blocked: photo.blocked,
     onDiscard: onBack,
-    onSaved: (entry) => {
+    onSaved: (entry, readAgain) => {
       photo.change();
-      onSaved(entry);
+      onSaved(entry, readAgain);
     },
   });
   // The archive is a save of its own, kept with what it did until the form changes.
@@ -105,7 +107,9 @@ export function useGroundEntryForm({
       return { written, readAgain: await readCatalogueAgain(client) };
     },
   });
-  const [archived, setArchived] = useState<TranslationKey>();
+  // What the last press of Archive did, and nothing since the form changed or was saved: its
+  // words stand in for the form's, which tell of an earlier save.
+  const [archived, setArchived] = useState<{ readonly said?: TranslationKey }>();
   const pending = form.pending || archiving.pending;
   function change(values: Partial<GroundFields>) {
     setArchived(undefined);
@@ -119,25 +123,30 @@ export function useGroundEntryForm({
   function archive() {
     const product = form.entry && isProduct(form.entry) ? form.entry : undefined;
     if (!product || pending) return;
-    setArchived(undefined);
+    setArchived({});
     void archiving.run({ product, archived: !product.archived }).then((outcome) => {
       if (outcome.status !== 'saved') return;
-      setArchived(savedKey(outcome.result.readAgain));
-      onSaved(outcome.result.written);
+      setArchived({ said: savedKey(outcome.result.readAgain) });
+      onSaved(outcome.result.written, outcome.result.readAgain);
     });
   }
-  const archivedWords = saveWords(archiving.failure, archived, t);
+  function submit(event?: FormEvent<HTMLFormElement>): Promise<boolean> {
+    setArchived(undefined);
+    archiving.clear();
+    return form.submit(event);
+  }
+  const words: SaveWords = archived ? saveWords(archiving.failure, archived.said, t) : form;
   return {
     fields: form.fields,
     change,
     photo,
     changePhoto,
     pending,
-    error: archivedWords.error || form.error,
-    message: archivedWords.message || form.message,
+    error: words.error,
+    message: words.message,
     dirty: form.dirty,
     formRef: form.formRef,
-    submit: form.submit,
+    submit,
     archive,
   };
 }

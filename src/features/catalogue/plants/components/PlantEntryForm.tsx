@@ -24,7 +24,7 @@ type PlantEntryFormProps = {
   kind: 'family' | 'plant';
   families: readonly PlantFamily[];
   current?: PlantEntry;
-  onSaved?: (entry: PlantEntry) => void;
+  onSaved?: (entry: PlantEntry, readAgain: boolean) => void;
   cancelLabel?: string;
   onCancel: () => void;
   readOnly?: boolean;

@@ -8,7 +8,8 @@ type Props = {
   data: Catalogue;
   current?: CatalogueSelection;
   onCancel: () => void;
-  onSaved: (entry: CatalogueSelection) => void;
+  /** Called with the entry as saved, and whether the catalogue was read again after it. */
+  onSaved: (entry: CatalogueSelection, readAgain: boolean) => void;
 };
 
 export function PlantCatalogueEditor({ section, data, current, onCancel, onSaved }: Props) {

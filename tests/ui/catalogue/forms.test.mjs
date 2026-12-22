@@ -147,71 +147,47 @@ test('a mixture removed while the mixtures cannot be read again: the dialog clos
   assert.doesNotMatch(document.body.textContent, /Saved successfully/);
 });
 
-const listUnread = {
-  todo: 'red: the list shown after Back says the catalogue could not be read again (Stage 6zg)',
-};
+test('back on the families after a save whose read failed, the list says it was not read again', async () => {
+  const data = fixture();
+  await open(CataloguePage, { onBack() {} }, data);
+  await showCatalogueSection('families');
+  await click('Add family');
+  await change('catalogue-entry-name', 'Brassicaceae');
+  data.catalogueLoadError = true;
+  await click('Save entry');
+  await click('Back to catalogue');
+  const status = statusText();
+  assert.match(status, /Saved, but the catalogue could not be read again/);
+  assert.doesNotMatch(status, /Catalogue saved\./);
+});
 
-test(
-  'back on the families after a save whose read failed, the list says it was not read again',
-  listUnread,
-  async () => {
-    const data = fixture();
-    await open(CataloguePage, { onBack() {} }, data);
-    await showCatalogueSection('families');
-    await click('Add family');
-    await change('catalogue-entry-name', 'Brassicaceae');
-    data.catalogueLoadError = true;
-    await click('Save entry');
-    await click('Back to catalogue');
-    const status = statusText();
-    assert.match(status, /Saved, but the catalogue could not be read again/);
-    assert.doesNotMatch(status, /Catalogue saved\./);
-  },
-);
+test('back on the materials after a save whose read failed, the list says it was not read again', async () => {
+  const data = fixture();
+  await open(CataloguePage, { onBack() {} }, data);
+  await showCatalogueSection('materials');
+  await click('Edit Straw');
+  await change('mulch-type-name', 'Barley straw');
+  data.mulchLoadError = true;
+  await click('Save mulch type');
+  await click('Back to catalogue');
+  const status = statusText();
+  assert.match(status, /Saved, but the catalogue could not be read again/);
+  assert.doesNotMatch(status, /Mulch type saved\./);
+});
 
-const materialListUnread = {
-  todo: 'red: the materials shown after Back say the catalogue could not be read again (Stage 6zg)',
-};
-
-test(
-  'back on the materials after a save whose read failed, the list says it was not read again',
-  materialListUnread,
-  async () => {
-    const data = fixture();
-    await open(CataloguePage, { onBack() {} }, data);
-    await showCatalogueSection('materials');
-    await click('Edit Straw');
-    await change('mulch-type-name', 'Barley straw');
-    data.mulchLoadError = true;
-    await click('Save mulch type');
-    await click('Back to catalogue');
-    const status = statusText();
-    assert.match(status, /Saved, but the catalogue could not be read again/);
-    assert.doesNotMatch(status, /Mulch type saved\./);
-  },
-);
-
-const archivedUnread = {
-  todo: 'red: a product archived while the catalogue cannot be read again says only that (Stage 6zg)',
-};
-
-test(
-  'a product archived after a save, while its list cannot be read again, says only that',
-  archivedUnread,
-  async () => {
-    const data = fixture();
-    await open(CataloguePage, { onBack() {} }, data);
-    await showCatalogueSection('products');
-    await click('Edit Compost tea');
-    await change('ground-name', 'Compost brew');
-    await click('Save entry');
-    assert.match(document.body.textContent, /Catalogue saved\./);
-    data.groundLoadError = true;
-    await click('Archive');
-    assert.match(alertText(), /Saved, but the catalogue could not be read again/);
-    assert.doesNotMatch(document.querySelector('form').textContent, /Catalogue saved\./);
-  },
-);
+test('a product archived after a save, while its list cannot be read again, says only that', async () => {
+  const data = fixture();
+  await open(CataloguePage, { onBack() {} }, data);
+  await showCatalogueSection('products');
+  await click('Edit Compost tea');
+  await change('ground-name', 'Compost brew');
+  await click('Save entry');
+  assert.match(document.body.textContent, /Catalogue saved\./);
+  data.groundLoadError = true;
+  await click('Archive');
+  assert.match(alertText(), /Saved, but the catalogue could not be read again/);
+  assert.doesNotMatch(document.querySelector('form').textContent, /Catalogue saved\./);
+});
 
 test("a refused field's message follows a language switch", async () => {
   const data = fixture();

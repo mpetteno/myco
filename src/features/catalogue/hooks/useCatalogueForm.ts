@@ -46,7 +46,8 @@ export type CatalogueFormOptions<Fields, Details, Entry extends Versioned> = {
   readonly onRefused?: (form: HTMLFormElement | null) => void;
   /** Leaves the form without saving, from the leave prompt. */
   readonly onDiscard: () => void;
-  readonly onSaved?: (entry: Entry) => void;
+  /** Called with the entry as saved, and whether the catalogue was read again after it. */
+  readonly onSaved?: (entry: Entry, readAgain: boolean) => void;
 };
 
 export type CatalogueForm<Fields, Entry> = {
@@ -123,7 +124,7 @@ export function useCatalogueForm<Fields extends object, Details, Entry extends V
     setFields(next);
     setBaseline(next);
     setSaid(savedKey(readAgain));
-    options.onSaved?.(outcome.result.written);
+    options.onSaved?.(outcome.result.written, readAgain);
     return true;
   }
   const { error, message } = saveWords(refusal ?? write.failure, said, t);

@@ -19,7 +19,7 @@ import { TextField } from '@/shared/ui/TextField';
 type MulchTypeFormProps = {
   catalogue: MulchCatalogue;
   current?: MulchType;
-  onSaved: (entry: MulchType) => void;
+  onSaved: (entry: MulchType, readAgain: boolean) => void;
   onCancel: () => void;
   readOnly?: boolean;
   navigation?: ReactNode;

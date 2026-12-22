@@ -50,9 +50,9 @@ export function MulchCataloguePanel() {
     detailScroll.restore();
     setEditing(null);
   }
-  function saved(entry: MulchType) {
+  function saved(entry: MulchType, readAgain: boolean) {
     setEditing((current) => ({ ...current, formKey: current?.formKey ?? entry.id, current: entry }));
-    setMessage(t('translation.materialSaved'));
+    setMessage(t(readAgain ? 'translation.materialSaved' : 'translation.savedNotReadAgain'));
   }
   function edit(item: MulchType, group: MulchGroup) {
     detailScroll.remember();

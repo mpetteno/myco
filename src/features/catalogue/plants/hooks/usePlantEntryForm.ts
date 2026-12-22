@@ -22,7 +22,8 @@ export type PlantEntryFormOptions = {
   readonly current: PlantEntry | undefined;
   readonly readOnly: boolean;
   readonly onCancel: () => void;
-  readonly onSaved?: (entry: PlantEntry) => void;
+  /** Called with the entry as saved, and whether the catalogue was read again after it. */
+  readonly onSaved?: (entry: PlantEntry, readAgain: boolean) => void;
 };
 
 /** The edited family or crop and its save. */

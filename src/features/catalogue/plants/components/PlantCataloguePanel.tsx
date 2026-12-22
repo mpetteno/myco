@@ -6,6 +6,7 @@ import type { CatalogueSection, CatalogueSelection } from '@/features/catalogue/
 import { CatalogueRefresh } from '@/features/catalogue/components/CatalogueRefresh';
 import { usePlantCatalogue } from '@/features/catalogue/plants/hooks/usePlantCatalogue';
 import type { PlantDetailTarget } from '@/features/catalogue/plants/types/plantDetail';
+import { savedKey } from '@/features/catalogue/utils/saveWords';
 import { useDetailScroll } from '@/shared/hooks/useDetailScroll';
 import { usePhoneLayout } from '@/shared/hooks/usePhoneLayout';
 import type { TranslationKey } from '@/shared/i18n/i18n';
@@ -65,9 +66,9 @@ export function PlantCataloguePanel({ section }: { section: CatalogueSection }) 
       />
     );
 
-  function saved(entry: CatalogueSelection) {
+  function saved(entry: CatalogueSelection, readAgain: boolean) {
     setEditing({ current: entry });
-    setMessage(t('translation.catalogueSaved'));
+    setMessage(t(savedKey(readAgain)));
   }
   if (editing)
     return (

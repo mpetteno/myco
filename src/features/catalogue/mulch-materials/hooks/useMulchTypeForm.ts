@@ -26,7 +26,8 @@ export type MulchTypeFormOptions = {
   /** The category a new material starts in. */
   readonly defaultCategoryId: string;
   readonly readOnly: boolean;
-  readonly onSaved: (entry: MulchType) => void;
+  /** Called with the material as saved, and whether the catalogue was read again after it. */
+  readonly onSaved: (entry: MulchType, readAgain: boolean) => void;
   readonly onCancel: () => void;
 };
 
