@@ -599,3 +599,12 @@ test('the bed Suggestions offer no crop to use while the catalogue is read again
   await act(async () => release());
   assert.ok(disabled().every((item) => !item));
 });
+
+test(
+  "the bed editor's summary button has one word at every width",
+  { todo: 'red: a phone reads Recap (Stage 7)' },
+  async () => {
+    await openBed();
+    assert.equal(button('Summary').textContent, 'Summary');
+  },
+);

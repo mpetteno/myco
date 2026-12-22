@@ -56,3 +56,19 @@ test('all shipped messages have Italian text and matching interpolation fields',
     'Scegli orto. Orto attuale: <$&> {other}.',
   );
 });
+
+test(
+  'one word for each idea on screen, in both languages',
+  { todo: 'red: the screens still use two words for some ideas (Stage 7)' },
+  () => {
+    const naming = (locale, word) =>
+      Object.entries(module.catalogues[locale]).flatMap(([key, text]) => (word.test(text) ? [key] : []));
+    assert.deepEqual(naming('en', /\bvariet(?:y|ies)\b/i), [], 'English says cultivar');
+    assert.deepEqual(naming('it', /\b(?:lo|allo|dello|nello) storico\b|^Storico\b/i), [], 'Italian says cronologia');
+    assert.notEqual(
+      module.catalogues.it['phone.recap'],
+      module.catalogues.it['editor.summary'],
+      'the phone tab and the summary panel have a word each',
+    );
+  },
+);

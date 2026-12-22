@@ -100,3 +100,14 @@ test('a chosen garden that is gone says so after a Refresh', async (t) => {
   await settle();
   assert.match(alerts(), /A selected garden is no longer available\. Refresh your garden selection\./);
 });
+
+test(
+  'the calendar tab and its list are both called Activities',
+  { todo: 'red: the tab says Work (Stage 7)' },
+  async (t) => {
+    await openTwoGardens(t);
+    const tab = visible('button[aria-pressed="true"]').map((button) => button.textContent);
+    assert.ok(tab.includes('Activities'), tab.join(', '));
+    assert.ok(visible('h2').some((heading) => heading.textContent === 'Activities'));
+  },
+);
