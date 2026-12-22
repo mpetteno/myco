@@ -94,7 +94,7 @@ export function useRecording(plan: Plan, calendar: CalendarRows): ActivityRecord
       actual,
     ]);
     const adopted = await plan.attempt(async () => {
-      const completedTask = await plan.request(key, (id) =>
+      const { task: completedTask } = await plan.request(key, (id) =>
         payload
           ? recordDraftActivity({ source, review }, { row: payload, details, actual }, id)
           : completeActivity(task, details, id, { actual }),

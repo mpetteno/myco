@@ -6,7 +6,7 @@
  * (historyErrors.ts). See docs/database.md, "Planning and history".
  */
 
-import { validateGarden } from '@/domain/gardens/gardenDocument';
+import { validateGarden, validDocumentShape } from '@/domain/gardens/gardenDocument';
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
 import type { GardenEvent, GardenEventSnapshot, RecordKind } from '@/domain/records/gardenHistory';
 import { plantOutcomeFromRecord } from '@/domain/records/plantOutcomes';
@@ -93,9 +93,9 @@ export async function loadRecords(gardenId: string): Promise<GardenEventSnapshot
 
 // A scene the app's own validation accepts; a stored format it cannot read is refused too.
 function isScene(value: unknown): value is GardenDocument {
-  if (!value || typeof value !== 'object') return false;
+  if (!validDocumentShape(value)) return false;
   try {
-    return !validateGarden(value as GardenDocument);
+    return !validateGarden(value);
   } catch {
     return false;
   }

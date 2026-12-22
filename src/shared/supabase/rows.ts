@@ -46,6 +46,11 @@ export function integer(row: Row, column: string): number {
   throw wrongColumn(column, 'a whole number', value);
 }
 
+/** A whole-number column that may be empty: null, or not read at all, is undefined. */
+export function optionalInteger(row: Row, column: string): number | undefined {
+  return row[column] === null || row[column] === undefined ? undefined : integer(row, column);
+}
+
 /** A column that always holds a number, whole or not. */
 export function number(row: Row, column: string): number {
   const value = row[column];
@@ -73,6 +78,11 @@ export function checked<Value>(row: Row, column: string, guard: (value: unknown)
   const value = row[column];
   if (guard(value)) return value;
   throw wrongColumn(column, 'a value its check accepts', value);
+}
+
+/** The check of a column that holds a list of texts, for `checked`. */
+export function isTextList(value: unknown): value is readonly string[] {
+  return Array.isArray(value) && value.every((item) => typeof item === 'string');
 }
 
 /** The check of a column that holds one of a few values, for `checked`. */

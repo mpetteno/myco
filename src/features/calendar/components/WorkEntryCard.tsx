@@ -28,7 +28,7 @@ export function WorkEntryCard({ entry, gardenName, loading, disabled, onOpen }: 
       <h3 className="font-semibold break-words">{entry.title}</h3>
       <p className={`font-medium ${statusClasses[entry.status]}`}>
         {t(workStatusLabels[entry.status])} · {entry.date} · {t(activityTypeLabels[entry.activityType])}
-        {(entry.event?.eventVersion ?? 1) > 1 && ` · ${t('calendar.corrected')}`}
+        {(entry.event?.eventVersion ?? 0) > 1 && ` · ${t('calendar.corrected')}`}
       </p>
       <p className="break-words">
         {gardenName(entry.gardenId)} ·{' '}

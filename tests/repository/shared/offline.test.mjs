@@ -134,7 +134,6 @@ const rows = {
   },
   activityRepository: {
     loadActivity: (m) => m.loadActivity('task-a'),
-    loadGardensWork: (m) => m.loadGardensWork(['garden-a']),
     reviseActivity: (m) => m.reviseActivity(task, taskDetails, 'request-a'),
     cancelActivity: (m) => m.cancelActivity(task, taskDetails, 'request-a'),
     reviseTransplantBatch: (m) => m.reviseTransplantBatch(task, { positions: [] }, '2026-05-02', 'request-a'),
@@ -159,7 +158,7 @@ const rows = {
   },
   recordCorrectionRepository: {
     saveRecord: (m) =>
-      m.saveRecord('garden-a', { kind: 'layout' }, { eventId: 'record-b', document, details }, 'request-a'),
+      m.saveRecord('garden-a', { id: 'record-b', eventVersion: 1, kind: 'layout' }, { document, details }, 'request-a'),
     deleteRecord: (m) => m.deleteRecord('garden-a', 'record-a', 1, 'request-a'),
   },
   recordRepository: {
@@ -183,7 +182,8 @@ const rows = {
   },
   taskRepository: {
     activityFromRow: asksNothing,
-    loadWork: (m) => m.loadWork(['garden-a']),
+    draftSourceFromRow: asksNothing,
+    loadGardensWork: (m) => m.loadGardensWork(['garden-a']),
   },
   recordedSeedbedRepository: {
     loadRecordedSeedbed: (m) => m.loadRecordedSeedbed('garden-a'),

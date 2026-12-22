@@ -21,9 +21,10 @@ export type GardenEvent = GardenEventDetails & {
   readonly order: number;
   readonly recordedAt: string;
   readonly actorId: string | null;
-  readonly eventVersion?: number;
+  /** The record's version: 1 when it was recorded, one more for each correction. */
+  readonly eventVersion: number;
   readonly updatedAt?: string;
-  readonly kind?: RecordKind;
+  readonly kind: RecordKind;
   readonly status?: 'planned' | 'completed';
   readonly bedId?: string;
   readonly plannedDate?: string;

@@ -11,9 +11,9 @@ import type { WorkEvent } from '@/domain/activities/workModel';
 import type { GardenEventSnapshot } from '@/domain/records/gardenHistory';
 import type { Query } from '@/shared/types/query';
 
-import { loadGardensWork } from './activityRepository';
 import { listDrafts } from './draftRepository';
 import { loadRecord, loadRecords } from './recordRepository';
+import { loadGardensWork } from './taskRepository';
 
 /** A garden's work: its planned and completed activities, and the events they and the records make. */
 export type GardenWork = { readonly tasks: readonly PlannedTask[]; readonly events: readonly WorkEvent[] };

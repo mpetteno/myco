@@ -145,7 +145,7 @@ const recordOn = (date, id = 'record-1') => ({ kind: 'recorded', date, event: { 
 const scope = (values = {}) => ({
   today,
   loading: false,
-  currentLayout: { id: 'record-1' },
+  currentLayout: { id: 'record-1', eventVersion: 1 },
   inBed: false,
   showingSeedbed: false,
   calendarOpen: false,

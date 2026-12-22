@@ -16,6 +16,7 @@ import { contains, overlaps } from '@/domain/layout/geometry';
 import { validDraftSeedbed, withoutStaleLinks } from '@/domain/seedbed/seedbed';
 import type { DraftSeedbed } from '@/domain/seedbed/seedbed';
 import type { Message } from '@/shared/i18n/i18n';
+import { isObject } from '@/shared/types/isObject';
 
 import type { GardenLocation } from './gardenLocation';
 
@@ -39,6 +40,21 @@ export type GardenSummary = {
 };
 
 export type SavedGarden = GardenSummary & GardenDocument;
+
+/**
+ * Whether a stored value has a garden document's shape: a name, dimensions and a list of beds.
+ * Whether it is a valid garden is what validateGarden says.
+ */
+export function validDocumentShape(value: unknown): value is GardenDocument {
+  return (
+    isObject(value) &&
+    typeof value.name === 'string' &&
+    isObject(value.dimensions) &&
+    typeof value.dimensions.widthCm === 'number' &&
+    typeof value.dimensions.lengthCm === 'number' &&
+    Array.isArray(value.beds)
+  );
+}
 
 export function validateGarden(document: GardenDocument): Message | null {
   if (

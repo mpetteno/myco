@@ -50,8 +50,8 @@ export type PlannedTask = GardenTask & {
   readonly sowingBatchId?: string;
 };
 
-/** A record as the workspace tells it apart: its id and its version (a record with none is at its first). */
-export type RecordVersion = { readonly id: string; readonly eventVersion?: number };
+/** A record as the workspace tells it apart: its id and its version. */
+export type RecordVersion = { readonly id: string; readonly eventVersion: number };
 
 /**
  * A draft loaded or saved alone, with what the list knew of its creator: the database sends the
@@ -86,7 +86,7 @@ export const sameDocument = (a: GardenDocument, b: GardenDocument): boolean =>
 
 /** Whether `a` and `b` are the same record at the same version. */
 export const sameRecord = (a: RecordVersion | null | undefined, b: RecordVersion | null | undefined): boolean =>
-  !!a && !!b && a.id === b.id && (a.eventVersion ?? 1) === (b.eventVersion ?? 1);
+  !!a && !!b && a.id === b.id && a.eventVersion === b.eventVersion;
 
 export const latestRecorded = <T extends GardenEvent & { deleted?: boolean }>(
   events: readonly T[],

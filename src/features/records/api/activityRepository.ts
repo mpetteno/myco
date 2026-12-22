@@ -1,29 +1,35 @@
 /*
- * Reads planned and completed activities, and calls the database functions that review, schedule,
- * revise, unplan, complete and record a draft's activities. See docs/database.md, "Functions the app calls".
+ * Reads one activity, and calls the database functions that review, schedule, revise, unplan,
+ * complete and record a draft's activities. Completing or recording answers the task and the
+ * record it made, from one call. Every column is checked as it is read. See docs/database.md,
+ * "Functions the app calls".
  */
 
+import { validActivityChanges } from '@/domain/activities/draftActivityPlan';
 import type { ActivityReview, ScheduleRow } from '@/domain/activities/draftActivityPlan';
 import type { DraftSource, PlannedTask } from '@/domain/activities/gardenTimeline';
 import type { TransplantBatch } from '@/domain/activities/transplantPositions';
-import type { WorkEvent, TaskDetails } from '@/domain/activities/workModel';
-import type { GardenDocument } from '@/domain/gardens/gardenDocument';
-import type { GardenEventDetails } from '@/domain/records/gardenHistory';
+import type { TaskDetails } from '@/domain/activities/workModel';
+import { validDocumentShape } from '@/domain/gardens/gardenDocument';
+import type { GardenEventDetails, GardenEventSnapshot } from '@/domain/records/gardenHistory';
 import { isSeedbedPlanType } from '@/domain/seedbed/recordedSeedbed';
 import type { SeedbedActual } from '@/domain/seedbed/recordedSeedbed';
-import { activityFromRow, loadWork } from '@/features/records/api/taskRepository';
 import { getSupabaseClient } from '@/shared/supabase/client';
 import { call, dataOf, readOne } from '@/shared/supabase/database';
-import { readAll } from '@/shared/supabase/paging';
-import { optionalText, rowOf, rowsOf } from '@/shared/supabase/rows';
+import { checked, isTextList, optionalInteger, optionalText, rowOf, rowsOf } from '@/shared/supabase/rows';
 import type { Row } from '@/shared/supabase/rows';
 import { browserTimeZone } from '@/shared/supabase/timeZone';
 import type { Mutable } from '@/shared/types/mutable';
 
+import { recordWithSceneFromRow } from './recordRepository';
+import { activityFromRow, draftSourceFromRow } from './taskRepository';
 import { timelineTexts } from './timelineErrors';
 
 /** What a completed activity actually used: seedbed counts, or an amount of product. */
 export type ActualResult = { readonly actual?: readonly SeedbedActual[] };
+
+/** A task done, and the record it made: none for work that changes no layout. */
+export type Completion = { readonly task: PlannedTask; readonly record: GardenEventSnapshot | null };
 
 /** A draft version and the review of its activities that the person saw on a given day. */
 export type ReviewedDraft = { readonly source: DraftSource; readonly review: ActivityReview };
@@ -62,38 +68,6 @@ export async function loadActivity(id: string): Promise<PlannedTask> {
   return selected;
 }
 
-export async function loadGardensWork(
-  gardenIds: readonly string[],
-): Promise<{ events: readonly WorkEvent[]; tasks: readonly PlannedTask[] }> {
-  const base = await loadWork(gardenIds);
-  if (!gardenIds.length) return { ...base, tasks: [] as readonly PlannedTask[] };
-  const client = getSupabaseClient();
-  const extraColumns = await readAll(
-    (from, to) =>
-      client
-        .from('garden_activities')
-        .select('id,source_draft_id,source_draft_version,completed_transplant_count')
-        .in('garden_id', gardenIds)
-        .order('id')
-        .range(from, to),
-    timelineTexts,
-  );
-  const byId = new Map(extraColumns.map((row) => [String(row.id), row]));
-  return {
-    ...base,
-    tasks: base.tasks.map((activity) => {
-      const row = byId.get(activity.id);
-      return {
-        ...activity,
-        sourceDraftId: draftIdOf(row?.source_draft_id),
-        plannedSourceVersion: row?.source_draft_version ? Number(row.source_draft_version) : undefined,
-        completedTransplantCount:
-          typeof row?.completed_transplant_count === 'number' ? row.completed_transplant_count : undefined,
-      };
-    }),
-  };
-}
-
 export const reviseActivity = (current: PlannedTask, details: TaskDetails, requestId: string): Promise<PlannedTask> =>
   reviseOrCancel(current, details, { requestId, cancel: false });
 
@@ -127,7 +101,7 @@ export async function completeActivity(
   details: GardenEventDetails,
   requestId: string,
   { actual }: ActualResult = {},
-): Promise<PlannedTask> {
+): Promise<Completion> {
   // The server knows the kind of activity; the actual result is seedbed counts, or nothing.
   const seedbed = isSeedbedPlanType(current.activityType);
   const data = await call(
@@ -145,7 +119,7 @@ export async function completeActivity(
     },
     { texts: timelineTexts },
   );
-  return plannedActivityFromRow(rowOf(rowOf(data).activity));
+  return completionOf(data);
 }
 
 /** The draft against the garden as recorded up to today in the browser's time zone. */
@@ -189,7 +163,7 @@ export async function recordDraftActivity(
   { source, review }: ReviewedDraft,
   { row, details, actual }: ActivityRecord,
   requestId: string,
-): Promise<PlannedTask> {
+): Promise<Completion> {
   const data = await call(
     'record_garden_activity',
     {
@@ -208,7 +182,7 @@ export async function recordDraftActivity(
     },
     { texts: timelineTexts },
   );
-  return plannedActivityFromRow(rowOf(rowOf(data).activity));
+  return completionOf(data);
 }
 
 export async function unplanDraftActivity(source: DraftSource, current: PlannedTask): Promise<void> {
@@ -250,20 +224,29 @@ async function reviseOrCancel(
   return plannedActivityFromRow(rowOf(data));
 }
 
-const plannedActivityFromRow = (row: Row): PlannedTask => ({
-  ...activityFromRow(row),
-  plannedSnapshot: (row.planned_snapshot ?? undefined) as GardenDocument | undefined,
-  activityChanges: (row.activity_changes ?? undefined) as PlannedTask['activityChanges'],
-  transplantBatch: (row.activity_changes as PlannedTask['activityChanges'])?.find((change) => change.transplantBatch)
-    ?.transplantBatch,
-  completedTransplantPositions: (row.completed_transplant_positions ?? undefined) as readonly string[] | undefined,
-  completedTransplantSeedbedCount: (row.completed_transplant_seedbed_count ?? undefined) as number | undefined,
-  sowingBatchId: (row.sowing_batch_id ?? undefined) as string | undefined,
-  sourceDraftId: draftIdOf(row.source_draft_id),
-  plannedSourceVersion: row.source_draft_version ? Number(row.source_draft_version) : undefined,
-});
+// The answer of completing or recording: the activity, and the record row it made or null.
+function completionOf(data: unknown): Completion {
+  const answer = rowOf(data);
+  return {
+    task: plannedActivityFromRow(rowOf(answer.activity)),
+    record: answer.record == null ? null : recordWithSceneFromRow(answer.record),
+  };
+}
 
-// The draft an activity came from: a uuid, or null once that draft is deleted.
-function draftIdOf(value: unknown): string | undefined {
-  return typeof value === 'string' && value ? value : undefined;
+function plannedActivityFromRow(row: Row): PlannedTask {
+  const activityChanges =
+    row.activity_changes == null ? undefined : checked(row, 'activity_changes', validActivityChanges);
+  return {
+    ...activityFromRow(row),
+    plannedSnapshot: row.planned_snapshot == null ? undefined : checked(row, 'planned_snapshot', validDocumentShape),
+    activityChanges,
+    transplantBatch: activityChanges?.find((change) => change.transplantBatch)?.transplantBatch,
+    completedTransplantPositions:
+      row.completed_transplant_positions == null
+        ? undefined
+        : checked(row, 'completed_transplant_positions', isTextList),
+    completedTransplantSeedbedCount: optionalInteger(row, 'completed_transplant_seedbed_count'),
+    sowingBatchId: optionalText(row, 'sowing_batch_id'),
+    ...draftSourceFromRow(row),
+  };
 }

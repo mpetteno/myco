@@ -5,15 +5,15 @@
  */
 
 import type { GardenDraft, GardenDraftSummary } from '@/domain/activities/gardenTimeline';
-import { storedRow } from '@/domain/activities/plannerRows';
+import { storedRow, validSavedPlanRows } from '@/domain/activities/plannerRows';
 import type { SavedPlanRow } from '@/domain/activities/plannerRows';
+import { validateGarden, validDocumentShape } from '@/domain/gardens/gardenDocument';
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
-import { validateGarden } from '@/domain/gardens/gardenDocument';
 import { invalidError } from '@/shared/errors/dataError';
 import { getSupabaseClient } from '@/shared/supabase/client';
 import { call, dataOf, readOne } from '@/shared/supabase/database';
 import { readAll } from '@/shared/supabase/paging';
-import { optionalText, rowOf, rowsOf, text } from '@/shared/supabase/rows';
+import { checked, optionalText, rowOf, rowsOf, text } from '@/shared/supabase/rows';
 import type { Row } from '@/shared/supabase/rows';
 
 import { draftSaveTexts, timelineTexts } from './timelineErrors';
@@ -155,7 +155,7 @@ export async function saveDraftActivities(
 
 const activityList = (row: Row): DraftActivities => ({
   version: Number(row.version),
-  rows: row.activities as SavedPlanRow[],
+  rows: checked(row, 'activities', validSavedPlanRows),
 });
 
 const summary = (row: Row): GardenDraftSummary => ({
@@ -169,4 +169,5 @@ const summary = (row: Row): GardenDraftSummary => ({
   closedAt: typeof row.closed_at === 'string' ? row.closed_at : undefined,
 });
 
-const draft = (row: Row): GardenDraft => ({ ...summary(row), document: row.document as GardenDocument });
+// A draft's document by its shape: the app's validation runs when it is saved, so a draft saved under older rules still opens.
+const draft = (row: Row): GardenDraft => ({ ...summary(row), document: checked(row, 'document', validDocumentShape) });

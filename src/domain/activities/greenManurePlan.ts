@@ -10,6 +10,8 @@ import type { GardenDocument } from '@/domain/gardens/gardenDocument';
 import type { BroadcastArea } from '@/domain/layout/areaPlan';
 import { areaPlanFromBed } from '@/domain/layout/areaPlan';
 import type { TranslationKey, Translator } from '@/shared/i18n/i18n';
+import { isObject } from '@/shared/types/isObject';
+import { isOneOf } from '@/shared/types/isOneOf';
 import { addDays, LAST_DAY, MAX_YEAR, parseDay, yearText } from '@/shared/units/days';
 
 import type { Suggestion } from './draftActivityPlan';
@@ -63,6 +65,16 @@ const APRIL_INDEX = 3;
 const SPRING_CUT_EARLIEST_DAYS = 42;
 
 const SPRING_CUT_LATEST_DAYS = 63;
+
+/** Whether a stored value is a cut of green manure: its profile, the sowing it ends and the next crop's day. */
+export function validGreenManureCut(value: unknown): value is GreenManureCut {
+  return (
+    isObject(value) &&
+    isOneOf(greenManureProfiles, value.profile) &&
+    typeof value.sowingId === 'string' &&
+    (value.nextCropDate === undefined || typeof value.nextCropDate === 'string')
+  );
+}
 
 export function greenManureCutWork(profile: GreenManureProfile, t: Translator): TaskWork {
   const instructions = [t(greenManureCutHelp[profile]), t('greenManure.cutWork')];

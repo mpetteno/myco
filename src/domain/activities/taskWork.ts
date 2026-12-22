@@ -19,6 +19,7 @@ import type { InRowSequence } from '@/domain/layout/rowPattern';
 import { patternComponents } from '@/domain/layout/rowPattern';
 import { english } from '@/shared/i18n/i18n';
 import type { TranslationKey, Translator } from '@/shared/i18n/i18n';
+import { isObject } from '@/shared/types/isObject';
 import { formatArea } from '@/shared/units/area';
 import { formatGrams } from '@/shared/units/mass';
 
@@ -76,6 +77,20 @@ type BedWork = {
   readonly areaId: string | undefined;
   readonly inScope: (area: { id: string }) => boolean;
 };
+
+/** Whether a stored value is a work list: items each with an id, a text and whether it is done. */
+export function validWorkItems(value: unknown): value is readonly WorkItem[] {
+  return (
+    Array.isArray(value) &&
+    value.every(
+      (item) =>
+        isObject(item) &&
+        typeof item.id === 'string' &&
+        typeof item.text === 'string' &&
+        typeof item.done === 'boolean',
+    )
+  );
+}
 
 export function validateWork(recap: unknown, items: unknown, t: Translator = english): string | null {
   if (typeof recap !== 'string' || recap.length > MAX_WORK_RECAP_LENGTH) return t('work.recapLength');

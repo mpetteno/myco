@@ -120,7 +120,7 @@ export function useWorkspaceData(garden: SavedGarden, today: string): WorkspaceD
       setAsked((current) => ({ ...current, record: undefined }));
       return undefined;
     }
-    const version = event.eventVersion ?? 1;
+    const version = event.eventVersion;
     const problem = await readNow(
       client,
       { queryKey: latestRecordKey(gardenId, event.id, version), exact: true },
@@ -138,7 +138,7 @@ export function useWorkspaceData(garden: SavedGarden, today: string): WorkspaceD
 
   async function fetchLatestRecord(storedEvents: readonly WorkEvent[]) {
     const event = latestRecorded(storedEvents, dayKey());
-    if (event) await client.fetchQuery(latestRecordQuery(gardenId, event.id, event.eventVersion ?? 1));
+    if (event) await client.fetchQuery(latestRecordQuery(gardenId, event.id, event.eventVersion));
   }
 
   return {

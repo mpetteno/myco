@@ -13,21 +13,27 @@ import { plantSelectionKey } from '@/domain/layout/plantingPlan';
 import { seedbedPlanLines } from '@/domain/seedbed/recordedSeedbed';
 import type { SeedbedPlanLine, SeedbedPlanType } from '@/domain/seedbed/recordedSeedbed';
 import type { Translator } from '@/shared/i18n/i18n';
+import { isObject } from '@/shared/types/isObject';
+import { isOneOf } from '@/shared/types/isOneOf';
 
 import type { GreenManureCut, GreenManureCutInput } from './greenManurePlan';
+import { validTransplantBatch } from './transplantPositions';
 import type { TransplantBatch } from './transplantPositions';
 import type { ActivityType, TaskDetails } from './workModel';
 
-/** What a change touches: the facets `private.scene_changes` and scheduling produce. */
-export type ChangeFacet =
-  | 'garden'
-  | 'bed'
-  | 'area'
-  | 'prepare-area'
-  | 'crop'
-  | 'mulch'
-  | 'transplant-positions'
-  | 'green-manure-cut';
+// What a change touches: the facets `private.scene_changes` and scheduling produce.
+const changeFacets = [
+  'garden',
+  'bed',
+  'area',
+  'prepare-area',
+  'crop',
+  'mulch',
+  'transplant-positions',
+  'green-manure-cut',
+] as const;
+
+export type ChangeFacet = (typeof changeFacets)[number];
 
 export type ActivityChange = {
   readonly facet: ChangeFacet;
@@ -100,6 +106,15 @@ const activityPhase: Record<ActivityType, number> = {
 
 // Where a change's value keeps what it puts in place: the crops of a planting, the mulch's materials.
 const placedUnder: Partial<Record<ChangeFacet, string>> = { crop: 'crop', mulch: 'material' };
+
+/**
+ * Whether a stored value is a list of an activity's changes: each its facet, its bed and area or
+ * none, and a crop or a transplant batch where it has one. What came before and after is the
+ * scene's own, read where the change is applied.
+ */
+export function validActivityChanges(value: unknown): value is readonly ActivityChange[] {
+  return Array.isArray(value) && value.every(validActivityChange);
+}
 
 export function orderSeedbedBeforeTransplants<T>(
   items: readonly T[],
@@ -281,3 +296,16 @@ function placedId(value: unknown): string[] {
   const cultivarId = 'cultivarId' in value && typeof value.cultivarId === 'string' ? value.cultivarId : undefined;
   return [plantSelectionKey({ id: value.id, cultivarId })];
 }
+
+function validActivityChange(value: unknown): boolean {
+  return (
+    isObject(value) &&
+    isOneOf(changeFacets, value.facet) &&
+    textOrNull(value.bed) &&
+    textOrNull(value.area) &&
+    (value.cropKey === undefined || typeof value.cropKey === 'string') &&
+    (value.transplantBatch === undefined || validTransplantBatch(value.transplantBatch))
+  );
+}
+
+const textOrNull = (value: unknown) => value === null || typeof value === 'string';

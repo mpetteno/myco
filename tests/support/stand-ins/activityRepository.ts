@@ -1,7 +1,7 @@
 /*
  * The stand-in for activityRepository in the UI tests: planned and completed activities live in
  * the fixture's `tasks`, and completing one adds its record to `historyEvents` and its seedbed
- * counts to `seedbedEvents`, as the database functions do. An activity changed since it was read,
+ * counts to `seedbedEvents`, as the database functions do, and answers the task with that record. An activity changed since it was read,
  * or a draft version already recorded, is refused through the app's own timeline error.
  */
 
@@ -41,16 +41,6 @@ export const loadActivity: typeof Real.loadActivity = async (id) => {
   const task = fixture().tasks?.find((value) => value.id === id);
   if (!task) throw timelineFailure(refusal(errorCodes.notAllowed));
   return clone(task);
-};
-
-export const loadGardensWork: typeof Real.loadGardensWork = async () => {
-  const data = fixture();
-  data.workReads = (data.workReads ?? 0) + 1;
-  await passGate(data.timelineLoad, timelineFailure);
-  return {
-    tasks: clone(data.tasks ?? []),
-    events: clone((data.historyEvents ?? []).map((event) => ({ ...event, deleted: false }))),
-  };
 };
 
 export const unplanDraftActivity: typeof Real.unplanDraftActivity = async (source, current) => {
@@ -111,7 +101,11 @@ export const completeActivity: typeof Real.completeActivity = async (current, de
   const replayed = (data.completionWrites ?? []).some((write) => write.request === request);
   logTo('completionWrites', clone({ current, details, request, actual }));
   const done = data.tasks?.find((task) => task.id === current.id);
-  if (replayed && done) return clone(done);
+  if (replayed && done)
+    return {
+      task: clone(done),
+      record: clone(data.historyEvents?.find((item) => item.id === done.completionEventId) ?? null),
+    };
   const seedbed = isSeedbedPlanType(current.activityType);
   const sowing = current.activityType === 'seedbed_sowing';
   const event = {
@@ -176,7 +170,7 @@ export const completeActivity: typeof Real.completeActivity = async (current, de
   } as FixtureTask;
   replaceTask(saved);
   answer('recordCompletion', timelineFailure);
-  return clone(saved);
+  return { task: clone(saved), record: changesLayout ? clone(event) : null };
 };
 
 export const reviewDraftActivities: typeof Real.reviewDraftActivities = async (source) => {
@@ -327,7 +321,6 @@ export const recordDraftActivity: typeof Real.recordDraftActivity = async (
 
 standsInFor<typeof Real>({
   loadActivity,
-  loadGardensWork,
   unplanDraftActivity,
   reviseActivity,
   cancelActivity,

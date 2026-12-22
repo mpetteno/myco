@@ -11,6 +11,8 @@ import { plantSelectionKey } from '@/domain/layout/plantingPlan';
 import { isSeedbedPlanType } from '@/domain/seedbed/recordedSeedbed';
 import type { SeedbedPlanLine, SeedbedPlanType } from '@/domain/seedbed/recordedSeedbed';
 import { seedbedLinkKey } from '@/domain/seedbed/seedbed';
+import { isObject } from '@/shared/types/isObject';
+import { isOneOf } from '@/shared/types/isOneOf';
 
 import { activityKey, scopeAreas, scopedSeedbed } from './draftActivityPlan';
 import type { ActivityReview, RelatedActivity, ScheduleRow, Suggestion } from './draftActivityPlan';
@@ -19,6 +21,7 @@ import type { GreenManureDraft } from './greenManurePlan';
 import type { WorkItem } from './taskWork';
 import { transplantBatchLines } from './transplantPositions';
 import type { TransplantBatch } from './transplantPositions';
+import { activityTypes } from './workModel';
 
 /** A row of the plan that is not scheduled yet. One added by hand has no `suggestion`. */
 export type PlannerRow = ScheduleRow & {
@@ -52,6 +55,27 @@ export type SowingDestination = {
   readonly source: SeedbedPlanLine['sources'][number];
   readonly key: string;
 };
+
+/**
+ * Whether a stored value is a draft's plan rows: each with its id, its type, its bed, its day or
+ * none, its title and notes. The database checks every field of a row when it is saved
+ * (`private.valid_draft_activities`); these are the ones every row has.
+ */
+export function validSavedPlanRows(value: unknown): value is readonly SavedPlanRow[] {
+  return (
+    Array.isArray(value) &&
+    value.every(
+      (row) =>
+        isObject(row) &&
+        typeof row.id === 'string' &&
+        isOneOf(activityTypes, row.activityType) &&
+        typeof row.bedId === 'string' &&
+        typeof row.plannedDate === 'string' &&
+        typeof row.title === 'string' &&
+        typeof row.notes === 'string',
+    )
+  );
+}
 
 export function rowActivity(row: PlannerRow): Suggestion {
   return (

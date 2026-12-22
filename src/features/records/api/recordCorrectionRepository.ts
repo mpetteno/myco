@@ -7,9 +7,8 @@
 
 import { validateGarden } from '@/domain/gardens/gardenDocument';
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
-import type { GardenEventSnapshot, GardenEventDetails } from '@/domain/records/gardenHistory';
+import type { GardenEvent, GardenEventSnapshot, GardenEventDetails } from '@/domain/records/gardenHistory';
 import { validateEventDetails } from '@/domain/records/gardenHistory';
-import type { HistoryDraft } from '@/features/records/types/historyDraft';
 import { invalidError, validationError } from '@/shared/errors/dataError';
 import { call } from '@/shared/supabase/database';
 import { errorCodes } from '@/shared/supabase/errorCodes';
@@ -19,16 +18,13 @@ import { historyTexts } from './historyErrors';
 import { recordWithSceneFromRow } from './recordRepository';
 
 /** The record's new content: the garden as it was, and its date, title and notes. */
-export type RecordChange = {
-  readonly eventId: string;
-  readonly document: GardenDocument;
-  readonly details: GardenEventDetails;
-};
+export type RecordChange = { readonly document: GardenDocument; readonly details: GardenEventDetails };
 
+/** Corrects `record`, the version the person saw: its kind and bed stay. */
 export async function saveRecord(
   gardenId: string,
-  draft: HistoryDraft,
-  { eventId, document, details }: RecordChange,
+  record: GardenEvent,
+  { document, details }: RecordChange,
   requestId: string,
 ): Promise<GardenEventSnapshot> {
   const problem = validationError((t) => validateEventDetails(details, t)) ?? invalidError(validateGarden(document));
@@ -37,16 +33,16 @@ export async function saveRecord(
     'save_garden_record',
     {
       p_garden_id: gardenId,
-      p_record_id: eventId,
-      p_record_version: draft.event?.eventVersion ?? null,
+      p_record_id: record.id,
+      p_record_version: record.eventVersion,
       p_request_id: requestId,
       p_record_date: details.date,
       p_time_zone: browserTimeZone(),
       p_title: details.title.trim(),
       p_notes: details.notes.trim(),
       p_document: document,
-      p_kind: draft.kind,
-      p_bed_id: draft.bedId ?? null,
+      p_kind: record.kind,
+      p_bed_id: record.bedId ?? null,
     },
     { oneRow: true, texts: { ...historyTexts, [errorCodes.bedConflict]: 'history.editBedConflict' } },
   );

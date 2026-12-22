@@ -27,23 +27,24 @@ export const deleteRecord: typeof Real.deleteRecord = async (gardenId, eventId, 
   data.historyEvents = data.historyEvents?.filter((item) => item.id !== eventId);
 };
 
-export const saveRecord: typeof Real.saveRecord = async (gardenId, draft, change, requestId) => {
-  const { eventId, document, details } = change;
+export const saveRecord: typeof Real.saveRecord = async (gardenId, record, change, requestId) => {
+  const { document, details } = change;
+  const eventId = record.id;
   const data = fixture();
-  logTo('historyEdits', clone({ gardenId, draft, document, details: { ...details }, eventId, requestId }));
+  logTo('historyEdits', clone({ gardenId, record, document, details: { ...details }, eventId, requestId }));
   const stored = data.historyEvents?.find((item) => item.id === eventId);
   const row = `record ${eventId}`;
   // The database replays the record's last request, by what it hashes, before it checks the version.
   if (replayed(row, requestId, { document, details }, historyFailure) && stored) return clone(stored);
-  if (stored && (stored.eventVersion ?? 1) !== (draft.event?.eventVersion ?? 1)) throw stale();
+  if (stored && (stored.eventVersion ?? 1) !== record.eventVersion) throw stale();
   wroteRow(row, requestId, { document, details });
   const event = {
-    ...draft.event,
+    ...record,
     ...details,
     id: eventId,
     gardenId,
-    kind: draft.kind,
-    bedId: draft.bedId,
+    kind: record.kind,
+    bedId: record.bedId,
     status: 'completed',
     eventVersion: stored ? (stored.eventVersion ?? 1) + 1 : 1,
     order: stored?.order ?? (data.historyEvents?.length ?? 0) + 1,

@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 
 import { CalendarPage } from '@/features/calendar/components/CalendarPage';
 import type { FullCalendarScreen, FullSelectionScreen } from '@/features/garden-workspace/types/workspaceScreens';
-import { loadGardensWork } from '@/features/records/api/activityRepository';
+import { loadGardensWork } from '@/features/records/api/taskRepository';
 import { KeptScreen } from '@/shared/ui/KeptScreen';
 
 import { WorkspaceFullOverlay } from './WorkspaceFullOverlay';

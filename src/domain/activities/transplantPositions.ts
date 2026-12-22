@@ -12,8 +12,11 @@ import type { PatternPoint } from '@/domain/layout/patternGeometry';
 import { previewPlan } from '@/domain/layout/planPreview';
 import { plantSelectionKey } from '@/domain/layout/plantingPlan';
 import type { SeedbedPlanLine } from '@/domain/seedbed/recordedSeedbed';
+import { isObject } from '@/shared/types/isObject';
+import { isOneOf } from '@/shared/types/isOneOf';
 
-export type TransplantSource = 'seedbed' | 'external';
+const transplantSources = ['seedbed', 'external'] as const;
+export type TransplantSource = (typeof transplantSources)[number];
 
 export type TransplantBatch = {
   readonly cropKey: string;
@@ -25,6 +28,19 @@ export type TransplantBatch = {
 };
 
 export type TransplantArea = { readonly area: PatternRowArea; readonly points: readonly PatternPoint[] };
+
+/** Whether a stored value is a transplant batch: its crop, where its seedlings come from and its positions. */
+export function validTransplantBatch(value: unknown): value is TransplantBatch {
+  return (
+    isObject(value) &&
+    typeof value.cropKey === 'string' &&
+    isOneOf(transplantSources, value.source) &&
+    Array.isArray(value.positions) &&
+    value.positions.every((position) => typeof position === 'string') &&
+    typeof value.seedbedCount === 'number' &&
+    (value.sowingBatchId === undefined || typeof value.sowingBatchId === 'string')
+  );
+}
 
 export function transplantSourceCounts(
   batch: TransplantBatch,

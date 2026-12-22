@@ -121,7 +121,7 @@ export function useWorkspaceSaves(
 
   const saveComposters: SaveComposters = async (composters, change, { inBanner = false } = {}) => {
     const recorded = inspection.kind === 'recorded' ? inspection.event : undefined;
-    const layout = recorded ? { id: recorded.id, version: recorded.eventVersion ?? 1 } : null;
+    const layout = recorded ? { id: recorded.id, version: recorded.eventVersion } : null;
     const date = inspection.date;
     const details = { date, ...describeComposterChange(change, t, locale) };
     const inspected = dayRead.mark();

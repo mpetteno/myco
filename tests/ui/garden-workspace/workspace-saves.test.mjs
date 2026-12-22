@@ -157,9 +157,7 @@ test('a workspace error shown before a language switch shows in the new language
   );
 });
 
-const redCompletion = { todo: 'red: a completion answers its record (Stage 6)' };
-
-test('work done from the calendar shows the record it made without a read of its own', redCompletion, async () => {
+test('work done from the calendar shows the record it made without a read of its own', async () => {
   await open({ tasks: [structuredClone(care)] });
   await switchPage('inspect');
   const counts = {};
