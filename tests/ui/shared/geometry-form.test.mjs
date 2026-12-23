@@ -2,11 +2,17 @@ import assert from 'node:assert/strict';
 import { after, test } from 'node:test';
 
 import { cleanupModules, loadModule } from '../../support/loader.mjs';
-import { act, createElement, render as mount } from '../../support/ui/dom.mjs';
+import { act, createElement } from '../../support/ui/dom.mjs';
+import { renderInWorkspace } from '../../support/ui/navigation.mjs';
 
-const { GeometryForm } = await loadModule('src/shared/ui/GeometryForm.tsx', 'geometry-form', {
-  external: ['react', 'react/jsx-runtime'],
+const m = await loadModule('tests/ui/shared/geometry-form-modules.ts', 'geometry-form', {
+  external: ['react', 'react-dom', 'react/jsx-runtime'],
 });
+
+const { GeometryForm } = m;
+
+// The form asks before a typed place is left, through the workspace's navigation.
+const mount = renderInWorkspace(m);
 
 after(cleanupModules);
 

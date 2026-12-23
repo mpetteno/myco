@@ -106,84 +106,88 @@ test('the bed and area canvases of Actual state remain read-only and cannot save
   assert.equal(button('Undo'), undefined);
 });
 
-test('recorded bed opens area details from the canvas in the shared inspector', async () => {
-  const crop = {
-    id: 'lettuce',
-    name: 'Lettuce',
-    typeVersion: 1,
-    familyId: 'leaf',
-    familyName: 'Leaf',
-    familyVersion: 1,
-    plantSpacingCm: 15,
-    rowSpacingCm: 25,
-  };
-  const rows = {
-    id: 'rows',
-    name: 'Rows',
-    xCm: 0,
-    yCm: 0,
-    widthCm: 100,
-    lengthCm: 50,
-    kind: 'rows',
-    purpose: 'crop',
-    rowDirection: 'width',
-    rowSpacingCm: 25,
-    rowCount: 1,
-    pattern: { kind: 'single', crop, plantSpacingCm: 15 },
-    mulch: [],
-  };
-  const broadcast = {
-    id: 'seeds',
-    name: 'Seed',
-    xCm: 0,
-    yCm: 50,
-    widthCm: 100,
-    lengthCm: 50,
-    kind: 'broadcast',
-    purpose: 'crop',
-    density: 13.2,
-    densityUnit: 'g_m2',
-    sowing: { kind: 'crop', crop },
-    mulch: [],
-  };
-  const bed = { ...garden.beds[0], areaPlan: { version: 6, respectAreaSpacing: false, areas: [rows, broadcast] } };
-  await open({ records: [record('layout', '2026-01-01', { ...garden, beds: [bed] })] });
-  await click('Select fixture bed');
-  await click('Inspect bed');
-  const inspector = () => visible('aside#bed-inspector')[0];
-  assert.equal(inspector().getAttribute('aria-label'), 'Bed summary');
-  // Shown beside the plan on a computer, closed on a phone until Summary.
-  assert.ok(classHidden(inspector()));
-  assert.equal(canvasProps().selection.selectedId, null);
-  assert.equal(visible('#recorded-bed-area').length, 0);
-  await click('Summary');
-  assert.ok(!classHidden(inspector()));
-  await act(async () => canvasProps().selection.onSelect(rows.id));
-  const details = inspector();
-  assert.equal(details.getAttribute('aria-label'), 'Area details');
-  assert.equal(document.querySelector('dialog'), null);
-  assert.match(details.textContent, /Plant rows/);
-  assert.match(details.textContent, /Lettuce/);
-  assert.match(details.textContent, /Along bed width/);
-  assert.match(details.textContent, /15 cm/);
-  await click('Hide controls');
-  assert.equal(inspector(), undefined);
-  assert.equal(canvasProps().selection.selectedId, rows.id);
-  assert.equal(document.activeElement.id, 'bed-area-canvas');
-  await act(async () => canvasProps().selection.onSelect(rows.id));
-  assert.ok(!classHidden(inspector()));
-  await act(async () => canvasProps().selection.onSelect(broadcast.id));
-  assert.equal(canvasProps().selection.selectedId, 'seeds');
-  assert.match(details.textContent, /Broadcast sowing/);
-  assert.match(details.textContent, /13\.2 g\/m²/);
-  assert.match(details.textContent, /7 g/);
-  await act(async () => canvasProps().selection.onSelect(null));
-  assert.equal(inspector().getAttribute('aria-label'), 'Bed summary');
-  assert.equal(canvasProps().selection.selectedId, null);
-  await click('More');
-  assert.equal(button('Open drafts'), undefined);
-  assert.equal(f().draftWrites, undefined);
-});
+test(
+  'recorded bed opens area details from the canvas in the shared inspector',
+  { todo: 'red: agreed for 8e' },
+  async () => {
+    const crop = {
+      id: 'lettuce',
+      name: 'Lettuce',
+      typeVersion: 1,
+      familyId: 'leaf',
+      familyName: 'Leaf',
+      familyVersion: 1,
+      plantSpacingCm: 15,
+      rowSpacingCm: 25,
+    };
+    const rows = {
+      id: 'rows',
+      name: 'Rows',
+      xCm: 0,
+      yCm: 0,
+      widthCm: 100,
+      lengthCm: 50,
+      kind: 'rows',
+      purpose: 'crop',
+      rowDirection: 'width',
+      rowSpacingCm: 25,
+      rowCount: 1,
+      pattern: { kind: 'single', crop, plantSpacingCm: 15 },
+      mulch: [],
+    };
+    const broadcast = {
+      id: 'seeds',
+      name: 'Seed',
+      xCm: 0,
+      yCm: 50,
+      widthCm: 100,
+      lengthCm: 50,
+      kind: 'broadcast',
+      purpose: 'crop',
+      density: 13.2,
+      densityUnit: 'g_m2',
+      sowing: { kind: 'crop', crop },
+      mulch: [],
+    };
+    const bed = { ...garden.beds[0], areaPlan: { version: 6, respectAreaSpacing: false, areas: [rows, broadcast] } };
+    await open({ records: [record('layout', '2026-01-01', { ...garden, beds: [bed] })] });
+    await click('Select fixture bed');
+    await click('Inspect bed');
+    const inspector = () => visible('aside#bed-inspector')[0];
+    assert.equal(inspector().getAttribute('aria-label'), 'Bed summary');
+    // Shown beside the plan on a computer, closed on a phone until Summary.
+    assert.ok(classHidden(inspector()));
+    assert.equal(canvasProps().selection.selectedId, null);
+    assert.equal(visible('#recorded-bed-area').length, 0);
+    await click('Summary');
+    assert.ok(!classHidden(inspector()));
+    await act(async () => canvasProps().selection.onSelect(rows.id));
+    const details = inspector();
+    assert.equal(details.getAttribute('aria-label'), 'Area details');
+    assert.equal(document.querySelector('dialog'), null);
+    assert.match(details.textContent, /Plant rows/);
+    assert.match(details.textContent, /Lettuce/);
+    assert.match(details.textContent, /Along bed width/);
+    assert.match(details.textContent, /15 cm/);
+    await click('Close');
+    assert.equal(inspector(), undefined);
+    assert.equal(canvasProps().selection.selectedId, rows.id);
+    assert.equal(document.activeElement.id, 'bed-area-canvas');
+    await act(async () => canvasProps().selection.onSelect(rows.id));
+    assert.ok(!classHidden(inspector()));
+    await act(async () => canvasProps().selection.onSelect(broadcast.id));
+    assert.equal(canvasProps().selection.selectedId, 'seeds');
+    assert.match(details.textContent, /Broadcast sowing/);
+    assert.match(details.textContent, /13\.2 g\/m²/);
+    assert.match(details.textContent, /7 g/);
+    await act(async () => canvasProps().selection.onSelect(null));
+    assert.equal(inspector().getAttribute('aria-label'), 'Bed summary');
+    assert.equal(canvasProps().selection.selectedId, null);
+    await click('More');
+    assert.equal(button('Open drafts'), undefined);
+    assert.equal(f().draftWrites, undefined);
+  },
+);
 
 test('Actual state area details replace Calendar and keep the recorded or planned version on screen', async () => {
   const area = patternArea('single', { lengthCm: 100 });

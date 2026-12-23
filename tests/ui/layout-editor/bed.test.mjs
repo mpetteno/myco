@@ -263,42 +263,46 @@ test('switching palette preserves selected areas and incomplete edits without sa
   assert.match(document.body.textContent, /Enter a distance above 0 cm\./);
 });
 
-test('a bed opens without a selected area and clicking an area replaces the active controls', async () => {
-  await openBed({ ...bed, areaPlan: areaPlan(rows()) }, { selectArea: false });
-  assert.equal(button('Areas'), undefined);
-  assert.equal(button('Edit selected area'), undefined);
-  assert.equal(document.getElementById('planting-row-count'), null);
-  assert.equal(canvasProps().selection.selectedId, null);
-  assert.equal(button('Resize area').disabled, true);
-  assert.equal(button('Focus area').disabled, true);
-  const areaId = canvasProps().plan.areas[0].id;
-  await click('Settings');
-  await act(async () => canvasProps().selection.onSelect(areaId, { openDetails: false }));
-  assert.ok(document.getElementById('bed-name'));
-  assert.equal(document.getElementById('planting-row-count'), null, 'drag selection does not open controls');
-  await selectArea();
-  assert.ok(document.getElementById('planting-row-count'));
-  assert.equal(document.getElementById('bed-name'), null);
-  await click('Summary');
-  assert.equal(document.getElementById('planting-row-count'), null);
-  await selectArea(areaId);
-  const inspector = document.getElementById('bed-inspector');
-  const canvas = document.querySelector('[data-testid="bed-canvas"]');
-  assert.ok(inspector.contains(document.getElementById('planting-row-count')));
-  assert.ok(!classHidden(inspector));
-  assert.ok(canvas.compareDocumentPosition(inspector) & window.Node.DOCUMENT_POSITION_FOLLOWING);
-  await click('Hide controls');
-  assert.ok(classHidden(document.getElementById('bed-inspector')));
-  assert.equal(document.activeElement.id, 'bed-area-canvas');
-  await selectArea();
-  assert.ok(!classHidden(document.getElementById('bed-inspector')));
-  await act(async () => canvasProps().selection.onSelect(null));
-  assert.equal(document.getElementById('planting-row-count'), null);
-  await selectArea(areaId);
-  await click('Back to garden');
-  await click('Edit bed');
-  assert.equal(canvasProps().selection.selectedId, null);
-});
+test(
+  'a bed opens without a selected area and clicking an area replaces the active controls',
+  { todo: 'red: agreed for 8e' },
+  async () => {
+    await openBed({ ...bed, areaPlan: areaPlan(rows()) }, { selectArea: false });
+    assert.equal(button('Areas'), undefined);
+    assert.equal(button('Edit selected area'), undefined);
+    assert.equal(document.getElementById('planting-row-count'), null);
+    assert.equal(canvasProps().selection.selectedId, null);
+    assert.equal(button('Resize area').disabled, true);
+    assert.equal(button('Focus area').disabled, true);
+    const areaId = canvasProps().plan.areas[0].id;
+    await click('Settings');
+    await act(async () => canvasProps().selection.onSelect(areaId, { openDetails: false }));
+    assert.ok(document.getElementById('bed-name'));
+    assert.equal(document.getElementById('planting-row-count'), null, 'drag selection does not open controls');
+    await selectArea();
+    assert.ok(document.getElementById('planting-row-count'));
+    assert.equal(document.getElementById('bed-name'), null);
+    await click('Summary');
+    assert.equal(document.getElementById('planting-row-count'), null);
+    await selectArea(areaId);
+    const inspector = document.getElementById('bed-inspector');
+    const canvas = document.querySelector('[data-testid="bed-canvas"]');
+    assert.ok(inspector.contains(document.getElementById('planting-row-count')));
+    assert.ok(!classHidden(inspector));
+    assert.ok(canvas.compareDocumentPosition(inspector) & window.Node.DOCUMENT_POSITION_FOLLOWING);
+    await click('Close');
+    assert.ok(classHidden(document.getElementById('bed-inspector')));
+    assert.equal(document.activeElement.id, 'bed-area-canvas');
+    await selectArea();
+    assert.ok(!classHidden(document.getElementById('bed-inspector')));
+    await act(async () => canvasProps().selection.onSelect(null));
+    assert.equal(document.getElementById('planting-row-count'), null);
+    await selectArea(areaId);
+    await click('Back to garden');
+    await click('Edit bed');
+    assert.equal(canvasProps().selection.selectedId, null);
+  },
+);
 
 test('bed More uses the name and dimensions only in its dialog title', async () => {
   await openBed();

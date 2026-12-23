@@ -101,10 +101,10 @@ test('phone Recap exposes bulk deletion and returns to Recap after cancelling', 
     await openBed({ ...bed, areaPlan: areaPlan(rows()) }, { selectArea: false });
     assert.equal(Boolean(button('Delete all areas')), false);
     await click('Summary');
-    assert.ok(document.querySelector('dialog[open] aside').contains(button('Delete all areas')));
+    assert.ok(document.querySelector('dialog[open]').contains(button('Delete all areas')));
     await click('Delete all areas');
     await click('Keep areas');
-    assert.ok(document.querySelector('dialog[open] aside').contains(button('Delete all areas')));
+    assert.ok(document.querySelector('dialog[open]').contains(button('Delete all areas')));
     assert.equal(globalThis.__fixture.saves.length, 0);
     await click('Delete all areas');
     await confirmDeleteAllAreas();

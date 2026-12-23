@@ -18,28 +18,32 @@ import {
   deselectBed,
 } from '../../support/ui/layout-editor.mjs';
 
-test('mulch layers belong to the selected area and save in bottom-to-top order', async () => {
-  await openBed();
-  await click('Add area');
-  assert.equal(button('Mulch'), undefined);
-  await click('Add mulch layer');
-  await click('Add mulch layer');
-  const area = canvasProps().plan.areas[0];
-  await choose(`mulch-layer-${area.mulch[1].id}`, chips.id);
-  await click('Move layer 2 down');
-  const saved = globalThis.__fixture.saves.at(-1).beds[0];
-  assert.deepEqual(
-    saved.areaPlan.areas[0].mulch.map((layer) => layer.material.name),
-    ['Wood chips', 'Straw'],
-  );
-  await click('Back to garden');
-  await click('Edit bed');
-  assert.deepEqual(canvasProps().plan, saved.areaPlan);
-  await selectArea();
-  await click('Remove layer 2');
-  await click('Remove layer 1');
-  assert.equal(globalThis.__fixture.saves.at(-1).beds[0].areaPlan.areas[0].mulch.length, 0);
-});
+test(
+  'mulch layers belong to the selected area and save in bottom-to-top order',
+  { todo: 'red: agreed for 8e' },
+  async () => {
+    await openBed();
+    await click('Add area');
+    assert.equal(button('Mulch'), undefined);
+    await click('Add mulch layer');
+    await click('Add mulch layer');
+    const area = canvasProps().plan.areas[0];
+    await choose(`mulch-layer-${area.mulch[1].id}`, chips.id);
+    await click('Lower: layer 2');
+    const saved = globalThis.__fixture.saves.at(-1).beds[0];
+    assert.deepEqual(
+      saved.areaPlan.areas[0].mulch.map((layer) => layer.material.name),
+      ['Wood chips', 'Straw'],
+    );
+    await click('Back to garden');
+    await click('Edit bed');
+    assert.deepEqual(canvasProps().plan, saved.areaPlan);
+    await selectArea();
+    await click('Remove layer 2');
+    await click('Remove layer 1');
+    assert.equal(globalThis.__fixture.saves.at(-1).beds[0].areaPlan.areas[0].mulch.length, 0);
+  },
+);
 
 test('area, bed and garden mulch estimates follow saved layers, overrides, resizing and copying', async () => {
   const bulk = { ...straw, estimateMode: 'bulk', defaultDepthCm: 5 };

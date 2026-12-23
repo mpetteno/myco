@@ -607,3 +607,20 @@ test('a failed read of the work on screen follows a language switch', async () =
     `in Italian: ${alerts()}`,
   );
 });
+
+test('Notes says why it is off when the work could not be loaded', { todo: 'red: agreed for 8e' }, async () => {
+  await open({ timelineLoad: () => Promise.reject(Error('Could not load work')) });
+  const notes = button('Notes');
+  assert.equal(notes.disabled, true);
+  const reason = document.getElementById(notes.getAttribute('aria-describedby'));
+  assert.equal(reason.textContent, 'Notes need the garden’s work, which could not be loaded.');
+  assert.equal(reason.parentElement, notes.parentElement, 'beside the button');
+});
+
+test('Notes says no reason while the work loads', async () => {
+  let load;
+  await open({ timelineLoad: () => new Promise((resolve) => (load = resolve)) });
+  assert.equal(button('Notes').disabled, true);
+  assert.equal(button('Notes').hasAttribute('aria-describedby'), false);
+  await act(async () => load());
+});

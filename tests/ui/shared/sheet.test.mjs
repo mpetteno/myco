@@ -199,7 +199,7 @@ test('scrollPanelTop shows the top of the page or the panel around an element', 
       h('p', { id: 'inner' }, 'text'),
     ),
   );
-  const panel = document.querySelector('#panel [role="region"]');
+  const panel = document.querySelector('#panel [data-panel-scroll]');
   panel.scrollTop = 70;
   m.scrollPanelTop(inner());
   assert.equal(panel.scrollTop, 0);

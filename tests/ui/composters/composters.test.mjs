@@ -28,93 +28,97 @@ import {
   visible,
 } from '../../support/ui/workspace.mjs';
 
-test('composter geometry and fill are saved in Actual State without changing the draft', async () => {
-  await open();
-  await editDraft();
-  assert.equal(button('Add composter'), undefined);
-  assert.equal(canvasProps('garden').handlers.onMoveComposter, undefined);
-  await switchPage('actualState');
-  await click('Add composter');
-  const composterForm = () => visible('aside form').find((form) => form.querySelector('#composter-name'));
-  assert.doesNotMatch(composterForm().textContent, /steps/);
-  await change(document.getElementById('composter-side'), '101');
-  await act(async () => composterForm().requestSubmit());
-  assert.match(visible('aside [role="alert"]')[0].textContent, /5 cm steps/);
-  assert.equal(f().records.length, 1);
-  await change(document.getElementById('composter-side'), '105');
-  assert.match(composterForm().querySelector('output').textContent, /^1,158\s*L \(154\s*kg\)$/);
-  await change(document.getElementById('composter-side'), '100');
-  assert.match(composterForm().querySelector('output').textContent, /1,000/);
-  await act(async () => composterForm().requestSubmit());
-  const actual = () => f().records.at(-1).scene;
-  const composter = actual().composters[0];
-  assert.deepEqual([composter.xCm, composter.yCm, composter.shape, composter.sideCm], [100, 0, 'cube', 100]);
-  assert.deepEqual(actual().beds, garden.beds);
-  assert.equal(f().drafts[0].document.composters, undefined);
-  await act(async () => canvasProps('garden').selection.onSelect(composter.id, { openDetails: true }));
-  await click('Edit composter');
-  assert.equal(button('Save composter').disabled, true, 'the newly saved form starts clean');
-  assert.equal(visible('button[aria-label="Edit bed"]').length, 0);
-  assert.equal(visible('button[aria-label="Resize bed"]').length, 0);
-  await change(document.getElementById('composter-shape'), 'cylinder');
-  await change(document.getElementById('composter-radius'), '25');
-  await change(document.getElementById('composter-height'), '80');
-  assert.match(composterForm().querySelector('output').textContent, /^157\s*L \(21\s*kg\)$/);
-  await change(document.getElementById('composter-layer-depth'), '12.564');
-  const entry = visible('section[aria-labelledby="composter-coverage"] li')[0];
-  assert.equal(entry.querySelector('span').textContent, 'Herbs');
-  assert.match(entry.textContent, /126\s*L \(17\s*kg\) needed/);
-  assert.match(entry.textContent, /100% covered/);
-  assert.match(entry.closest('section').textContent, /Remaining compost0\s*L \(0\s*kg\)/);
-  await click('Save composter');
-  assert.match(f().records.at(-1).notes, /Shape · Cube → Cylinder/);
-  assert.match(f().records.at(-1).notes, /Dimensions · Side length 100 cm → Radius 25 cm, Height 80 cm/);
-  await act(async () => canvasProps('garden').selection.onSelect(composter.id, { openDetails: true }));
-  await click('Edit composter');
-  assert.equal(button('Save composter').disabled, true);
-  await change(document.getElementById('composter-height'), '90');
-  assert.equal(button('Save composter').disabled, false);
-  await change(document.getElementById('composter-height'), '80');
-  assert.equal(button('Save composter').disabled, true);
-  await click('Hide controls');
-  await act(async () => canvasProps('garden').handlers.onMoveComposter(composter.id, { xCm: 17, yCm: 0 }));
-  assert.equal(actual().composters[0].xCm, 100, 'an occupied drop is rejected');
-  await act(async () => canvasProps('garden').handlers.onMoveComposter(composter.id, { xCm: 172, yCm: 0 }));
-  assert.equal(actual().composters[0].xCm, 170);
-  assert.equal(f().fillWrites, undefined);
-  const geometryWrites = f().records.length;
-  await act(async () => canvasProps('garden').selection.onSelect(composter.id, { openDetails: true }));
-  const level = document.getElementById('composter-fill-level');
-  const coverageBeforeFill = document.getElementById('composter-coverage').parentElement.textContent;
-  assert.deepEqual(
-    Array.from(level.options, (option) => option.value),
-    ['', '0', '20', '40', '60', '80', '100'],
-  );
-  await change(level, '60');
-  await click('Save fill level');
-  assert.equal(f().fillWrites[0].percent, 60);
-  assert.equal(document.getElementById('composter-coverage').parentElement.textContent, coverageBeforeFill);
-  assert.equal(f().records.length, geometryWrites);
-  assert.match(
-    visible('aside').find((sidebar) => sidebar.getAttribute('aria-label') === composter.name).textContent,
-    /Fill history.*60%/s,
-  );
-  await click('Edit composter');
-  await click('Remove composter');
-  assert.deepEqual(actual().composters, []);
-  assert.equal(f().records.at(-1).title, 'Composter removed · Composter');
-  assert.equal(f().draftWrites, undefined);
-  await calendar();
-  assert.deepEqual(
-    agenda().map((item) => item.querySelector('strong').textContent),
-    ['Composter added · Composter', 'Composter edited · Composter', 'Composter removed · Composter'],
-  );
-  await click('Previous record');
-  assert.match(visible('section[aria-label="Selected version"]')[0].textContent, /Composter edited/);
-  assert.equal(canvasProps('garden').composters[0].xCm, 100);
-  await click('Next record');
-  assert.match(visible('section[aria-label="Selected version"]')[0].textContent, /Composter removed/);
-});
+test(
+  'composter geometry and fill are saved in Actual State without changing the draft',
+  { todo: 'red: agreed for 8e' },
+  async () => {
+    await open();
+    await editDraft();
+    assert.equal(button('Add composter'), undefined);
+    assert.equal(canvasProps('garden').handlers.onMoveComposter, undefined);
+    await switchPage('actualState');
+    await click('Add composter');
+    const composterForm = () => visible('aside form').find((form) => form.querySelector('#composter-name'));
+    assert.doesNotMatch(composterForm().textContent, /steps/);
+    await change(document.getElementById('composter-side'), '101');
+    await act(async () => composterForm().requestSubmit());
+    assert.match(visible('aside [role="alert"]')[0].textContent, /5 cm steps/);
+    assert.equal(f().records.length, 1);
+    await change(document.getElementById('composter-side'), '105');
+    assert.match(composterForm().querySelector('output').textContent, /^1,158\s*L \(154\s*kg\)$/);
+    await change(document.getElementById('composter-side'), '100');
+    assert.match(composterForm().querySelector('output').textContent, /1,000/);
+    await act(async () => composterForm().requestSubmit());
+    const actual = () => f().records.at(-1).scene;
+    const composter = actual().composters[0];
+    assert.deepEqual([composter.xCm, composter.yCm, composter.shape, composter.sideCm], [100, 0, 'cube', 100]);
+    assert.deepEqual(actual().beds, garden.beds);
+    assert.equal(f().drafts[0].document.composters, undefined);
+    await act(async () => canvasProps('garden').selection.onSelect(composter.id, { openDetails: true }));
+    await click('Edit composter');
+    assert.equal(button('Save composter').disabled, true, 'the newly saved form starts clean');
+    assert.equal(visible('button[aria-label="Edit bed"]').length, 0);
+    assert.equal(visible('button[aria-label="Resize bed"]').length, 0);
+    await change(document.getElementById('composter-shape'), 'cylinder');
+    await change(document.getElementById('composter-radius'), '25');
+    await change(document.getElementById('composter-height'), '80');
+    assert.match(composterForm().querySelector('output').textContent, /^157\s*L \(21\s*kg\)$/);
+    await change(document.getElementById('composter-layer-depth'), '12.564');
+    const entry = visible('section[aria-labelledby="composter-coverage"] li')[0];
+    assert.equal(entry.querySelector('span').textContent, 'Herbs');
+    assert.match(entry.textContent, /126\s*L \(17\s*kg\) needed/);
+    assert.match(entry.textContent, /100% covered/);
+    assert.match(entry.closest('section').textContent, /Remaining compost0\s*L \(0\s*kg\)/);
+    await click('Save composter');
+    assert.match(f().records.at(-1).notes, /Shape · Cube → Cylinder/);
+    assert.match(f().records.at(-1).notes, /Dimensions · Side length 100 cm → Radius 25 cm, Height 80 cm/);
+    await act(async () => canvasProps('garden').selection.onSelect(composter.id, { openDetails: true }));
+    await click('Edit composter');
+    assert.equal(button('Save composter').disabled, true);
+    await change(document.getElementById('composter-height'), '90');
+    assert.equal(button('Save composter').disabled, false);
+    await change(document.getElementById('composter-height'), '80');
+    assert.equal(button('Save composter').disabled, true);
+    await click('Close');
+    await act(async () => canvasProps('garden').handlers.onMoveComposter(composter.id, { xCm: 17, yCm: 0 }));
+    assert.equal(actual().composters[0].xCm, 100, 'an occupied drop is rejected');
+    await act(async () => canvasProps('garden').handlers.onMoveComposter(composter.id, { xCm: 172, yCm: 0 }));
+    assert.equal(actual().composters[0].xCm, 170);
+    assert.equal(f().fillWrites, undefined);
+    const geometryWrites = f().records.length;
+    await act(async () => canvasProps('garden').selection.onSelect(composter.id, { openDetails: true }));
+    const level = document.getElementById('composter-fill-level');
+    const coverageBeforeFill = document.getElementById('composter-coverage').parentElement.textContent;
+    assert.deepEqual(
+      Array.from(level.options, (option) => option.value),
+      ['', '0', '20', '40', '60', '80', '100'],
+    );
+    await change(level, '60');
+    await click('Save fill level');
+    assert.equal(f().fillWrites[0].percent, 60);
+    assert.equal(document.getElementById('composter-coverage').parentElement.textContent, coverageBeforeFill);
+    assert.equal(f().records.length, geometryWrites);
+    assert.match(
+      visible('aside').find((sidebar) => sidebar.getAttribute('aria-label') === composter.name).textContent,
+      /Fill history.*60%/s,
+    );
+    await click('Edit composter');
+    await click('Remove composter');
+    assert.deepEqual(actual().composters, []);
+    assert.equal(f().records.at(-1).title, 'Composter removed · Composter');
+    assert.equal(f().draftWrites, undefined);
+    await calendar();
+    assert.deepEqual(
+      agenda().map((item) => item.querySelector('strong').textContent),
+      ['Composter added · Composter', 'Composter edited · Composter', 'Composter removed · Composter'],
+    );
+    await click('Previous record');
+    assert.match(visible('section[aria-label="Selected version"]')[0].textContent, /Composter edited/);
+    assert.equal(canvasProps('garden').composters[0].xCm, 100);
+    await click('Next record');
+    assert.match(visible('section[aria-label="Selected version"]')[0].textContent, /Composter removed/);
+  },
+);
 
 test('composter coverage uses actual bed sizes and the layout being viewed', async () => {
   const composter = { id: crypto.randomUUID(), name: 'Full bin', shape: 'cube', sideCm: 50, xCm: 450, yCm: 450 };
@@ -291,7 +295,7 @@ test('phone recap opens alphabetized composters directly and keeps notes scoped 
     );
     const recapButton = button(composter.name);
     await click(composter.name);
-    assert.equal(details().getAttribute('aria-label'), composter.name);
+    assert.equal(details().closest('dialog').querySelector('h2').textContent, composter.name);
     assert.equal(button('Add note').parentElement, button('View notes').parentElement);
     await click('View notes');
     assert.equal(document.querySelector('dialog[open]'), null);
@@ -300,7 +304,7 @@ test('phone recap opens alphabetized composters directly and keeps notes scoped 
     assert.equal(articles.length, 1);
     assert.match(articles[0].textContent, /Added dry leaves/);
     await click('Back to composter');
-    assert.equal(details().getAttribute('aria-label'), composter.name);
+    assert.equal(details().closest('dialog').querySelector('h2').textContent, composter.name);
     await click('Add note');
     assert.equal(field('Location').value, JSON.stringify(['composter', null, composter.id]));
     await change(field('Note'), 'Turned the pile');
@@ -308,12 +312,12 @@ test('phone recap opens alphabetized composters directly and keeps notes scoped 
     assert.deepEqual(f().noteWrites.at(-1).note.target, target);
     assert.ok(visible('[data-notes-page] article').some((item) => item.textContent.includes('Turned the pile')));
     await click('Back to composter');
-    assert.equal(details().getAttribute('aria-label'), composter.name);
+    assert.equal(details().closest('dialog').querySelector('h2').textContent, composter.name);
     await click('Back to recap');
     assert.equal(document.activeElement, recapButton);
     await click('View garden map');
     await act(async () => canvasProps('garden').selection.onSelect(composter.id, { openDetails: true }));
-    assert.equal(details().getAttribute('aria-label'), composter.name);
+    assert.equal(details().closest('dialog').querySelector('h2').textContent, composter.name);
   } finally {
     restore();
   }

@@ -91,7 +91,7 @@ test('automatic suggestions are read-only until chosen and apply atomically with
   const original = rows({ mulch: [{ id: 'layer', material: straw }] });
   await openBed({ ...bed, areaPlan: areaPlan(original) }, suggestionOptions());
   const history = historySnapshot();
-  await click('Suggestions');
+  await click('Advice');
   assert.ok(suggestionsPanel());
   assert.match(suggestionsPanel().textContent, /Lombardia/);
   assert.equal(globalThis.__fixture.saves.length, 0);
@@ -146,7 +146,7 @@ test('whole-bed crop actions update the target draft area while advice keeps its
     ],
   });
   const history = historySnapshot();
-  await click('Suggestions');
+  await click('Advice');
   const preview = [...suggestionsPanel().querySelectorAll('details')].find((item) =>
     item.querySelector('summary').textContent.startsWith('Area 1'),
   );
@@ -170,7 +170,7 @@ test('whole-bed crop actions update the target draft area while advice keeps its
   await selectArea(neighbor.id);
   await click('Edit area');
   await choose('planting-crop', 'type-b');
-  await click('Suggestions');
+  await click('Advice');
   await choose('bed-advice-area', '');
   const reopened = [...suggestionsPanel().querySelectorAll('details')].find((item) =>
     item.querySelector('summary').textContent.startsWith('Area 1'),
@@ -185,7 +185,7 @@ test('whole-bed crop actions update the target draft area while advice keeps its
 test('Use this crop preserves a single-row pattern', async () => {
   const area = patternArea('single', { lengthCm: 100 });
   await openBed({ ...bed, areaPlan: patternPlan(area) }, suggestionOptions());
-  await click('Suggestions');
+  await click('Advice');
   await useSuggested('Type B');
   const saved = globalThis.__fixture.saves.at(-1).beds[0].areaPlan;
   assert.equal(saved.version, 6);
@@ -211,7 +211,7 @@ test('Italian care guidance groups advice for all crops in a mixed area before t
     { id: 'care-b', crop_id: 'type-b', organic_feed_level: 'medium' },
   ];
   await openBed({ ...bed, areaPlan: patternPlan(area) }, { ...options, locale: 'it' });
-  await click('Suggerimenti');
+  await click('Consigli');
   const panel = document.querySelector('#bed-inspector');
   const disclosure = (label) =>
     [...panel.querySelectorAll('details')].find((item) => item.querySelector('summary').textContent.startsWith(label));
@@ -236,7 +236,7 @@ test('Italian care guidance groups advice for all crops in a mixed area before t
 
 test('advice date changes update seasonal results without saving or fetching and Today restores the local date', async (t) => {
   await openBed({ ...bed, areaPlan: areaPlan(rows()) }, suggestionOptions());
-  await click('Suggestions');
+  await click('Advice');
   const reads = globalThis.__fixture.suggestionReads;
   const dateId = suggestionsPanel().querySelector('input[type="date"]').id;
   await type(dateId, '2027-07-01');
@@ -261,7 +261,7 @@ test('advice date changes update seasonal results without saving or fetching and
 test('green-manure suggestions require an explicit density before autosave', async () => {
   const original = rows({ mulch: [{ id: 'layer', material: straw }] });
   await openBed({ ...bed, areaPlan: areaPlan(original) }, suggestionOptions());
-  await click('Suggestions');
+  await click('Advice');
   await useSuggested('Demo mixture');
   assert.equal(canvasProps().plan.areas[0].purpose, 'green_manure');
   assert.equal(canvasProps().plan.areas[0].kind, 'broadcast');
@@ -290,7 +290,7 @@ test("the bed editor's suggestion failures are said as alerts", async () => {
       },
     },
   );
-  await click('Suggestions');
+  await click('Advice');
   const alerts = [...suggestionsPanel().querySelectorAll('[role="alert"]')].map((item) => item.textContent).join(' | ');
   assert.match(alerts, /Reference guidance could not be loaded/);
   assert.match(alerts, /Rotation advice is unavailable/);
@@ -309,7 +309,7 @@ test('the bed editor says each failure of its suggestions in an alert of its own
       },
     },
   );
-  await click('Suggestions');
+  await click('Advice');
   const alerts = [...suggestionsPanel().querySelectorAll('[role="alert"]')].map((item) => item.textContent);
   assert.ok(alerts.includes('Reference guidance could not be loaded. Editing is still available.'), alerts.join(' | '));
   assert.ok(alerts.includes('History could not be loaded. Rotation advice is unavailable.'), alerts.join(' | '));
@@ -317,7 +317,7 @@ test('the bed editor says each failure of its suggestions in an alert of its own
 
 test('a bed whose plant catalogue cannot load says so once, not again among its suggestions', async () => {
   await openBed({ ...bed, areaPlan: areaPlan(rows()) }, { ...suggestionOptions(), catalogueLoadError: true });
-  await click('Suggestions');
+  await click('Advice');
   const told = document.body.textContent.match(/Could not connect/g);
   assert.equal(told.length, 1);
   assert.match(document.querySelector('[data-testid="bed-notice"]').textContent, /Could not connect/);
@@ -336,13 +336,13 @@ test('suggestion failures retry independently without blocking editing or claimi
       },
     },
   );
-  await click('Suggestions');
+  await click('Advice');
   assert.match(suggestionsPanel().textContent, /Reference guidance could not be loaded/);
   assert.match(suggestionsPanel().textContent, /Rotation advice is unavailable/);
   assert.ok(!suggestionsPanel().textContent.includes('Some of this ground has no recorded'));
   await click('Edit area');
   await type('planting-row-count', '3');
-  await click('Suggestions');
+  await click('Advice');
   assert.equal(globalThis.__fixture.saves.length, 1);
   delete globalThis.__fixture.referenceLoad;
   delete globalThis.__fixture.suggestionHistoryLoad;
@@ -354,7 +354,7 @@ test('suggestion failures retry independently without blocking editing or claimi
 
 test('window focus refreshes suggestions that are out of date, including corrected and deleted observations', async (t) => {
   await openBed({ ...bed, areaPlan: areaPlan(rows()) }, suggestionOptions());
-  await click('Suggestions');
+  await click('Advice');
   const fixture = globalThis.__fixture;
   fixture.records = [
     {
@@ -395,7 +395,7 @@ test('window focus keeps the advice on screen and reads only the history again, 
     return structuredClone(options.references);
   };
   await openBed({ ...bed, areaPlan: areaPlan(rows()) }, options);
-  await click('Suggestions');
+  await click('Advice');
   const care = () =>
     [...document.querySelectorAll('#bed-inspector details')].find((item) =>
       item.querySelector('summary').textContent.startsWith('Care guidance'),
@@ -455,7 +455,7 @@ test('automatic advice date advances at midnight while an explicit planning date
   };
   try {
     await openBed({ ...bed, areaPlan: areaPlan(rows()) }, suggestionOptions());
-    await click('Suggestions');
+    await click('Advice');
     assert.equal(suggestionsPanel().querySelector('input').value, '2026-11-18');
     const midnight = midnightTimer();
     now = new NativeDate(2026, 10, 19, 0, 0, 0).getTime();
@@ -486,7 +486,7 @@ test('advice is separate from editable settings and retains the planning date ac
   const canvas = document.querySelector('[data-testid="bed-canvas"]'),
     resize = button('Resize area'),
     focus = button('Focus area');
-  await click('Suggestions');
+  await click('Advice');
   assert.ok(suggestionsPanel());
   assert.equal(document.getElementById('planting-crop'), null);
   await type(suggestionsPanel().querySelector('input[type="date"]').id, '2027-04-01');
@@ -520,7 +520,7 @@ test('advice is separate from editable settings and retains the planning date ac
   assert.equal(suggestionsPanel(), null);
   await click('Settings');
   assert.equal(suggestionsPanel(), null);
-  await click('Suggestions');
+  await click('Advice');
   assert.equal(suggestionsPanel().querySelector('input').value, '2027-04-01');
   assert.equal(document.querySelector('[data-testid="bed-canvas"]'), canvas);
   assert.equal(globalThis.__fixture.saves.length, 0);
@@ -546,7 +546,7 @@ test('Suggestions displays automatic family cautions and explicit exceptions wit
   ];
   const historical = structuredClone(options.records);
   await openBed({ ...bed, areaPlan: areaPlan(rows()) }, options);
-  await click('Suggestions');
+  await click('Advice');
   const card = () =>
     [...suggestionsPanel().querySelectorAll('article')].find(
       (article) => article.querySelector('h5').textContent === 'Type A',
@@ -569,7 +569,7 @@ test('Suggestions displays automatic family cautions and explicit exceptions wit
   ];
   // Window focus reads only the history again; the reference catalogue is refreshed on request.
   await readCatalogueAgain();
-  await click('Suggestions');
+  await click('Advice');
   assert.match(card().textContent, /Favourable rotation after Previous crop: Explicit exception/);
   assert.match(card().textContent, /Allow 3 years between crops of this family/);
   assert.doesNotMatch(card().textContent, /Automatic rotation caution/);
@@ -581,14 +581,14 @@ test('the bed Suggestions show the region note by the date and a mixed area’s 
   const area = patternArea('alternating', { lengthCm: 100 });
   area.pattern.components[1].plantSpacingCm = 0;
   await openBed({ ...bed, areaPlan: patternPlan(area) }, { ...suggestionOptions(), location: undefined });
-  await click('Suggestions');
+  await click('Advice');
   assert.match(suggestionsPanel().textContent, /Set the garden region in Garden settings/);
   assert.match(suggestionsPanel().textContent, /Complete the pattern settings before applying a replacement/);
 });
 
 test('the bed Suggestions offer no crop to use while the catalogue is read again', async () => {
   await openBed({ ...bed, areaPlan: areaPlan(rows()) }, suggestionOptions());
-  await click('Suggestions');
+  await click('Advice');
   const disabled = () => [...suggestionsPanel().querySelectorAll('article button')].map((item) => item.disabled);
   assert.ok(disabled().length);
   assert.ok(disabled().every((item) => !item));

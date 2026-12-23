@@ -284,19 +284,24 @@ test('after the draft failed to save, Upcoming work asks to save it first instea
   assert.match(panel, /Save the draft to see upcoming work/);
 });
 
-test('after a save conflict, Upcoming work points to the reload the banner offers', async () => {
-  await open();
-  await editDraft();
-  // The draft changed in another session.
-  f().failing('saveDraft', { code: '40001' });
-  await move(75);
-  assert.ok(button('Discard changes and reload saved garden'), 'the banner offers the reload');
-  assert.equal(button('Retry save'), undefined);
-  await click('Advice');
-  const panel = document.getElementById('garden-advice').textContent;
-  assert.doesNotMatch(panel, /Retry save/);
-  assert.match(panel, /Discard changes and reload saved garden/);
-});
+test(
+  'after a save conflict, Upcoming work points to the reload the banner offers',
+  { todo: 'red: agreed for 8e' },
+  async () => {
+    await open();
+    await editDraft();
+    // The draft changed in another session.
+    f().failing('saveDraft', { code: '40001' });
+    await move(75);
+    assert.ok(button('Reload the saved garden'), 'the banner offers the reload');
+    assert.match(document.body.textContent, /If you reload it, your unsaved changes will be lost\./);
+    assert.equal(button('Retry save'), undefined);
+    await click('Advice');
+    const panel = document.getElementById('garden-advice').textContent;
+    assert.doesNotMatch(panel, /Retry save/);
+    assert.match(panel, /Reload the saved garden/);
+  },
+);
 
 test('garden crop ideas show the region note, a mixed area’s pattern note and the ground with no recorded crop', async () => {
   const mixed = patternArea('alternating', { id: 'mixed', lengthCm: 100 });

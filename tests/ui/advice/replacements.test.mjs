@@ -43,7 +43,7 @@ test('Suggestions replaces only the chosen entry snapshot and preserves spacing,
   area.clearancesCm = { left: 20 };
   await openBed({ ...bed, areaPlan: patternPlan(area) }, replacementOptions());
   const history = historySnapshot();
-  await click('Suggestions');
+  await click('Advice');
   assert.equal(document.getElementById('suggestion-component').value, 'a');
   await choose('suggestion-component', 'b');
   assert.equal(globalThis.__fixture.saves.length, 0, 'selecting the advice target is write-free');
@@ -73,7 +73,7 @@ test('Suggestions replaces only the chosen entry snapshot and preserves spacing,
   await click('Back to garden');
   await click('Edit bed');
   await selectArea();
-  await click('Suggestions');
+  await click('Advice');
   assert.equal(currentArea().pattern.components[1].crop.id, 'type-c', 'replacement survives reopening');
 });
 
@@ -86,11 +86,11 @@ test('alternating-row replacement targets one repeated entry and keeps its targe
     area.pattern.components[1],
   ];
   await openBed({ ...bed, areaPlan: patternPlan(area) }, replacementOptions());
-  await click('Suggestions');
+  await click('Advice');
   await choose('suggestion-component', 'second-a');
   await click('Edit area');
   await click('Move crop B earlier');
-  await click('Suggestions');
+  await click('Advice');
   assert.equal(document.getElementById('suggestion-component').value, 'second-a');
   const original = structuredClone(currentArea());
   await replaceWith('Type C · Compact C');
@@ -109,7 +109,7 @@ test('Suggestions explains blocked replacements without saving or changing a mix
     options = replacementOptions();
   options.catalogue.crops[2].borderDistanceCm = 30;
   await openBed({ ...bed, areaPlan: patternPlan(area) }, options);
-  await click('Suggestions');
+  await click('Advice');
   const article = [...document.querySelectorAll('article')].find(
     (article) => article.getAttribute('aria-label') === 'Type C',
   );

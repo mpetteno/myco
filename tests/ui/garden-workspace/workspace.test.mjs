@@ -92,16 +92,25 @@ test('garden view controls sit beside the garden selector and draft state contro
   assert.equal(canvasProps('garden').mode.readOnly, true);
 });
 
-test('the compact app menu gives drafts access to Undo and Redo', async () => {
-  await open();
-  await editDraft();
-  await move(75);
-  await click('App menu');
-  await click('Undo');
-  assert.equal(canvasProps('garden').beds[0].xCm, 0);
-  await click('Redo');
-  assert.equal(canvasProps('garden').beds[0].xCm, 75);
-});
+test(
+  'Undo and Redo of a draft stay in the header, and the app menu holds the theme alone',
+  { todo: 'red: agreed for 8e' },
+  async () => {
+    await open();
+    await editDraft();
+    await move(75);
+    await click('App menu');
+    const menu = document.querySelector('dialog[open]');
+    assert.ok(menu.querySelector('button[aria-label^="Theme"], button[aria-label*="mode"]'));
+    assert.equal(button('Undo'), undefined, 'not in the menu');
+    await closeDialog();
+    assert.ok(button('Undo').closest('header'));
+    await click('Undo');
+    assert.equal(canvasProps('garden').beds[0].xCm, 0);
+    await click('Redo');
+    assert.equal(canvasProps('garden').beds[0].xCm, 75);
+  },
+);
 
 test('Garden opens Today as read-only recorded state with no draft selector or editing controls', async () => {
   await open();
@@ -245,23 +254,32 @@ test('canvas-first chrome uses one header and opens Calendar and draft managemen
   assert.equal(f().draftWrites, undefined);
 });
 
-test('bed tools start with a desktop sidebar and preserve fields when it closes', async () => {
-  await open();
-  await editDraft();
-  await click('Select fixture bed');
-  await click('Edit bed');
-  assert.equal(visible('[data-page-header]').length, 1);
-  assert.equal(visible('#bed-inspector').length, 1);
-  await click('Settings');
-  assert.equal(visible('#bed-inspector').length, 1);
-  await change(document.getElementById('bed-name'), 'Pending bed name');
-  await click('Hide controls');
-  assert.equal(visible('#bed-inspector').length, 0);
-  assert.equal(document.activeElement, button('Settings'));
-  await click('Settings');
-  assert.equal(document.getElementById('bed-name').value, 'Pending bed name');
-  assert.equal(f().draftWrites, undefined);
-});
+test(
+  'bed tools start with a desktop sidebar, which its tool hides with its fields kept and Close asks about',
+  { todo: 'red: agreed for 8e' },
+  async () => {
+    await open();
+    await editDraft();
+    await click('Select fixture bed');
+    await click('Edit bed');
+    assert.equal(visible('[data-page-header]').length, 1);
+    assert.equal(visible('#bed-inspector').length, 1);
+    await click('Settings');
+    assert.equal(visible('#bed-inspector').length, 1);
+    await change(document.getElementById('bed-name'), 'Pending bed name');
+    await click('Settings');
+    assert.equal(visible('#bed-inspector').length, 0);
+    await click('Settings');
+    assert.equal(document.getElementById('bed-name').value, 'Pending bed name');
+    await click('Close Bed settings');
+    await click('Discard and leave');
+    assert.equal(visible('#bed-inspector').length, 0);
+    assert.equal(document.activeElement, button('Settings'));
+    await click('Settings');
+    assert.equal(document.getElementById('bed-name').value, 'Herbs');
+    assert.equal(f().draftWrites, undefined);
+  },
+);
 
 test('bed headers retain measurements and focus, and History preserves the mounted editor', async () => {
   await open();
@@ -475,18 +493,22 @@ test('on a phone, typing in the Help search scrolls the sheet body back to the t
   assert.equal(body.scrollTop, 0);
 });
 
-test('garden and bed bottom toolbars keep the button to look into a bed and garden settings in order', async () => {
-  await open();
-  await editDraft();
-  const labels = (name) =>
-    visible(`nav[aria-label="${name}"] button`).map(
-      (control) => control.getAttribute('aria-label') ?? control.textContent.trim(),
-    );
-  assert.deepEqual(labels('Garden tools'), ['Summary', 'Advice', 'History', 'Garden settings']);
-  await click('Select fixture bed');
-  await click('Edit bed');
-  assert.deepEqual(labels('Bed tools'), ['Summary', 'History', 'Suggestions']);
-});
+test(
+  'garden and bed bottom toolbars keep the button to look into a bed and garden settings in order',
+  { todo: 'red: agreed for 8e' },
+  async () => {
+    await open();
+    await editDraft();
+    const labels = (name) =>
+      visible(`nav[aria-label="${name}"] button`).map(
+        (control) => control.getAttribute('aria-label') ?? control.textContent.trim(),
+      );
+    assert.deepEqual(labels('Garden tools'), ['Summary', 'Advice', 'History', 'Garden settings']);
+    await click('Select fixture bed');
+    await click('Edit bed');
+    assert.deepEqual(labels('Bed tools'), ['Summary', 'History', 'Advice']);
+  },
+);
 
 test('garden and bed headers have separate controls for choosing and managing drafts', async () => {
   await open({ drafts: [draft(), draft('draft-b', 'Summer')] });

@@ -46,34 +46,38 @@ test('preserved draft and correction panels have distinct IDs, help references a
       assert.ok(panel.contains(document.getElementById(id)), `Missing local help ${id}`);
 });
 
-test('Garden settings changes draft size with existing validation and Undo', async () => {
-  await open();
-  await click('Garden settings');
-  assert.equal(button('Garden size'), undefined);
-  await click('Hide controls');
-  await editDraft();
-  await move(150);
-  assert.equal(button('More garden actions'), undefined);
-  await click('Select fixture bed');
-  assert.ok(button('Garden settings').closest('footer'));
-  await click('Garden settings');
-  assert.ok(button('Rename garden'));
-  await click('Garden size');
-  const width = document.getElementById('garden-width');
-  assert.equal(width.value, '500');
-  await change(width, '200');
-  await click('Update garden');
-  assert.ok(document.querySelector('#garden-settings-panel [role="alert"]').textContent);
-  assert.equal(canvasProps('garden').dimensions.widthCm, 500);
-  await change(width, '620');
-  await click('Update garden');
-  assert.equal(document.querySelector('dialog'), null);
-  assert.equal(canvasProps('garden').dimensions.widthCm, 620);
-  assert.equal(f().drafts[0].document.dimensions.widthCm, 620);
-  assert.equal(f().records[0].scene.dimensions.widthCm, 500);
-  await click('Undo');
-  assert.equal(canvasProps('garden').dimensions.widthCm, 500);
-});
+test(
+  'Garden settings changes draft size with existing validation and Undo',
+  { todo: 'red: agreed for 8e' },
+  async () => {
+    await open();
+    await click('Garden settings');
+    assert.equal(button('Garden size'), undefined);
+    await click('Close');
+    await editDraft();
+    await move(150);
+    assert.equal(button('More garden actions'), undefined);
+    await click('Select fixture bed');
+    assert.ok(button('Garden settings').closest('footer'));
+    await click('Garden settings');
+    assert.ok(button('Rename garden'));
+    await click('Garden size');
+    const width = document.getElementById('garden-width');
+    assert.equal(width.value, '500');
+    await change(width, '200');
+    await click('Update garden');
+    assert.ok(document.querySelector('#garden-settings-panel [role="alert"]').textContent);
+    assert.equal(canvasProps('garden').dimensions.widthCm, 500);
+    await change(width, '620');
+    await click('Update garden');
+    assert.equal(document.querySelector('dialog'), null);
+    assert.equal(canvasProps('garden').dimensions.widthCm, 620);
+    assert.equal(f().drafts[0].document.dimensions.widthCm, 620);
+    assert.equal(f().records[0].scene.dimensions.widthCm, 500);
+    await click('Undo');
+    assert.equal(canvasProps('garden').dimensions.widthCm, 500);
+  },
+);
 
 test('garden size: a rounded size stays open and says so, and Undo with the form open shows the restored size', async () => {
   await open();
@@ -130,52 +134,56 @@ test('garden size: Undo with the form open clears the rounding message', async (
   assert.equal(status(), '');
 });
 
-test('garden toolbar panels replace each other and return focus the same way in both states', async () => {
-  await open();
-  for (const activityTool of ['Calendar', 'History']) {
-    if (activityTool === 'History') await editDraft();
-    await click(activityTool);
-    const activityButton = button(activityTool);
-    const activityPanel = document.getElementById(activityButton.getAttribute('aria-controls'));
-    assert.equal(activityPanel.getAttribute('aria-label'), activityTool);
+test(
+  'garden toolbar panels replace each other and return focus the same way in both states',
+  { todo: 'red: agreed for 8e' },
+  async () => {
+    await open();
+    for (const activityTool of ['Calendar', 'History']) {
+      if (activityTool === 'History') await editDraft();
+      await click(activityTool);
+      const activityButton = button(activityTool);
+      const activityPanel = document.getElementById(activityButton.getAttribute('aria-controls'));
+      assert.equal(activityPanel.getAttribute('aria-label'), activityTool);
+      assert.equal(document.querySelector('dialog'), null);
+      await click('Close');
+      assert.equal(document.activeElement, activityButton);
+      assert.equal(activityButton.getAttribute('aria-expanded'), 'false');
+      await click(activityTool);
+      await click('Garden settings');
+      const settingsButton = button('Garden settings');
+      const settingsPanel = document.getElementById(settingsButton.getAttribute('aria-controls'));
+      assert.equal(settingsPanel.getAttribute('aria-label'), 'Garden settings');
+      assert.equal(visible(`aside[aria-label="${activityTool}"]`).length, 0);
+      assert.equal(document.querySelector('dialog'), null);
+      assert.ok(canvasProps('garden'));
+      await click('Rename garden');
+      assert.ok(settingsPanel.querySelector('#garden-identity-name'));
+      await click('Back to garden settings');
+      await click('Garden settings');
+      assert.equal(visible('#garden-settings-panel').length, 0);
+      await click('Garden settings');
+      await click('Close');
+      assert.equal(document.activeElement, settingsButton);
+      await click('Garden settings');
+      await click('Summary');
+      assert.equal(visible('#garden-settings-panel').length, 0);
+      if (activityTool === 'History') await click('Select fixture bed');
+      await click(activityTool === 'History' ? 'More bed actions' : 'More');
+      assert.ok(document.querySelector('dialog[open]'));
+      assert.equal(visible('aside[aria-label="Garden summary"]').length, 0);
+      await closeDialog();
+      if (activityTool === 'History')
+        await act(async () => canvasProps('garden').selection.onSelect(null, { openDetails: false }));
+    }
+    await click('Add bed');
     assert.equal(document.querySelector('dialog'), null);
-    await click('Hide controls');
-    assert.equal(document.activeElement, activityButton);
-    assert.equal(activityButton.getAttribute('aria-expanded'), 'false');
-    await click(activityTool);
-    await click('Garden settings');
-    const settingsButton = button('Garden settings');
-    const settingsPanel = document.getElementById(settingsButton.getAttribute('aria-controls'));
-    assert.equal(settingsPanel.getAttribute('aria-label'), 'Garden settings');
-    assert.equal(visible(`aside[aria-label="${activityTool}"]`).length, 0);
-    assert.equal(document.querySelector('dialog'), null);
-    assert.ok(canvasProps('garden'));
-    await click('Rename garden');
-    assert.ok(settingsPanel.querySelector('#garden-identity-name'));
-    await click('Back to garden settings');
-    await click('Garden settings');
-    assert.equal(visible('#garden-settings-panel').length, 0);
-    await click('Garden settings');
-    await click('Hide controls');
-    assert.equal(document.activeElement, settingsButton);
-    await click('Garden settings');
-    await click('Summary');
-    assert.equal(visible('#garden-settings-panel').length, 0);
-    if (activityTool === 'History') await click('Select fixture bed');
-    await click(activityTool === 'History' ? 'More bed actions' : 'More');
-    assert.ok(document.querySelector('dialog[open]'));
-    assert.equal(visible('aside[aria-label="Garden summary"]').length, 0);
-    await closeDialog();
-    if (activityTool === 'History')
-      await act(async () => canvasProps('garden').selection.onSelect(null, { openDetails: false }));
-  }
-  await click('Add bed');
-  assert.equal(document.querySelector('dialog'), null);
-  assert.ok(visible('#garden-add-bed form')[0]);
-  await click('Hide controls');
-  assert.equal(document.activeElement, button('Add bed'));
-  assert.equal(f().draftWrites, undefined);
-});
+    assert.ok(visible('#garden-add-bed form')[0]);
+    await click('Close');
+    assert.equal(document.activeElement, button('Add bed'));
+    assert.equal(f().draftWrites, undefined);
+  },
+);
 
 test('Garden and bed summaries open beside their drawings', async () => {
   const material = { id: 'straw', name: 'Straw', notes: '', version: 1, estimateMode: 'bulk', defaultDepthCm: 5 };
@@ -281,49 +289,53 @@ test('garden Summary estimates compost needs and bin output for the displayed la
   assert.equal(f().draftWrites, undefined);
 });
 
-test('Actual state uses the same summary sidebar and keeps the selected record', async () => {
-  const material = { id: 'straw', name: 'Straw', notes: '', version: 1, estimateMode: 'bulk', defaultDepthCm: 5 };
-  const documentaryBed = { ...garden.beds[0], areaPlan: coverPlan([{ id: 'layer', material, depthCm: 2.5 }]) };
-  const past = record('past', '2026-01-01', {
-    ...garden,
-    beds: [documentaryBed],
-    dimensions: { widthCm: 400, lengthCm: 500 },
-  });
-  await open({ records: [past, record('later', '2026-01-02')] });
-  await calendar();
-  await change(visible('aside[aria-label="Calendar"] input[type="date"]')[0], past.date);
-  await click('Summary');
-  const summary = button('Summary');
-  const panel = document.getElementById(summary.getAttribute('aria-controls'));
-  assert.equal(panel.getAttribute('aria-label'), 'Garden summary');
-  assert.equal(summary.getAttribute('aria-expanded'), 'true');
-  assert.equal(document.querySelector('dialog'), null);
-  assert.match(panel.textContent, /400 × 500 cm/);
-  assert.match(panel.querySelector('section[aria-label="Mulch estimates"]').textContent, /Straw25 L · 1 kg/);
-  assert.equal(canvasProps('garden').mode.readOnly, true);
-  assert.equal(canvasProps('garden').dimensions.widthCm, 400);
-  assert.equal(button('Calendar').getAttribute('aria-expanded'), 'false');
-  await click('Hide controls');
-  assert.equal(document.activeElement, summary);
-  assert.equal(document.getElementById(panel.id), null);
-  await click('Summary');
-  await calendar();
-  assert.equal(document.getElementById(panel.id), null);
-  assert.equal(visible('aside[aria-label="Calendar"] input[type="date"]')[0].value, past.date);
-  await click('Summary');
-  await click('Select fixture bed');
-  assert.equal(document.getElementById(panel.id), null);
-  await click('Bed summary');
-  const bedPanel = document.getElementById(button('Bed summary').getAttribute('aria-controls'));
-  assert.match(bedPanel.textContent, /Herbs/);
-  assert.match(bedPanel.textContent, /Bed surface/);
-  assert.match(bedPanel.querySelector('section[aria-label="Mulch estimates"]').textContent, /Straw · 25 L · 1 kg/);
-  assert.equal(document.querySelector('dialog'), null);
-  await click('Inspect bed');
-  await click('Summary');
-  assert.equal(document.getElementById(button('Summary').getAttribute('aria-controls')).tagName, 'ASIDE');
-  assert.equal(f().draftWrites, undefined);
-});
+test(
+  'Actual state uses the same summary sidebar and keeps the selected record',
+  { todo: 'red: agreed for 8e' },
+  async () => {
+    const material = { id: 'straw', name: 'Straw', notes: '', version: 1, estimateMode: 'bulk', defaultDepthCm: 5 };
+    const documentaryBed = { ...garden.beds[0], areaPlan: coverPlan([{ id: 'layer', material, depthCm: 2.5 }]) };
+    const past = record('past', '2026-01-01', {
+      ...garden,
+      beds: [documentaryBed],
+      dimensions: { widthCm: 400, lengthCm: 500 },
+    });
+    await open({ records: [past, record('later', '2026-01-02')] });
+    await calendar();
+    await change(visible('aside[aria-label="Calendar"] input[type="date"]')[0], past.date);
+    await click('Summary');
+    const summary = button('Summary');
+    const panel = document.getElementById(summary.getAttribute('aria-controls'));
+    assert.equal(panel.getAttribute('aria-label'), 'Garden summary');
+    assert.equal(summary.getAttribute('aria-expanded'), 'true');
+    assert.equal(document.querySelector('dialog'), null);
+    assert.match(panel.textContent, /400 × 500 cm/);
+    assert.match(panel.querySelector('section[aria-label="Mulch estimates"]').textContent, /Straw25 L · 1 kg/);
+    assert.equal(canvasProps('garden').mode.readOnly, true);
+    assert.equal(canvasProps('garden').dimensions.widthCm, 400);
+    assert.equal(button('Calendar').getAttribute('aria-expanded'), 'false');
+    await click('Close');
+    assert.equal(document.activeElement, summary);
+    assert.equal(document.getElementById(panel.id), null);
+    await click('Summary');
+    await calendar();
+    assert.equal(document.getElementById(panel.id), null);
+    assert.equal(visible('aside[aria-label="Calendar"] input[type="date"]')[0].value, past.date);
+    await click('Summary');
+    await click('Select fixture bed');
+    assert.equal(document.getElementById(panel.id), null);
+    await click('Bed summary');
+    const bedPanel = document.getElementById(button('Bed summary').getAttribute('aria-controls'));
+    assert.match(bedPanel.textContent, /Herbs/);
+    assert.match(bedPanel.textContent, /Bed surface/);
+    assert.match(bedPanel.querySelector('section[aria-label="Mulch estimates"]').textContent, /Straw · 25 L · 1 kg/);
+    assert.equal(document.querySelector('dialog'), null);
+    await click('Inspect bed');
+    await click('Summary');
+    assert.equal(document.getElementById(button('Summary').getAttribute('aria-controls')).tagName, 'ASIDE');
+    assert.equal(f().draftWrites, undefined);
+  },
+);
 
 test('a drag that starts in a field of a sheet and ends on its backdrop keeps the sheet open', async () => {
   await open();

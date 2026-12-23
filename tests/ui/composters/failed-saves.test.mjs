@@ -78,19 +78,23 @@ test('a fill level whose answer was lost, saved again, is one reading and no con
   assert.doesNotMatch(alerts(), /changed|Reload/);
 });
 
-test('a fill level whose answer was lost shows as saved once its form is opened again', async () => {
-  await openBin();
-  await change(document.getElementById('composter-fill-level'), '60');
-  f().losing('saveFillReading');
-  await click('Save fill level');
-  assert.match(alerts(), /Could not connect\. Check your connection and try again\./);
-  await click('Hide controls');
-  await act(async () => canvasProps('garden').selection.onSelect(composter.id, { openDetails: true }));
-  assert.equal(document.getElementById('composter-fill-level').value, '60');
-  assert.equal(button('Save fill level').disabled, true, 'the saved level is the latest reading');
-  assert.equal(f().fillReadings.length, 1);
-  assert.doesNotMatch(alerts(), /changed|Reload/);
-});
+test(
+  'a fill level whose answer was lost shows as saved once its form is opened again',
+  { todo: 'red: agreed for 8e' },
+  async () => {
+    await openBin();
+    await change(document.getElementById('composter-fill-level'), '60');
+    f().losing('saveFillReading');
+    await click('Save fill level');
+    assert.match(alerts(), /Could not connect\. Check your connection and try again\./);
+    await click('Close');
+    await act(async () => canvasProps('garden').selection.onSelect(composter.id, { openDetails: true }));
+    assert.equal(document.getElementById('composter-fill-level').value, '60');
+    assert.equal(button('Save fill level').disabled, true, 'the saved level is the latest reading');
+    assert.equal(f().fillReadings.length, 1);
+    assert.doesNotMatch(alerts(), /changed|Reload/);
+  },
+);
 
 // The levels the fill history lists, newest first.
 const levels = () => visible('aside li:has(> time) span').map((item) => item.textContent);
