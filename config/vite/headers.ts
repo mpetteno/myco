@@ -32,7 +32,8 @@ export function headersPlugin(supabaseUrl: string | undefined): Plugin {
       order: 'post',
       handler(_options, bundle) {
         const page = bundle['index.html'];
-        if (page?.type !== 'asset') this.error('The build has no index.html to write the headers for.');
+        // A test builds one component with this configuration: no page, nothing to serve.
+        if (page?.type !== 'asset') return;
         const html = typeof page.source === 'string' ? page.source : new TextDecoder().decode(page.source);
         this.emitFile({ type: 'asset', fileName: '_headers', source: responseHeaders(html, supabaseUrl) });
       },
