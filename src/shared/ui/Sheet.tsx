@@ -131,7 +131,7 @@ export function Sheet({
           if (!dismissible || detail || guarded()) element.showModal();
           if (!dismissal.disabled) dismissal.onClick();
         }}
-        className={`fixed top-(--sheet-top) left-0 m-0 h-(--sheet-height) max-h-none w-full max-w-none overflow-hidden border-0 bg-transparent p-0 text-stone-900 dark:text-stone-100 ${backdropClass(full)}`}
+        className={`fixed top-(--sheet-top) left-0 m-0 h-(--sheet-height) max-h-none w-full max-w-none overflow-hidden border-0 p-0 text-stone-900 dark:text-stone-100 ${groundClass(full)}`}
       >
         <div
           className={`flex h-full items-end justify-center ${phoneLayout ? '' : 'sm:items-center sm:p-4'}`}
@@ -197,12 +197,16 @@ function overlayKind(phoneLayout: boolean, full: boolean): 'full' | 'compact' | 
 }
 
 // A page has the page's own colour behind it: an iPhone shows it under its clock and around its keyboard.
-function backdropClass(full: boolean): string {
-  return full ? 'backdrop:bg-white dark:backdrop:bg-stone-900' : 'backdrop:bg-stone-950/50';
+function groundClass(full: boolean): string {
+  return full
+    ? 'bg-white backdrop:bg-white dark:bg-stone-900 dark:backdrop:bg-stone-900'
+    : 'bg-transparent backdrop:bg-stone-950/50';
 }
 
 function frameClass(phoneLayout: boolean, full: boolean): string {
+  // The page's header is sticky, though nothing scrolls under it: an iPhone takes the colour under its
+  // clock from such an element, and without one keeps the grey of the menu the page was opened from.
   if (full)
-    return 'h-full pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)]';
+    return 'h-full [&>header]:sticky [&>header]:top-0 pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)]';
   return `max-h-[95%] rounded-t-2xl border border-stone-200 shadow-xl dark:border-stone-800 ${phoneLayout ? 'max-w-lg' : 'sm:max-w-md sm:rounded-2xl'}`;
 }
