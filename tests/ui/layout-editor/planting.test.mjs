@@ -57,7 +57,7 @@ test('broadcast green manure calculates seed quantities, requires density and ke
   await type('broadcast-density', '');
   await click('Fit bed');
   await click('Back to garden');
-  assert.match(document.body.textContent, /could not be saved/);
+  assert.match(document.body.textContent, /Area 1 has a value that cannot be saved: Sowing density/);
   await click('Discard and return');
 });
 

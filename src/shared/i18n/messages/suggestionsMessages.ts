@@ -12,13 +12,12 @@ export const suggestionsMessages = {
   'suggestions.use': 'Use this crop',
   'suggestions.useMixture': 'Use this mixture',
   'suggestions.component': 'Replace crop in',
-  'suggestions.rowEntry': 'Row entry {number} · {crop}',
-  'suggestions.sequenceEntry': 'Sequence entry {number} · {crop}',
+  'suggestions.patternCrop': 'Crop {letter} · {crop}',
   'suggestions.componentCandidates': 'Replacement crops',
   'suggestions.replaceComponent': 'Replace this crop',
   'suggestions.keepArrangement':
-    'Replaces only the selected entry. Keeps row settings, section lengths, chosen spacing and mulch.',
-  'suggestions.componentMissing': 'This row entry or section is no longer available. Choose a current entry.',
+    'Replaces only the selected crop. Keeps row settings, section lengths, chosen spacing and mulch.',
+  'suggestions.componentMissing': 'This crop or section is no longer available. Choose another one.',
   'suggestions.patternIncomplete': 'Complete the pattern settings before applying a replacement.',
   'suggestions.patternInvalid':
     'This crop cannot use the current pattern settings. Check crop selections and minimum clearances in Areas.',
@@ -26,13 +25,13 @@ export const suggestionsMessages = {
     'This crop needs different plant positions or counts. Adjust the pattern in Areas first, or choose another crop.',
   'suggestions.alreadySelected': 'This saved crop reference is already selected.',
   'suggestions.staleComponent':
-    'The pattern or selected entry changed. Review the refreshed suggestions before replacing a crop.',
+    'The pattern or the selected crop changed. Review the refreshed suggestions before replacing a crop.',
   'suggestions.patternPlantSpacing': 'Retained plant gap: {actual} cm; saved recommendation: {recommended} cm.',
   'suggestions.patternRowSpacing': 'Retained row gap: {actual} cm; saved recommendation: {recommended} cm.',
   'suggestions.patternTransitionSpacing':
     'Retained gap between crops: {actual} cm; saved recommendation: {recommended} cm.',
   'suggestions.componentHistoryEvidence':
-    '{crop} recorded on {date}, covering {percent}% of the selected entry’s ground.',
+    '{crop} recorded on {date}, covering {percent}% of the selected crop’s ground.',
   'suggestions.add': 'Add area',
   'suggestions.chooseArea': 'Select or add an area to see planting choices for its ground.',
   'suggestions.empty': 'No planting references are available.',
@@ -80,14 +79,12 @@ export const italianSuggestionsMessages: Record<keyof typeof suggestionsMessages
   'suggestions.use': 'Usa questa coltura',
   'suggestions.useMixture': 'Usa questa miscela',
   'suggestions.component': 'Sostituisci la coltura in',
-  'suggestions.rowEntry': 'Voce delle file {number} · {crop}',
-  'suggestions.sequenceEntry': 'Voce della sequenza {number} · {crop}',
+  'suggestions.patternCrop': 'Coltura {letter} · {crop}',
   'suggestions.componentCandidates': 'Colture sostitutive',
   'suggestions.replaceComponent': 'Sostituisci questa coltura',
   'suggestions.keepArrangement':
-    'Sostituisce solo la voce selezionata. Mantiene file, lunghezze dei tratti, distanze scelte e pacciamatura.',
-  'suggestions.componentMissing':
-    'Questa voce delle file o questo tratto non è più disponibile. Scegli una voce attuale.',
+    'Sostituisce solo la coltura selezionata. Mantiene file, lunghezze dei tratti, distanze scelte e pacciamatura.',
+  'suggestions.componentMissing': 'Questa coltura o questo tratto non è più disponibile. Scegline un altro.',
   'suggestions.patternIncomplete': 'Completa le impostazioni dello schema prima di applicare una sostituzione.',
   'suggestions.patternInvalid':
     'Questa coltura non può usare le impostazioni attuali. Controlla colture e distanze minime in Aree.',
@@ -95,13 +92,13 @@ export const italianSuggestionsMessages: Record<keyof typeof suggestionsMessages
     'Questa coltura richiede posizioni o quantità di piante diverse. Modifica prima lo schema in Aree oppure scegli un’altra coltura.',
   'suggestions.alreadySelected': 'Questo riferimento salvato della coltura è già selezionato.',
   'suggestions.staleComponent':
-    'Lo schema o la voce selezionata sono cambiati. Controlla i suggerimenti aggiornati prima di sostituire una coltura.',
+    'Lo schema o la coltura selezionata sono cambiati. Controlla i suggerimenti aggiornati prima di sostituire una coltura.',
   'suggestions.patternPlantSpacing': 'Distanza mantenuta tra piante: {actual} cm; consiglio salvato: {recommended} cm.',
   'suggestions.patternRowSpacing': 'Distanza mantenuta tra file: {actual} cm; consiglio salvato: {recommended} cm.',
   'suggestions.patternTransitionSpacing':
     'Distanza mantenuta tra colture: {actual} cm; consiglio salvato: {recommended} cm.',
   'suggestions.componentHistoryEvidence':
-    '{crop} registrata il {date}, sul {percent}% del terreno della voce selezionata.',
+    '{crop} registrata il {date}, sul {percent}% del terreno della coltura selezionata.',
   'suggestions.add': 'Aggiungi area',
   'suggestions.chooseArea': 'Seleziona o aggiungi un’area per vedere le colture adatte al suo terreno.',
   'suggestions.empty': 'Nessun riferimento di coltivazione disponibile.',

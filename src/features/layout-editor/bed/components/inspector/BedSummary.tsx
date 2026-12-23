@@ -4,11 +4,14 @@ import type { Bed } from '@/domain/layout/bed';
 import { plantTotalsByCrop } from '@/domain/layout/planPreview';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import type { BedPlanView } from '@/features/layout-editor/bed/hooks/useBedEditor';
+import { fieldProblemName } from '@/features/layout-editor/bed/utils/fieldProblemNames';
 import { MulchEstimateSummary } from '@/features/layout-editor/mulch/components/MulchEstimateSummary';
 import { PlantingSummary } from '@/features/layout-editor/planting/components/PlantingSummary';
+import { messageText } from '@/shared/i18n/i18n';
 import type { TranslationKey } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
-import { mutedText, dangerText, summaryBox } from '@/shared/ui/classNames';
+import { mutedText, summaryBox } from '@/shared/ui/classNames';
+import { ErrorText } from '@/shared/ui/ErrorText';
 import { formatArea } from '@/shared/units/area';
 import { formatSize } from '@/shared/units/length';
 import { formatGrams } from '@/shared/units/mass';
@@ -34,7 +37,7 @@ type Props = {
 export function BedSummary({ bed, plan, removeDisabled, onRemoveAll }: Props) {
   const { t, locale } = useI18n();
   const display = useCatalogueText();
-  const { areaPlan, rows, preview, advice, validationError } = plan;
+  const { areaPlan, rows, preview, advice, validationError, fieldProblem } = plan;
   const surface = bed.widthCm * bed.lengthCm,
     assigned = areaPlan.areas.reduce((total, area) => total + area.widthCm * area.lengthCm, 0);
   const totals = plantTotalsByCrop(preview, display.crop);
@@ -62,11 +65,15 @@ export function BedSummary({ bed, plan, removeDisabled, onRemoveAll }: Props) {
         </div>
       </dl>
       {!areaPlan.areas.length && <p>{t('editor.noAreas')}</p>}
-      {validationError && (
-        <p role="alert" className={dangerText}>
-          {t('editor.invalidQuantities')}
-        </p>
-      )}
+      <ErrorText role="status">
+        {validationError &&
+          (fieldProblem
+            ? t('editor.invalidQuantitiesField', {
+                area: areaPlan.areas.indexOf(fieldProblem.area) + 1,
+                field: messageText(t, fieldProblemName(fieldProblem)),
+              })
+            : t('editor.invalidQuantities'))}
+      </ErrorText>
       {!validationError && rows.length > 0 && (
         <>
           <section aria-label={t('editor.plantsByType')} className="space-y-2">

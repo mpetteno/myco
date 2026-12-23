@@ -57,6 +57,10 @@ export type BedInspectorPanel = {
   /** The advice session whose work the bed can plan, and the garden version its work reads. */
   readonly planning: BedAdvicePlanning | undefined;
   readonly recordsRevision: string | undefined;
+  /** Goes up each time the focus goes to the first value to correct. */
+  readonly corrections: number;
+  /** What a copy or paste left to say, which a phone's panel covers. */
+  readonly message: string;
 };
 
 /** The bed's own settings: saving, placing, copying and deleting it. */
@@ -154,6 +158,13 @@ export function useBedPage({ bed, garden, host, frame, actions }: BedPageInput):
   useImperativeHandle(frame.handle, () => ({ unsaved: () => plan.dirty }));
   return {
     ...core,
+    leave: {
+      ...leave,
+      keepEditing: () => {
+        leave.keepEditing();
+        if (plan.fieldProblem) tools.correctArea(plan.fieldProblem.area.id);
+      },
+    },
     history: { ...history, canUndo: history.canUndo && canEdit, canRedo: history.canRedo && canEdit },
     tools,
     message: shortcuts.message,
@@ -182,6 +193,8 @@ export function useBedPage({ bed, garden, host, frame, actions }: BedPageInput):
       selectArea: tools.selectPanelArea,
       planning: host.planning,
       recordsRevision: host.recordsRevision,
+      corrections: tools.corrections,
+      message: shortcuts.message.text,
     },
     settings: {
       saveDetails: (details) =>

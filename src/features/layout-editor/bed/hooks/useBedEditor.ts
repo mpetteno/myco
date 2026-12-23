@@ -21,6 +21,8 @@ import { validateAreaPlan } from '@/domain/layout/areaPlanValidation';
 import type { Bed, BedPlanSave } from '@/domain/layout/bed';
 import type { CropColorMap } from '@/domain/layout/cropColors';
 import type { SizeCm } from '@/domain/layout/garden';
+import { firstFieldProblem } from '@/domain/layout/planFieldProblems';
+import type { PlanFieldProblem } from '@/domain/layout/planFieldProblems';
 import { previewPlan } from '@/domain/layout/planPreview';
 import type { PlanPreview } from '@/domain/layout/planPreview';
 import type { SuggestionContext } from '@/features/advice/hooks/useBedSuggestions';
@@ -57,6 +59,8 @@ export type BedPlanView = {
   readonly preview: PlanPreview;
   readonly cropColors: CropColorMap;
   readonly advice: readonly CompanionPair[];
+  /** The first field with a value that cannot be saved, which says why under itself; null when there is none. */
+  readonly fieldProblem: PlanFieldProblem | null;
   /** Why the plan cannot be saved, or null. */
   readonly validationError: string | null;
   /** Why the last action was refused, or empty. */
@@ -238,6 +242,7 @@ export function useBedEditor({
       preview,
       cropColors,
       advice,
+      fieldProblem: validationError ? firstFieldProblem(plan) : null,
       validationError,
       error: error ? errorText(error, t) : '',
       dirty,

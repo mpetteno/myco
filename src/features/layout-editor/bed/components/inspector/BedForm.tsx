@@ -12,8 +12,12 @@ import { useFormLeave } from '@/shared/navigation/workspaceNavigationContext';
 import { Button } from '@/shared/ui/Button';
 import { ErrorText } from '@/shared/ui/ErrorText';
 import { useScopedId } from '@/shared/ui/FieldScope';
+import { useInvalidFocus } from '@/shared/ui/focusFirstInvalid';
 import { Hint } from '@/shared/ui/Hint';
 import { NumberField } from '@/shared/ui/NumberField';
+import { roundedSizes, roundedText } from '@/shared/ui/savedSizes';
+import type { RoundedSizes } from '@/shared/ui/savedSizes';
+import { StatusText } from '@/shared/ui/StatusText';
 import { TextField } from '@/shared/ui/TextField';
 
 type BedFormProps = {
@@ -22,15 +26,24 @@ type BedFormProps = {
   showHeading?: boolean;
 };
 
+// Why the last press saved nothing: the fields to correct, or the reason of the whole bed.
+type Refusal = {
+  readonly name?: boolean;
+  readonly width?: boolean;
+  readonly length?: boolean;
+  readonly whole?: Message;
+};
+
 export function BedForm({ bed, onSave, showHeading = true }: BedFormProps) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const helpId = useScopedId('bed-help'),
     errorId = useScopedId('bed-error');
   const [name, setName] = useState(bed?.name ?? '');
   const [width, setWidth] = useState(bed ? String(bed.widthCm) : '');
   const [length, setLength] = useState(bed ? String(bed.lengthCm) : '');
-  // Why the last save was refused, worded while the form draws.
-  const [refusal, setRefusal] = useState<Message | null>(null);
+  // Why the last save was refused, and the sides the last one rounded, worded while the form draws.
+  const [refusal, setRefusal] = useState<Refusal>({});
+  const [saved, setSaved] = useState<{ bed: BedDetails; rounded: RoundedSizes }>();
 
   // A bed read again or saved elsewhere replaces what the form shows.
   const bedChanged = useChanged([bed?.name, bed?.widthCm, bed?.lengthCm]);
@@ -38,20 +51,27 @@ export function BedForm({ bed, onSave, showHeading = true }: BedFormProps) {
     setName(bed.name);
     setWidth(String(bed.widthCm));
     setLength(String(bed.lengthCm));
-    setRefusal(null);
+    setRefusal({});
+    // Undo or the drawing resized it since: what the form said is no longer so.
+    if (saved && (saved.bed.widthCm !== bed.widthCm || saved.bed.lengthCm !== bed.lengthCm)) setSaved(undefined);
   }
 
   function handleSubmit(event?: FormEvent<HTMLFormElement>) {
     event?.preventDefault();
+    setSaved(undefined);
     const widthCm = parseDimensionCm(width);
     const lengthCm = parseDimensionCm(length);
-    if (!name.trim() || name.trim().length > MAX_NAME_LENGTH || widthCm === null || lengthCm === null) {
-      setRefusal({ key: 'editor.bedInvalid' });
+    const wrongName = !name.trim() || name.trim().length > MAX_NAME_LENGTH;
+    if (wrongName || widthCm === null || lengthCm === null) {
+      setRefusal({ name: wrongName, width: widthCm === null, length: lengthCm === null });
+      refuse();
       return false;
     }
-    const problem = onSave({ name: name.trim(), widthCm, lengthCm });
-    setRefusal(problem);
+    const details = { name: name.trim(), widthCm, lengthCm };
+    const problem = onSave(details);
+    setRefusal(problem ? { whole: problem } : {});
     if (problem) return false;
+    setSaved({ bed: details, rounded: roundedSizes({ widthCm: width, lengthCm: length }, details) });
     setName(bed ? name.trim() : '');
     setWidth(bed ? String(widthCm) : '');
     setLength(bed ? String(lengthCm) : '');
@@ -61,16 +81,17 @@ export function BedForm({ bed, onSave, showHeading = true }: BedFormProps) {
     name !== (bed?.name ?? '') ||
     width !== (bed ? String(bed.widthCm) : '') ||
     length !== (bed ? String(bed.lengthCm) : '');
-  const form = useFormLeave({
+  const leave = useFormLeave({
     dirty,
     submit: async (event) => handleSubmit(event),
     discard: () => {
       setName(bed?.name ?? '');
       setWidth(bed ? String(bed.widthCm) : '');
       setLength(bed ? String(bed.lengthCm) : '');
-      setRefusal(null);
+      setRefusal({});
     },
   });
+  const { form, refuse } = useInvalidFocus(leave);
 
   return (
     <form ref={form} noValidate onSubmit={handleSubmit} className="space-y-4">
@@ -87,7 +108,11 @@ export function BedForm({ bed, onSave, showHeading = true }: BedFormProps) {
         required
         maxLength={MAX_NAME_LENGTH}
         value={name}
-        onChange={(event) => setName(event.target.value)}
+        error={refusal.name ? t('editor.bedNameInvalid') : undefined}
+        onChange={(event) => {
+          setName(event.target.value);
+          setRefusal({ ...refusal, name: false });
+        }}
         aria-describedby={errorId}
       />
       <NumberField
@@ -97,7 +122,11 @@ export function BedForm({ bed, onSave, showHeading = true }: BedFormProps) {
         step={GRID_SIZE_CM}
         required
         value={width}
-        onChange={(event) => setWidth(event.target.value)}
+        error={refusal.width ? t('gardens.dimensionInvalid') : undefined}
+        onChange={(event) => {
+          setWidth(event.target.value);
+          setRefusal({ ...refusal, width: false });
+        }}
         aria-describedby={`${helpId} ${errorId}`}
       />
       <NumberField
@@ -107,14 +136,19 @@ export function BedForm({ bed, onSave, showHeading = true }: BedFormProps) {
         step={GRID_SIZE_CM}
         required
         value={length}
-        onChange={(event) => setLength(event.target.value)}
+        error={refusal.length ? t('gardens.dimensionInvalid') : undefined}
+        onChange={(event) => {
+          setLength(event.target.value);
+          setRefusal({ ...refusal, length: false });
+        }}
         aria-describedby={`${helpId} ${errorId}`}
       />
       <div data-phone-form-actions className="space-y-2">
         <ErrorText id={errorId} role="alert">
-          {refusal && messageText(t, refusal)}
+          {refusal.whole && messageText(t, refusal.whole)}
         </ErrorText>
         <Button type="submit">{bed ? t('editor.saveBed') : t('editor.addBed')}</Button>
+        <StatusText>{bed && saved && roundedText(saved.rounded, { t, locale })}</StatusText>
       </div>
     </form>
   );

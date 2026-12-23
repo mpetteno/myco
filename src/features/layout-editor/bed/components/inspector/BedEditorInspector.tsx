@@ -1,3 +1,5 @@
+import { useEffect, useRef } from 'react';
+
 import type { Bed } from '@/domain/layout/bed';
 import { GRID_SIZE_CM } from '@/domain/layout/garden';
 import { AdviceTabs } from '@/features/advice/components/AdviceTabs';
@@ -8,9 +10,11 @@ import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCat
 import { AreaFields } from '@/features/layout-editor/area/components/AreaFields';
 import type { BedCatalogues, BedPlanActions, BedPlanView } from '@/features/layout-editor/bed/hooks/useBedEditor';
 import type { BedAreaTools, BedInspectorPanel, BedSettingsTool } from '@/features/layout-editor/bed/hooks/useBedPage';
+import { bedPlanReasons } from '@/features/layout-editor/bed/utils/bedPlanReasons';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { useFieldPrefix } from '@/shared/ui/FieldScope';
+import { focusFirstInvalid } from '@/shared/ui/focusFirstInvalid';
 import { GeometryForm } from '@/shared/ui/GeometryForm';
 import { Hint } from '@/shared/ui/Hint';
 
@@ -19,6 +23,7 @@ import { BedAreaScopeField } from './BedAreaScopeField';
 import { BedForm } from './BedForm';
 import { BedSummary } from './BedSummary';
 import { InspectorPanel } from './InspectorPanel';
+import { PhoneBedNotice } from './PhoneBedNotice';
 
 type BedEditorInspectorProps = {
   bed: Bed;
@@ -47,6 +52,11 @@ export function BedEditorInspector({
   const prefix = useFieldPrefix();
   const display = useCatalogueText();
   const { selected } = plan;
+  // Keep editing takes to the value to correct, once its area's fields are drawn.
+  const fields = useRef<HTMLFieldSetElement>(null);
+  useEffect(() => {
+    if (panel.corrections) focusFirstInvalid(fields.current);
+  }, [panel.corrections]);
   // The work the advice plans for, on this bed and its selected area.
   const bedArea = { bedId: bed.id, areaId: selected?.id };
   const focusTarget = tool === 'area' ? 'bed-area-canvas' : `bed-tool-${tool}`;
@@ -65,7 +75,13 @@ export function BedEditorInspector({
       onClose={panel.close}
       phoneBackLabel={t('editor.backBed')}
     >
-      <fieldset disabled={panel.locked} className="min-w-0 space-y-4">
+      <PhoneBedNotice reasons={bedPlanReasons(plan)} message={panel.message} />
+      {/* A field reached with the keyboard stops below the notice that stays in view, not under it. */}
+      <fieldset
+        ref={fields}
+        disabled={panel.locked}
+        className="min-w-0 space-y-4 [&_:is(input,select,button,summary)]:scroll-mt-24"
+      >
         {tool === 'area' && selected && (
           <>
             <div id={`${prefix}selected-area-name`} className="text-sm font-medium">

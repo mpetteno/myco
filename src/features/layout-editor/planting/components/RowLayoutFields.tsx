@@ -1,23 +1,36 @@
 import type { PatternRowArea } from '@/domain/layout/areaPlan';
 import { DEFAULT_AREA_ROWS, MAX_AREA_ROWS, FALLBACK_ROW_SPACING_CM, rowDirections } from '@/domain/layout/areaRows';
 import { widestRowSpacingCm } from '@/domain/layout/rowPattern';
+import { useFieldReasons } from '@/features/layout-editor/area/hooks/useFieldReasons';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
-import { NumberField } from '@/shared/ui/NumberField';
-import { keepValueOnWheel, SMALLEST_POSITIVE_AMOUNT } from '@/shared/ui/numberInput';
+import { LiveNumberField } from '@/shared/ui/LiveNumberField';
+import { SMALLEST_POSITIVE_AMOUNT } from '@/shared/ui/numberInput';
 import { SelectField } from '@/shared/ui/SelectField';
-import { TextField } from '@/shared/ui/TextField';
 
 export function RowLayoutFields({
   area,
+  rowsShown,
   onChange,
 }: {
   area: PatternRowArea;
+  /** The rows the drawing shows, when they fit. */
+  rowsShown: number | undefined;
   onChange: (values: Partial<Pick<PatternRowArea, 'rowDirection' | 'rowCount' | 'rowSpacingCm'>>) => void;
 }) {
   const { t } = useI18n();
   const { pattern } = area,
-    mixed = pattern.kind !== 'single';
+    mixed = pattern.kind !== 'single',
+    automatic = area.rowCount === null;
+  const error = useFieldReasons(area);
+  // One crop in a given number of rows needs a row distance too, which only automatic rows show.
+  const setRows = (rowCount: number | null) =>
+    onChange({
+      rowCount,
+      ...(pattern.kind === 'single' && rowCount !== null && !(area.rowSpacingCm > 0)
+        ? { rowSpacingCm: pattern.crop.rowSpacingCm ?? FALLBACK_ROW_SPACING_CM }
+        : {}),
+    });
   return (
     <>
       <SelectField
@@ -30,63 +43,53 @@ export function RowLayoutFields({
         <option value="length">{t('editor.alongLength')}</option>
         <option value="width">{t('editor.alongWidth')}</option>
       </SelectField>
-      <div className="flex items-end gap-2">
-        <div className="min-w-0 flex-1">
-          <TextField
-            id="planting-row-count"
-            label={t('editor.rowCount')}
-            type="number"
-            onWheel={keepValueOnWheel}
-            inputMode="numeric"
-            min={1}
-            max={MAX_AREA_ROWS}
-            step={1}
-            placeholder={t('editor.automatic')}
-            value={area.rowCount ?? ''}
-            onChange={(event) => {
-              const rowCount = event.target.value === '' ? null : Number(event.target.value);
-              onChange({
-                rowCount,
-                ...(pattern.kind === 'single' && rowCount !== null && !(area.rowSpacingCm > 0)
-                  ? { rowSpacingCm: pattern.crop.rowSpacingCm ?? FALLBACK_ROW_SPACING_CM }
-                  : {}),
-              });
-            }}
-          />
-        </div>
-        <div className="shrink-0">
+      <LiveNumberField
+        id="planting-row-count"
+        label={t('editor.rowCount')}
+        unit=""
+        inputMode="numeric"
+        min={1}
+        max={MAX_AREA_ROWS}
+        step={1}
+        placeholder={t('editor.automatic')}
+        value={area.rowCount ?? ''}
+        error={error('rowCount')}
+        onChange={(event) => setRows(event.target.value === '' ? null : Number(event.target.value))}
+        after={
           <Button
             type="button"
             variant="secondary"
-            aria-label={t('editor.resetRowCount')}
-            title={t('editor.resetToRows', { count: DEFAULT_AREA_ROWS })}
-            onClick={() => onChange({ rowCount: DEFAULT_AREA_ROWS })}
+            width="auto"
+            aria-pressed={automatic}
+            onClick={() => setRows(automatic ? (rowsShown ?? DEFAULT_AREA_ROWS) : null)}
           >
-            {t('editor.reset')}
+            {t('editor.automatic')}
           </Button>
-        </div>
-      </div>
-      {(mixed || area.rowCount == null) && (
-        <div className="flex items-end gap-2">
-          <NumberField
-            id="planting-row-spacing"
-            label={mixed ? t('editor.rowTarget') : t('editor.betweenRows')}
-            min={mixed ? SMALLEST_POSITIVE_AMOUNT : 0}
-            step="any"
-            required
-            value={area.rowSpacingCm > 0 ? area.rowSpacingCm : ''}
-            onChange={(event) => onChange({ rowSpacingCm: Number(event.target.value) })}
-          />
-          {mixed && (
-            <Button
-              variant="secondary"
-              aria-label={t('editor.resetRows')}
-              onClick={() => onChange({ rowSpacingCm: widestRowSpacingCm(pattern) })}
-            >
-              {t('editor.reset')}
-            </Button>
-          )}
-        </div>
+        }
+      />
+      {(mixed || automatic) && (
+        <LiveNumberField
+          id="planting-row-spacing"
+          label={mixed ? t('editor.rowTarget') : t('editor.betweenRows')}
+          min={mixed ? SMALLEST_POSITIVE_AMOUNT : 0}
+          step="any"
+          required
+          value={area.rowSpacingCm > 0 ? area.rowSpacingCm : ''}
+          error={error('rowSpacing')}
+          onChange={(event) => onChange({ rowSpacingCm: Number(event.target.value) })}
+          after={
+            mixed && (
+              <Button
+                variant="secondary"
+                width="auto"
+                aria-label={t('editor.resetRows')}
+                onClick={() => onChange({ rowSpacingCm: widestRowSpacingCm(pattern) })}
+              >
+                {t('editor.reset')}
+              </Button>
+            )
+          }
+        />
       )}
     </>
   );

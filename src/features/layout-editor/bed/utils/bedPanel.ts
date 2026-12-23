@@ -36,7 +36,8 @@ export type BedPanelEvent =
   // An area chosen on the canvas; `openDetails` opens its fields.
   | { readonly type: 'areaSelected'; readonly openDetails: boolean; readonly screen: BedPanelScreen }
   | { readonly type: 'deselected' }
-  | { readonly type: 'areaAdded' }
+  // The fields of the selected area, wherever they were closed.
+  | { readonly type: 'fieldsOpened' }
   | { readonly type: 'backToBed' }
   | { readonly type: 'closed'; readonly screen: BedPanelScreen }
   | { readonly type: 'adviceViewChosen'; readonly view: AdviceView };
@@ -109,7 +110,7 @@ function changed(panel: BedPanel, event: BedPanelEvent): BedPanel {
     }
     case 'deselected':
       return panel.tool === 'area' ? { ...panel, tool: 'summary', shown: 'width' } : panel;
-    case 'areaAdded':
+    case 'fieldsOpened':
       return { ...panel, tool: 'area', shown: 'open' };
     case 'backToBed':
       return { ...panel, tool: 'summary', shown: 'closed' };

@@ -1,4 +1,4 @@
-import type { ComponentProps } from 'react';
+import type { ComponentProps, ReactNode } from 'react';
 
 import { fieldBox } from './classNames';
 import { Field } from './Field';
@@ -13,9 +13,11 @@ type NumberFieldProps = ComponentProps<'input'> &
     label: string;
     /** Written in brackets after the label. `cm` unless given; an empty text leaves it out. */
     unit?: string;
+    /** A button of its own beside the field, such as Reset. It is outside the label. */
+    after?: ReactNode;
   };
 
-export function NumberField({ id, label, unit = 'cm', hint, error, ...props }: NumberFieldProps) {
+export function NumberField({ id, label, unit = 'cm', hint, error, after, ...props }: NumberFieldProps) {
   id = useScopedId(id);
   const name = (
     <>
@@ -23,7 +25,7 @@ export function NumberField({ id, label, unit = 'cm', hint, error, ...props }: N
     </>
   );
   return (
-    <Field id={id} label={name} hint={hint} error={error}>
+    <Field id={id} label={name} hint={hint} error={error} after={after}>
       <input
         {...props}
         {...describedBy(id, { hint, error }, props)}

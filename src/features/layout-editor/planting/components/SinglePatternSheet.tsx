@@ -1,3 +1,4 @@
+import { cropLetter } from '@/domain/layout/cropLetter';
 import type { RowComponent } from '@/domain/layout/rowPattern';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import { useI18n } from '@/shared/i18n/I18nProvider';
@@ -29,7 +30,7 @@ export function SinglePatternSheet({ components, keptComponentId, onKeep, onConf
         >
           {components.map((component, index) => (
             <option key={component.id} value={component.id}>
-              {index + 1}. {component.crop.id ? display.crop(component.crop) : t('editor.chooseCrop')}
+              {cropLetter(index)}: {component.crop.id ? display.crop(component.crop) : t('editor.chooseCrop')}
             </option>
           ))}
         </SelectField>

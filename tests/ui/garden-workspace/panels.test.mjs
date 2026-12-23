@@ -87,39 +87,33 @@ test('garden size: a rounded size stays open and says so, and Undo with the form
   assert.equal(canvasProps('garden').dimensions.widthCm, 625);
   const panel = document.getElementById('garden-settings-panel');
   assert.ok(panel, 'the size form stays open after rounding');
-  assert.match(panel.querySelector('[role="status"]').textContent, /rounded to the nearest 5 cm/);
+  assert.match(panel.querySelector('[role="status"]').textContent, /Saved\. Width rounded to 625 cm\./);
   assert.equal(document.getElementById('garden-width').value, '625');
   await click('Undo');
   assert.equal(canvasProps('garden').dimensions.widthCm, 500);
   assert.equal(document.getElementById('garden-width').value, '500');
 });
 
-test(
-  'garden size: only the field that is wrong is marked, and the rounded one is named',
-  { todo: 'red: both are marked' },
-  async () => {
-    await open();
-    await editDraft();
-    await click('Select fixture bed');
-    await click('Garden settings');
-    await click('Garden size');
-    const marked = () =>
-      ['garden-width', 'garden-length'].map(
-        (id) => document.getElementById(id).getAttribute('aria-invalid') === 'true',
-      );
-    await change(document.getElementById('garden-length'), '2');
-    await click('Update garden');
-    assert.deepEqual(marked(), [false, true]);
-    assert.equal(document.activeElement, document.getElementById('garden-length'));
-    await change(document.getElementById('garden-length'), '623');
-    await click('Update garden');
-    assert.deepEqual(marked(), [false, false]);
-    assert.equal(
-      document.getElementById('garden-settings-panel').querySelector('[role="status"]').textContent,
-      'Saved. Length rounded to 625 cm.',
-    );
-  },
-);
+test('garden size: only the field that is wrong is marked, and the rounded one is named', async () => {
+  await open();
+  await editDraft();
+  await click('Select fixture bed');
+  await click('Garden settings');
+  await click('Garden size');
+  const marked = () =>
+    ['garden-width', 'garden-length'].map((id) => document.getElementById(id).getAttribute('aria-invalid') === 'true');
+  await change(document.getElementById('garden-length'), '2');
+  await click('Update garden');
+  assert.deepEqual(marked(), [false, true]);
+  assert.equal(document.activeElement, document.getElementById('garden-length'));
+  await change(document.getElementById('garden-length'), '623');
+  await click('Update garden');
+  assert.deepEqual(marked(), [false, false]);
+  assert.equal(
+    document.getElementById('garden-settings-panel').querySelector('[role="status"]').textContent,
+    'Saved. Length rounded to 625 cm.',
+  );
+});
 
 test('garden size: Undo with the form open clears the rounding message', async () => {
   await open();
@@ -130,7 +124,7 @@ test('garden size: Undo with the form open clears the rounding message', async (
   await change(document.getElementById('garden-width'), '623');
   await click('Update garden');
   const status = () => document.getElementById('garden-settings-panel').querySelector('[role="status"]').textContent;
-  assert.match(status(), /rounded to the nearest 5 cm/);
+  assert.match(status(), /Saved\. Width rounded to 625 cm\./);
   await click('Undo');
   assert.equal(document.getElementById('garden-width').value, '500');
   assert.equal(status(), '');

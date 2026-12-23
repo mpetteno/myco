@@ -9,7 +9,7 @@ import { test } from 'node:test';
 import { bed } from '../../support/fixtures/planting.mjs';
 import { act, button, canvasProps, click, openBed } from '../../support/ui/layout-editor.mjs';
 
-const alert = () => document.querySelector('[role="alert"]')?.textContent ?? '';
+const alert = () => document.querySelector('[data-testid="bed-notice"]')?.textContent ?? '';
 
 test('a bed opened while the plant catalogue cannot load says so and offers Retry', async () => {
   await openBed(bed, { catalogueLoadError: true });

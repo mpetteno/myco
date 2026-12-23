@@ -1,3 +1,4 @@
+import { cropLetter } from '@/domain/layout/cropLetter';
 import { IN_ROW_SEQUENCES, inRowComponentIndex, inRowGapCm } from '@/domain/layout/rowPattern';
 import type { RowPattern } from '@/domain/layout/rowPattern';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
@@ -45,8 +46,7 @@ export function InRowSequenceFields({ pattern, colorFor, onChange }: Props) {
                 className="h-3 w-3 shrink-0 rounded-full"
                 style={{ backgroundColor: colorFor(component.id) }}
               />
-              {String.fromCharCode(65 + index)}:{' '}
-              {component.crop.id ? display.crop(component.crop) : t('editor.chooseCrop')}
+              {cropLetter(index)}: {component.crop.id ? display.crop(component.crop) : t('editor.chooseCrop')}
             </li>
           ))}
         </ul>
@@ -58,7 +58,7 @@ export function InRowSequenceFields({ pattern, colorFor, onChange }: Props) {
                 return (
                   <span key={column} style={{ color: colorFor(components[index].id) }}>
                     {column ? ' ' : ''}
-                    {String.fromCharCode(65 + index)}
+                    {cropLetter(index)}
                   </span>
                 );
               })}

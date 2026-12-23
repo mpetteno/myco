@@ -13,6 +13,7 @@ import {
   button,
   choose,
   click,
+  fieldNotes,
   confirmDeleteAllAreas,
   createElement,
   createRoot,
@@ -216,7 +217,7 @@ test('expanding a focused area autosaves the changed neighbour in the same garde
   assert.deepEqual(canvasProps().plan.areas, saved);
 });
 
-test('area fields reset independently, omit orientation sizes and automatic-count wording, and use a red removal button', async () => {
+test('area fields reset independently, omit orientation sizes, and use a red removal button', async () => {
   await openBed();
   await click('Add area');
   assert.deepEqual(
@@ -228,13 +229,13 @@ test('area fields reset independently, omit orientation sizes and automatic-coun
   assert.ok(button('Remove selected area'));
   await type('planting-row-count', '4');
   await type('planting-plant-spacing', '10');
-  await click('Reset number of rows');
-  assert.equal(document.getElementById('planting-row-count').value, '2');
+  await click('Automatic');
+  assert.equal(document.getElementById('planting-row-count').value, '');
   assert.equal(document.getElementById('planting-plant-spacing').value, '10');
   await click('Focus area');
   await click('Reset plant spacing');
   assert.equal(document.getElementById('planting-plant-spacing').value, '30');
-  assert.equal(globalThis.__fixture.saves.at(-1).beds[0].areaPlan.areas[0].rowCount, 2);
+  assert.equal(globalThis.__fixture.saves.at(-1).beds[0].areaPlan.areas[0].rowCount, null);
 });
 
 test('areas cannot be created without a catalogue crop or seed mixture', async () => {
@@ -289,7 +290,7 @@ test('area settings contain fields and validation without explanatory paragraphs
   const writes = globalThis.__fixture.saves.length;
   await type('planting-plant-spacing', '');
   assert.equal(globalThis.__fixture.saves.length, writes);
-  assert.ok([...document.querySelectorAll('[role="alert"]')].some((element) => /spacing/.test(element.textContent)));
+  assert.deepEqual(fieldNotes('planting-plant-spacing'), ['Enter a distance above 0 cm.']);
   await type('planting-plant-spacing', '30');
   await choose('area-purpose', 'green_manure');
   await type('broadcast-density', '10.25');
@@ -350,7 +351,7 @@ test('undoing a zoomed area keeps the bed page usable', async () => {
   assert.equal(button('Undo').disabled, true);
 });
 
-test('numeric geometry rejects overflow and off-grid input and saves valid positions through the usual queue', async () => {
+test('numeric geometry rejects overflow, rounds off-grid input and saves valid positions through the usual queue', async () => {
   await openBed();
   await click('Settings');
   await type('bed-position-xCm', '450');
@@ -359,9 +360,7 @@ test('numeric geometry rejects overflow and off-grid input and saves valid posit
   assert.equal(globalThis.__fixture.saves.length, 0);
   await type('bed-position-xCm', '101');
   await click('Update position');
-  assert.match(document.body.textContent, /multiples of 5 cm/);
-  await type('bed-position-xCm', '100');
-  await click('Update position');
+  assert.match(document.body.textContent, /Saved\. Distance from the left rounded to 100 cm\./);
   assert.equal(globalThis.__fixture.saves.at(-1).beds[0].xCm, 100);
   await click('Back to garden');
   await click('Undo');

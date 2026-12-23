@@ -254,12 +254,12 @@ test('changing planting method keeps bounds, purpose and mulch while clearing th
 
 test('a failing mulch load says so, offers Retry beside it and keeps the plan message', async () => {
   await openBed(bed, { mulchLoadError: true });
-  const bar = () => document.querySelector('[role="alert"]');
+  const bar = () => document.querySelector('[data-testid="bed-notice"]');
   assert.match(bar().textContent, /Could not connect\. Check your connection and try again\./);
   assert.ok([...bar().querySelectorAll('button')].some((item) => item.textContent === 'Retry references'));
   await click('Add area');
   await selectArea();
-  await type('planting-plant-spacing', '');
+  await type('planting-row-count', '60');
   assert.match(bar().textContent, /Could not connect\. Check your connection and try again\./);
-  assert.match(bar().textContent, /Check planting area dimensions and spacing/);
+  assert.match(bar().textContent, /does not fit/);
 });

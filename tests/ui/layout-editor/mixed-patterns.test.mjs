@@ -97,7 +97,7 @@ test('entry controls preserve entry IDs while reordering, and add/remove compone
   await makeMixed('in-row');
   const first = currentArea().pattern.components[0],
     second = currentArea().pattern.components[1];
-  await click('Move entry 1 later');
+  await click('Move crop A later');
   assert.deepEqual(
     currentArea().pattern.components.map((entry) => entry.id),
     [second.id, first.id],
@@ -107,7 +107,7 @@ test('entry controls preserve entry IDs while reordering, and add/remove compone
   assert.equal(latestPlan().areas[0].pattern.components.length, 2, 'unset crop stays a draft');
   await choose(`pattern-${added.id}-crop`, 'type-b');
   assert.equal(latestPlan().areas[0].pattern.components.length, 3);
-  await click('Remove entry 3');
+  await click('Remove crop C');
   assert.equal(currentArea().pattern.components.length, 2);
   await click('Undo');
   assert.equal(currentArea().pattern.components[2].id, added.id);
@@ -230,7 +230,7 @@ test('within-row controls default to Repeat, preserve crop identities, autosave 
   await click('Redo');
   await click('Redo');
   assert.deepEqual(latestPlan(), mirrored);
-  await click('Move entry 1 later');
+  await click('Move crop A later');
   assert.deepEqual(
     currentArea().pattern.components.map((entry) => entry.id),
     [components[1].id, components[0].id, components[2].id],
@@ -257,7 +257,7 @@ test('mixed editor crop swatches match the sequence legend and stay attached to 
     Object.values(before),
   );
   assert.equal(globalThis.__fixture.saves.length, 0, 'derived colors never save an upgrade or color preferences');
-  await click('Move entry 1 later');
+  await click('Move crop A later');
   assert.deepEqual(swatches(), before);
   await choose('in-row-sequence', 'mirrored');
   assert.deepEqual(swatches(), before);

@@ -14,12 +14,14 @@ import { isFormControl } from './formControl';
 
 type InvalidFocus = { form: RefObject<HTMLFormElement | null>; refuse: () => void };
 
-/** Focuses the first field of the form that the app marks invalid, else the first the browser would refuse, if any. */
-export function focusFirstInvalid(form: HTMLFormElement | null): void {
+/** Focuses the first field of the form, or of the group of fields, that the app marks invalid, else the first the browser would refuse, if any. */
+export function focusFirstInvalid(form: HTMLFormElement | HTMLFieldSetElement | null): void {
   const fields = [...(form?.elements ?? [])].filter(isFormControl);
   const field =
     fields.find((item) => item.getAttribute('aria-invalid') === 'true') ??
     fields.find((item) => item.willValidate && !item.validity.valid);
+  // A field in a closed part cannot take the focus.
+  for (let part = closedPart(field); part; part = closedPart(part)) part.open = true;
   field?.focus();
 }
 
@@ -37,3 +39,5 @@ export function useInvalidFocus(given?: RefObject<HTMLFormElement | null>): Inva
   }, [refusals, form]);
   return { form, refuse: () => setRefusals((count) => count + 1) };
 }
+
+const closedPart = (element: Element | undefined) => element?.closest<HTMLDetailsElement>('details:not([open])');

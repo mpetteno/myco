@@ -40,7 +40,7 @@ test('Italian editor controls preserve unsaved bed fields, names and saved crop 
   assert.equal(globalThis.__fixture.saves.length, 0);
   await type('bed-name', '');
   await click('Salva proda');
-  assert.match(document.getElementById('bed-error').textContent, /Inserisci/);
+  assert.match(document.getElementById('bed-name-error').textContent, /Inserisci/);
   await type('bed-name', 'My own bed <&>');
   await click('Salva proda');
   assert.equal(globalThis.__fixture.saves.at(-1).beds[0].name, 'My own bed <&>');
@@ -82,14 +82,14 @@ test('Italian mixed controls retain canonical Repeat, Shifted and Mirrored value
   const savedCount = globalThis.__fixture.saves.length;
   const spacingId = `pattern-spacing-${original.areas[0].pattern.components[0].id}`;
   await type(spacingId, '');
-  assert.match(document.body.textContent, /Voce dello schema non valida/);
+  assert.match(document.body.textContent, /Inserisci una distanza maggiore di 0 cm\./);
   await renderEditorLocale('en');
   assert.equal(document.getElementById(spacingId).value, '');
   assert.equal(globalThis.__fixture.saves.length, savedCount);
-  assert.match(document.body.textContent, /Invalid row component/);
+  assert.match(document.body.textContent, /Enter a distance above 0 cm\./);
   await renderEditorLocale('it');
   assert.equal(document.getElementById(spacingId).value, '');
-  assert.match(document.body.textContent, /Voce dello schema non valida/);
+  assert.match(document.body.textContent, /Inserisci una distanza maggiore di 0 cm\./);
   assert.equal(globalThis.__fixture.saves.length, savedCount);
 });
 

@@ -6,11 +6,12 @@ import type { CropSnapshot } from '@/domain/layout/cropSnapshot';
 import type { SizeCm } from '@/domain/layout/garden';
 import type { PlantClearances } from '@/domain/layout/plantClearances';
 import { CropCultivarFields } from '@/features/catalogue/plants/components/CropCultivarFields';
+import { useFieldReasons } from '@/features/layout-editor/area/hooks/useFieldReasons';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { fieldGroup } from '@/shared/ui/classNames';
 import { ErrorText } from '@/shared/ui/ErrorText';
-import { NumberField } from '@/shared/ui/NumberField';
+import { LiveNumberField } from '@/shared/ui/LiveNumberField';
 
 import { PlantClearanceFields } from './PlantClearanceFields';
 
@@ -37,28 +38,27 @@ export function SingleCropRowFields({
   onClearances,
 }: SingleCropRowFieldsProps) {
   const { t } = useI18n();
+  const error = useFieldReasons(area);
   const layout =
     crop.plantSpacingCm > 0 && area.rowSpacingCm > 0 ? balancedAreaLayout(singleRowLayout(area, crop)) : null;
   return (
     <fieldset className={fieldGroup}>
       <legend className="px-1 text-sm font-medium">{t('editor.plantRows')}</legend>
-      <CropCultivarFields searchable catalogue={catalogue} crop={crop.crop} onCrop={onCrop} />
-      <div className="flex items-end gap-2">
-        <div className="min-w-0 flex-1">
-          <NumberField
-            id="planting-plant-spacing"
-            label={t('editor.betweenPlants')}
-            min={0}
-            step="any"
-            required
-            value={crop.plantSpacingCm > 0 ? crop.plantSpacingCm : ''}
-            onChange={(event) => onPlantSpacing(Number(event.target.value))}
-          />
-        </div>
-        <div className="shrink-0">
+      <CropCultivarFields searchable catalogue={catalogue} crop={crop.crop} onCrop={onCrop} error={error('crop')} />
+      <LiveNumberField
+        id="planting-plant-spacing"
+        label={t('editor.betweenPlants')}
+        min={0}
+        step="any"
+        required
+        value={crop.plantSpacingCm > 0 ? crop.plantSpacingCm : ''}
+        error={error('plantSpacing')}
+        onChange={(event) => onPlantSpacing(Number(event.target.value))}
+        after={
           <Button
             type="button"
             variant="secondary"
+            width="auto"
             aria-label={t('editor.resetPlants')}
             title={t('editor.restoreSpacing')}
             disabled={crop.crop.plantSpacingCm === null}
@@ -69,8 +69,8 @@ export function SingleCropRowFields({
           >
             {t('editor.reset')}
           </Button>
-        </div>
-      </div>
+        }
+      />
       {layout &&
         !layout.error &&
         layout.rows > 1 &&

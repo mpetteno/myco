@@ -1,22 +1,21 @@
+import { useState } from 'react';
+
 import { areaClearances } from '@/domain/layout/areaMeasurements';
 import { rowClearanceSettings } from '@/domain/layout/areaPlan';
 import type { AreaPlan, PatternRowArea } from '@/domain/layout/areaPlan';
-import { GRID_SIZE_CM, isOnGridCm } from '@/domain/layout/garden';
+import { GRID_SIZE_CM } from '@/domain/layout/garden';
 import type { SizeCm } from '@/domain/layout/garden';
 import { previewPlan } from '@/domain/layout/planPreview';
-import {
-  clearanceSides,
-  clearancesOrMinimum,
-  validateClearances,
-  clearanceSideLabels,
-} from '@/domain/layout/plantClearances';
+import { clearanceSides, clearancesOrMinimum, clearanceSideLabels } from '@/domain/layout/plantClearances';
 import type { PlantClearances } from '@/domain/layout/plantClearances';
+import { useFieldReasons } from '@/features/layout-editor/area/hooks/useFieldReasons';
+import { useChanged } from '@/shared/hooks/useChanged';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { dividedSection } from '@/shared/ui/classNames';
 import { useScopedId } from '@/shared/ui/FieldScope';
 import { Hint } from '@/shared/ui/Hint';
-import { NumberField } from '@/shared/ui/NumberField';
+import { LiveNumberField } from '@/shared/ui/LiveNumberField';
 import { formatLength } from '@/shared/units/length';
 
 export function PlantClearanceFields({
@@ -35,18 +34,22 @@ export function PlantClearanceFields({
     minimum = clearances.minimumClearanceCm,
     values = clearancesOrMinimum(clearances);
   const prefix = useScopedId('plant-clearance');
-  const invalid = validateClearances(clearances);
+  const error = useFieldReasons(area);
+  const invalid = !!error('clearance');
+  // A border to correct opens the part it is in; closing it is up to the person.
+  const [open, setOpen] = useState(invalid);
+  if (useChanged([invalid]) && invalid) setOpen(true);
   const actual = invalid ? {} : areaClearances(area, previewPlan(plan, bed, { planned: true }));
   const measured = (cm: number | undefined) => (cm === undefined ? '—' : formatLength(cm, locale));
   return (
-    <details className={dividedSection}>
+    <details className={dividedSection} open={open} onToggle={(event) => setOpen(event.currentTarget.open)}>
       <summary className="min-h-11 cursor-pointer py-3 text-sm font-semibold">{t('editor.clearances')}</summary>
       <Hint size="sm">{t('editor.clearanceHelp')}</Hint>
       <Hint>{t('editor.savedMinimum', { minimum })}</Hint>
       <div className="grid grid-cols-2 gap-3">
         {clearanceSides.map((side) => (
           <div key={side} className="space-y-1">
-            <NumberField
+            <LiveNumberField
               id={`plant-clearance-${side}`}
               label={t(clearanceSideLabels[side])}
               min={minimum}
@@ -54,7 +57,7 @@ export function PlantClearanceFields({
               required
               value={values[side] || ''}
               aria-describedby={`${prefix}-${side}-actual`}
-              aria-invalid={!isOnGridCm(values[side]) || values[side] < minimum}
+              error={error('clearance', side)}
               onChange={(event) =>
                 onChange({ clearancesCm: { ...area.clearancesCm, [side]: Number(event.target.value) } })
               }

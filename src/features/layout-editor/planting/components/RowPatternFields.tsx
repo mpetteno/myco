@@ -52,7 +52,7 @@ export function RowPatternFields({ area, bed, plan, catalogue, act }: Props) {
   const warnings = totals?.warnings ?? [];
   return (
     <div className="space-y-3">
-      <RowLayoutFields area={area} onChange={(values) => act.updateArea(area.id, values)} />
+      <RowLayoutFields area={area} rowsShown={totals?.rows} onChange={(values) => act.updateArea(area.id, values)} />
       <SelectField
         id="row-pattern"
         label={t('editor.pattern')}
@@ -122,9 +122,8 @@ export function RowPatternFields({ area, bed, plan, catalogue, act }: Props) {
             disabled={pattern.components.length >= MAX_ROW_COMPONENTS}
             onClick={() => update(addRowComponent(area))}
           >
-            {pattern.kind === 'in-row' ? t('editor.addSequenceCrop') : t('editor.addRowEntry')}
+            {t('editor.addSequenceCrop')}
           </Button>
-          {plan.preview.error && <ErrorText role="status">{t('editor.completePattern')}</ErrorText>}
           {[
             ...new Map(
               warnings.map((warning) => [`${warning.kind}:${warning.actualCm}:${warning.recommendedCm}`, warning]),

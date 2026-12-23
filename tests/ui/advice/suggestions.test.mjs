@@ -318,9 +318,9 @@ test('the bed editor says each failure of its suggestions in an alert of its own
 test('a bed whose plant catalogue cannot load says so once, not again among its suggestions', async () => {
   await openBed({ ...bed, areaPlan: areaPlan(rows()) }, { ...suggestionOptions(), catalogueLoadError: true });
   await click('Suggestions');
-  const alerts = [...document.querySelectorAll('[role="alert"]')].map((item) => item.textContent).filter(Boolean);
-  assert.equal(alerts.length, 1, alerts.join(' | '));
-  assert.match(alerts[0], /Could not connect/);
+  const told = document.body.textContent.match(/Could not connect/g);
+  assert.equal(told.length, 1);
+  assert.match(document.querySelector('[data-testid="bed-notice"]').textContent, /Could not connect/);
 });
 
 test('suggestion failures retry independently without blocking editing or claiming safe rotation', async () => {
