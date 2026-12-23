@@ -69,7 +69,7 @@ Done on the branch `stage/1-safety-net`: each test checks what its name says, th
 
   | Area | Untested path |
   | --- | --- |
-  | Catalogue | product conflicts, of a save and of an archive (`src/features/catalogue/products/hooks/useProductEntryForm.ts:96`); part 6zg tested the archive itself |
+  | Catalogue | product conflicts, of a save and of an archive (`src/features/catalogue/products/hooks/useProductEntryForm.ts:99`); part 6zg tested the archive itself |
   | Bed editor | reuse of the mulch surface (`tests/support/editor.mjs:65`); the harness's real-canvas option (`editorFixturePlugin(true)`, `tests/support/editor.mjs:49`) still has no caller |
   | Shell | the camera (`src/shared/photos/PhotoCamera.tsx`) |
 
@@ -1502,8 +1502,8 @@ Not defects; each is a small product addition to weigh after the stages above.
 | Idea | Where | What it would take | Size |
 | --- | --- | --- | --- |
 | Keyboard shortcuts shown where they act, not only in Help. | `src/shared/ui/EditHistoryActions.tsx:16`, `src/shared/keyboard/useEditorShortcuts.ts:43` | The keys are in the tooltips of Undo and Redo since part 8e; a short "Keyboard shortcuts" sheet opened with "?" is left. | S |
-| Garden sizes in metres. A 12 × 30 m plot means typing 1200 and 3000. | `src/features/gardens/components/GardenCreateForm.tsx:73`, `src/shared/ui/NumberField.tsx:13` | Accept "12 m" or "12,5 m", or a unit switch; keep storing centimetres. | M |
-| A "Today's work" entry in the app menu (phones have it in the Activities tab). | `src/shared/navigation/WorkspaceMenu.tsx:70`, `src/features/garden-workspace/components/phone/PhoneAgenda.tsx:24` | A menu entry that opens today's and overdue work for the open garden. | M |
+| Garden sizes in metres. A 12 × 30 m plot means typing 1200 and 3000. | `src/features/gardens/components/GardenCreateForm.tsx:73`, `src/shared/ui/NumberField.tsx:14` | Accept "12 m" or "12,5 m", or a unit switch; keep storing centimetres. | M |
+| A "Today's work" entry in the app menu (phones have it in the Activities tab). | `src/shared/navigation/WorkspaceMenu.tsx:71`, `src/features/garden-workspace/components/phone/PhoneAgenda.tsx:24` | A menu entry that opens today's and overdue work for the open garden. | M |
 | One search field to pick a crop and cultivar; eight pattern entries can mean 32 fields. | `src/features/catalogue/plants/components/CropCultivarFields.tsx` | One combobox that searches crops and cultivars, grouped by family. | L |
 | Keyboard pan and nudge, and pan with a two-finger trackpad scroll (today a scroll zooms). | `src/features/canvas/hooks/useCanvasCamera.ts` | Shift + arrows to pan, +/- to zoom, Alt + arrows to nudge a bed by 5 cm; plain scroll pans and pinch zooms. | M |
 | Bed distance guides that also measure to composters (today the border and the nearest bed, as documented). | `src/domain/layout/bedClearances.ts:26` | Pass composter footprints to the guides. | S |
