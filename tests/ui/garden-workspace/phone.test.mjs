@@ -719,6 +719,26 @@ test('phone bed map records mixed-crop picking, dated comments, and death, with 
   }
 });
 
+test(
+  'on a phone, Drafts and Garden settings are on the recap itself',
+  { todo: 'red: a sheet holds the two' },
+  async () => {
+    const restore = emulatePhone();
+    try {
+      await open();
+      assert.equal(button('Garden actions'), undefined);
+      await click('Garden settings');
+      assert.ok(button('Rename garden'));
+      await click('Close');
+      assert.equal(document.activeElement, button('Garden settings'), 'the focus is back on its button');
+      await click('Drafts');
+      assert.ok(button('Go to draft'));
+    } finally {
+      restore();
+    }
+  },
+);
+
 test('on a phone, Delete with Draft actions open keeps the bed', async () => {
   const restore = emulatePhone();
   try {

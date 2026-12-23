@@ -143,6 +143,8 @@ export type StandInFixture = {
   draftActivities?: Record<string, SavedDraftActivities>;
   activities?: FixtureActivity[];
   timelineLoad?: Gate;
+  /** Holds or fails the read of one activity (`loadActivity`). */
+  activityLoad?: Gate;
   /** The reads of the work (`loadGardensWork`), counted by the stand-in. */
   workReads?: number;
   planSave?: Gate;

@@ -1,0 +1,113 @@
+/*
+ * The planner's Use suggested dates: which activities it fills, in one press, what it leaves, and its Undo.
+ */
+
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+
+import {
+  act,
+  activityRow,
+  button,
+  choosePlanDate,
+  click,
+  currentForm,
+  editDraft,
+  emulatePhone,
+  open,
+  rowButton,
+  transplantReadinessFixture,
+} from '../../support/ui/workspace.mjs';
+
+const red = { todo: 'red: dates are taken one activity at a time' };
+
+const notice = () =>
+  [...currentForm().querySelectorAll('[role="status"]')]
+    .map((line) => line.textContent)
+    .find((text) => /added|aggiunt/.test(text));
+
+const dateOf = (row) => /Selected date · (\w+ \d+, \d+)/.exec(row.textContent)?.[1];
+
+// A bed to prepare and to sow in place, both without a date, and an activity of its own.
+async function openPlan(t, { bySeedbed = false } = {}) {
+  t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-03-10T10:00:00Z') });
+  const fixture = transplantReadinessFixture();
+  if (!bySeedbed) fixture.drafts[0].document.seedbed.links = [];
+  fixture.activityProposals.push({ type: 'layout', bedId: fixture.bed.id });
+  await open(fixture);
+  await editDraft();
+  await click('Plan draft');
+}
+
+const press = async (label) => {
+  const target = button(label);
+  assert.ok(target, `No button "${label}"`);
+  await act(async () => {
+    target.focus();
+    target.click();
+  });
+};
+
+test('one press gives every activity its suggested date, those that wait for another one too', red, async (t) => {
+  await openPlan(t);
+  const sowing = activityRow('Planting');
+  const preparation = activityRow('Layout work');
+  assert.ok(rowButton(sowing, 'Use suggested date'));
+  assert.equal(rowButton(preparation, 'Use suggested date'), undefined, 'it waits for the date of the sowing');
+  await press('Use suggested dates');
+  assert.ok(dateOf(sowing));
+  assert.ok(dateOf(preparation));
+  assert.ok(new Date(dateOf(preparation)) < new Date(dateOf(sowing)));
+  assert.equal(notice(), '2 dates added');
+  assert.equal(button('Use suggested dates'), undefined, 'nothing is left to fill');
+  assert.equal(document.activeElement, button('Undo'));
+});
+
+test('Undo takes the added dates away, and leaves the date chosen since', red, async (t) => {
+  await openPlan(t);
+  const sowing = activityRow('Planting');
+  const preparation = activityRow('Layout work');
+  await press('Use suggested dates');
+  await press('Undo');
+  assert.equal(dateOf(sowing), undefined);
+  assert.equal(dateOf(preparation), undefined);
+  assert.equal(notice(), undefined);
+  assert.equal(document.activeElement, button('Use suggested dates'));
+  await press('Use suggested dates');
+  await choosePlanDate(preparation, '2026-04-04');
+  assert.equal(notice(), '1 date added', 'the date chosen by hand is no longer one of them');
+  await press('Undo');
+  assert.equal(dateOf(sowing), undefined);
+  assert.equal(dateOf(preparation), 'Apr 4, 2026');
+});
+
+test('the dates already chosen stay, and an activity without a suggestion stays undated', red, async (t) => {
+  await openPlan(t);
+  await click('Add activity');
+  const manual = activityRow('Other');
+  const sowing = activityRow('Planting');
+  await choosePlanDate(sowing, '2026-04-22');
+  await press('Use suggested dates');
+  assert.equal(dateOf(sowing), 'Apr 22, 2026');
+  assert.equal(dateOf(manual), undefined);
+  assert.equal(notice(), '1 date added');
+});
+
+test('a transplant with no plants chosen gets no date, and the button is not offered for it', red, async (t) => {
+  await openPlan(t, { bySeedbed: true });
+  assert.equal(button('Use suggested dates'), undefined);
+});
+
+test('the button and its words are in Italian, on a phone too', red, async (t) => {
+  t.after(emulatePhone());
+  t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-03-10T10:00:00Z') });
+  const fixture = transplantReadinessFixture();
+  fixture.drafts[0].document.seedbed.links = [];
+  await open({ ...fixture, locale: 'it' });
+  await click('Bozze');
+  await click('Vai alla bozza');
+  await click('Pianifica bozza');
+  await press('Usa le date suggerite');
+  assert.equal(notice(), '1 data aggiunta');
+  assert.ok(button('Annulla'));
+});
