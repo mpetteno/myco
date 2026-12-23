@@ -17,9 +17,8 @@ new and changed code.
 | `npm run lint:baseline` | Records the warning counts after a clean-up lowered them. |
 | `npm run test:architecture` | Runs the rules that are written as tests. |
 
-Three things run them, so nobody has to remember:
+Two things run them, so nobody has to remember:
 
-- The editor formats on save, with the Oxc extension that `.vscode/` recommends.
 - The pre-commit hook (`.githooks/pre-commit`, turned on by `npm install`)
   formats the staged files and stops the commit on a lint error in them. A
   file that also has unstaged changes is not rewritten, so those changes stay

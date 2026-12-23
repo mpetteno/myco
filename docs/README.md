@@ -44,8 +44,7 @@ actions write shared data or dated history.
 - [Localization](localization.md) covers the interface locale and catalogue translation workflow.
 - [Appearance](appearance.md) covers themes and the canvas palette.
 
-## Historical reference
+## Help inside the app
 
-The [UI/UX review](ui-ux-review.md) records earlier findings, fixes and rollout
-checks in chronological order. For task help inside the app, open **Menu → Help**.
-Its searchable topics follow the language selected in **Account**.
+For task help inside the app, open **Menu → Help**. Its searchable topics follow
+the language selected in **Account**.

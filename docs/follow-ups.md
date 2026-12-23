@@ -124,12 +124,11 @@ is done on GitHub, Supabase or Cloudflare without them.
 
 **1. Before anything is deleted**
 
-1. Merge Stage 9, and check that the run on `main` ends green with `deploy`
-   skipped. Never re-run a run from before 23 December: it uses the workflow of
-   its own commit, which deploys.
-2. Keep the catalogue export of 14 December outside the repository. It is in
-   format 2: `scripts/data/convert-catalogue.mjs` converts it with nothing to
-   fix. It carries no photos, and there are none to download.
+1. Never re-run a run from before 23 December: it uses the workflow of its own
+   commit, which deploys.
+2. Keep the catalogue export of 14 December outside the repository. The file
+   ending in `-v1` is already converted to today's format and ready to import. It
+   carries no photos, and there are none to download.
 3. Run `npx supabase unlink`: the command line tool of the working copy is
    linked to the old production, so a bare `--remote` would act on it.
 4. See in the dashboard whether the old production is paused or gone. It counts
@@ -140,9 +139,7 @@ is done on GitHub, Supabase or Cloudflare without them.
 
 1. Set the commit address on the computer to GitHub's private one, before the
    first commit.
-2. Leave out `docs/ui-ux-review.md` with its links in `docs/README.md` and
-   `docs/architecture.md`, `.git-blame-ignore-revs`, which names commits of the
-   old history, and the pointer to the old repository at the top of this file.
+2. Leave out the pointer to the old repository at the top of this file.
 3. Make the environments and the rule of
    [GitHub setup](deployment.md#github-setup) before any key: a reviewer on
    `prod`, `prod` only from `main` and `dev` only from `dev`, and `validate` and
@@ -178,9 +175,7 @@ is done on GitHub, Supabase or Cloudflare without them.
    schema" in `docs/database.md`), and take out "Switching from Workers Builds,
    once".
 5. Export the catalogue from the new production and keep that file as the
-   backup. The older formats then go: `scripts/data/convert-catalogue.mjs`, its
-   test, and what `docs/deployment.md` and `docs/catalogues.md` say of formats 2
-   and 3.
+   backup.
 
 **5. Green before people use it**
 
