@@ -34,7 +34,6 @@ owner's agreement, with the English and the Italian text.
 
 | Point | Today | What to do | Size |
 | --- | --- | --- | --- |
-| A composter's record after a correction | "Composter added · Bin", 50 cm, stays so when a correction of the record makes the bin 60 cm or takes it away, if its title and notes are left alone. | Work the change out again from the corrected layout, unless someone wrote words of their own: `save_garden_record` and `composter_change` in `db/migrations/202612130011_records.sql`. Before the new production exists this is an edit of the baseline, afterwards a migration. | S |
 | A new bed or garden that was rounded | The form says beforehand that sizes snap to 5 cm, and closes without saying which it rounded. | Say it where the new bed or garden is shown, with the words the size forms have: `BedForm.tsx`, `GardenCreateForm.tsx`. | S |
 | Icon buttons on touch | The buttons beside a drawing show their name on hover or focus, which touch never does. | Show the name while a button is held: `src/features/canvas/components/CanvasControl.tsx`. | S |
 

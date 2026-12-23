@@ -91,7 +91,9 @@ The record keeps what happened to the bin (`garden_records.composter_change`), w
 works out from the two layouts. Its title and notes are written from that in each reader's language
 (`recordWords` in `src/domain/records/composterChange.ts`); the ones saved with it are in the
 language of whoever made the change, and the calendar feed uses them. A correction that changes the
-title or the notes marks the change as reworded, and every reader then sees the words given.
+title or the notes marks the change as reworded, and every reader then sees the words given. Until
+then a correction of the bin itself changes what the record says: the new size, or **Garden layout**
+when the bin is no longer there or several bins changed.
 
 ## Garden Notes
 

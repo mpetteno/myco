@@ -221,38 +221,31 @@ async function correctBin(press) {
   await click('Save correction');
 }
 
-test(
-  'a correction of the composter itself changes the words of its record',
-  { todo: 'red: the words stay as they were' },
-  async () => {
-    await open({ records: [changedBin()] });
-    const stored = () => f().records.find((item) => item.id === 'changed');
-    await correctBin(async () => {
-      await change(document.getElementById('composter-side'), '60');
-      await click('Save composter');
-    });
-    assert.equal(field('Title').value, 'Composter edited · Bin A');
-    assert.equal(currentForm().querySelector('textarea').value, 'Side length · 40 cm → 60 cm');
-    await submit();
-    assert.equal(stored().notes, 'Side length · 40 cm → 60 cm');
-    assert.equal(f().recordEdits.at(-1).wordsByApp, true);
-    await calendar();
-    assert.match(document.querySelector('aside').textContent, /40 cm → 60 cm/);
-  },
-);
+test('a correction of the composter itself changes the words of its record', async () => {
+  const before = record('before', '2026-01-10', { ...garden, composters: [{ ...bin, sideCm: 40 }] });
+  await open({ records: [before, changedBin()] });
+  const stored = () => f().records.find((item) => item.id === 'changed');
+  await correctBin(async () => {
+    await change(document.getElementById('composter-side'), '60');
+    await click('Save composter');
+  });
+  assert.equal(field('Title').value, 'Composter edited · Bin A');
+  assert.equal(currentForm().querySelector('textarea').value, 'Side length · 40 cm → 60 cm');
+  await submit();
+  assert.equal(stored().notes, 'Side length · 40 cm → 60 cm');
+  assert.equal(f().recordEdits.at(-1).wordsByApp, true);
+  await calendar();
+  assert.match(document.querySelector('aside').textContent, /40 cm → 60 cm/);
+});
 
-test(
-  'a record whose composter is taken away by a correction is one of the garden layout',
-  { todo: 'red: it still says that the composter was edited' },
-  async () => {
-    await open({ records: [{ ...changedBin(), composterChange: { kind: 'added', composter: details } }] });
-    await correctBin(async () => {
-      await click('Remove composter');
-      if (dialogs().length) await inDialog('Remove composter');
-    });
-    assert.equal(field('Title').value, 'Garden layout');
-    assert.equal(currentForm().querySelector('textarea').value, '');
-    await submit();
-    assert.equal(f().records.find((item) => item.id === 'changed').title, 'Garden layout');
-  },
-);
+test('a record whose composter is taken away by a correction is one of the garden layout', async () => {
+  await open({ records: [{ ...changedBin(), composterChange: { kind: 'added', composter: details } }] });
+  await correctBin(async () => {
+    await click('Remove composter');
+    if (dialogs().length) await inDialog('Remove composter');
+  });
+  assert.equal(field('Title').value, 'Garden layout');
+  assert.equal(currentForm().querySelector('textarea').value, '');
+  await submit();
+  assert.equal(f().records.find((item) => item.id === 'changed').title, 'Garden layout');
+});

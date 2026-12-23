@@ -134,7 +134,7 @@ test('historical writes send an explicit document, revision, scope and retry ide
   const { requests } = fakeSupabase(() => ({ data: functionRow('garden_records', { ...row, version: 2 }) }));
   const record = { id: 'event-a', version: 1, kind: 'layout', date: '2026-02-10', title: 'Old', notes: '' };
   const details = { date: '2026-01-10', title: ' Correction ', notes: ' Note ' };
-  await repository.saveRecord('garden-a', record, { scene: document, details }, 'retry-a');
+  await repository.saveRecord('garden-a', record, { scene: document, details, wordsByApp: true }, 'retry-a');
   assert.equal(requests.length, 1);
   assert.equal(requests[0].url.pathname, '/rest/v1/rpc/save_garden_record');
   assert.deepEqual(requests[0].body, {
@@ -149,6 +149,7 @@ test('historical writes send an explicit document, revision, scope and retry ide
     p_document: document,
     p_kind: 'layout',
     p_bed_id: null,
+    p_words_by_app: true,
   });
   await assert.rejects(
     repository.saveRecord(
