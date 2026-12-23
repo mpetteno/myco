@@ -272,29 +272,25 @@ test('the draft kept as it was keeps the rows as the baseline and says saved', (
   assert.equal(kept.removedStoredRowKeys.size, 0);
 });
 
-test(
-  'Undo of the suggested dates takes them from an activity waiting for its removal too',
-  { todo: 'red: it keeps its date' },
-  () => {
-    const model = apply(
-      plan({ editedRows: [row('a'), row('b')] }),
-      {
-        type: 'suggestedDatesUsed',
-        dates: new Map([
-          ['a', '2027-04-01'],
-          ['b', '2027-04-02'],
-        ]),
-      },
-      { type: 'removalStaged', removal: { row: row('a', { plannedDate: '2027-04-01' }) } },
-      { type: 'suggestedDatesUndone' },
-      { type: 'removalUndone', id: 'a' },
-    );
-    assert.deepEqual(
-      model.editedRows.map(({ id, plannedDate }) => [id, plannedDate]),
-      [
-        ['b', ''],
-        ['a', ''],
-      ],
-    );
-  },
-);
+test('Undo of the suggested dates takes them from an activity waiting for its removal too', () => {
+  const model = apply(
+    plan({ editedRows: [row('a'), row('b')] }),
+    {
+      type: 'suggestedDatesUsed',
+      dates: new Map([
+        ['a', '2027-04-01'],
+        ['b', '2027-04-02'],
+      ]),
+    },
+    { type: 'removalStaged', removal: { row: row('a', { plannedDate: '2027-04-01' }) } },
+    { type: 'suggestedDatesUndone' },
+    { type: 'removalUndone', id: 'a' },
+  );
+  assert.deepEqual(
+    model.editedRows.map(({ id, plannedDate }) => [id, plannedDate]),
+    [
+      ['b', ''],
+      ['a', ''],
+    ],
+  );
+});

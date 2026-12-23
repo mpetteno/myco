@@ -1449,6 +1449,8 @@ Two readers reviewed the part. Eleven faults were confirmed and fixed, each from
 
 On the branch `stage/8i-ideas-and-last-words` (23 December). **Use suggested dates** gives every activity of a plan without a date the one suggested for it, with **Undo** (`suggestedDates.ts`; [Schedule a draft](activities.md#schedule-a-draft)). **Record done** is on the calendar card of work that is due or overdue. Help opens at the topic of the planner, the calendars, the catalogue or the notes when it is opened from there (`helpTopics.ts`). **Menu** has the theme as a choice of three, **Same as device** among them ([Appearance](appearance.md)). **Drafts** and **Garden settings** are on a phone's Recap itself. A refusal names an area's crop in the reader's language (`EntryName` in `i18n.ts`). One word stands for each thing in both languages, the guide included, and a test keeps the words left out from coming back (`localization.test.mjs`). "Schedule again" after **Move back to draft** was turned down: the row is already there with its date.
 
+Two readers reviewed the part. Seven faults were confirmed and fixed, each from a failing test. In recording from a card: the focus was lost when the card left the days or the status shown, and when the work was of another garden; a read that answered late put the dialog over Help or in place of a plan opened meanwhile. In the planner: a refusal still named the crop as saved; a cancelled sowing kept its day from a new one; **Undo** left the date of an activity waiting for its removal; the calendar of a sowing stayed where it was when its date was given. And English still called a composter a bin. A look in the browser had found one more: the button pressed lost the focus while the work was read, as a browser takes it from a button switched off.
+
 ### Catalogue
 
 - **A form of the catalogue with an empty required field is stopped by the browser's own bubble** (part 8h's review; the same before it). The bubble is in the browser's language, not the app's, and [code style](code-style.md) asks for `noValidate` where a form checks its own fields, as the calendar's form does now for the code. Where: `src/features/catalogue/reference/components/ReferenceForm.tsx`, `src/features/catalogue/plants/components/PlantEntryForm.tsx`, `src/features/catalogue/products/components/ProductCatalogueForm.tsx`, `src/features/catalogue/mulch-materials/components/MulchTypeForm.tsx`, `src/features/catalogue/seed-mixtures/components/SeedMixtureForm.tsx`, `src/features/catalogue/plants/components/CropEditor.tsx`. Action: `noValidate` on each, with an error at every required field. Size: M.
@@ -1472,7 +1474,7 @@ On the branch `stage/8i-ideas-and-last-words` (23 December). **Use suggested dat
 
 ### Words, dates and numbers
 
-- **Help's Back names no destination.** It says "Back" where the other screens' name where they go. Where: `src/shared/i18n/messages/guideMessages.ts`. Action: "Back to …" with the screen Help was opened from. Size: S.
+- **Help's Back names no destination.** It says "Back to previous screen" where the other screens' name the screen they go to. Where: `src/shared/i18n/messages/guideMessages.ts`. Action: "Back to …" with the screen Help was opened from. Size: S.
 
 - **Texts borrowed from another place.**
 

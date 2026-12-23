@@ -1,7 +1,8 @@
 /*
  * Opens a sheet as a modal dialog with the focus on its title, and on close gives the focus back
  * to the element that asked for it or to the one that had it before. When what was done in the sheet
- * took that button off its card (`data-focus-card`), the card's title gets the focus.
+ * took that element away, the title of the card or list it was in gets the focus: the nearest place
+ * marked `data-focus-place` that is still shown.
  */
 
 import { useLayoutEffect, useRef } from 'react';
@@ -30,7 +31,7 @@ export function useSheetDialog(page: string | undefined, returnFocusId: string |
   const returnTarget = useLatest(returnFocusId);
   useLayoutEffect(() => {
     const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    const card = previous?.closest('[data-focus-card]');
+    const places = placesAround(previous);
     const element = dialog.current;
     if (!element) return;
     // Read when the sheet closes, so the focus goes where the last render asked.
@@ -43,7 +44,7 @@ export function useSheetDialog(page: string | undefined, returnFocusId: string |
       const target = id ? document.getElementById(id) : previous;
       const giveBack = () => {
         if (focusIfShown(target) || focusIfShown(previous)) return;
-        focusIfShown(card?.querySelector<HTMLElement>('[tabindex="-1"]'));
+        places.some((place) => focusIfShown(place.querySelector<HTMLElement>('[tabindex="-1"]')));
       };
       giveBack();
       // A question open over the sheet goes just after it, and nothing behind it takes the focus until then.
@@ -58,4 +59,10 @@ export function useSheetDialog(page: string | undefined, returnFocusId: string |
     heading.current?.focus({ preventScroll: true });
   }, [page]);
   return { dialog, heading, content };
+}
+
+// The places marked for the focus that `element` is in, the nearest first.
+function placesAround(element: Element | null): Element[] {
+  const place = element?.closest('[data-focus-place]');
+  return place ? [place, ...placesAround(place.parentElement)] : [];
 }

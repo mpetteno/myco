@@ -70,7 +70,7 @@ function nextDates(view: PlanView): ActivityDates {
         if (!day) return [];
         const card = view.cardForItem.get(row.id) ?? view.sowingCardForItem.get(row.id);
         const place = JSON.stringify([card?.id ?? row.id, day]);
-        if (taken.has(place) || card?.items.some((item) => dayOf(item) === day)) return [];
+        if (taken.has(place) || card?.items.some((item) => item.kind !== 'cancelled' && dayOf(item) === day)) return [];
         taken.add(place);
         return [[row.id, day] as const];
       }),

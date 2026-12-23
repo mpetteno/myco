@@ -107,7 +107,7 @@ test('a transplant gets a day only once it has plants', () => {
   assert.equal(hasSuggestedDates(planting(['1'])), true);
 });
 
-test('a day of a cancelled sowing is free', { todo: 'red: a cancelled sowing counts' }, () => {
+test('a day of a cancelled sowing is free', () => {
   const undated = row('undated', { activityType: 'seedbed_sowing' });
   const items = [
     { id: 'undated', kind: 'draft', row: undated },

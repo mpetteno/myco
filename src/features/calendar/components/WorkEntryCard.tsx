@@ -31,7 +31,7 @@ export function WorkEntryCard({ entry, gardenName, loading, disabled, onOpen, on
   const { t, locale } = useI18n();
   return (
     <li
-      data-focus-card
+      data-focus-place={entry.id}
       className="min-w-0 space-y-2 rounded-xl border border-stone-200 bg-white p-3 text-sm dark:border-stone-700 dark:bg-stone-900"
     >
       <h3 tabIndex={-1} className="font-semibold break-words focus:outline-none">

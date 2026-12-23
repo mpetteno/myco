@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 
 import { isDueWork } from '@/domain/calendar/calendarEntries';
 import type { CalendarEntry } from '@/domain/calendar/calendarEntries';
+import { useRecordFocus } from '@/features/calendar/hooks/useRecordFocus';
 import type { ShownWorkCalendar } from '@/features/calendar/hooks/useWorkCalendar';
 import type { CalendarDates } from '@/features/calendar/types/workCalendar';
 import type { Translator } from '@/shared/i18n/i18n';
@@ -26,11 +27,18 @@ type Props = {
 
 export function WorkAgenda({ dates, entries, loading, failed, disabled, work, children }: Props) {
   const { t, locale } = useI18n();
+  const { agenda, pressed } = useRecordFocus(entries);
+  function record(entry: CalendarEntry) {
+    pressed(entry);
+    work.record(entry);
+  }
   return (
-    <section aria-label={t('calendar.agenda')} className="min-w-0 space-y-3">
+    <section ref={agenda} data-focus-place aria-label={t('calendar.agenda')} className="min-w-0 space-y-3">
       <div className="flex flex-wrap items-center gap-2">
         <div className="mr-auto min-w-0">
-          <h2 className="font-semibold">{t('calendar.activities')}</h2>
+          <h2 tabIndex={-1} className="font-semibold focus:outline-none">
+            {t('calendar.activities')}
+          </h2>
           <p className={faintText}>
             {rangeLabel(dates, { t, locale })} · {t('calendar.activityCount', { count: entries.length })}
           </p>
@@ -63,7 +71,7 @@ export function WorkAgenda({ dates, entries, loading, failed, disabled, work, ch
             loading={loading}
             disabled={disabled}
             onOpen={work.open}
-            onRecord={isDueWork(entry, work.today) ? work.record : undefined}
+            onRecord={isDueWork(entry, work.today) ? record : undefined}
           />
         ))}
       </ul>

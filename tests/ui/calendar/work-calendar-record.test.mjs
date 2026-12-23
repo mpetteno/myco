@@ -168,57 +168,45 @@ test('the button pressed keeps the focus while the work is read, and a second pr
   assert.equal(recordDone(/Water late/).getAttribute('aria-disabled'), null);
 });
 
-test(
-  'the focus goes to the title of the activities when the work leaves the days or the status shown',
-  { todo: 'red: the focus is lost' },
-  async (t) => {
-    await openWork(t);
-    const agendaTitle = () => visible('section[aria-label="Activities agenda"] h2')[0];
-    await act(async () =>
-      visible('button[data-month-day]')
-        .find((day) => /Dec 10/.test(day.getAttribute('aria-label')))
-        .click(),
-    );
-    await press(recordDone(/Water late/));
-    await confirmDone();
-    assert.equal(agendaEntry(/Water late/), undefined, 'it is among the work of today now');
-    assert.equal(document.activeElement, agendaTitle());
-  },
-);
+test('the focus goes to the title of the activities when the work leaves the days or the status shown', async (t) => {
+  await openWork(t);
+  const agendaTitle = () => visible('section[aria-label="Activities agenda"] h2')[0];
+  await act(async () =>
+    visible('button[data-month-day]')
+      .find((day) => /Dec 10/.test(day.getAttribute('aria-label')))
+      .click(),
+  );
+  await press(recordDone(/Water late/));
+  await confirmDone();
+  assert.equal(agendaEntry(/Water late/), undefined, 'it is among the work of today now');
+  assert.equal(document.activeElement, agendaTitle());
+});
 
-test(
-  "the focus stays on the card of another garden's work, which is read again after the dialog closes",
-  { todo: 'red: the focus is lost' },
-  async (t) => {
-    await openWork(t);
-    await chooseScope('all');
-    await press(recordDone(/Water there/));
-    await confirmDone();
-    assert.equal(document.activeElement, agendaEntry(/Water there/).querySelector('h3'));
-  },
-);
+test("the focus stays on the card of another garden's work, which is read again after the dialog closes", async (t) => {
+  await openWork(t);
+  await chooseScope('all');
+  await press(recordDone(/Water there/));
+  await confirmDone();
+  assert.equal(document.activeElement, agendaEntry(/Water there/).querySelector('h3'));
+});
 
-test(
-  'work read late to be recorded opens nothing over Help or in place of a plan opened meanwhile',
-  { todo: 'red: the dialog takes their place' },
-  async (t) => {
-    await openWork(t);
-    let answer;
-    f().activityLoad = () => new Promise((resolve) => (answer = resolve));
-    await press(recordDone(/Water late/));
-    await click('Menu');
-    await click('Help');
-    await act(async () => answer());
-    await settle();
-    assert.deepEqual(openDialogs(), []);
-    await click('Back to previous screen');
-    assert.ok(recordDone(/Water late/), 'the card is as it was');
+test('work read late to be recorded opens nothing over Help or in place of a plan opened meanwhile', async (t) => {
+  await openWork(t);
+  let answer;
+  f().activityLoad = () => new Promise((resolve) => (answer = resolve));
+  await press(recordDone(/Water late/));
+  await click('Menu');
+  await click('Help');
+  await act(async () => answer());
+  await settle();
+  assert.deepEqual(openDialogs(), []);
+  await click('Back to previous screen');
+  assert.ok(recordDone(/Water late/), 'the card is as it was');
 
-    await press(recordDone(/Water late/));
-    await click('Seasonal guidance');
-    await settle();
-    await act(async () => answer());
-    await settle();
-    assert.deepEqual(openDialogs(), [], 'nor over the other view of the calendar');
-  },
-);
+  await press(recordDone(/Water late/));
+  await click('Seasonal guidance');
+  await settle();
+  await act(async () => answer());
+  await settle();
+  assert.deepEqual(openDialogs(), [], 'nor over the other view of the calendar');
+});

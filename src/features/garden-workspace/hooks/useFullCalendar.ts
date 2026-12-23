@@ -20,6 +20,7 @@ import { loadGarden } from '@/features/gardens/api/gardenRepository';
 import { useChanged } from '@/shared/hooks/useChanged';
 import { useLatest } from '@/shared/hooks/useLatest';
 import { useWorkspaceNavigation } from '@/shared/navigation/workspaceNavigationContext';
+import { isShown } from '@/shared/ui/focusIfShown';
 
 type FullCalendarNeeds = Pick<WorkspaceRequests, 'isAlive'> &
   Pick<WorkspacePosition, 'send'> & { phoneLayout: boolean; garden: SavedGarden };
@@ -84,6 +85,8 @@ export function useFullCalendar(
 
   async function readWorkToRecord(entry: CalendarEntry) {
     const selection = await readSelection(entry);
+    // Help, a menu, a plan or another view opened while it was read stays as it is.
+    if (!cardInFront(entry)) return;
     if (selection?.value.kind === 'planned' && selection.value.activity.status === 'planned') return selection;
     if (selection) setFullCalendarSelection(selection);
   }
@@ -106,4 +109,10 @@ export function useFullCalendar(
     openFullCalendarEntry,
     readWorkToRecord,
   };
+}
+
+// Whether the calendar's card of `entry` is what the person sees.
+function cardInFront(entry: CalendarEntry): boolean {
+  const card = document.querySelector(`[data-focus-place="${entry.id}"]`);
+  return !!card && isShown(card) && !document.querySelector('dialog[open]');
 }

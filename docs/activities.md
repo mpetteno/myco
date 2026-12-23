@@ -29,7 +29,8 @@ activity is scheduled or completed. **All completed** means all were recorded.
 suggested for it, those timed from another activity's day too, such as the
 preparation of a bed. The dates you chose stay, a transplant with no plants
 chosen gets none, and **Undo** takes away the dates it added that you did not
-change since (`suggestedDates.ts`).
+change since, until the plan is saved or one of its activities is scheduled. Two
+activities of one card do not get the same day (`suggestedDates.ts`).
 
 Choose a date and use **Schedule** to save one activity, or **Schedule activities**
 to save the draft’s activities together. **Record done** confirms one finished

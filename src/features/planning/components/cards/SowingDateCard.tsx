@@ -8,6 +8,7 @@ import { MonthGrid } from '@/features/calendar/components/MonthGrid';
 import { MonthSteps } from '@/features/calendar/components/MonthSteps';
 import { ActivityWindow } from '@/features/planning/components/timing/ActivityWindow';
 import { adviceLegend, dayAdvice, toneLabels } from '@/features/planning/utils/dayAdvice';
+import { useChanged } from '@/shared/hooks/useChanged';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { Hint } from '@/shared/ui/Hint';
@@ -49,6 +50,8 @@ export function SowingDateCard({ today, dates, active, timing, disabled, actions
   const { t, locale } = useI18n();
   const { onSelect, onDate, onAdd } = actions;
   const [navigation, setNavigation] = useState<{ batch?: string; month: string; day?: string }>();
+  // A date given elsewhere, as by Use suggested dates, is shown wherever the calendar was.
+  if (useChanged([active?.date]) && active?.date) setNavigation(undefined);
   const sameBatch = navigation?.batch === active?.id;
   const current = sameBatch ? navigation : undefined;
   const day = current?.day ?? active?.date ?? '';

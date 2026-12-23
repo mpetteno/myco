@@ -78,6 +78,11 @@ function editedPlan(model: PlanModel, event: PlanEdit): PlanModel {
       return {
         ...withoutNotices(model),
         editedRows: rowsWithoutDates(model.editedRows, model.suggestedDates),
+        // An activity whose removal waits comes back without its date too.
+        stagedRemovals: model.stagedRemovals.map((removal) => ({
+          ...removal,
+          row: rowsWithoutDates([removal.row], model.suggestedDates)[0],
+        })),
         suggestedDates: new Map(),
       };
     case 'removalStaged':

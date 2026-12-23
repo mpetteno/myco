@@ -6,6 +6,8 @@
  */
 
 import { rowsEdited, transplantEditsPending } from '@/domain/activities/planChecks';
+import type { CatalogueText } from '@/domain/catalogue/catalogueTranslation';
+import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import type { DraftPlanState, DraftPlanEditorProps } from '@/features/planning/types/draftPlan';
 import type { DraftPlanScreen } from '@/features/planning/types/draftPlanScreen';
 import { planCalendarEntry } from '@/features/planning/utils/planCalendarEntry';
@@ -34,6 +36,7 @@ import { useUnplan } from './useUnplan';
 /** The plan of a draft whose review has loaded. */
 export function useDraftPlanController({ draft, opened, reload, today }: DraftPlanEditorProps): DraftPlanScreen {
   const { t } = useI18n();
+  const words = { t, entry: useCatalogueText().entry };
   // The draft's source is the one the review and rows were read for (`opened`), which a reload moves on.
   const { seedbedEvents, recordDialog, showHeading = true } = draft;
   const { typed } = opened;
@@ -73,7 +76,7 @@ export function useDraftPlanController({ draft, opened, reload, today }: DraftPl
   const unsavedCalendarEdit = transplantEditsPending(Object.values(plan.scheduledEdits));
   const saveBlocker = saveBlockerKey(plan, unsavedCalendarEdit);
   const { failure } = plan;
-  const error = failure ? planFailureText(failure, t) : '';
+  const error = failure ? planFailureText(failure, words) : '';
   const { garden, recording } = plan;
   const { base } = plan.review;
   const outOfDate = failure?.kind === 'conflict';
@@ -105,7 +108,7 @@ export function useDraftPlanController({ draft, opened, reload, today }: DraftPl
       disabled: plan.disabled,
       save: draftSave.saveSeedbed,
       failure: {
-        error: failure ? planFailureText(failure, t, 'planning.planChangedSowing') : '',
+        error: failure ? planFailureText(failure, words, 'planning.planChangedSowing') : '',
         reload: outOfDate ? (sowing) => void refresh.reloadPlan(sowing) : undefined,
       },
       typed: typed?.sowing,
@@ -162,10 +165,10 @@ function plannerActions(planner: DraftPlanner): PlannerActions {
 // A conflict says who has to reload what, and what is kept (`changed`); the words of any other failure are its own.
 function planFailureText(
   failure: DataError,
-  t: Translator,
+  { t, entry }: { readonly t: Translator } & Pick<CatalogueText, 'entry'>,
   changed: 'planning.planChanged' | 'planning.planChangedSowing' = 'planning.planChanged',
 ): string {
-  return failure.messageKey === 'error.conflict' ? t(changed) : errorText(failure, t);
+  return failure.messageKey === 'error.conflict' ? t(changed) : errorText(failure, t, entry);
 }
 
 // Why the draft cannot be saved yet, most urgent first: a failed refresh, then an unsaved calendar edit.

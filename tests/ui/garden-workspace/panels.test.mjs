@@ -217,7 +217,7 @@ test('Garden and bed summaries open beside their drawings', async () => {
   assert.equal(f().draftWrites, undefined);
 });
 
-test('garden Summary estimates compost needs and bin output for the displayed layout', async () => {
+test('garden Summary estimates compost needs and the output of the composters for the displayed layout', async () => {
   const first = { ...garden.beds[0], widthCm: 200, lengthCm: 250 };
   const second = { ...first, id: 'bed-b', name: 'Beans', xCm: 200 };
   const beds = [first, second];
@@ -254,13 +254,13 @@ test('garden Summary estimates compost needs and bin output for the displayed la
     assert.ok(section);
     assert.deepEqual(
       [...section.querySelectorAll('dt')].map((item) => item.textContent),
-      ['Needed for a 3 cm layer', 'Estimated compost from bins', 'Additional compost needed'],
+      ['Needed for a 3 cm layer', 'Estimated compost from composters', 'Additional compost needed'],
     );
     assert.deepEqual(
       [...section.querySelectorAll('dd')].map((item) => item.textContent),
       values,
     );
-    assert.match(section.textContent, /One batch per bin at 80% of maximum capacity/);
+    assert.match(section.textContent, /One batch per composter at 80% of maximum capacity/);
     assert.match(section.textContent, /Weight estimate based on 4 kg\/m² for a 3 cm layer/);
   }
 
