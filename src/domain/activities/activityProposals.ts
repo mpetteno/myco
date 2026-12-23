@@ -52,7 +52,12 @@ export type ActivityProposal = AreaScope & {
   readonly transplantCropKey?: string;
   readonly transplantBatch?: TransplantBatch;
   readonly sowingBatchId?: string;
+  /** The bed's name kept with scheduled work, which still names a bed that is gone. */
+  readonly bedName?: string;
 };
+
+/** Where work happens, with the name its bed had when it was scheduled. */
+export type WorkPlace = AreaScope & Pick<ActivityProposal, 'bedName'>;
 
 export type RelatedActivity = ActivityProposal & {
   readonly id: string;
@@ -165,14 +170,15 @@ export function scopeAreas(bed: Bed): string[] {
   return areaPlanFromBed(bed).areas.map(({ id }) => id);
 }
 
+/** Where work happens, by name. A bed neither document has goes by the name kept with the work, else as a removed bed. */
 export function scopeLabel(
   garden: GardenDocument,
   base: GardenDocument,
-  { bedId, areaId }: AreaScope,
+  { bedId, areaId, bedName }: WorkPlace,
   t: Translator,
 ): string {
   const bed = garden.beds.find((bed) => bed.id === bedId) ?? base.beds.find((bed) => bed.id === bedId);
-  if (!bed) return t('activity.wholeGarden');
+  if (!bed) return bedId ? (bedName ?? t('activity.removedBed')) : t('activity.wholeGarden');
   const area = activityAreaLabel(garden, base, { bedId, areaId }, t);
   return area ? `${bed.name} · ${area}` : bed.name;
 }

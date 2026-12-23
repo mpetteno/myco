@@ -1,14 +1,16 @@
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 
-import { isRecommendedDay } from '@/domain/advice/activityTiming';
 import type { ActivityTiming } from '@/domain/advice/activityTiming';
+import { DayLegend } from '@/features/calendar/components/DayLegend';
 import { MonthDays } from '@/features/calendar/components/MonthDays';
 import { MonthGrid } from '@/features/calendar/components/MonthGrid';
 import { MonthSteps } from '@/features/calendar/components/MonthSteps';
 import { ActivityWindow } from '@/features/planning/components/timing/ActivityWindow';
+import { adviceLegend, dayAdvice, toneLabels } from '@/features/planning/utils/dayAdvice';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
+import { Hint } from '@/shared/ui/Hint';
 import { entriesByDate, formatDay, monthOf } from '@/shared/units/days';
 
 export type SowingDate = {
@@ -70,19 +72,21 @@ export function SowingDateCard({ today, dates, active, timing, disabled, actions
         <MonthDays
           day={day}
           onDay={selectDay}
-          decorate={(date) => ({
-            tone: sowingDayTone(date, timing),
-            label: [
-              formatDay(date, locale),
-              date === suggestedDay && t('planning.sowingCalendarSuggestion'),
-              date !== suggestedDay && timing && isRecommendedDay(timing, date) && t('planning.possibleDays'),
-              ...(byDay.get(date) ?? []).map(
-                (entry) => `${t(statusLabel[entry.status])} · ${entry.actual ?? entry.count}`,
-              ),
-            ]
-              .filter(Boolean)
-              .join('. '),
-          })}
+          decorate={(date) => {
+            const tone = dayAdvice(date, timing);
+            return {
+              tone,
+              label: [
+                formatDay(date, locale),
+                tone && t(toneLabels[tone]),
+                ...(byDay.get(date) ?? []).map(
+                  (entry) => `${t(statusLabel[entry.status])} · ${entry.actual ?? entry.count}`,
+                ),
+              ]
+                .filter(Boolean)
+                .join('. '),
+            };
+          }}
           renderContent={(date) => {
             const entries = byDay.get(date);
             return (
@@ -94,18 +98,8 @@ export function SowingDateCard({ today, dates, active, timing, disabled, actions
             );
           }}
         />
-        <div className="space-y-1 text-xs text-stone-600 dark:text-stone-300">
-          <p>{t('planning.sowingCalendarHelp')}</p>
-          {suggestedDay && (
-            <p>
-              <span
-                aria-hidden="true"
-                className="me-1 inline-block size-2.5 rounded-xs bg-amber-100 ring-1 ring-amber-600 dark:bg-amber-950 dark:ring-amber-400"
-              />
-              {t('planning.sowingCalendarSuggestion')}
-            </p>
-          )}
-        </div>
+        <Hint>{t('planning.sowingCalendarHelp')}</Hint>
+        <DayLegend entries={adviceLegend(timing, t)} />
       </MonthGrid>
       <ul className="flex flex-wrap gap-2">
         {dates.map((entry) => (
@@ -154,10 +148,4 @@ export function SowingDateCard({ today, dates, active, timing, disabled, actions
       {children}
     </section>
   );
-}
-
-// The suggested day stands out first, then the days the calendar recommends.
-function sowingDayTone(date: string, timing: ActivityTiming | undefined): 'suggested' | 'recommended' | undefined {
-  if (date === timing?.suggestedDay) return 'suggested';
-  return timing && isRecommendedDay(timing, date) ? 'recommended' : undefined;
 }

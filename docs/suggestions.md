@@ -90,7 +90,7 @@ when a suggestion is available. You can also choose the date manually.
 Confirm activities separately with **Schedule** or together with **Schedule activities**.
 
 Plan adds activities automatically from draft editor changes. Use **Add
-activity** to enter work manually. **Remove from schedule** stages an activity
+activity** to enter work manually. **Remove from draft** stages an activity
 removal. Undo it before saving, or choose **Save draft changes** to apply it.
 Removing the activity for an existing bed move restores its recorded position.
 Removing the activity for a newly added bed deletes the bed. Changes to

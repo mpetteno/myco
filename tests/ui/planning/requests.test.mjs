@@ -59,7 +59,7 @@ test('a planner status shown before a language switch shows in the new language'
   await act(async () => rowButton(planRows()[0], 'Schedule').click());
   assert.match(shown('[role="status"]'), /“Reviewed plan” was scheduled\./);
   await inItalian();
-  assert.match(shown('[role="status"]'), /«Reviewed plan» è stata pianificata\./);
+  assert.match(shown('[role="status"]'), /«Reviewed plan» è in calendario\./);
 });
 
 test('a schedule the server refused is sent again as a new request', async () => {

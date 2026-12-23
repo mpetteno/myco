@@ -6,23 +6,15 @@
 
 import type { KeyboardEvent } from 'react';
 
-import type { DayDecoration } from '@/features/calendar/types/monthGrid';
+import type { DayTone } from '@/features/calendar/types/monthGrid';
 import { DAYS_PER_WEEK, utcMonth, parseDay } from '@/shared/units/days';
 
-/** The background of a day: suggested, recommended, or a possible day. */
-export function dayFill(decoration: DayDecoration | undefined): string {
-  if (decoration?.tone === 'suggested') return 'bg-amber-100 dark:bg-amber-950';
-  if (decoration?.tone === 'recommended') return 'bg-green-100 dark:bg-green-900';
-  return decoration?.possible ? 'bg-blue-100 dark:bg-blue-950' : '';
-}
-
-/** The outline of a day: suggested, possible, recommended, or inside the regional window. */
-export function dayRing(decoration: DayDecoration | undefined): string {
-  if (decoration?.tone === 'suggested') return 'ring-2 ring-inset ring-amber-600 dark:ring-amber-400';
-  if (decoration?.possible) return 'ring-1 ring-inset ring-blue-500 dark:ring-blue-400';
-  if (decoration?.tone === 'recommended') return 'ring-1 ring-inset ring-green-500 dark:ring-green-400';
-  return decoration?.tone === 'regional' ? 'ring-1 ring-inset ring-stone-400 dark:ring-stone-500' : '';
-}
+/** How the advised days look, on a grid and in its legend. Work never uses these colours (docs/appearance.md). */
+export const toneLook: Readonly<Record<DayTone, string>> = {
+  possible: 'bg-blue-100 ring-1 ring-inset ring-blue-500 dark:bg-blue-950 dark:ring-blue-400',
+  suggested: 'bg-blue-100 ring-2 ring-inset ring-blue-700 dark:bg-blue-950 dark:ring-blue-300',
+  regional: 'ring-1 ring-inset ring-stone-400 dark:ring-stone-500',
+};
 
 /** The day in the tab order: the last focused one in this month, else the chosen day or the 1st, never before minDay. */
 export function gridFocusDay(

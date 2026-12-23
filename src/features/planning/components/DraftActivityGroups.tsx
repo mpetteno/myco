@@ -89,7 +89,8 @@ export function DraftActivityGroups<T extends { id: string }>({
   }
   return [...groups].map(([bedId, group], index) => {
     if (!group.length) return null;
-    const name = bedId === null ? t('seedbed.title') : scopeLabel(garden, base, { bedId }, t);
+    const bedName = group.map((item) => activityFor(item).bedName).find(Boolean);
+    const name = bedId === null ? t('seedbed.title') : scopeLabel(garden, base, { bedId, bedName }, t);
     const id = `${headingId}-${index}`;
     const { remaining, completed, total } = counts.get(bedId) ?? { remaining: 0, completed: 0, total: 0 };
     const allPlanned = total > 0 && remaining === 0;

@@ -7,8 +7,10 @@ import type { ActivityType } from '@/domain/activities/activities';
 import type { CalendarEntry, WorkStatus } from '@/domain/calendar/calendarEntries';
 import type { CalendarScope } from '@/features/calendar/utils/workScope';
 
-/** How the calendar reaches the workspace: the day it opens on, opening an entry, planning on a day. */
+/** How the calendar reaches the workspace: whether it is open, the day it opens on, opening an entry, planning on a day. */
 export type CalendarHost = {
+  /** Open, also while something covers it. Each opening shows the month of `initialDay`. */
+  open?: boolean;
   initialDay?: string;
   onEntry: (entry: CalendarEntry) => Promise<void>;
   onPlan: (day: string, title?: string) => void;

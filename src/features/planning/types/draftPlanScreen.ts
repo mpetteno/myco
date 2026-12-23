@@ -43,7 +43,7 @@ export type PlanStatusPart = Pick<
   Pick<DraftSave, 'savePlan'> &
   Pick<ActivityRecording, 'refreshAfterRecording'> & {
     readonly error: string;
-    /** Reads the plan again, shown when another tab or member saved its rows since it opened. */
+    /** Reads the plan again, keeping what was typed; shown when someone changed the plan or its garden since it opened. */
     readonly reload: (() => void) | undefined;
     readonly activityNotice: string;
     readonly refreshSavedPlan: (next: PendingRefresh) => Promise<boolean>;
@@ -68,14 +68,7 @@ export type PlanListPart = Pick<
 /** What DraftPlanActions offers under the plan. */
 export type PlanActionsPart = Pick<
   DraftPlanState,
-  | 'disabled'
-  | 'hasRemovals'
-  | 'needsDraftSave'
-  | 'onClose'
-  | 'activityFocus'
-  | 'scheduleRows'
-  | 'busy'
-  | 'seedbedEdited'
+  'disabled' | 'hasRemovals' | 'needsDraftSave' | 'activityFocus' | 'scheduleRows' | 'seedbedEdited'
 > &
   Pick<ScopeEdits, 'addActivity'> &
   Pick<DraftSave, 'savePlan'> &
@@ -96,7 +89,7 @@ export type PlanCalendarPart = {
 export type PlanSeedbedPart = {
   readonly garden: SavedGarden;
   readonly disabled: boolean;
-  readonly save: DraftSave['savePlan'];
+  readonly save: DraftSave['saveSeedbed'];
 };
 
 export type DraftPlanScreen = {

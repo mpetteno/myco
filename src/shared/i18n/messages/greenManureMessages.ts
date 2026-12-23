@@ -69,5 +69,5 @@ export const italianGreenManureMessages: Record<keyof typeof greenManureMessages
     'Il sovescio collegato o la relativa semina sono cambiati. Controlla l’orto e le attività.',
   'greenManure.planAgain': 'Pianifica di nuovo lo sfalcio',
   'greenManure.confirmCut': 'Il sovescio ha smesso di crescere e ho lasciato lo sfalcio sul terreno come pacciamatura.',
-  'greenManure.scheduleSowingFirst': 'Pianifica o registra prima la semina del sovescio.',
+  'greenManure.scheduleSowingFirst': 'Metti in calendario o registra prima la semina del sovescio.',
 };

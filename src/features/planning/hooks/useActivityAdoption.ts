@@ -19,7 +19,7 @@ import type { DraftActivity } from '@/domain/activities/draftActivities';
 import { draftProposals } from '@/domain/activities/draftProposals';
 import { rowProblem, activityToSchedule } from '@/domain/activities/planChecks';
 import type { DraftPlanState, ReviewedDraftPlan } from '@/features/planning/types/draftPlan';
-import { dataError } from '@/shared/errors/dataError';
+import type { DataError } from '@/shared/errors/dataError';
 import type { TranslationKey } from '@/shared/i18n/i18n';
 
 export type CalendarRows = {
@@ -31,7 +31,7 @@ export type CalendarRows = {
     options?: { recordingDone?: boolean },
   ) => TranslationKey | undefined;
   /** Marks the row, says why it stopped the plan, and opens the row on its first invalid field. */
-  reportRowProblem: (row: DraftActivity, problem: TranslationKey) => void;
+  reportRowProblem: (row: DraftActivity, problem: DataError) => void;
   /** Takes the activities the calendar saved for `selected` into the review, drops their rows, and returns the new context. */
   adoptActivities: (
     selected: readonly DraftActivity[],
@@ -64,9 +64,9 @@ export function useActivityAdoption(plan: DraftPlanState): CalendarRows {
     });
   }
 
-  function reportRowProblem(row: DraftActivity, problem: TranslationKey) {
+  function reportRowProblem(row: DraftActivity, problem: DataError) {
     edit({ type: 'rowRefused', id: row.id });
-    fail(dataError(problem));
+    fail(problem);
     const invalid = document.getElementById(row.id)?.querySelector(':invalid');
     const details = invalid?.closest('details');
     if (details) details.open = true;

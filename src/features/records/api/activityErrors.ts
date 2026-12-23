@@ -5,7 +5,7 @@
  * See docs/database.md, "Functions the app calls".
  */
 
-import type { ErrorTexts } from '@/shared/errors/dataError';
+import type { DataError, ErrorTexts } from '@/shared/errors/dataError';
 import { errorCodes } from '@/shared/supabase/errorCodes';
 
 /** The words of this area for each refusal. A draft, activity or record that is denied or gone reads as access removed. */
@@ -40,3 +40,10 @@ export const activityTexts: ErrorTexts = {
 
 /** Saving a draft or its planner rows: what the person typed is still on screen. */
 export const draftSaveTexts: ErrorTexts = { ...activityTexts, offline: 'error.offlineEditsKept' };
+
+/** The index, among the activities sent, of the one the database stopped at while it scheduled them; -1 when it names none. */
+export function refusedActivity({ cause }: DataError): number {
+  const details = cause && typeof cause === 'object' && 'details' in cause ? cause.details : undefined;
+  const position = typeof details === 'string' ? /^activity (\d+)$/.exec(details) : null;
+  return position ? Number(position[1]) - 1 : -1;
+}

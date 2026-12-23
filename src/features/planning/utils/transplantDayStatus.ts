@@ -6,6 +6,19 @@
 import type { TransplantDay } from '@/features/planning/types/transplantDays';
 import type { TranslationKey } from '@/shared/i18n/i18n';
 
+const marks = { draft: '○', planned: '●', completed: '✓', cancelled: '–' } as const satisfies Record<
+  TransplantDay['status'],
+  string
+>;
+
+/** The mark of each status, in the order the legend explains them. */
+export const statusMarks = [
+  ['draft', marks.draft],
+  ['planned', marks.planned],
+  ['completed', marks.completed],
+  ['cancelled', marks.cancelled],
+] as const;
+
 /** The label of a transplant's status. */
 export function dayStatusLabel(status: TransplantDay['status']): TranslationKey {
   switch (status) {
@@ -22,10 +35,10 @@ export function dayStatusLabel(status: TransplantDay['status']): TranslationKey 
 
 /** A calendar day's mark: scheduled, then done, then draft, then cancelled. */
 export function dayMark(entries: readonly TransplantDay[]): string {
-  if (entries.some((entry) => entry.status === 'planned')) return '●';
-  if (entries.some((entry) => entry.status === 'completed')) return '✓';
-  if (entries.some((entry) => entry.status === 'draft')) return '○';
-  return '–';
+  const has = (status: TransplantDay['status']) => entries.some((entry) => entry.status === status);
+  if (has('planned')) return marks.planned;
+  if (has('completed')) return marks.completed;
+  return has('draft') ? marks.draft : marks.cancelled;
 }
 
 /** How many plants a transplant moves: the recorded count once done, else its positions. */

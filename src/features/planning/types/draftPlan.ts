@@ -20,6 +20,7 @@ import type { SeedbedLink } from '@/domain/seedbed/seedbed';
 import type { DraftPlanner, ScheduledTransplantEdit } from '@/features/planning/hooks/plannerContext';
 import type { PlanRunner } from '@/features/planning/hooks/usePlanRunner';
 import type { PlanEvent, PlanModel } from '@/features/planning/types/planModel';
+import type { TypedPlan } from '@/features/planning/utils/keptEdits';
 import type { SavedDraftActivities } from '@/features/records/api/draftRepository';
 
 /** What the record dialog of the plan is drawn with: the activity being recorded and what its buttons do. */
@@ -61,21 +62,30 @@ export type DraftPlanProps = {
 
 /** What a plan draft opens with: the draft's review and the plan's rows saved with it, read together, for `source`. */
 export type PlanOpenedWith = {
-  /** The draft both were read for: the one the plan opened for, or the one it showed at a reload. */
+  /** The draft both were read for: the one the plan opened for, or its newest version at a reload. */
   readonly source: DraftSource;
   readonly review: ActivityReview;
   readonly stored: SavedDraftActivities;
-  /** Reads both again for `source`, the draft the plan shows now, and opens the plan anew, for rows another tab or member saved since. */
-  readonly reload: (source: DraftSource) => void;
+  /** What was typed in the plan before a reload, which it opens with again. */
+  readonly typed?: TypedPlan;
 };
 
+/** Reads the newest draft with its review and rows, for the plan that shows `source`, and opens it anew with `typed`; rejects with why it could not. */
+export type ReloadPlan = (source: DraftSource, typed: TypedPlan) => Promise<void>;
+
 /** A plan draft whose review and rows have loaded. */
-export type DraftPlanEditorProps = { draft: DraftPlanProps; opened: PlanOpenedWith; today: string };
+export type DraftPlanEditorProps = {
+  draft: DraftPlanProps;
+  opened: PlanOpenedWith;
+  reload: ReloadPlan;
+  today: string;
+};
 
 /** The props as the plan's hooks read them: what it was opened for and what it tells, one by one. */
 export type OpeningProps = Pick<DraftPlanProps, 'source' | 'seedbedEvents' | 'recordDialog'> &
   Omit<PlanOpenedFor, 'activityFocus'> &
   PlanOpenedWith & {
+    readonly reload: ReloadPlan;
     readonly today: string;
     readonly onClose: DraftPlanEvents['close'];
     readonly onDraftChanged: DraftPlanEvents['draftChanged'];
@@ -123,6 +133,7 @@ export type PlanInputs = Pick<
   | 'onDraftChanged'
   | 'onUnplanned'
   | 'onSaved'
+  | 'reload'
 > & { initialFocus?: string; userId: string };
 
 /** The plan's model (types/planModel.ts), the event that changes it, and what the hook holding it works out. */

@@ -197,7 +197,7 @@ test('scheduled activities come back in the order their rows were sent', async (
   );
 });
 
-test('a refused schedule says which of its rows was refused', { todo: 'red: no detail' }, async () => {
+test('a refused schedule says which of its rows was refused', async () => {
   const garden = await createGarden();
   const draft = await save(garden, base);
   const info = await review(draft);
@@ -215,17 +215,13 @@ test('a refused schedule says which of its rows was refused', { todo: 'red: no d
   await rejectsWith(schedule({ ...draft, version: draft.version + 1 }, info, [work('care')]), '40001');
 });
 
-test(
-  'the review names the bed of an activity, also one the draft no longer has',
-  { todo: 'red: no bed name' },
-  async () => {
-    const garden = await createGarden();
-    const draft = await save(garden, base);
-    await schedule(draft, await review(draft), [work('care')]);
-    const without = await save(garden, { ...base, beds: [] }, draft.id, draft.version);
-    assert.equal((await review(without)).related[0].bedName, bed.name);
-  },
-);
+test('the review names the bed of an activity, also one the draft no longer has', async () => {
+  const garden = await createGarden();
+  const draft = await save(garden, base);
+  await schedule(draft, await review(draft), [work('care')]);
+  const without = await save(garden, { ...base, beds: [] }, draft.id, draft.version);
+  assert.equal((await review(without)).related[0].bedName, bed.name);
+});
 
 test('the planner works out today from the time zone it is sent', async () => {
   const garden = await createGarden();

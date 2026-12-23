@@ -29,7 +29,7 @@ const at = (t) => t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-03-
 
 const names = (root) => [...root.querySelectorAll('button')].map((item) => item.textContent.trim());
 
-test('the planner has no Cancel: Back leaves it', { todo: 'red: a red Cancel' }, async () => {
+test('the planner has no Cancel: Back leaves it', async () => {
   await open({ records: [] });
   await editDraft();
   await click('Plan draft');
@@ -39,7 +39,7 @@ test('the planner has no Cancel: Back leaves it', { todo: 'red: a red Cancel' },
   for (const label of ['Save and leave', 'Discard and leave', 'Stay']) assert.ok(button(label), label);
 });
 
-test('draft and scheduled work each say how they are taken back', { todo: 'red: Unplan' }, async (t) => {
+test('draft and scheduled work each say how they are taken back', async (t) => {
   at(t);
   await open(withManualSowing(transplantReadinessFixture()));
   await editDraft();
@@ -60,7 +60,7 @@ test('draft and scheduled work each say how they are taken back', { todo: 'red: 
   assert.ok(activityRow('Seedbed sowing'));
 });
 
-test('work added by hand adds no bed, and says nothing of one', { todo: 'red: Remove from schedule' }, async () => {
+test('work added by hand adds no bed, and says nothing of one', async () => {
   await open();
   await editDraft();
   await click('Plan draft');
@@ -70,7 +70,7 @@ test('work added by hand adds no bed, and says nothing of one', { todo: 'red: Re
   assert.doesNotMatch(row.textContent, /also removes the beds/);
 });
 
-test('in Italian each action of the planner has its own words', { todo: 'red: Pianifica four times' }, async (t) => {
+test('in Italian each action of the planner has its own words', async (t) => {
   at(t);
   await open({ ...withManualSowing(transplantReadinessFixture()), locale: 'it' });
   await editDraft('draft-a', 'Vai alla bozza');
@@ -82,7 +82,7 @@ test('in Italian each action of the planner has its own words', { todo: 'red: Pi
   assert.ok(!shown.includes('Pianifica'));
 });
 
-test('a phone keeps only Schedule activities at the bottom', { todo: 'red: four buttons' }, async (t) => {
+test('a phone keeps only Schedule activities at the bottom', async (t) => {
   at(t);
   const restore = emulatePhone();
   try {
@@ -103,7 +103,7 @@ for (const [bedName, group] of [
   ['Old bed', 'Old bed'],
   [undefined, 'Removed bed'],
 ])
-  test(`work of a removed bed is listed under ${group}`, { todo: 'red: Whole garden' }, async (t) => {
+  test(`work of a removed bed is listed under ${group}`, async (t) => {
     at(t);
     await open({
       ...transplantReadinessFixture(),

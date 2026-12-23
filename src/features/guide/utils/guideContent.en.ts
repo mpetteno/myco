@@ -110,7 +110,7 @@ export const englishGuide = {
         'For a Harvest crop, set Planting method to Broadcast sowing and pick a crop with an optional cultivar. For Green manure, select a seed mixture. Enter Sowing density in g/m² to calculate the total and the weight of each mixture component.',
         'In Plan draft, choose Sowing only, Autumn green manure or Spring green manure. The seasonal profiles schedule sowing and cutting together and suggest a window to check the plants.',
         'Record the sowing before the linked cut. Record the cut after the cover crop has stopped growing and you have spread the cuttings on the soil. The cut ends live growth in the recorded layout and adds a Green manure cuttings mulch layer.',
-        'Unplan or cancel a linked cutting activity before removing its sowing.',
+        'Take a linked cutting activity back to the draft, or cancel it, before removing its sowing.',
       ],
       keywords: 'cover crop seed mix seeding rate grams termination chop and drop mowing',
     },
@@ -158,7 +158,7 @@ export const englishGuide = {
       details: [
         'Choose Plan draft to review suggested work and add activities for the whole garden, a bed or an area. Give each activity its own date and review the recap and checklist.',
         'Choose Save draft changes to save unscheduled planner entries with the draft, for everyone in the garden. Choose Schedule activities to add reviewed work to Calendar.',
-        'Open an activity in Calendar to edit its date, notes or checklist, or cancel it. To change the arrangement it applies, return to Plan draft, choose Unplan, then review and schedule it again.',
+        'Open an activity in Calendar to edit its date, notes or checklist, or cancel it. To change the arrangement it applies, return to Plan draft, choose Back to draft, then review and schedule it again.',
         'Checking off instructions saves progress. Once the work is finished, choose Record done, review the actual date and quantities where required, then confirm. Care and harvest log the work. Layout, planting and mulch apply their own scheduled changes.',
         'Use the draft picker to record an entire draft without scheduling.',
       ],

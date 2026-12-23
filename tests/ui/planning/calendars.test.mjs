@@ -24,7 +24,7 @@ import {
 
 const legend = (calendar) => calendar.querySelector('[data-calendar-legend]')?.textContent ?? '';
 
-test('every calendar of the planner explains its marks', { todo: 'red: no legend' }, async (t) => {
+test('every calendar of the planner explains its marks', async (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-03-10T10:00:00Z') });
   await open(withManualSowing(transplantReadinessFixture()));
   await editDraft();
@@ -41,7 +41,7 @@ test('every calendar of the planner explains its marks', { todo: 'red: no legend
   assert.match(legend(planCalendar(activityRow('Seedbed sowing'))), /Possible days.*Suggested days/s);
 });
 
-test('the moon is drawn as pictures nobody reads the wrong way round', { todo: 'red: ○ ●' }, async () => {
+test('the moon is drawn as pictures nobody reads the wrong way round', async () => {
   await open();
   await editDraft();
   await manualPlan();

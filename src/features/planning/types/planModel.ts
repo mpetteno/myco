@@ -49,7 +49,10 @@ export type PlanModel = {
 };
 
 /** What a plan opens with. */
-export type PlanOpening = Pick<PlanModel, 'reviewed' | 'activityFocus' | 'savedRows' | 'hiddenDefaultRows' | 'stored'>;
+export type PlanOpening = Pick<
+  PlanModel,
+  'reviewed' | 'activityFocus' | 'savedRows' | 'editedRows' | 'hiddenDefaultRows' | 'stored'
+>;
 
 /** What the person changed in a plan draft. The hook that sends it works out from the view what it needs. */
 export type PlanEdit =

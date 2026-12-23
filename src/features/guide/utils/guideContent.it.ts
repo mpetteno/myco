@@ -11,7 +11,7 @@ export const italianGuide = {
     workflow: [
       'Crea o apri un orto. Controlla la disposizione in Stato attuale e i lavori nel Calendario.',
       'Usa Bozze per progettare prode, aree di coltivazione, pacciamatura e semine in semenzaio.',
-      'Scegli Pianifica bozza per programmare i lavori e Registra esecuzione quando li completi.',
+      'Scegli Pianifica bozza per mettere i lavori in calendario e Registra esecuzione quando li completi.',
     ],
   },
   topics: {
@@ -112,7 +112,7 @@ export const italianGuide = {
         'Per una Coltura da raccolta, imposta Semina a spaglio nel Metodo di impianto e scegli una coltura con una varietà facoltativa. Per il Sovescio, scegli un miscuglio. Inserisci la Densità di semina in g/m² per calcolare il peso totale e quello di ogni componente.',
         'In Pianifica bozza, scegli Solo semina, Sovescio autunnale o Sovescio primaverile. Gli ultimi due profili pianificano insieme semina e sfalcio e suggeriscono un periodo per controllare le piante.',
         'Registra la semina prima dello sfalcio collegato. Registra lo sfalcio quando il sovescio ha smesso di crescere e hai distribuito il materiale sul terreno. Lo Stato attuale riflette la fine della coltura viva e il nuovo strato di pacciamatura.',
-        'Rimuovi dalla pianificazione o annulla lo sfalcio collegato prima di rimuovere la semina.',
+        'Riporta nella bozza o annulla lo sfalcio collegato prima di rimuovere la semina.',
       ],
       keywords: 'concime verde coltura di copertura semente miscela grammi taglio sfalcio green manure broadcast',
     },
@@ -160,8 +160,8 @@ export const italianGuide = {
         'Programma il lavoro partendo da una bozza e registralo quando l’hai svolto. Ogni attività pianificata conserva la disposizione che hai confermato.',
       details: [
         'Scegli Pianifica bozza per rivedere il lavoro suggerito e aggiungere attività per l’intero orto, una proda o un’area. Assegna una data a ogni attività e rivedi il riepilogo e la lista delle operazioni.',
-        'Usa Salva modifiche alla bozza per salvare con la bozza, per tutti i membri dell’orto, le attività ancora da programmare. Usa Pianifica attività per aggiungere al calendario i lavori confermati.',
-        'Apri un’attività nel Calendario per cambiare data, note o lista delle operazioni, oppure per annullarla. Per cambiare la disposizione che applicherà, torna in Pianifica bozza, scegli Rimuovi dalla pianificazione, poi rivedi l’attività e pianificala di nuovo.',
+        'Usa Salva modifiche alla bozza per salvare con la bozza, per tutti i membri dell’orto, le attività ancora da programmare. Usa Metti tutto in calendario per aggiungere al calendario i lavori confermati.',
+        'Apri un’attività nel Calendario per cambiare data, note o lista delle operazioni, oppure per annullarla. Per cambiare la disposizione che applicherà, torna in Pianifica bozza, scegli Riporta nella bozza, poi rivedi l’attività e mettila di nuovo in calendario.',
         'Spunta le operazioni per salvare i progressi. Una volta finito il lavoro, scegli Registra esecuzione, controlla data e quantità effettive se richieste, poi conferma. Cura e raccolta registrano il lavoro svolto. Disposizione, impianto e pacciamatura applicano la modifica pianificata per ciascuna attività.',
         'Dall’elenco delle bozze puoi registrare un’intera bozza senza pianificazione.',
       ],

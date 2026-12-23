@@ -27,6 +27,7 @@ export function WorkspaceFullCalendar({ shown, data, commands, fullCalendarSelec
         backLabel={data.backLabel}
         onBack={commands.close}
         host={{
+          open: data.open,
           initialDay: data.initialDay,
           onEntry: commands.openEntry,
           onPlan: commands.plan,

@@ -31,6 +31,7 @@ import { workKey, workQuery } from '@/features/records/api/queries';
 import type { GardenWork } from '@/features/records/api/queries';
 import { useSignedInUser } from '@/shared/account/SessionProvider';
 import { errorText } from '@/shared/errors/dataError';
+import { useChanged } from '@/shared/hooks/useChanged';
 import { useSave } from '@/shared/hooks/useSave';
 import { useToday } from '@/shared/hooks/useToday';
 import { useI18n } from '@/shared/i18n/I18nProvider';
@@ -93,6 +94,8 @@ export function useWorkCalendar({
   const [state, send] = useReducer(workCalendarReducer, undefined, () =>
     initialWorkCalendar(garden.id, timeline.initialDay ?? today),
   );
+  const openedAgain = useChanged([timeline.open]) && timeline.open;
+  if (openedAgain && timeline.initialDay) send({ type: 'opened', day: timeline.initialDay });
   const { month, range, filters } = state;
   const day = shownDay(range);
   const read = useCoveredWork(garden, filters, visible);

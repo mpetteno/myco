@@ -5,6 +5,7 @@ import { usePlannerActions, usePlannerView } from '@/features/planning/hooks/pla
 import type { TranslationKey } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
+import { Hint } from '@/shared/ui/Hint';
 import { formatDay } from '@/shared/units/days';
 
 // The badge of an activity that is no longer a draft.
@@ -40,6 +41,7 @@ export function PlanItemCard({ item }: { item: PlanItem }) {
             </span>
           </div>
           {kind !== 'cancelled' && <time dateTime={day}>{formatDay(day, locale)}</time>}
+          {kind === 'scheduled' && <Hint>{t('planning.scheduledHelp')}</Hint>}
         </div>
         {kind === 'scheduled' && (
           <div className="flex flex-wrap gap-2">

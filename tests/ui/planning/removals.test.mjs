@@ -38,7 +38,7 @@ import {
 
 // Stages the removal of a sowing, by default the first one in the plan.
 async function stageSowingRemoval(row = activityRow('Seedbed sowing')) {
-  await act(async () => rowButton(row, 'Remove from schedule').click());
+  await act(async () => rowButton(row, 'Remove from draft').click());
 }
 
 test('saving a removed sowing updates its draft object and keeps the transplant activity', async (t) => {
@@ -53,7 +53,7 @@ test('saving a removed sowing updates its draft object and keeps the transplant 
   const cardTitles = () =>
     planCards('').map((card) => card.querySelector(':scope > summary > span > span').textContent);
   await choosePlanDate(sowing, '2026-03-20');
-  await act(async () => rowButton(sowing, 'Remove from schedule').click());
+  await act(async () => rowButton(sowing, 'Remove from draft').click());
   assert.deepEqual(planRows(), []);
   assert.deepEqual(cardTitles(), ['Transplant · Type A · Area 1']);
   assert.deepEqual(f().drafts[0].document, original);
@@ -99,7 +99,7 @@ test('removing the only activity in focused Plan can save and leave', async (t) 
   await act(async () => card.querySelector('button').click());
   const [onlySowing] = planRows();
   await choosePlanDate(onlySowing, '2026-03-20');
-  await act(async () => rowButton(onlySowing, 'Remove from schedule').click());
+  await act(async () => rowButton(onlySowing, 'Remove from draft').click());
   assert.equal(planRows().length, 0);
   await click('Back to draft');
   await click('Save and leave');
@@ -121,7 +121,7 @@ test('saved sowing removals survive a reload and apply only to their draft', asy
   await editDraft();
   await click('Plan draft');
   const sowing = activityRow('Seedbed sowing');
-  await act(async () => rowButton(sowing, 'Remove from schedule').click());
+  await act(async () => rowButton(sowing, 'Remove from draft').click());
   await click('Back to draft');
   await click('Save and leave');
   fixture.drafts = structuredClone(f().drafts);
@@ -151,7 +151,7 @@ test('a dated transplant can be scheduled separately after saving its sowing rem
   const sowing = activityRow('Seedbed sowing');
   await choosePlanDate(sowing, '2026-03-10');
   await assignTransplant(transplant(), '2026-04-18');
-  await act(async () => rowButton(sowing, 'Remove from schedule').click());
+  await act(async () => rowButton(sowing, 'Remove from draft').click());
   assert.match(planDay(transplant(), '2026-04-18').textContent, /○ 6/);
   await click('Save draft changes');
   assert.deepEqual(planRows(), []);
@@ -214,7 +214,7 @@ test('removing a bed move saves the original position and retains other draft ed
   assert.match(layout.querySelector('legend').textContent, /^Layout work/);
   await choosePlanDate(mulch, '2026-11-25');
   await change(mulch.querySelector('textarea'), 'Use the straw first.');
-  await act(async () => rowButton(layout, 'Remove from schedule').click());
+  await act(async () => rowButton(layout, 'Remove from draft').click());
   assert.equal(f().drafts[0].document.beds[0].xCm, 75);
   assert.match(currentForm().textContent, /Pending activity removals/);
   await click('Save draft changes');
@@ -258,7 +258,7 @@ test('removing an add-bed activity deletes the new bed, its planned areas, and s
     ['Transplant · Type A · Area 1', 'Layout work'],
   );
   assert.equal(layout.querySelector('legend').textContent, 'Layout work');
-  await act(async () => rowButton(layout, 'Remove from schedule').click());
+  await act(async () => rowButton(layout, 'Remove from draft').click());
   await click('Back to draft');
   await click('Save and leave');
   assert.deepEqual(f().drafts[0].document.beds, garden.beds);
@@ -287,7 +287,7 @@ test('removing an activity whose change added an area leaves no such area in the
   });
   await editDraft();
   await click('Plan draft');
-  await act(async () => rowButton(activityRow('Layout work'), 'Remove from schedule').click());
+  await act(async () => rowButton(activityRow('Layout work'), 'Remove from draft').click());
   await click('Back to draft');
   await click('Save and leave');
   assert.deepEqual(f().drafts[0].document.beds[0].areaPlan?.areas ?? [], []);
@@ -309,7 +309,7 @@ test('removing an activity that resized the garden saves the earlier size', asyn
   });
   await editDraft();
   await click('Plan draft');
-  await act(async () => rowButton(activityRow('Layout work'), 'Remove from schedule').click());
+  await act(async () => rowButton(activityRow('Layout work'), 'Remove from draft').click());
   await click('Back to draft');
   await click('Save and leave');
   assert.deepEqual(f().drafts[0].document.dimensions, garden.dimensions);
@@ -372,8 +372,8 @@ test('removing planting and mulch activities restores only those editor objects'
   await editDraft();
   await click('Plan draft');
   const [planting, mulch] = planRows();
-  await act(async () => rowButton(planting, 'Remove from schedule').click());
-  await act(async () => rowButton(mulch, 'Remove from schedule').click());
+  await act(async () => rowButton(planting, 'Remove from draft').click());
+  await act(async () => rowButton(mulch, 'Remove from draft').click());
   await click('Save draft changes');
   assert.deepEqual(f().drafts[0].document.beds[0].areaPlan.areas, [original]);
   assert.equal(planRows().length, 0);
@@ -385,7 +385,7 @@ test('removing a manual activity with no editor object preserves the selected be
   await manualPlan();
   const [manual] = planRows();
   await change(field('Title'), 'Check the beds');
-  await act(async () => rowButton(manual, 'Remove from schedule').click());
+  await act(async () => rowButton(manual, 'Remove from draft').click());
   await click('Save draft changes');
   assert.equal(planRows().length, 0);
   assert.equal(f().draftWrites, undefined);
@@ -402,7 +402,7 @@ test('save and leave saves a removal and keeps an edited, unscheduled transplant
   const notes = () => transplant().querySelector('textarea[aria-label="Notes"]');
   await assignTransplant(transplant(), '2026-05-05');
   await change(notes(), 'Water after transplanting.');
-  await act(async () => rowButton(activityRow('Seedbed sowing'), 'Remove from schedule').click());
+  await act(async () => rowButton(activityRow('Seedbed sowing'), 'Remove from draft').click());
   await click('Back to draft');
   assert.match(
     document.querySelector('dialog[open]').textContent,
@@ -527,10 +527,7 @@ test('a stale draft leaves the removal staged and preserves the newer draft', as
   const latest = structuredClone(f().drafts[0]);
   await click('Save draft changes');
   assert.deepEqual(f().drafts[0], latest);
-  assert.match(
-    currentForm().querySelector('[role=alert]').textContent,
-    /Someone changed this\. Reload and try again\./,
-  );
+  assert.match(currentForm().querySelector('[role=alert]').textContent, /Someone changed this plan or its garden/);
   assert.match(currentForm().textContent, /Pending sowing removals/);
   assert.equal(button('Schedule activities').disabled, true);
   assert.equal(f().planWrites, undefined);
@@ -551,9 +548,9 @@ test('retrying a failed review after saving a crop removal reads the updated dra
   await click('Save draft changes');
   assert.equal(f().draftWrites.length, 1);
   assert.equal(button('Schedule activities').disabled, true);
-  assert.match(currentForm().textContent, /The draft was saved. Refresh Plan/);
+  assert.match(currentForm().textContent, /The draft was saved. Refresh the plan/);
   canRead = true;
-  await click('Refresh calendar');
+  await click('Refresh plan');
   assert.equal(f().draftWrites.length, 1);
   assert.equal(planRows().length, 0);
   assert.match(currentForm().textContent, /Draft changes saved/);

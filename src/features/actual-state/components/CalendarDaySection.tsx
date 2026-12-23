@@ -51,7 +51,7 @@ export function CalendarDaySection({ day, entries, marker, adjacent, status, nav
       <MonthGrid compact month={monthOf(day)} disabled={status.busy || !status.historyReady}>
         <RecordSteps onPrevious={previous && (() => onRecord(previous))} onNext={next && (() => onRecord(next))} />
         <MonthDays day={day} entries={entries} marker={marker} onDay={onDay} />
-        <MonthLegend />
+        <MonthLegend marker={marker} />
       </MonthGrid>
     </section>
   );

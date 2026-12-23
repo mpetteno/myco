@@ -109,23 +109,19 @@ test('the calendar tab and its list are both called Activities', async (t) => {
   assert.ok(visible('h2').some((heading) => heading.textContent === 'Activities'));
 });
 
-test(
-  'the full calendar opens on the month of the day it is opened from, with its filters',
-  { todo: 'red: the month it was left on' },
-  async (t) => {
-    await openTwoGardens(t);
-    const month = () => visible('section[aria-label="Month calendar"] h2')[0].textContent;
-    await chooseScope('all');
-    await click('Previous work month');
-    await click('Previous work month');
-    assert.equal(month(), 'October 2026');
-    // A look at the other view is no new opening.
-    await click('Seasonal guidance');
-    await click('Activities');
-    assert.equal(month(), 'October 2026');
-    await clickBack('Back to garden');
-    await openCalendar();
-    assert.equal(month(), 'December 2026');
-    assert.equal(visible('#work-gardens')[0].value, 'all', 'the filters stay');
-  },
-);
+test('the full calendar opens on the month of the day it is opened from, with its filters', async (t) => {
+  await openTwoGardens(t);
+  const month = () => visible('section[aria-label="Month calendar"] h2')[0].textContent;
+  await chooseScope('all');
+  await click('Previous work month');
+  await click('Previous work month');
+  assert.equal(month(), 'October 2026');
+  // A look at the other view is no new opening.
+  await click('Seasonal guidance');
+  await click('Activities');
+  assert.equal(month(), 'October 2026');
+  await clickBack('Back to garden');
+  await openCalendar();
+  assert.equal(month(), 'December 2026');
+  assert.equal(visible('#work-gardens')[0].value, 'all', 'the filters stay');
+});

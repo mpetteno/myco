@@ -52,21 +52,31 @@ In **Record done**, confirm the positions actually transplanted and the actual
 home-grown count. Missed positions become available again. **Actual state** shows
 the confirmed plants, and the seedbed balance reflects home-grown seedlings only.
 
-Already scheduled work appears in Plan when reopened. **Unplan** takes an
+Already scheduled work appears in Plan when reopened. **Back to draft** takes an
 activity off the calendar and returns it to the editable list with its previous
 date, title, notes, and checklist saved with the draft. The draft's layout and
 seedbed edits stay in place, and linked work remains scheduled independently.
-Unplan works on every card while seedbed changes are unsaved, and waits while a
+It works on every card while seedbed changes are unsaved, and waits while a
 removal from the draft is unsaved.
 Select **Schedule activities** when you're ready to put the activity back on the
-calendar. Recording the whole draft makes that draft version read-only in Plan.
+calendar. **Remove from draft** is for work that is not scheduled: saving it also
+removes the beds and areas that work would add. Work of a bed that is gone is
+listed under the bed's name, or under **Removed bed**.
+
+When the calendar refuses one of the activities, Plan names it and opens it. When
+someone else changed the plan or its garden since you opened it, **Reload plan**
+reads it again and puts back what you typed. Removals, seedbed choices and
+changes to scheduled transplants that you did not save are undone.
+
+Recording the whole draft makes that draft version read-only in Plan.
 Editing the layout creates a new draft version that you can plan again.
 
 Select an activity in the Actual state calendar, or follow its link from the
 list of drafts, to inspect the frozen arrangement and activity scope. **Edit
 planned activity** changes the date, title, notes, or checklist. **Cancel
 planned activity** leaves a cancelled entry on its scheduled date. To change
-what a scheduled draft activity applies, use **Unplan** in the draft's Plan.
+what a scheduled draft activity applies, use **Back to draft** in the draft's
+Plan.
 
 ## Green manure
 
@@ -86,7 +96,7 @@ adds a **Green manure cuttings** mulch layer to the same area in actual history.
 The catalogue must contain a mulch material whose `role` is
 `green_manure_cuttings`; otherwise scheduling the cut reports that the cuttings
 material is unavailable.
-Use **Unplan** on the cutting activity before removing its pending sowing.
+Use **Back to draft** on the cutting activity before removing its pending sowing.
 
 ## Work instructions and completion
 

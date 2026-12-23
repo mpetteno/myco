@@ -7,12 +7,12 @@ import type { DraftPlanEditorProps } from '@/features/planning/types/draftPlan';
 import { SeedbedPage } from '@/features/seedbed/components/SeedbedPage';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { useFormLeave } from '@/shared/navigation/workspaceNavigationContext';
-import { ErrorText } from '@/shared/ui/ErrorText';
 
 import { DraftCalendar } from './DraftCalendar';
 import { DraftPlanActions } from './DraftPlanActions';
 import { DraftPlanStatus } from './DraftPlanStatus';
 import { PlanActivityList } from './PlanActivityList';
+import { PlanError } from './PlanError';
 
 /** The plan of a draft that has not been recorded: its rows, the calendar they go to and the seedbed behind them. */
 export function DraftPlanEditor(props: DraftPlanEditorProps) {
@@ -37,7 +37,7 @@ export function DraftPlanEditor(props: DraftPlanEditorProps) {
             <DraftCalendar today={calendar.today} entries={calendar.entries} onActivity={calendar.open} />
             <section aria-label={t('planning.draftActivities')} className="min-w-0 space-y-4">
               <PlanActivityList list={list} />
-              {listError && <ErrorText role="alert">{listError}</ErrorText>}
+              {listError && <PlanError error={listError} busy={status.busy} reload={status.reload} />}
               <DraftPlanActions
                 actions={actions}
                 onSeedbed={() => {

@@ -1,12 +1,14 @@
 import { useState } from 'react';
 
 import { activityTypeLabels } from '@/domain/activities/activities';
+import { DayLegend } from '@/features/calendar/components/DayLegend';
 import { MonthDays } from '@/features/calendar/components/MonthDays';
 import { MonthGrid } from '@/features/calendar/components/MonthGrid';
 import { MonthSteps } from '@/features/calendar/components/MonthSteps';
 import { DraftCalendarAgenda } from '@/features/planning/components/DraftCalendarAgenda';
 import type { DraftCalendarActivity, DraftCalendarEntry } from '@/features/planning/types/draftPlanScreen';
 import { focusDraftActivity } from '@/features/planning/utils/cardOpening';
+import { toneLabels } from '@/features/planning/utils/dayAdvice';
 import { entryActivityColors, entryStatusLabels } from '@/features/planning/utils/draftCalendarLook';
 import type { TranslationKey } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
@@ -17,6 +19,9 @@ const activityLabels = {
   ...activityTypeLabels,
   direct_sowing: 'planning.methodDirect',
 } as const satisfies Record<DraftCalendarActivity, TranslationKey>;
+
+// The kinds with a colour of their own, in the order of the legend.
+const colouredKinds = ['direct_sowing', 'transplant', 'seedbed_sowing'] as const;
 
 const neutralDay =
   'border-transparent bg-white/70 text-stone-800 group-aria-pressed:bg-white/15 group-aria-pressed:text-white dark:bg-black/25 dark:text-stone-100 dark:group-aria-pressed:bg-black/10 dark:group-aria-pressed:text-green-950';
@@ -40,6 +45,18 @@ export function DraftCalendar({
   const day = selectedDay ?? dates.find((date) => date >= today) ?? dates.at(-1) ?? today;
   const agenda = byDay.get(day) ?? [];
   const bedNames = new Intl.ListFormat(locale);
+  const dated = [...byDay.values()].flat();
+  const legend = [
+    ...colouredKinds
+      .filter((kind) => dated.some((entry) => entry.activity === kind))
+      .map((kind) => ({ color: entryActivityColors[kind], label: t(activityLabels[kind]) })),
+    ...(dated.some((entry) => !entryActivityColors[entry.activity])
+      ? [{ color: neutralMarker, label: t('activity.type.other') }]
+      : []),
+    ...(dated.some((entry) => entry.status === 'suggested')
+      ? [{ tone: 'suggested' as const, label: t(toneLabels.suggested) }]
+      : []),
+  ];
 
   function dayActivities(date: string) {
     const activities = byDay.get(date);
@@ -99,10 +116,11 @@ export function DraftCalendar({
                   (entry) => `${entry.title} · ${bedNames.format(entry.beds)} · ${t(entryStatusLabels[entry.status])}`,
                 ),
               ].join('. '),
-              tone: activities.some((entry) => entry.status === 'suggested') ? 'recommended' : undefined,
+              tone: activities.some((entry) => entry.status === 'suggested') ? 'suggested' : undefined,
             };
           }}
         />
+        <DayLegend entries={legend} />
       </MonthGrid>
       <section
         aria-label={t('workspace.agenda')}

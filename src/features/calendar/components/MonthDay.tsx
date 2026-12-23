@@ -1,6 +1,6 @@
 import type { CalendarEntry, WorkStatus } from '@/domain/calendar/calendarEntries';
 import type { DayGrid } from '@/features/calendar/types/monthGrid';
-import { dayFill, dayRing, moveDayFocus } from '@/features/calendar/utils/monthDays';
+import { moveDayFocus, toneLook } from '@/features/calendar/utils/monthDays';
 import { useToday } from '@/shared/hooks/useToday';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { mutedText } from '@/shared/ui/classNames';
@@ -46,7 +46,7 @@ export function MonthDay({ date, index, items, grid }: Props) {
       onFocus={() => grid.onFocus(key)}
       onKeyDown={(event) => moveDayFocus(event, index)}
       onClick={() => grid.onDay(key)}
-      className={`group relative ${grid.compact ? 'min-h-11' : 'min-h-12'} cursor-pointer rounded-lg text-sm focus-visible:outline-2 aria-pressed:bg-green-800 aria-pressed:text-white dark:aria-pressed:bg-green-500 dark:aria-pressed:text-green-950 ${key.startsWith(month) ? '' : 'text-stone-600 dark:text-stone-400'} ${dayFill(decoration)} ${dayRing(decoration)}`}
+      className={`group relative ${grid.compact ? 'min-h-11' : 'min-h-12'} cursor-pointer rounded-lg text-sm focus-visible:outline-2 aria-pressed:bg-green-800 aria-pressed:text-white dark:aria-pressed:bg-green-500 dark:aria-pressed:text-green-950 ${key.startsWith(month) ? '' : 'text-stone-600 dark:text-stone-400'} ${decoration?.tone ? toneLook[decoration.tone] : ''}`}
     >
       {marker && (
         <span
@@ -64,7 +64,7 @@ export function MonthDay({ date, index, items, grid }: Props) {
           ◆
         </span>
       )}
-      {date.getUTCDate()}
+      <span className={key === today ? 'font-bold underline' : undefined}>{date.getUTCDate()}</span>
       {renderContent && valid && (
         <span className="block min-w-0 space-y-0.5 px-0.5 pb-2 text-start">{renderContent(key)}</span>
       )}
