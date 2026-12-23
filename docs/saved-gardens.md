@@ -43,8 +43,8 @@ newest layout. Expected versions protect against another session overwriting
 a newer save. The editor keeps local changes after failures. A failed save
 offers **Retry save**, or **Discard changes and reload gardens**, which drops
 the waiting changes and reloads the gardens, for a save refused for good; if
-the garden itself is gone, the screen says so and offers those still available. A save that met a newer version offers one reload of the saved
-garden; until then the editor accepts no change (fields, area and bed actions,
+the garden itself is gone, the screen says so and offers those still available. A save that met a newer version offers **Reload the saved
+garden**, and says that the unsaved changes are lost with it; until then the editor accepts no change (fields, area and bed actions,
 the drawing, Undo and Redo), while the camera still moves and beds still open
 to read. Nor does it while a correction's review or reload runs. Resolve invalid fields and failed or pending saves before switching
 gardens or signing out. Save revisions support concurrency.

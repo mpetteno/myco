@@ -31,7 +31,10 @@ A bed removed from the garden is gone at once, and "Bed removed · Undo" shows
 at the bottom for eight seconds, longer while it is pointed at or holds the
 focus. Its Undo is the editor's Undo: it brings the bed back, selects it and
 puts the focus on the drawing. The message goes with the next change to the
-garden, when its Undo would no longer mean the bed.
+garden, when its Undo would no longer mean the bed. An area, a mulch layer and a
+crop of a mixture go the same way in the bed editor ("Area removed · Undo"); the
+focus goes to the next layer or crop, or to the drawing after an area, and Undo
+takes it back to what was restored.
 
 ## Using the bed editor
 
@@ -45,8 +48,8 @@ editor with a top bar, bed drawing and bottom command toolbar. Any garden editor
 catalogue administrator access is only needed to change the shared references.
 
 Desktop controls sit beside the canvas. On phones, **Areas**, **Bed** and **Summary**
-expand controls below the drawing; **Hide controls** restores the full drawing
-area. These controls are part of the page, not modal dialogs. Both editor screens
+expand controls below the drawing; **Close** restores the full drawing
+area, and asks first when something typed there would be lost. These controls are part of the page, not modal dialogs. Both editor screens
 follow the visual viewport so the drawing resizes when the on-screen keyboard
 opens, and keep the safe-area padding for device edges.
 

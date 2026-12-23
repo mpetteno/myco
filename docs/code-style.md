@@ -391,7 +391,8 @@ not add them. [lint: `file-layout/blank-lines`, which fixes it]
   after the leave prompt, so its modal dialog never stays open inside a
   hidden screen (`ScreenShownScope`). [`sheet-leave.test.mjs`]
 - A button that shows only an icon is the kit's `IconButton`: its `label`
-  is required, and is the name a screen reader says and the tooltip. A
+  is required, and is the name a screen reader says and the tooltip, which
+  adds the keys given in `shortcut`. A
   button whose action takes time gets `busy` while it runs and a
   `busyLabel` ("Saving…"): the kit's `Button` then cannot be pressed again,
   shows the label and announces it. A way to another page or section, and a
@@ -421,7 +422,10 @@ not add them. [lint: `file-layout/blank-lines`, which fixes it]
   the screen that closes it stops drawing it. The bed inspector alone stays
   drawn while closed on a wide window, inside a hidden wrapper of its own,
   so that what was typed in it stays (`InspectorPanel`). A panel that
-  must stay a panel on a phone uses `SidebarPanel`. A screen that puts new
+  must stay a panel on a phone uses `SidebarPanel`. Both close with "Close",
+  whose spoken name adds the panel's title; both ask first when a form inside
+  has changes, and give the focus back to what opened them, or to the drawing
+  (`useFocusReturn`). A screen that puts new
   content where the old was calls `scrollPanelTop(element)`, which shows the
   top of what scrolls around the element: the page, a sidebar, or a sheet
   that fills a phone. It does not find a sheet drawn as a panel. `Sheet` and
@@ -435,7 +439,8 @@ not add them. [lint: `file-layout/blank-lines`, which fixes it]
   removed"), how to take it back, and what gets the focus then. The screen
   calls `dismiss` when another change makes that Undo mean something else,
   and passes `visible` false while it is not shown: the message goes when
-  its screen is left.
+  its screen is left. In a list the focus goes to the item after the removed
+  one, the one before it, or the Add button (`listItemFocus.ts`).
   The shell holds the message (`UndoToastHost`), and the `Sheet` opened last
   draws it, so it is never under a pop-up. [`undo-toast.test.mjs`]
 - These parts are the one way to draw what they draw. A new file has no

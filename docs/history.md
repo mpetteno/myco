@@ -43,7 +43,7 @@ after selecting a bed, then select an area on the drawing to open **Area details
 in place of **Summary** or **Calendar**. Details follow the layout on screen and
 show its planting method, crop or seed mix, saved spacing or seeding rate, and mulch
 layers. You can also use the arrow keys to select an area, Enter to open details, and
-Escape to clear selection. On phones, **Hide controls** closes the panel and keeps the
+Escape to clear selection. On phones, **Close** closes the panel and keeps the
 area highlighted. **Summary** and **Bed summary** open beside the canvas on desktop
 and below it on phones, in both **Actual state** and **Drafts**. In **Actual state**,
 open **Calendar** or **Summary** to switch between their panels. Selection, pan/zoom,
@@ -200,7 +200,9 @@ a changed activity again. Refresh failure after a committed action does not repe
 Drafts and read-only previews use independent canvas state. Switching away
 ends resize mode while preserving pending fields. Summary, History, Calendar,
 Garden settings and Add bed use the workspace sidebar where applicable.
-Select the toolbar button again or choose **Hide controls** to close the panel.
+Select the toolbar button again or choose **Close** to close the panel. Every way
+out of a panel with something typed in it that would be lost asks first: save it,
+discard it or stay. The focus goes back to the button that opened the panel.
 **More** opens as a dialog. Preserved editors use distinct panel, field, help
 and focus-target IDs, including while a correction opens a second editor.
 
