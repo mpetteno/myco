@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import type { ComponentPropsWithoutRef } from 'react';
 
+import { useTouchHold } from '@/features/canvas/hooks/useTouchHold';
+
 const icons = {
   'zoom-out': 'M5 12h14',
   'zoom-in': 'M5 12h14M12 5v14',
@@ -21,7 +23,10 @@ const icons = {
   mulch: 'm3 9 9-5 9 5-9 5-9-5Zm0 4 9 5 9-5m-18 4 9 5 9-5',
 };
 
-/** A button of the column beside a canvas, with its name in a tooltip to its right. */
+/**
+ * A button of the column beside a canvas, with its name in a tooltip to its right: under a mouse,
+ * with the keyboard's focus, or while a finger is held on it.
+ */
 export function CanvasControl({
   icon,
   label,
@@ -39,6 +44,7 @@ export function CanvasControl({
   // Where the tooltip goes on the screen, in the column as if it were not scrolled: the column would
   // cut off what leaves it, and says in `--scrolled` how far it is scrolled now.
   const [place, setPlace] = useState({ left: 0, topPx: 0 });
+  const { held, handlers } = useTouchHold();
   const putTooltip = (control: HTMLElement) => {
     const { right, top, height } = control.getBoundingClientRect();
     const scrolledPx = control.closest('[data-canvas-sidebar]')?.scrollTop ?? 0;
@@ -46,7 +52,9 @@ export function CanvasControl({
   };
   return (
     <div
-      className="group h-11 shrink-0"
+      className="group h-11 shrink-0 select-none [-webkit-touch-callout:none]"
+      data-held={held || undefined}
+      {...handlers}
       onPointerEnter={(event) => putTooltip(event.currentTarget)}
       onFocus={(event) => putTooltip(event.currentTarget)}
     >
@@ -77,7 +85,7 @@ export function CanvasControl({
       <span
         aria-hidden="true"
         style={{ left: place.left, top: `calc(${place.topPx}px - var(--scrolled, 0px))` }}
-        className="pointer-events-none invisible fixed z-20 ml-1 w-max max-w-48 -translate-y-1/2 rounded-md bg-stone-900 px-2.5 py-1.5 text-xs text-white shadow-md group-hover:visible peer-focus-visible:visible dark:bg-stone-100 dark:text-stone-900"
+        className="pointer-events-none invisible fixed z-20 ml-1 w-max max-w-48 -translate-y-1/2 rounded-md bg-stone-900 px-2.5 py-1.5 text-xs text-white shadow-md group-hover:visible group-data-held:visible peer-focus-visible:visible dark:bg-stone-100 dark:text-stone-900"
       >
         {label}
       </span>

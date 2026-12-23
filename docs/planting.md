@@ -20,6 +20,8 @@ opposite edge or corner fixed. Resizing scales the areas with the bed and
 commits bed and area changes together. Garden size changes must still contain
 all beds. The camera fits and may rotate the view to the available space.
 Zoom, pan, fit and focus preserve the underlying centimetre coordinates.
+A button beside the drawing shows its name under a mouse, with the keyboard's
+focus, and while a finger is held on it; letting go then presses nothing.
 
 Use Ctrl/Cmd+C and Ctrl/Cmd+V to copy or paste a selected bed or area. Paste
 finds free space and uses independent IDs. Area copies can move between beds

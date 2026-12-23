@@ -29,17 +29,11 @@ private with the fresh start. What still holds is in the guides.
 
 ## Open points in the app
 
-Each is small enough to agree on alone. A change that people see needs the
-owner's agreement, with the English and the Italian text.
-
-| Point | Today | What to do | Size |
-| --- | --- | --- | --- |
-| Icon buttons on touch | The buttons beside a drawing show their name on hover or focus, which touch never does. | Show the name while a button is held: `src/features/canvas/components/CanvasControl.tsx`. | S |
-
-What only a real phone can show, and nobody has looked at yet: **Take photo**,
-the swipe from the edge that goes back, and VoiceOver on a drawing (one element
-to it, so a swipe does not reach the beds), on the questions, on "Note saved"
-and on the inside of the planner's summaries.
+No fault is known and open. What only a real phone can show, and nobody has
+looked at yet: **Take photo**, the swipe from the edge that goes back, a finger
+held on a button beside a drawing, and VoiceOver on a drawing (one element to
+it, so a swipe does not reach the beds), on the questions, on "Note saved" and
+on the inside of the planner's summaries.
 
 ## Ideas
 
