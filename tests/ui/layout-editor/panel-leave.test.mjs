@@ -102,6 +102,44 @@ test('a bed chosen on the drawing asks nothing when nothing was typed', async ()
   assert.equal(canvasProps('garden').selection.selectedId, bed.id);
 });
 
+test(
+  'a side of a new bed is rounded on leaving its field, which says so',
+  { todo: 'red: nothing is said' },
+  async () => {
+    await openBed();
+    await click('Back to garden');
+    await deselectBed();
+    await click('Add bed');
+    const leaveLength = () =>
+      act(async () => {
+        document.getElementById('bed-length').focus();
+        document.getElementById('bed-length').blur();
+        await new Promise((done) => setTimeout(done));
+      });
+    await type('bed-name', 'Salads');
+    await type('bed-width', '100');
+    await type('bed-length', '118');
+    await leaveLength();
+    assert.equal(value('bed-length'), '120');
+    const panel = document.getElementById('garden-add-bed');
+    assert.match(panel.textContent, /Length rounded to 120 cm\./);
+    // Leaving the field by pressing Add bed adds the bed, and the emptied field stays empty.
+    await type('bed-length', '118');
+    await act(async () => {
+      document.getElementById('bed-length').focus();
+      window.dispatchEvent(new window.Event('pointerdown'));
+      document.getElementById('bed-length').blur();
+    });
+    assert.equal(value('bed-length'), '118', 'nothing moves under the pointer');
+    await act(async () => {
+      window.dispatchEvent(new window.Event('pointerup'));
+      panel.querySelector('button[type="submit"]').click();
+      await new Promise((done) => setTimeout(done));
+    });
+    assert.equal(globalThis.__fixture.saves.at(-1).beds.find((item) => item.name === 'Salads').lengthCm, 120);
+  },
+);
+
 test('a bed added from its panel is selected, with the focus on the drawing, since Add bed makes way for the bed’s own tools', async () => {
   await openBed();
   await click('Back to garden');
