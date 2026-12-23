@@ -145,29 +145,24 @@ test('a sowing the draft kept closes its dialog when the rows are refused', asyn
   assert.ok(button('Reload plan'));
 });
 
-test(
-  'a sowing refused because the plan changed reloads it from its own dialog, with the number typed',
-  { todo: 'red: the dialog has no Reload plan' },
-  async (t) => {
-    await openPlan(t);
-    await click('Seedbed planning');
-    await click('Edit manual sowing');
-    await change(document.getElementById('seedbed-manual-quantity'), '9');
-    // Another tab saved the draft.
-    f().drafts[0].version += 1;
-    f().failing('saveDraft', { code: '40001' });
-    await submit();
-    const inDialog = (label) =>
-      [...document.querySelector('dialog[open]').querySelectorAll('button')].find((item) => item.textContent === label);
-    assert.match(document.querySelector('dialog[open]').textContent, /Someone changed this plan/);
-    await act(async () => inDialog('Reload plan').click());
-    assert.equal(document.getElementById('seedbed-manual-quantity').value, '9');
-    assert.equal(inDialog('Reload plan'), undefined);
-    await submit();
-    assert.equal(document.querySelector('dialog[open]'), null);
-    assert.equal(f().drafts[0].document.seedbed.manual[0].seeds, 9);
-  },
-);
+test('a sowing refused because the plan changed reloads it from its own dialog, with the number typed', async (t) => {
+  await openPlan(t);
+  await click('Seedbed planning');
+  await click('Edit manual sowing');
+  await change(document.getElementById('seedbed-manual-quantity'), '9');
+  // Another tab saved the draft.
+  f().drafts[0].version += 1;
+  await submit();
+  const inDialog = (label) =>
+    [...document.querySelector('dialog[open]').querySelectorAll('button')].find((item) => item.textContent === label);
+  assert.match(document.querySelector('dialog[open]').textContent, /Someone changed this plan/);
+  await act(async () => inDialog('Reload plan').click());
+  assert.equal(document.getElementById('seedbed-manual-quantity').value, '9');
+  assert.equal(inDialog('Reload plan'), undefined);
+  await submit();
+  assert.equal(document.querySelector('dialog[open]'), null);
+  assert.equal(f().drafts[0].document.seedbed.manual[0].seeds, 9);
+});
 
 test('an activity nobody touched here is shown as another member left it, after a seedbed save too', async (t) => {
   await openPlan(t);

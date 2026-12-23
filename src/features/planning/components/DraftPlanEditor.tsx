@@ -50,7 +50,12 @@ export function DraftPlanEditor(props: DraftPlanEditorProps) {
             </section>
           </div>
         </form>
-        <details ref={seedbedSection} className="mt-4 rounded-xl border border-stone-200 dark:border-stone-700">
+        {/* Open from the start when a sowing's dialog comes back after a reload: a closed part hides it. */}
+        <details
+          ref={seedbedSection}
+          open={!!seedbed.typed || undefined}
+          className="mt-4 rounded-xl border border-stone-200 dark:border-stone-700"
+        >
           <summary className="min-h-11 cursor-pointer content-center px-3 text-sm font-semibold">
             {t('planning.seedbed')}
           </summary>
@@ -58,7 +63,8 @@ export function DraftPlanEditor(props: DraftPlanEditorProps) {
             draft={seedbed.garden}
             location={seedbed.garden.location}
             disabled={seedbed.disabled}
-            saveError={seedbed.error}
+            failure={seedbed.failure}
+            typed={seedbed.typed}
             onSave={(crop, count) => seedbed.save(setManualSowing(seedbed.garden.seedbed ?? emptySeedbed, crop, count))}
           />
         </details>

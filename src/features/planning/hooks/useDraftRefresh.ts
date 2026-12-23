@@ -11,13 +11,17 @@ import type { DraftPlanState, PendingRefresh } from '@/features/planning/types/d
 import { typedPlan } from '@/features/planning/utils/keptEdits';
 import { refreshedPlan } from '@/features/planning/utils/refreshedPlan';
 import { reviewDraftActivities } from '@/features/records/api/activityRepository';
+import type { TypedSowing } from '@/features/seedbed/types/typedSowing';
 import { DataError, dataError, toDataError } from '@/shared/errors/dataError';
 
 export type DraftRefresh = {
   /** Rebuilds the plan from a saved draft. A failure keeps what to retry from. */
   refreshSavedPlan: (next: PendingRefresh) => Promise<boolean>;
-  /** Reads the draft and its plan as they are now, and opens the plan anew with what was typed in it. */
-  reloadPlan: () => Promise<void>;
+  /**
+   * Reads the draft and its plan as they are now, and opens the plan anew with what was typed in it,
+   * also in the dialog of `sowing` when it was open.
+   */
+  reloadPlan: (sowing?: TypedSowing) => Promise<void>;
 };
 
 /** Rebuilds the plan after a save. */
@@ -75,7 +79,7 @@ export function useDraftRefresh(plan: DraftPlanState): DraftRefresh {
     }
   }
 
-  async function reloadPlan() {
+  async function reloadPlan(sowing?: TypedSowing) {
     // The reload undoes the removals, so what was typed in a removed row comes back with it.
     const typed = typedPlan({
       ...plan,
@@ -83,7 +87,7 @@ export function useDraftRefresh(plan: DraftPlanState): DraftRefresh {
       storedManualRows: manualDraftActivities(plan.stored.rows, plan.source),
     });
     try {
-      await plan.attempt(() => plan.reload(plan.source, typed));
+      await plan.attempt(() => plan.reload(plan.source, { ...typed, sowing }));
     } catch (problem) {
       // The plan is still out of date, so its failure stays a conflict, in the words of what stopped the reload.
       const { messageKey, values } = toDataError(problem);

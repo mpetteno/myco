@@ -11,6 +11,7 @@
 import { draftRowKey, manualDraftActivities, savedRow, storedRow } from '@/domain/activities/draftActivities';
 import type { DraftActivity, SavedDraftActivity } from '@/domain/activities/draftActivities';
 import type { DraftSource } from '@/domain/activities/drafts';
+import type { TypedSowing } from '@/features/seedbed/types/typedSowing';
 import { sameData } from '@/shared/types/sameData';
 
 type RowFields = Omit<SavedDraftActivity, 'id' | 'activityKey'>;
@@ -22,6 +23,8 @@ type RowEdit = { readonly row: SavedDraftActivity; readonly fields: Partial<RowF
 export type TypedPlan = {
   readonly edits: readonly RowEdit[];
   readonly activityFocus: string | undefined;
+  /** The sowing whose dialog was open. */
+  readonly sowing?: TypedSowing;
 };
 
 /** The rows of a plan and what they are compared with. */

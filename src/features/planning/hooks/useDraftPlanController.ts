@@ -76,6 +76,7 @@ export function useDraftPlanController({ draft, opened, reload, today }: DraftPl
   const error = failure ? planFailureText(failure, t) : '';
   const { garden, recording } = plan;
   const { base } = plan.review;
+  const outOfDate = failure?.kind === 'conflict';
   return {
     planner: { view: planner, actions: plannerActions(planner) },
     showHeading,
@@ -86,7 +87,7 @@ export function useDraftPlanController({ draft, opened, reload, today }: DraftPl
       savePlan: draftSave.savePlan,
       refreshSavedPlan: refresh.refreshSavedPlan,
       error,
-      reload: failure?.kind === 'conflict' ? () => void refresh.reloadPlan() : undefined,
+      reload: outOfDate ? () => void refresh.reloadPlan() : undefined,
       activityNotice: plan.activityStatus ? t(plan.activityStatus.key, { activity: plan.activityStatus.activity }) : '',
     },
     list: { ...plan, documents: { garden, base } },
@@ -98,7 +99,13 @@ export function useDraftPlanController({ draft, opened, reload, today }: DraftPl
       ),
       open: (id) => screen.revealActivity(id),
     },
-    seedbed: { garden, disabled: plan.disabled, save: draftSave.saveSeedbed, error },
+    seedbed: {
+      garden,
+      disabled: plan.disabled,
+      save: draftSave.saveSeedbed,
+      failure: { error, reload: outOfDate ? (sowing) => void refresh.reloadPlan(sowing) : undefined },
+      typed: typed?.sowing,
+    },
     listError: error && !plan.hasRemovals && !plan.pendingRefresh ? error : '',
     record: recording && {
       garden,

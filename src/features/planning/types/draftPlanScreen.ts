@@ -11,6 +11,7 @@ import type { DraftSave } from '@/features/planning/hooks/useDraftSave';
 import type { ActivityRecording } from '@/features/planning/hooks/useRecording';
 import type { RowEdits } from '@/features/planning/hooks/useRowEdits';
 import type { ScopeEdits } from '@/features/planning/hooks/useScopeEdits';
+import type { SowingFailure, TypedSowing } from '@/features/seedbed/types/typedSowing';
 import type { FormLeave } from '@/shared/navigation/workspaceNavigationContext';
 
 import type { DraftPlanState, RecordDialogProps, PendingRefresh } from './draftPlan';
@@ -91,7 +92,9 @@ export type PlanSeedbedPart = {
   readonly disabled: boolean;
   readonly save: DraftSave['saveSeedbed'];
   /** Why the plan's last change failed, for the dialog of the sowing that caused it. */
-  readonly error: string;
+  readonly failure: SowingFailure;
+  /** The sowing whose dialog reloaded the plan, as typed there. */
+  readonly typed: TypedSowing | undefined;
 };
 
 export type DraftPlanScreen = {
