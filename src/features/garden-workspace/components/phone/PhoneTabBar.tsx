@@ -14,7 +14,7 @@ export function PhoneTabBar({ tab, onTab }: Props) {
       aria-label={t('menu.navigation')}
       className="shrink-0 border-t border-stone-200 bg-white px-2 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] dark:border-stone-800 dark:bg-stone-900"
     >
-      <div className="mx-auto grid max-w-xl grid-cols-3 gap-1">
+      <div className="mx-auto grid max-w-xl grid-cols-[repeat(3,minmax(min-content,1fr))] gap-1">
         {phoneTabs.map((item) => (
           <button
             key={item}

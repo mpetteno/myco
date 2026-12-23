@@ -50,16 +50,16 @@ export function GardenToolbar({ workflow, hasSelection, onOpen, open, tools, dis
         )}
         <nav
           aria-label={t('editor.gardenTools')}
-          className="grid auto-cols-fr grid-flow-col gap-1 sm:flex sm:gap-2 [&_button]:h-full [&_button]:px-1 [&_button]:py-1 [&_button]:text-xs [&_button]:leading-tight [&_button]:wrap-anywhere max-[379px]:[&_button]:text-[11px] sm:[&_button]:px-3 sm:[&_button]:text-sm"
+          className="flex flex-wrap gap-1 sm:gap-2 [&_button]:h-full [&_button]:px-1 [&_button]:py-1 [&_button]:text-xs [&_button]:leading-tight [&_button]:wrap-break-word max-[379px]:[&_button]:px-0.5 max-[379px]:[&_button]:text-[11px] sm:[&_button]:px-3 sm:[&_button]:text-sm"
         >
           {onEditSelection && (
-            <div className="min-w-0 flex-1">
+            <div className="min-w-min flex-1">
               <Button variant="secondary" onClick={onEditSelection}>
                 {t('editor.editBed')}
               </Button>
             </div>
           )}
-          <div className="min-w-0 flex-1">
+          <div className="min-w-min flex-1">
             <GardenSummaryButton
               bedSelected={hasSelection}
               open={summaryOpen}
@@ -67,7 +67,7 @@ export function GardenToolbar({ workflow, hasSelection, onOpen, open, tools, dis
             />
           </div>
           {advice && (
-            <div className="min-w-0 flex-1">
+            <div className="min-w-min flex-1">
               <Button
                 id={adviceButtonId}
                 variant="secondary"
@@ -80,17 +80,18 @@ export function GardenToolbar({ workflow, hasSelection, onOpen, open, tools, dis
             </div>
           )}
           {onHistory && (
-            <div className="min-w-0 flex-1">
+            <div className="min-w-min flex-1">
               <DraftHistoryButton open={historyOpen} onToggle={onHistory} />
             </div>
           )}
           {onGardenSettings && (
-            <div className="min-w-0 flex-1">
+            // On a phone it is an icon alone: the words beside it need the room.
+            <div className="w-11 flex-none sm:w-auto sm:min-w-min sm:flex-1">
               <GardenSettingsAction onClick={onGardenSettings} open={settingsOpen} />
             </div>
           )}
           {showMore && (
-            <div className="min-w-0 flex-1">
+            <div className="min-w-min flex-1">
               <Button
                 variant="secondary"
                 aria-haspopup="dialog"

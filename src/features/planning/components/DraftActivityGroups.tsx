@@ -109,10 +109,10 @@ export function DraftActivityGroups<T extends { id: string }>({
           className={`min-h-11 cursor-pointer list-none content-center px-3 py-2.5 focus-visible:outline-2 focus-visible:-outline-offset-2 sm:px-4 [&::-webkit-details-marker]:hidden ${styles.summary}`}
         >
           <h2 className="flex items-center gap-2 font-semibold">
-            <span id={id} className="min-w-0 flex-1 wrap-anywhere">
+            <span id={id} className="min-w-min flex-1 wrap-break-word">
               {name}
             </span>
-            <span className="shrink-0 rounded-full bg-stone-100 px-2 py-0.5 text-xs font-medium text-stone-700 dark:bg-stone-900 dark:text-stone-200">
+            <span className="rounded-full bg-stone-100 px-2 py-0.5 text-xs font-medium text-stone-700 dark:bg-stone-900 dark:text-stone-200">
               {allPlanned ? t(plannedLabel) : t('planning.groupProgress', { remaining, total })}
             </span>
             <span aria-hidden="true" className="text-stone-500 group-open/activities:rotate-90 dark:text-stone-300">

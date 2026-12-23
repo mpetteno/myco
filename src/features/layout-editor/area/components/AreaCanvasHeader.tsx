@@ -27,9 +27,9 @@ export function AreaCanvasHeader({ row, index, measurements, selected }: Props) 
       />
     );
   return (
-    <div className="flex h-12 shrink-0 flex-col justify-center border-b border-stone-200 bg-white px-4 text-sm dark:border-stone-800 dark:bg-stone-900">
+    <div className="flex min-h-12 shrink-0 flex-col justify-center border-b border-stone-200 bg-white px-4 text-sm dark:border-stone-800 dark:bg-stone-900">
       <p className="truncate font-medium">{selected ? display.area(selected, t) : t('editor.selectArea')}</p>
-      <p className="h-4 truncate text-xs text-stone-600 dark:text-stone-400">
+      <p className={`text-xs text-stone-600 dark:text-stone-400 ${selected ? 'h-4 truncate' : ''}`}>
         {selected
           ? `${formatSize(selected, locale)} · ${selected.kind === 'broadcast' ? t('editor.broadcast') : t('editor.unplanted')}${selected.purpose === 'green_manure' ? ` · ${t('editor.greenManure')}` : ''}`
           : t(phoneLayout ? 'editor.canvasHelpTouch' : 'editor.canvasHelp')}

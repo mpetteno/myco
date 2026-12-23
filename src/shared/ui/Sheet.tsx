@@ -131,7 +131,7 @@ export function Sheet({
           if (!dismissible || detail || guarded()) element.showModal();
           if (!dismissal.disabled) dismissal.onClick();
         }}
-        className="fixed top-(--sheet-top) left-0 m-0 h-(--sheet-height) max-h-none w-full max-w-none overflow-hidden border-0 bg-transparent p-0 text-stone-900 backdrop:bg-stone-950/50 dark:text-stone-100"
+        className={`fixed top-(--sheet-top) left-0 m-0 h-(--sheet-height) max-h-none w-full max-w-none overflow-hidden border-0 bg-transparent p-0 text-stone-900 dark:text-stone-100 ${backdropClass(full)}`}
       >
         <div
           className={`flex h-full items-end justify-center ${phoneLayout ? '' : 'sm:items-center sm:p-4'}`}
@@ -194,6 +194,11 @@ export function Sheet({
 function overlayKind(phoneLayout: boolean, full: boolean): 'full' | 'compact' | undefined {
   if (!phoneLayout) return undefined;
   return full ? 'full' : 'compact';
+}
+
+// A page has the page's own colour behind it: an iPhone shows it under its clock and around its keyboard.
+function backdropClass(full: boolean): string {
+  return full ? 'backdrop:bg-white dark:backdrop:bg-stone-900' : 'backdrop:bg-stone-950/50';
 }
 
 function frameClass(phoneLayout: boolean, full: boolean): string {

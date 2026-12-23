@@ -21,7 +21,7 @@ export function MonthHeader({ previousLabel, nextLabel, onPrevious, onNext, onTo
   const { month, disabled, compact, inSection } = useMonthGrid();
   const Heading = inSection ? 'h3' : 'h2';
   return (
-    <div className="flex items-center gap-2">
+    <div className="flex flex-wrap items-center gap-2">
       <button
         type="button"
         className={arrow}
@@ -31,7 +31,7 @@ export function MonthHeader({ previousLabel, nextLabel, onPrevious, onNext, onTo
       >
         ←
       </button>
-      <Heading className="min-w-0 flex-1 text-center font-semibold wrap-anywhere" aria-live="polite">
+      <Heading className="min-w-min flex-1 text-center font-semibold wrap-break-word" aria-live="polite">
         {formatMonth(month, locale, compact ? 'short' : 'long')}
       </Heading>
       <button type="button" className={arrow} aria-label={nextLabel} disabled={disabled || !onNext} onClick={onNext}>
@@ -40,7 +40,7 @@ export function MonthHeader({ previousLabel, nextLabel, onPrevious, onNext, onTo
       {onToday && (
         <button
           type="button"
-          className="min-h-11 cursor-pointer rounded-lg px-2 text-sm underline"
+          className="ml-auto min-h-11 cursor-pointer rounded-lg px-2 text-sm underline"
           disabled={disabled}
           onClick={onToday}
         >
