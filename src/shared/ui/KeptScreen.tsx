@@ -6,7 +6,10 @@
  * "Hidden screens".
  */
 
+import { useContext } from 'react';
 import type { ReactNode } from 'react';
+
+import { BackStepsScope } from '@/shared/navigation/BackStepsScope';
 
 import { FieldScope } from './FieldScope';
 
@@ -24,11 +27,14 @@ type Props = {
 };
 
 export function KeptScreen({ shown, prefix, className, screen, children }: Props) {
+  const aroundShown = useContext(BackStepsScope);
   return (
     <FieldScope prefix={shown ? '' : prefix}>
-      <div data-workspace-screen={screen} hidden={!shown} inert={!shown} className={className}>
-        {children}
-      </div>
+      <BackStepsScope value={aroundShown && shown}>
+        <div data-workspace-screen={screen} hidden={!shown} inert={!shown} className={className}>
+          {children}
+        </div>
+      </BackStepsScope>
     </FieldScope>
   );
 }

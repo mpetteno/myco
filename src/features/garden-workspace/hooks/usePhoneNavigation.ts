@@ -14,6 +14,8 @@ import type {
   PhoneTab,
 } from '@/features/garden-workspace/types/phoneWorkspace';
 import type { PhoneNoteMode } from '@/features/notes/components/PhoneNoteActions';
+import { useBackStep } from '@/shared/navigation/AddressProvider';
+import { backLevels } from '@/shared/navigation/backSteps';
 import { focusIfShown } from '@/shared/ui/focusIfShown';
 
 type SavedScroll = { element: HTMLDivElement; top: number };
@@ -45,7 +47,7 @@ export type PhoneNavigation = {
   readonly saveRecapScroll: () => void;
 };
 
-export function usePhoneNavigation({ active, visible }: PhoneDisplay): PhoneNavigation {
+export function usePhoneNavigation({ active, visible }: PhoneDisplay, recordPending: boolean): PhoneNavigation {
   const [tab, setTab] = useState<PhoneTab>('recap');
   const [detail, setDetail] = useState<PhoneDetail>();
   const [noteView, setNoteView] = useState<PhoneNoteView>();
@@ -61,6 +63,8 @@ export function usePhoneNavigation({ active, visible }: PhoneDisplay): PhoneNavi
   const detailScroll = useRef<HTMLDivElement>(null);
   const noteReturnScroll = useRef<SavedScroll>(null);
   const savedScroll = useRef<SavedScroll>(null);
+  useBackStep(backLevels.tab, tab === 'recap' ? undefined : { onClick: () => chooseTab('recap') });
+  useBackStep(backLevels.detail, detail && { onClick: closeDetail, disabled: recordPending });
 
   useLayoutEffect(() => {
     if (!active || !visible || noteView) return;

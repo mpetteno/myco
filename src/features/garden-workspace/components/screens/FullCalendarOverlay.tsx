@@ -8,6 +8,8 @@ import type {
   FullCalendarSelectionScreen,
 } from '@/features/garden-workspace/types/workspaceScreens';
 import { useI18n } from '@/shared/i18n/I18nProvider';
+import { useBackStep } from '@/shared/navigation/AddressProvider';
+import { backLevels } from '@/shared/navigation/backSteps';
 import { HeaderMenu } from '@/shared/navigation/HeaderMenu';
 import { BackButton } from '@/shared/ui/BackButton';
 import { EditorScreen } from '@/shared/ui/EditorScreen';
@@ -24,6 +26,7 @@ export function FullCalendarOverlay({ shown, data, commands, fullCalendarSelecti
   const { t } = useI18n();
   const { selection } = data;
   const { gardenId, busy, seedbedEvents } = fullCalendarSelection.data;
+  useBackStep(backLevels.screen, { onClick: commands.back });
   const formInline = shown.inlineDialogSurface === 'fullCalendar';
   return (
     <EditorScreen

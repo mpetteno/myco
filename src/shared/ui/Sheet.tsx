@@ -5,6 +5,8 @@ import { usePhoneLayout } from '@/shared/hooks/usePhoneLayout';
 import { useSheetDialog } from '@/shared/hooks/useSheetDialog';
 import { useVisualViewport } from '@/shared/hooks/useVisualViewport';
 import { useI18n } from '@/shared/i18n/I18nProvider';
+import { useBackStep } from '@/shared/navigation/AddressProvider';
+import { backLevels } from '@/shared/navigation/backSteps';
 import { usePageBackRegistry } from '@/shared/navigation/pageBackContext';
 import { PageBackScope } from '@/shared/navigation/PageBackScope';
 import { ScreenNavigationScope } from '@/shared/navigation/ScreenNavigationScope';
@@ -80,6 +82,8 @@ export function Sheet({
   const { dialog, heading, content } = useSheetDialog(page, returnFocusId);
   // Every way of closing the sheet but a button of its own content goes through `close`.
   const { close, guarded } = useGuardedClose(dialog, onClose);
+  useBackStep(backLevels.window, { onClick: close, disabled: !dismissible });
+  useBackStep(backLevels.window, back);
   // A drag that starts in the panel and ends outside it sends its click to the backdrop, so the
   // sheet closes only on a press that also started there.
   const pressedBackdrop = useRef(false);

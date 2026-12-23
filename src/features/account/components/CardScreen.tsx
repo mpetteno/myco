@@ -2,6 +2,8 @@ import type { CSSProperties, ReactNode } from 'react';
 
 import { usePhoneLayout } from '@/shared/hooks/usePhoneLayout';
 import { useVisualViewport } from '@/shared/hooks/useVisualViewport';
+import { useBackStep } from '@/shared/navigation/AddressProvider';
+import { backLevels } from '@/shared/navigation/backSteps';
 import type { PageBackAction } from '@/shared/navigation/pageBackContext';
 import { useTabTitle } from '@/shared/navigation/useTabTitle';
 import { WorkspaceMenu } from '@/shared/navigation/WorkspaceMenu';
@@ -23,6 +25,7 @@ export function CardScreen({ title, children, actions, back }: CardScreenProps) 
   useTabTitle(title);
   const viewport = useVisualViewport();
   const phoneLayout = usePhoneLayout();
+  useBackStep(backLevels.screen, back);
   const viewportStyle: CSSProperties = {
     '--card-height': `${viewport.heightPx}px`,
     '--card-top': `${viewport.topPx}px`,

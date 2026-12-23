@@ -11,6 +11,8 @@ import { catalogueGroups, catalogueSection, catalogueSectionIds } from '@/featur
 import type { CatalogueSectionId } from '@/features/catalogue/utils/catalogueSections';
 import { usePhoneLayout } from '@/shared/hooks/usePhoneLayout';
 import { useI18n } from '@/shared/i18n/I18nProvider';
+import { useBackStep } from '@/shared/navigation/AddressProvider';
+import { backLevels } from '@/shared/navigation/backSteps';
 import { HeaderMenu } from '@/shared/navigation/HeaderMenu';
 import { usePageBackRegistry } from '@/shared/navigation/pageBackContext';
 import { PageBackScope } from '@/shared/navigation/PageBackScope';
@@ -50,6 +52,7 @@ export function CatalogueContent({ onBack, backLabel }: CatalogueContentProps) {
     label: backLabel ?? t('gardens.back'),
     onClick: () => navigation.requestLeave(onBack),
   };
+  useBackStep(backLevels.detail, detailBack);
   function choose(next: CatalogueSectionId) {
     if (next === section) return;
     navigation.requestLeave(() => {

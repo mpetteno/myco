@@ -7,6 +7,8 @@ import { SeasonalGuidance } from '@/features/catalogue/seasonal-guidance/compone
 import { useSignedInUser } from '@/shared/account/SessionProvider';
 import { usePhoneLayout } from '@/shared/hooks/usePhoneLayout';
 import { useI18n } from '@/shared/i18n/I18nProvider';
+import { useBackStep } from '@/shared/navigation/AddressProvider';
+import { backLevels } from '@/shared/navigation/backSteps';
 import { HeaderMenu } from '@/shared/navigation/HeaderMenu';
 import { usePageBackRegistry } from '@/shared/navigation/pageBackContext';
 import { PageBackScope } from '@/shared/navigation/PageBackScope';
@@ -51,6 +53,7 @@ export function CalendarPage({
   const covered = !!host.overlay;
   // A detail of the seasonal view takes over Back while it is open.
   const back = (view === 'seasonal' && detailBack) || { label: backLabel, onClick: onBack };
+  useBackStep(backLevels.detail, active && !covered && view === 'seasonal' ? detailBack : undefined);
   const views = (
     <nav aria-label={t('calendar.views')} className="grid w-full grid-cols-2 gap-2">
       <Button

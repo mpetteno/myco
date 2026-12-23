@@ -2,10 +2,13 @@ import { createContext, useContext, useEffect, useState, useSyncExternalStore } 
 import type { ReactNode } from 'react';
 
 import { useLatest } from '@/shared/hooks/useLatest';
+import { usePhoneLayout } from '@/shared/hooks/usePhoneLayout';
 
 import type { Place } from './address';
 import { createAddressStore } from './addressStore';
 import type { AddressStore } from './addressStore';
+import { BackStepsScope } from './BackStepsScope';
+import type { PageBackAction } from './pageBackContext';
 
 /** Where the person is, and the ways to go elsewhere. */
 export type Address = Pick<AddressStore, 'navigate' | 'back'> & {
@@ -53,23 +56,23 @@ export function useLeaveCheck(mayLeave: (go: () => void, to: Place) => boolean):
 }
 
 /**
- * While `open`, the browser's Back closes what is shown over the page instead of leaving it:
- * `onBack` answers true when it closed, false to stay. See `addOverlay` in addressStore.ts.
- * Without an AddressProvider Back is left alone.
+ * On a phone, while there is an `arrow`, the browser's Back does what that arrow does, if its step
+ * is the one on top: see backSteps.ts for the levels. A disabled arrow keeps the person where they
+ * are. Nothing on a computer, on a screen kept mounted behind another, or without an AddressProvider.
  */
-export function useOverlayEntry(open: boolean, onBack: () => boolean): void {
+export function useBackStep(level: number, arrow: Pick<PageBackAction, 'onClick' | 'disabled'> | undefined): void {
   const store = useContext(AddressContext);
-  const latest = useLatest(onBack);
+  const shown = useContext(BackStepsScope);
+  const phoneLayout = usePhoneLayout();
+  const latest = useLatest(arrow);
+  const open = !!arrow && shown && phoneLayout;
   useEffect(() => {
-    if (!open || !store) return;
-    let remove: (() => void) | undefined;
-    // The entry is added once React has finished mounting, the second run of StrictMode included.
-    const timer = window.setTimeout(() => {
-      remove = store.addOverlay(() => latest.current());
-    }, 0);
-    return () => {
-      window.clearTimeout(timer);
-      remove?.();
-    };
-  }, [open, store, latest]);
+    if (!open) return;
+    return store?.addStep({
+      level,
+      onBack: () => {
+        if (!latest.current?.disabled) latest.current?.onClick();
+      },
+    });
+  }, [open, store, latest, level]);
 }

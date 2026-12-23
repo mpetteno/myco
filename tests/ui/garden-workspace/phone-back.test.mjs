@@ -25,7 +25,6 @@ import {
   visible,
 } from '../../support/ui/workspace.mjs';
 
-const red = 'red: Back leaves the garden';
 const heading = () => visible('h1')[0]?.textContent;
 const path = () => window.location.pathname;
 
@@ -66,7 +65,7 @@ async function openPhone(t, options) {
 const named = (start) => visible('button').find((item) => item.textContent.trim().startsWith(start));
 const press = (start) => act(async () => named(start).click());
 
-test('Back goes from the map of a bed to the bed, then to the recap', { todo: red }, async (t) => {
+test('Back goes from the map of a bed to the bed, then to the recap', async (t) => {
   await openPhone(t);
   await click('Herbs');
   await click('View bed map');
@@ -82,7 +81,7 @@ test('Back goes from the map of a bed to the bed, then to the recap', { todo: re
   assert.equal(path(), '/catalogue', 'from the recap Back leaves the garden, as before');
 });
 
-test('Back goes from an activity to Activities, then to the recap', { todo: red }, async (t) => {
+test('Back goes from an activity to Activities, then to the recap', async (t) => {
   await openPhone(t, { activities: [activity] });
   await click('Activities');
   await press(activity.title);
@@ -94,7 +93,7 @@ test('Back goes from an activity to Activities, then to the recap', { todo: red 
   assert.equal(path(), '/g/garden-a');
 });
 
-test('Back goes from the planner to the draft, then to the recap', { todo: red }, async (t) => {
+test('Back goes from the planner to the draft, then to the recap', async (t) => {
   await openPhone(t, { drafts: [draft()] });
   await click('Drafts');
   await click('Go to draft');
@@ -109,7 +108,7 @@ test('Back goes from the planner to the draft, then to the recap', { todo: red }
   assert.equal(path(), '/g/garden-a');
 });
 
-test('Back closes an open window and stays on the page', { todo: red }, async (t) => {
+test('Back closes an open window and stays on the page', async (t) => {
   await openPhone(t);
   for (const [opens, title] of [
     ['Menu', 'Menu'],
@@ -129,7 +128,7 @@ test('Back closes an open window and stays on the page', { todo: red }, async (t
   assert.equal(heading(), garden.name);
 });
 
-test('Back goes from a page of a window to the window, then closes it', { todo: red }, async (t) => {
+test('Back goes from a page of a window to the window, then closes it', async (t) => {
   await openPhone(t);
   await click('Garden settings');
   await click('Rename garden');
@@ -141,50 +140,43 @@ test('Back goes from a page of a window to the window, then closes it', { todo: 
   assert.equal(path(), '/g/garden-a');
 });
 
-test(
-  'with something half typed Back asks, a second Back stays, and Discard goes back one step',
-  { todo: red },
-  async (t) => {
-    await openPhone(t);
-    await click('Garden settings');
-    await click('Rename garden');
-    const name = () => document.querySelector('dialog[open] input[id$="garden-identity-name"]');
-    await change(name(), 'Orchard');
-    await back();
-    assert.deepEqual(openDialogs(), ['Rename garden', 'Unsaved changes']);
-    await back();
-    assert.deepEqual(openDialogs(), ['Rename garden']);
-    assert.equal(name().value, 'Orchard');
-    await back();
-    await click('Discard and leave');
-    await settled();
-    assert.deepEqual(openDialogs(), ['Garden settings']);
-    assert.equal(path(), '/g/garden-a');
-  },
-);
+test('with something half typed Back asks, a second Back stays, and Discard goes back one step', async (t) => {
+  await openPhone(t);
+  await click('Garden settings');
+  await click('Rename garden');
+  const name = () => document.querySelector('dialog[open] input[id$="garden-identity-name"]');
+  await change(name(), 'Orchard');
+  await back();
+  assert.deepEqual(openDialogs(), ['Rename garden', 'Unsaved changes']);
+  await back();
+  assert.deepEqual(openDialogs(), ['Rename garden']);
+  assert.equal(name().value, 'Orchard');
+  await back();
+  await click('Discard and leave');
+  await settled();
+  assert.deepEqual(openDialogs(), ['Garden settings']);
+  assert.equal(path(), '/g/garden-a');
+});
 
-test(
-  'Back goes from the notes of a bed to the bed, and from a new note without changes to where it was opened',
-  { todo: red },
-  async (t) => {
-    await openPhone(t);
-    await click('Herbs');
-    await click('View notes');
-    assert.ok(button('Back to bed'));
-    await back();
-    assert.equal(heading(), 'Herbs');
-    await click('Add note');
-    assert.ok(field('Note'));
-    await back();
-    assert.equal(heading(), 'Herbs');
-    await back();
-    assert.equal(heading(), garden.name);
-  },
-);
-
-test('the catalogue leads back one step at a time, and the bed left open is there again', { todo: red }, async (t) => {
+test('Back goes from the notes of a bed to the bed, and from a new note without changes to where it was opened', async (t) => {
   await openPhone(t);
   await click('Herbs');
+  await click('View notes');
+  assert.ok(button('Back to bed'));
+  await back();
+  assert.equal(heading(), 'Herbs');
+  await click('Add note');
+  assert.ok(field('Note'));
+  await back();
+  assert.equal(heading(), 'Herbs');
+  await back();
+  assert.equal(heading(), garden.name);
+});
+
+test('the catalogue leads back one step at a time, and the bed left open is there again', async (t) => {
+  await openPhone(t);
+  await click('Herbs');
+  await settled();
   await click('Menu');
   await click('Catalogue');
   await settled();
