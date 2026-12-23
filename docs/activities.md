@@ -188,7 +188,7 @@ On Drafts, select an area and **Focus area**, or double-click it on desktop, to
 zoom within the bed. Wheel/pinch zoom follows the pointer/fingers; Pan moves the
 view; Fit bed restores it. Camera changes create no saves or Undo entries.
 The bed editor opens its controls on the right by default on desktop. On phones,
-they are pages over the drawing. **Close**, or Back on a phone, asks first when bed fields are
+they are pages over the drawing. **Close**, or the phone's Back, asks first when bed fields are
 not applied; on desktop, pressing the panel's own button again hides it and keeps them.
 Garden settings and Add bed use the sidebar, and **More**
 opens as a dialog. Advice

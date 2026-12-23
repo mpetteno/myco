@@ -303,12 +303,24 @@ first and then calls the store's `back()`, which is not asked again. A move
 that leaves the app or reloads the page is the browser's own warning
 (`beforeunload`).
 
-Something shown over the page can add an entry without an address of its own
-(`addOverlay`, through the hook `useOverlayEntry`), so that the browser's Back
-closes it and the page under it stays. A note on a phone does
-(`features/notes/hooks/useGardenNotes.ts`): Back closes the note, or opens the
-leave prompt when it is half written. A close on the screen takes the entry
-away.
+On a phone Back goes back one step, as the arrow at the top of the screen does:
+from a bed's map to the bed and then the recap, from the planner to the draft,
+out of an open window. What is open over a page is a step
+(`shared/navigation/backSteps.ts`), and whoever draws an arrow adds one with
+`useBackStep(level, arrow)`: every `Sheet`, the page inside a sheet, the
+workspace's phone screens, the full calendar, a note. The level says which step
+is above which (`backLevels`), since React runs the effects of a part before
+those of the screen around it. The store keeps one history entry for each step,
+all with the page's address, and Back calls the arrow of the step on top. A
+form with changes asks first and stays; the person then returns to its entry.
+What Back itself opened gets an entry once the person touches the page, because
+Chrome on Android skips the entries a page adds untouched. The steps of a screen
+kept mounted but hidden do not count (`BackStepsScope.ts`, `KeptScreen.tsx`).
+Android gives its Back to an open dialog and not to the history, so on a phone
+the dialog's `cancel` does what its arrow does too. On a computer nothing adds a
+step: Back goes from address to address. A menu closed as the next
+page opens leaves its entry between the two: Forward passes over it
+(`shared/navigation/pageEntries.ts` knows where the pages are).
 
 The screen follows the address too (`app/shell/useWorkspaceDestination.ts`):
 the gardens, the catalogue or the open garden's calendar. Going to one adds a
@@ -327,8 +339,8 @@ state, the seedbed view. The workspace starts from them (`startingView` in
 through the read that lists the drafts (`useWorkspaceRefresh.ts`). A draft
 that is closed or gone opens the list of drafts with a line saying which.
 From then on the workspace leads: each change of page, draft or view replaces
-the address in the same history entry (`useWorkspaceDisplay.ts`), so Back
-never steps through the pages of a garden. A draft's seedbed is a panel of the
+the address in the same history entry (`useWorkspaceDisplay.ts`), so on a
+computer Back never steps through the pages of a garden. A draft's seedbed is a panel of the
 editor and has no address. Under the catalogue's or a calendar's address the
 workspace starts at the page the person came from, which the entry carries,
 and else at the garden's first page. On a phone the address of the seedbed

@@ -413,7 +413,8 @@ as the editors. Catalogue and Calendar details put Back in the header, without
 a second back row in the content. Back returns to the list before leaving the
 destination; nested Calendar forms return through configuration to the calendar.
 Visits between Catalogue and Calendar unwind in reverse order and preserve the
-mounted editor; the browser's Back follows the same order. Back keeps its
+mounted editor; the browser's Back follows the same order, and on a phone it also
+returns from a detail or a form to the list, as the arrow does. Back keeps its
 destination in an accessible label and tooltip.
 
 Calendar opens Activities first. Choose **Seasonal guidance** for the current month and all catalogue crops. Use

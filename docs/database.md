@@ -308,7 +308,9 @@ Functions give; with none it is offline. A database answer's error carries no
 status, so one without a code (a gateway's 502 or 503) reads as offline too.
 A code without a name is unknown. A repository builds the failure with `toDataError` from
 `src/shared/errors/dataError.ts`, which words it from the operation's table
-(`ErrorTexts`), by code, else by kind.
+(`ErrorTexts`), by code, else by kind. When the error's detail names what is in
+the way (`P4511` over a composter gives the bed and the composter as JSON), the
+table's entry is a function of that detail.
 
 Three kinds read the same on every screen, so no table words them: a lost
 connection (`error.offline`), a change someone else made (`error.conflict`)
