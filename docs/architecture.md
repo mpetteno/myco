@@ -550,10 +550,16 @@ without the person knowing.
   a Refresh that reads takes those words away. The crop editor
   (`plants/hooks/useCropEditor.ts`) saves on `useSave` too and reads the
   catalogue again; when that read fails its draft counts as saved and it says
-  so, but `save_crop` answers no versions, so its next save waits for
+  so, and its next save waits for
   **Refresh saved entry**, which its words name; meanwhile the draft is the
   one written (the reducer's `saved`: removed rows gone, changed inherited
-  rows the entry's own) and the photo the one saved. Its draft changes through one reducer of named
+  rows the entry's own) and the photo the one saved. A press whose answer was
+  lost is kept as it was sent and goes again first, under its request id
+  (`plants/hooks/useCropSave.ts`): `save_crop` answers the versions of what it
+  wrote, and only what changed since is saved on top (`plants/utils/writtenCrop.ts`).
+  **Discard changes** forgets it and reads the entry again. The catalogue is
+  marked out of date from the lost answer on, so an entry left then opens as saved.
+  Its draft changes through one reducer of named
   actions (`plants/utils/cropDraftReducer.ts`), and what each row is beside
   the draft as loaded (`rowStatus` in `plants/utils/cropEditor.ts`) decides
   the dirty check, the row badges and the changes saved. An import still says

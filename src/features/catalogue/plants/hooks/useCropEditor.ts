@@ -6,7 +6,8 @@
  * save (useCropSave) reads the catalogue again; when that read fails the draft counts as saved,
  * so Back asks nothing, and shows what it wrote (the photo too) while the next save waits for
  * Refresh saved entry. A press whose answer was lost and that turns out written moves the draft on
- * to what it wrote. An entry no longer in the data is missing, which no retry changes. The heading
+ * to what it wrote; Discard after a lost answer reads the entry again, since nothing here tells what
+ * was written, and waits for Refresh saved entry too when that read fails. An entry no longer in the data is missing, which no retry changes. The heading
  * takes the focus once, when the editor is ready.
  */
 
@@ -159,12 +160,21 @@ export function useCropEditor({ cropId, cultivarId, onReady }: CropEditorTarget)
     const outcome = await reading.run({ cropId, cultivarId });
     if (outcome.status === 'saved') saved(outcome.result);
   }
+  // The entry as it is in the database, after changes discarded that may have been written.
+  async function readDiscarded() {
+    setWritten({ photoPath: undefined });
+    const outcome = await reading.run({ cropId, cultivarId });
+    if (outcome.status !== 'saved') return;
+    adopt(outcome.result);
+    setWritten(undefined);
+  }
   function discard() {
     photo.change();
     dispatch({ type: 'reset' });
     setSaid(undefined);
     setRefusal(undefined);
     write.clear();
+    if (write.forget() || standing) void readDiscarded();
   }
   const blocker = saveBlocker(unread, photo.blocked);
   const formRef = useFormLeave({ dirty, pending, submit, saveUnavailable: blocker && t(blocker), discard });

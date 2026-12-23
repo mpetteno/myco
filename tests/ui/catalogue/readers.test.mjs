@@ -176,16 +176,14 @@ test('numbers and words of an entry follow the language', async () => {
   assert.equal(shown.Mesi, 'apr–giu');
 });
 
-const red = { todo: 'red: found by the review of part 8h' };
-
-test("a product's small rate is shown as it is", red, async () => {
+test("a product's small rate is shown as it is", async () => {
   const data = fixture(false);
   Object.assign(data.productCatalogue.products[0], { rate_amount: 0.0001, rate_unit: 'kg' });
   await read(data, 'products', 'Compost tea');
   assert.equal(values()['Label rate per square metre'], '0.0001 kg');
 });
 
-test("a cultivar's own note without a text in the language is not replaced by its crop's", red, async () => {
+test("a cultivar's own note without a text in the language is not replaced by its crop's", async () => {
   const data = fixture(false);
   data.references.plant_guidance[0].watering_notes = 'Crop water';
   data.references.plant_guidance.push({
@@ -214,7 +212,7 @@ test("a cultivar's own note without a text in the language is not replaced by it
   assert.equal('Watering notes' in values(), false);
 });
 
-test('two plants of a mixture with the same name are both shown', red, async (t) => {
+test('two plants of a mixture with the same name are both shown', async (t) => {
   const said = t.mock.method(console, 'error', () => {});
   const data = fixture(false);
   data.catalogue.crops.push({ ...data.catalogue.crops[0], id: 'other-crop' });
@@ -230,12 +228,12 @@ test('two plants of a mixture with the same name are both shown', red, async (t)
   assert.equal(said.mock.callCount(), 0, 'no key twice');
 });
 
-test("a mixture's page has the focus on its title", red, async () => {
+test("a mixture's page has the focus on its title", async () => {
   await read(fixture(false), 'seed_mixtures', 'Cover mix');
   assert.equal(document.activeElement.textContent, 'Cover mix');
 });
 
-test('an activity with no months says it does not apply', red, async () => {
+test('an activity with no months says it does not apply', async () => {
   const data = fixture(false);
   data.references.calendar_windows = [];
   await read(data, 'plants', 'Watermelon');

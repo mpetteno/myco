@@ -1,7 +1,8 @@
 -- Foundation: schemas, closed-by-default privileges and shared helpers.
 --
 --   public     tables, views and the functions the app calls: the API
---   private    validators, helpers and trigger functions; not exposed by the API
+--   private    validators, helpers and trigger functions, and the kept answers
+--              of crop saves; not exposed by the API
 --   myco_meta  migration history and environment settings
 
 create schema if not exists private;

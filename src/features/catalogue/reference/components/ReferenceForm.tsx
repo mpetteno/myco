@@ -40,6 +40,7 @@ export function ReferenceForm({ table, references, current, onCancel, onSaved }:
   async function submit(event?: FormEvent<HTMLFormElement>): Promise<boolean> {
     if (!codeWrong) return save.submit(event);
     event?.preventDefault();
+    save.clear();
     setRefused(true);
     refuse();
     return false;

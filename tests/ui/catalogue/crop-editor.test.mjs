@@ -315,9 +315,7 @@ test('every note of a crop is written on several lines', async () => {
     assert.equal(document.getElementById(id).tagName, 'TEXTAREA', id);
 });
 
-const red = { todo: 'red: found by the review of part 8h' };
-
-test('what was discarded after a lost answer is not saved with the next change', red, async () => {
+test('what was discarded after a lost answer is not saved with the next change', async () => {
   const data = fixture();
   data.catalogue.cultivars[0].photoPath = 'catalogue/old';
   await editCultivar(data);
@@ -335,7 +333,7 @@ test('what was discarded after a lost answer is not saved with the next change',
   assert.equal('photoPath' in data.writes[1], false);
 });
 
-test('a press that never arrived and was discarded is never written', red, async () => {
+test('a press that never arrived and was discarded is never written', async () => {
   const data = fixture();
   await editCultivar(data);
   data.saveWait = async () => {
@@ -353,7 +351,7 @@ test('a press that never arrived and was discarded is never written', red, async
   );
 });
 
-test('discarding with no connection after a lost answer waits for Refresh saved entry', red, async () => {
+test('discarding with no connection after a lost answer waits for Refresh saved entry', async () => {
   const data = fixture();
   await editCultivar(data);
   data.losing('saveCrop');
@@ -370,7 +368,7 @@ test('discarding with no connection after a lost answer waits for Refresh saved 
   assert.equal(alertText(), '');
 });
 
-test('a press sent again and refused for a passing reason is kept', red, async () => {
+test('a press sent again and refused for a passing reason is kept', async () => {
   const data = fixture();
   await editCrop(data);
   data.losing('saveCrop');
@@ -385,7 +383,7 @@ test('a press sent again and refused for a passing reason is kept', red, async (
   assert.equal(data.writes.length, 1);
 });
 
-test('an entry left after a lost answer opens again as it was saved', red, async () => {
+test('an entry left after a lost answer opens again as it was saved', async () => {
   const data = fixture();
   await editCultivar(data);
   data.losing('saveCrop');

@@ -39,6 +39,8 @@ export type ReferenceSave = {
   readonly editedEntry?: ReferenceRow;
   readonly message: string;
   readonly clearMessage: () => void;
+  /** Takes away what the last save said, done or failed. */
+  readonly clear: () => void;
   /** Saves the form; true once saved. */
   readonly submit: (event?: FormEvent<HTMLFormElement>) => Promise<boolean>;
 };
@@ -93,6 +95,10 @@ export function useReferenceSave({
     editedEntry: savedEntry,
     message,
     clearMessage: () => setSaid(undefined),
+    clear: () => {
+      setSaid(undefined);
+      write.clear();
+    },
     submit,
   };
 }

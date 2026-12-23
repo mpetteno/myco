@@ -11,7 +11,7 @@ changes follow. For running migrations and rebuilding a database, see
 | Schema | Holds | Who can reach it |
 | --- | --- | --- |
 | `public` | Tables, two views and the functions the app calls | The API. This is everything PostgREST exposes. |
-| `private` | Validators, helpers and trigger functions | Not exposed by the API. |
+| `private` | Validators, helpers and trigger functions, and what each crop's last save answered | Not exposed by the API. |
 | `myco_meta` | Migration history and environment settings | The migration runner only. |
 
 The first migration revokes the default privileges Supabase grants, so a new
@@ -163,6 +163,10 @@ a conflict; with no row of that id the duplicate was another entry's name.
 `save_seed_mixture` takes the new mixture's id too and does the same: a second
 call with no version updates the mixture a first call wrote while it is at
 version 1, and refuses it as changed (`40001`) after.
+`save_crop` answers the versions of the crop, the cultivar and each row it wrote. It
+keeps the answer to the last save of each crop and cultivar in `private.crop_saves`
+for a day or more, so the same request sent again gets the same answer and writes
+nothing twice (see [Safe retries and conflicts](#safe-retries-and-conflicts)).
 
 ### Photos
 

@@ -1,8 +1,9 @@
 /*
  * The crop editor's draft and the draft as loaded, changed by one named action at a time, so
  * every change of one event starts from the change before it. A saved draft becomes the loaded
- * one as it was written (writtenDraft); a reset goes back to the loaded one. Each action carries any key it adds, so the same state and
- * action always give the same next state. See docs/catalogues.md, "Crops, cultivars and reference guidance".
+ * one as it was written (writtenDraft); a reset goes back to the loaded one. Each action carries any
+ * key it adds, so the same state and action always give the same next state. See docs/catalogues.md,
+ * "Crops, cultivars and reference guidance".
  */
 
 import { linkCropRelationship, removeCropRelationship } from './cropEditor';

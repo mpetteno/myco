@@ -122,18 +122,14 @@ test('a save that answers no rows still leaves the draft as written', () => {
   );
 });
 
-test(
-  'a row taken away goes before one added: the two may be of the same activity',
-  { todo: 'red: in the order of the draft' },
-  () => {
-    const loaded = { details, rows: [] };
-    const added = row('mine', { activity: 'harvest' });
-    const press = { draft: { details, rows: [added] }, initialDraft: loaded };
-    const now = { details, rows: [row('again', { activity: 'harvest' })] };
-    const next = onWhatWasWritten(now, press, new Map([['mine', { id: 'saved', version: 1 }]]));
-    assert.deepEqual(
-      cropChanges(next.draft, next.initialDraft, 'crop', 'cultivar').map(({ change }) => !!change.remove),
-      [true, false],
-    );
-  },
-);
+test('a row taken away goes before one added: the two may be of the same activity', () => {
+  const loaded = { details, rows: [] };
+  const added = row('mine', { activity: 'harvest' });
+  const press = { draft: { details, rows: [added] }, initialDraft: loaded };
+  const now = { details, rows: [row('again', { activity: 'harvest' })] };
+  const next = onWhatWasWritten(now, press, new Map([['mine', { id: 'saved', version: 1 }]]));
+  assert.deepEqual(
+    cropChanges(next.draft, next.initialDraft, 'crop', 'cultivar').map(({ change }) => !!change.remove),
+    [true, false],
+  );
+});

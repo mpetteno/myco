@@ -6,6 +6,7 @@ import { CatalogueEntryRow } from '@/features/catalogue/components/CatalogueEntr
 import { CatalogueLoadState } from '@/features/catalogue/components/CatalogueLoadState';
 import { CatalogueRefresh } from '@/features/catalogue/components/CatalogueRefresh';
 import { CatalogueRemovalDialog } from '@/features/catalogue/components/CatalogueRemovalDialog';
+import { useDetailFocus } from '@/features/catalogue/hooks/useDetailFocus';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import { useSeedMixtures } from '@/features/catalogue/seed-mixtures/hooks/useSeedMixtures';
 import type { CatalogueListView } from '@/features/catalogue/types/catalogueView';
@@ -33,15 +34,19 @@ export function SeedMixturePanel() {
     setRemoving(undefined);
     setMessage(null);
   });
+  const opened = view.kind === 'editor' ? (view.editor.current?.id ?? 'new') : undefined;
+  const container = useDetailFocus(opened);
   if (!data) return <CatalogueLoadState loading="catalogue.loadingMixtures" error={error} onRetry={reload} />;
   const { catalogue, mixtures } = data;
   if (view.kind === 'editor' && !isAdmin && view.editor.current)
     return (
-      <SeedMixtureReading
-        catalogue={catalogue}
-        mixture={view.editor.current}
-        onBack={() => setView({ kind: 'list' })}
-      />
+      <div ref={container}>
+        <SeedMixtureReading
+          catalogue={catalogue}
+          mixture={view.editor.current}
+          onBack={() => setView({ kind: 'list' })}
+        />
+      </div>
     );
   if (view.kind === 'editor' && isAdmin)
     return (

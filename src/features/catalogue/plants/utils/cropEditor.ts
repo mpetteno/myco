@@ -106,7 +106,11 @@ export function cropDetailsPayload(draft: CropDraft): Record<string, string | nu
   return Object.fromEntries(Object.entries(draft.details).map(([key, value]) => [key, detailValue(key, value)]));
 }
 
-/** What a save changes of the entry's rows, each under the key of its row, in the order save_crop answers them. */
+/**
+ * What a save changes of the entry's rows, each under the key of its row, in the order save_crop
+ * makes and answers them: the rows taken away first, so one added may be of the same activity, or
+ * the same link, as one that goes.
+ */
 export function cropChanges(
   draft: CropDraft,
   initialDraft: CropDraft,
@@ -114,7 +118,8 @@ export function cropChanges(
   cultivarId?: string,
 ): { readonly key: string; readonly change: CropChange }[] {
   const edited: ChangeOwner = { owner: editorOwner(cropId, cultivarId), cropId, cultivarId };
-  return draft.rows.flatMap((row) => {
+  const rows = [...draft.rows.filter((row) => row.removed), ...draft.rows.filter((row) => !row.removed)];
+  return rows.flatMap((row) => {
     if (rowStatus(row, initialDraft) === 'unchanged' || (row.removed && !row.original)) return [];
     const change = rowChange(
       row,

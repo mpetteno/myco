@@ -23,6 +23,7 @@ import {
 } from '@/features/catalogue/seasonal-guidance/utils/calendarOwners';
 import { useChanged } from '@/shared/hooks/useChanged';
 import { useI18n } from '@/shared/i18n/I18nProvider';
+import { inTextOrder } from '@/shared/i18n/textOrder';
 import { PageBack } from '@/shared/navigation/PageBack';
 import { PageBackLabel } from '@/shared/navigation/PageBackLabel';
 import { Button } from '@/shared/ui/Button';
@@ -144,8 +145,9 @@ function currentMonth(): SeasonalFilterValues {
 
 // The calendar shown instead of the region's: one of the profiles, by its name.
 function ProfileSelect(props: { profiles: readonly CalendarProfile[]; value: string; onChange: (id: string) => void }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const display = useCatalogueText();
+  const nameOf = (item: CalendarProfile) => display.field('calendar_profiles', { id: item.id }, 'name', item.name);
   return (
     <SelectField
       id="growing-profile"
@@ -153,9 +155,9 @@ function ProfileSelect(props: { profiles: readonly CalendarProfile[]; value: str
       value={props.value}
       onChange={(event) => props.onChange(event.target.value)}
     >
-      {props.profiles.map((item) => (
+      {inTextOrder(props.profiles, nameOf, locale).map((item) => (
         <option key={item.id} value={item.id}>
-          {display.field('calendar_profiles', { id: item.id }, 'name', String(item.name))}
+          {nameOf(item)}
         </option>
       ))}
     </SelectField>

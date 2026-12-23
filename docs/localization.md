@@ -40,8 +40,8 @@ original and edit the language-specific text. Names use single-line inputs and
 notes use multiline inputs. Supported fields cover families, crops, cultivars,
 seed mixtures, mulch materials/categories, calendar profiles, watering guidance,
 planting-depth/activity notes, relationship notes, product names and notes, and
-product category names. Relationship lists expose
-the same contextual button for saved reason/notes text. Scientific names, codes,
+product category names. Relationship lists have
+the same button for the saved reason of a link. Scientific names, codes,
 measurements and search inputs do not have translation controls.
 
 The ordinary form edits original names, notes and growing facts. Save a new entry
@@ -69,7 +69,8 @@ the original form's unsaved-change guard remains active afterwards. Dialog forms
 IDs, so they cannot submit the containing entry form or duplicate its field IDs.
 Routine loading/saving/success messages are hidden; errors remain visible.
 
-Readers can open the dialog without write controls. Supabase enforces catalogue
+Only administrators have the button: people who may only read the catalogue see
+each text in their own language. Supabase enforces catalogue
 administrator access independently of the UI. **Use original text as fallback**
 stores null; an intentionally empty translated note remains empty. Names require
 1–100 characters and notes allow up to 2000. Additional languages require frontend

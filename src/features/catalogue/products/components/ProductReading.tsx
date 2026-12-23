@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 
+import { formatAmount } from '@/domain/catalogue/productCatalogue';
 import type { ProductCatalogue } from '@/domain/catalogue/productCatalogue';
 import { EntryReading } from '@/features/catalogue/components/EntryReading';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
@@ -28,7 +29,7 @@ export function ProductReading({ catalogue, entry, onBack, navigation }: Props) 
         { label: t('product.category'), value: category ? display.productCategory(category) : '' },
         {
           label: t(product ? 'product.rate' : 'product.categoryRate'),
-          value: amount == null ? '' : `${new Intl.NumberFormat(locale).format(amount)} ${unit ?? ''}`.trimEnd(),
+          value: amount && unit ? formatAmount(amount, unit, locale) : '',
         },
         {
           label: t('catalogue.label.notes'),
@@ -39,8 +40,12 @@ export function ProductReading({ catalogue, entry, onBack, navigation }: Props) 
         },
       ]}
     >
-      {product?.photo_path && <PhotoPreview path={product.photo_path} name={title} />}
-      {product?.archived && <p className="text-sm">{t('product.archived')}</p>}
+      {product && (product.photo_path || product.archived) && (
+        <>
+          {product.photo_path && <PhotoPreview path={product.photo_path} name={title} />}
+          {product.archived && <p className="text-sm">{t('product.archived')}</p>}
+        </>
+      )}
     </EntryReading>
   );
 }

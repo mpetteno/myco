@@ -68,8 +68,8 @@ saved, and **Refresh catalogue** then shows the change everywhere and takes
 those words away. A seed mixture stays open for its next save. A
 removal whose read fails closes and says the entry was removed. The crop editor
 says the same after its save and Back asks nothing, but it saves again only
-after **Refresh saved entry** has read the entry, as its save does not answer
-the versions it made, so its words name that button instead. Until then it
+after **Refresh saved entry** has read the entry, so its words name that button
+instead. Until then it
 shows the entry as it saved it: a removed row gone, a changed inherited row as
 the entry's own and the photo it saved. An import still says the catalogue was saved and asks for
 a refresh before saving again. When **Remove** is available, the administrator must
@@ -189,11 +189,18 @@ name, or **View details**, to open one page containing its identity, spacing, no
 calendar**. All sections are visible together, without tabs or collapsed panels.
 Administrators can edit every field directly. One persistent **Save** button saves
 the entire crop or cultivar, including relationships and calendar windows, as one
-transaction. Nothing is written until Save. **Discard changes** restores the whole
-loaded draft; unsaved changes offer **Save and leave**, **Discard and leave**, or **Stay** when navigating, and warn before closing the page.
+transaction. Nothing is written until Save. **Discard changes** asks first, then puts
+the page back as it was last saved; unsaved changes offer **Save and leave**, **Discard and leave**, or **Stay** when navigating, and warn before closing the page.
 Failed saves keep every edit. The form checks crop/cultivar revisions as well as
 changed guidance rows and inherited sources; stale or invalid changes roll back
-all writes. Ordinary users see the same fields without editing controls.
+all writes. A save whose answer was lost is sent again under the same request id:
+`save_crop` answers what it wrote then, and only what changed since is saved.
+
+People who may only read the catalogue get text in place of every form: each value
+under its label, below the same headings, in their language (`CropReading`,
+`FamilyReading`, `MulchTypeReading`, `ProductReading` and `SeedMixtureReading`, on
+`ValueList` of the kit). What is not recorded is left out, a part with nothing in it
+says so, and what a cultivar takes from its crop says **Inherited**.
 
 The owner is fixed while editing. Empty care and spacing fields use the crop/family
 recommendation shown in the field. Explicit **No** remains an override. Planting
@@ -203,8 +210,10 @@ an override for the selected crop/cultivar and preserves the source. Companions 
 use **Favourable after** and **Avoid after** lists of previous crops, cultivars or
 families. Select a plant to add it, use the move control to change its list, and
 remove or undo owned links before saving. A plant is listed once per relationship
-type; inherited links use the most specific available recommendation. Relationship
-notes are not displayed or edited in these lists; stored notes are retained.
+type; inherited links use the most specific available recommendation. The lists do not
+show the reason stored with a link; an administrator reads and translates it with the
+language button beside the link. The plants offered are in the alphabet of the language
+shown, as is every list of families, crops, cultivars and calendars to choose from.
 Removing owned links takes effect with Save and can be undone before saving.
 
 Crop and cultivar **Avoid after** lists include their own family as a calculated
@@ -276,8 +285,9 @@ way to create a garden would be, the gardens screen and the list of gardens say
 no garden can be created. A catalogue administrator can import the catalogue
 there, where the environment accepts an import, and anyone else is told to ask one. **Garden settings → Garden location** updates
 the location of a garden. **Calendar → Open full calendar → Seasonal guidance** automatically
-loads the garden's regional calendar and resolves crop/cultivar overrides. Users cannot
-manually select a calendar. Every garden has a location; the database requires one.
+loads the garden's regional calendar and resolves crop/cultivar overrides. With more than
+one calendar, or none for the region, a person can look at another one for the time the
+screen is open. Every garden has a location; the database requires one.
 Location is current garden metadata, stored as `gardens.location` JSON, rather
 than part of a historical layout snapshot. Layout autosaves do not overwrite it.
 
@@ -460,8 +470,8 @@ then confirm completion after carrying it out. See
 Catalogue names and guidance can be displayed in English and Italian. Use the
 **globe/language button beside a text field** to open its entry's language dialog;
 the clicked field is shown first. There is no separate Translations section.
-Administrators can edit both languages and save them atomically; readers can
-inspect them without write controls. The original entry form stays mounted and
+The button is an administrator's: both languages are edited together and saved
+atomically; readers see each text in their own language. The original entry form stays mounted and
 keeps its unsaved fields. Save new or changed original text before translating it.
 Scientific names, codes, numeric fields and search inputs remain canonical.
 Supported editable fields show a translated preview beneath the original.

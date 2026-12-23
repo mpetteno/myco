@@ -29,8 +29,13 @@ export type ReaderWords = {
   readonly locale: string;
 };
 
-// A field of an entry: what is saved of it, and what it takes when that is empty.
-type FieldValue = { readonly field: ReferenceField; readonly own: string; readonly inherited?: string };
+// A field of an entry: whether the entry has a value of its own, that value, and the one it takes without it.
+type FieldValue = {
+  readonly field: ReferenceField;
+  readonly owned: boolean;
+  readonly own: string;
+  readonly inherited: string;
+};
 
 /** The details of the crop or cultivar, but its name, which titles its page. */
 export function detailValues(view: EditedCrop, words: ReaderWords): LabelledValue[] {
@@ -54,6 +59,7 @@ export function detailValues(view: EditedCrop, words: ReaderWords): LabelledValu
         labelled(
           {
             field,
+            owned: owner[field.key] != null,
             own: inLanguage({ entity, row: owner, key: field.key }, draft.details[field.key], words),
             inherited: formText(inheritedDetail(view, field.key)),
           },
@@ -74,7 +80,7 @@ export function careValues({ care, baseCare, cultivarId }: EditedCrop, words: Re
       const { key } = field;
       const own = inLanguage({ entity, row: care.original, key }, care.values[key], words);
       const inherited = inLanguage({ entity, row: base, key }, formText(base?.[key]), words);
-      return labelled({ field, own, inherited }, words);
+      return labelled({ field, owned: care.original?.[key] != null, own, inherited }, words);
     });
 }
 
@@ -110,17 +116,17 @@ export function calendarValues(
     },
     { label: t('catalogue.label.activity'), value: storedOptionText(t, values.activity) },
     { label: t('catalogue.label.planting_method'), value: storedOptionText(t, values.planting_method) },
-    { label: t('catalogue.label.months'), value: formatWindows(windows, locale) || t('catalogue.noWindows') },
+    { label: t('catalogue.label.months'), value: formatWindows(windows, locale) || t('catalogue.doesNotApply') },
     { label: t('catalogue.label.notes'), value: inLanguage(saved, values.notes, words), wide: true },
   ];
 }
 
-function labelled({ field, own, inherited = '' }: FieldValue, words: ReaderWords): LabelledValue {
+function labelled({ field, owned, own, inherited }: FieldValue, words: ReaderWords): LabelledValue {
   const { t } = words;
   return {
     label: t(field.label),
-    value: fieldWords(field, own || inherited, words),
-    note: inheritedNote(!own && inherited !== '', t),
+    value: fieldWords(field, owned ? own : inherited, words),
+    note: inheritedNote(!owned && inherited !== '', t),
     wide: field.key.includes('notes'),
   };
 }

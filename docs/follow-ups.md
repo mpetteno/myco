@@ -1407,16 +1407,6 @@ Entries marked "Check first" rest on code reading or jsdom: confirm them in a br
 
 On the branch `stage/8a-shared-parts` (23 December); each fault started from a failing test. A person reads every day as "Dec 23, 2026" or "23 dic 2026", one of a thing in the singular, a size from 10 m up in metres, and a weight under 10 kg with a decimal. The words that go with a count are chosen in the message, which took away the pairs of messages for one and many. Small grey text and the danger button pass 4.5:1 in both themes. A button that opens a panel is announced as expanded only, and still looks pressed. The mouse wheel over a number field scrolls the page. The rules are in the [localization guide](localization.md#fixed-frontend-messages) and in [Code style](code-style.md#values).
 
-### Removals and typed work
-
-Removals follow one rule: layout edits, where Undo already exists, remove at once and show the Undo message of Stage 5, with Undo in the header; removals that write to the server or to the history ask first. (Default: the review's recommendation.)
-
-- **Smaller one-tap removals.**
-
-  | Where | Today | Action |
-  | --- | --- | --- |
-  | `src/features/catalogue/plants/components/CropEditorFooter.tsx:31`, `src/features/catalogue/plants/components/CropEditor.tsx:81` | The crop editor's "Discard changes" is a small link beside Save and resets the whole page in one tap. | Ask first, with the confirmation dialog. (Default: the review's recommendation.) |
-
 ### Part 8b, done: the planner and the calendars
 
 On the branch `stage/8b-planner-calendars` (23 December); each fault started from a failing test. Scheduled work goes back with **Move back to draft** and draft work is **Remove from draft**, each with a line that says what it does; in Italian each action has its own words, and scheduled is "In calendario". The planner has no Cancel, as Back leaves it, and a phone keeps only Schedule activities at the bottom. The colours of a day mean one thing on every calendar, each calendar has its legend, today is marked and the moon is drawn as pictures ([Appearance](appearance.md#the-colours-of-a-day)). The full calendar opens on the month of the day it is opened from. Every conflict in the planner offers Reload plan, which reads the draft, its review and its rows and puts back what was typed (`src/features/planning/utils/keptEdits.ts`); the row the database refuses is named (`0012`); a sowing the draft kept closes its dialog. Work of a removed bed is listed under the bed's name.
@@ -1448,6 +1438,16 @@ On the branch `stage/8f-account-gardens` (23 December); each fault started from 
 ### Part 8g, done: records, notes and photos
 
 On the branch `stage/8g-records-notes-photos` (23 December); each fault started from a failing test. **Remove composter** stands apart under Save and asks first in Actual state; in a correction it is a layout edit, removed at once with Undo. A record keeps what happened to a composter (`garden_records.composter_change`, `0011`), so its title and notes are in each reader's language, and its kind is **Composter** in every list, filter and the feed ([Composters](saved-gardens.md#composters)). A saved composter is said, selected and has the focus on the drawing. A refused photo says why: not a photo, over 50 MB, or one the browser cannot open; the photo before it stays. Catalogue photos are described with their entry, the buttons of a note with its place and day, and the lists that load say what they load. The coverage of a composter is read in one line once the typing stops. The focus goes to Capture photo and back to Take photo, to the next sowing after one is removed, and to the first idea Show more brings. Seen in the browser: a sheet closed with a question open over it lost the focus on a phone, which every sheet now gives back. Two readers then went through the part, and each fault they found was fixed from a failing test: Add composter was refused for good once the answer to its save was lost; "Composter saved." came back with the garden's view; an old copy of the seedbed said a record was gone; the button after a conflict on a fill level said Try again but only reads again, and is **Reload**; the coverage was not said when a size was typed; and a photo of no known kind, such as a HEIC one on some systems, was called not a photo before it was tried.
+
+### Part 8h, done: the catalogue
+
+On the branch `stage/8h-catalogue` (23 December); each fault started from a failing test. People who may only read the catalogue get text in place of every form: each value under its label, what is not recorded left out, and **Inherited** beside what a cultivar takes from its crop ([Crops, cultivars and reference guidance](catalogues.md#crops-cultivars-and-reference-guidance)). **Discard changes** on a crop asks first. A crop's save answers the versions it wrote and carries a request id (`private.crop_saves`, `0004`), so one whose answer was lost and pressed again is the person's own. The families, crops, cultivars and calendars to choose from follow the alphabet of the language, and a crop is found by its family's shown name. A calendar's code is explained at its field and refused before it is sent. A seed mixture's page has its name, notes have several lines in every form, the region's own calendar is not called a reference calendar, and the buttons that repeat say what they act on. The seedbed part of a draft's History panel, which nothing opened, is gone.
+
+Two readers reviewed the part. Eleven faults were confirmed and fixed, each from a failing test. In the save: a photo removal or a name discarded after a lost answer was written with the next change; a row added again was refused as a duplicate; a time limit on the press sent again lost it; an entry left after a lost answer opened as it was before. On a reader's page: a small rate was rounded to 0 kg, a cultivar's own note without a text in the language was replaced by its crop's, two plants of one name in a mixture shared a key, an activity with no months showed a hint for administrators, and a mixture's title had no focus. In the calendars' form, the words of the last save stayed beside a refused code, and the choice of calendar was in the order they were added.
+
+### Catalogue
+
+- **A form of the catalogue with an empty required field is stopped by the browser's own bubble** (part 8h's review; the same before it). The bubble is in the browser's language, not the app's, and [code style](code-style.md) asks for `noValidate` where a form checks its own fields, as the calendar's form does now for the code. Where: `src/features/catalogue/reference/components/ReferenceForm.tsx`, `src/features/catalogue/plants/components/PlantEntryForm.tsx`, `src/features/catalogue/products/components/ProductCatalogueForm.tsx`, `src/features/catalogue/mulch-materials/components/MulchTypeForm.tsx`, `src/features/catalogue/seed-mixtures/components/SeedMixtureForm.tsx`, `src/features/catalogue/plants/components/CropEditor.tsx`. Action: `noValidate` on each, with an error at every required field. Size: M.
 
 ### Records and history
 
@@ -1486,25 +1486,12 @@ On the branch `stage/8g-records-notes-photos` (23 December); each fault started 
 | `src/shared/i18n/messages/workMessages.ts` (`work.rowEntry`, `work.inRowEntry`) | The work of a mixture still says "row sequence entry 1" where the editor now says "Crop A". | The letters there too. |
 | `src/domain/layout/garden.ts` (`parseDimensionCm`) | A size too large to store is refused with "Enter at least 5 cm". | A reason of its own for a size that is too large. |
 
-### Catalogue
-
-- **Catalogue readers get disabled one-line inputs instead of readable text.** People who may only read the catalogue see the editing form with every field disabled. Notes of up to 2,000 characters sit in a one-line input, disabled fields are skipped by Tab and by screen-reader form mode, and the text field has no disabled style. Where: `src/features/catalogue/plants/components/PlantEntryForm.tsx:121`, `src/features/catalogue/mulch-materials/components/MulchTypeForm.tsx:118`, `src/domain/fieldLimits.ts:17`, `src/shared/ui/TextField.tsx:19`. Action: show readers text (label and value) instead of a form; at least read-only fields, a text area for notes and a disabled style. Check first: in a browser. Size: M.
-
-- **Smaller catalogue problems.**
-
-  | Where | Today | Action |
-  | --- | --- | --- |
-  | `src/features/catalogue/plants/hooks/useCropEditor.ts:125`, `db/migrations/202612130004_catalogue_editing.sql:365` | A crop save whose answer was lost: Save pressed again is refused as changed by someone else, though the change is the person's own, until **Refresh saved entry** reads it. The other catalogue forms write over their first press instead (part 6zg). | Have `save_crop` answer the versions it wrote and take the request id of `useSave`, so a press again writes over its own first press. First test: a UI test that loses the answer of the first save. |
-  | `src/features/catalogue/plants/components/PlantEntryForm.tsx:85`, `src/features/catalogue/plants/components/CropDetailsSection.tsx:58`, `src/features/catalogue/plants/components/CropRelationships.tsx:26`, `src/features/catalogue/components/CatalogueEntries.tsx:52` | Selects are in stored or creation order (in Italian the family select follows the English names), and crop search ignores the shown family name. | One helper that sorts options by their shown label in the language; add the shown family name to the crop search. |
-  | `src/features/catalogue/reference/components/ReferenceFieldInput.tsx:81`, `src/features/catalogue/seed-mixtures/components/SeedMixtureForm.tsx:49`, `src/features/catalogue/seasonal-guidance/components/CalendarProfileSummary.tsx:25`, `src/features/catalogue/seasonal-guidance/components/SeasonalGuidance.tsx` | Reference-editor details: the calendar code field allows 2,000 characters with no pattern while the database wants a short lowercase code; the mixture editor's title is "Edit mixture"; re-choosing the region's own profile shows "Reference calendar"; `docs/catalogues.md:212` and `docs/catalogues.md:335` contradict each other on the profile select; notes are multi-line only for products. | Add the pattern and a 64-character limit to the code; use the mixture's name as title; make the two docs sentences agree with the code; multi-line notes everywhere. Skip what Stage 3 deleted. |
-
 ### Accessibility
 
 - **Smaller accessibility problems.**
 
   | Where | Today | Action |
   | --- | --- | --- |
-  | `src/features/catalogue/reference/components/ReferenceEntryActions.tsx:25`, `src/features/catalogue/seasonal-guidance/components/CalendarOwnerCard.tsx:41`, `src/features/catalogue/plants/components/CropCalendarSection.tsx:26`, `src/features/catalogue/plants/components/CalendarEntryEditor.tsx:72` | Repeated buttons ("Edit", "View details", "Plan", "Will remove", "Undo", every window's ×) do not say what they act on. | Add the entry, crop or window to each name, as the mulch and product lists already do. |
   | `src/shared/ui/Sheet.tsx:108`, `src/shared/navigation/WorkspaceNavigationProvider.tsx:213` | The leave prompt ties only its title to the dialog, so its explanation is skipped; the kit's `ConfirmSheet` ties both since Stage 5. | Give the prompt's Sheet `role="alertdialog"` and `aria-describedby`, as `ConfirmSheet` does. Check with a screen reader. |
   | `src/features/canvas/components/CanvasControl.tsx:38`, `src/features/canvas/components/CanvasNavigation.tsx:27` | The canvas control rail shows icons only (labels on hover or focus, which touch never triggers). | Offer labels for touch. |
 
@@ -1529,7 +1516,7 @@ Not defects; each is a small product addition to weigh after the stages above.
 
 ### The kit's lists
 
-- **The parts drawn by hand that Stage 6 left.** `tests/architecture/kit.test.mjs` still lists 24 files with a `<button>` of their own (and the two named exceptions, `WorkspaceMenu` and `ThemeToggle`), 18 with a `<details>` of their own, 37 with a status or alert line of their own; no save guard is written by hand any more. No Stage 6 part had them in its way: a raw button is mostly a calendar day, a list row or a header control with a look of its own; a disclosure has its own summary; a status line sits inside text or a layout the kit's `StatusText` does not draw.
+- **The parts drawn by hand that Stage 6 left.** `tests/architecture/kit.test.mjs` still lists 24 files with a `<button>` of their own (and the two named exceptions, `WorkspaceMenu` and `ThemeToggle`), 18 with a `<details>` of their own, 30 with a status or alert line of their own; no save guard is written by hand any more. No Stage 6 part had them in its way: a raw button is mostly a calendar day, a list row or a header control with a look of its own; a disclosure has its own summary; a status line sits inside text or a layout the kit's `StatusText` does not draw.
   Where: `tests/architecture/kit.test.mjs:17`, `tests/architecture/kit.test.mjs:54`, `tests/architecture/kit.test.mjs:76`.
   Action: each screen of this stage moves its own onto `Button`, `Disclosure`, `StatusText` or `ErrorText` and `useSave` as it changes what the person sees, and takes its files off the lists; a look the kit lacks becomes one of its looks first.
   Size: with each screen.
@@ -1669,7 +1656,6 @@ Correct the guides after the stages that change what they describe: Stage 3 remo
   | --- | --- | --- |
   | `docs/suggestions.md:117` | The moon paragraph sits under "Transplants from the seedbed". | Move it to the end of "Choosing an activity date". S |
   | catalogue content in `docs/` (the Pak choi values, the Rutgers source, the `central-northern-italy` profile) | Describes imported data; cannot be checked from the repository. | Check against the import file when the new database is seeded (checklist, part 3), or delete the claims. S |
-  | `docs/catalogues.md:154` (lines 154-155), `docs/localization.md:42`, `src/features/catalogue/plants/components/RelationshipEntry.tsx:42` | `catalogues.md` says relationship notes are not shown or edited in the lists; the lists offer a translation button for stored notes, as `localization.md` says. | Fix `catalogues.md`. S |
   | `docs/areas.md:199` (lines 199-203), `docs/planting.md:251` (lines 251-257) | Test coverage lists that match today's tests, and nothing will say when they go stale. | Replace them with links to the test folders. S |
   | `docs/areas.md:204`, `docs/mixed-crop-planting.md:290` | Four paragraphs of format rules sit under "Verification"; one vague sentence ("Historical single-crop occupancy keeps its current interpretation"). | Move the paragraphs. Replace the sentence with: "A single-crop row area covers its whole area. When only some positions are occupied, each plant covers the 5 cm cell around it." S |
   | `docs/catalogues.md:209` | "Edit garden → Garden location" is not a label anywhere. | "Garden settings → Garden location". S |
