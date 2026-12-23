@@ -110,9 +110,12 @@ export async function typeIn(id, value) {
   await type(id, value);
 }
 
-/** Moves the focus out of the field that has it. */
+/** Moves the focus out of the field that has it; its reason shows just after, once a press would be over. */
 export async function leaveField() {
-  await act(async () => document.activeElement.blur());
+  await act(async () => {
+    document.activeElement.blur();
+    await new Promise((done) => setTimeout(done));
+  });
 }
 
 /** What the field `id` is described by, one text for each note that has any. */
