@@ -234,7 +234,8 @@ calculate guidance when opened. Save an activity to schedule work.
 Open today's **Actual state**, select a bed and choose **Inspect bed**. On a
 phone, open the bed from **Recap**, then choose **View bed map**. Use **Select
 plants** and choose a planted row area. Select occupied positions on the map,
-or use **Select all**, the crop selectors or **Select by row**.
+or use **Select all**, the crop selectors or **Select by row**. On a phone held
+upright these buttons are under the map; elsewhere they are beside it.
 
 | Action | What it records |
 | --- | --- |

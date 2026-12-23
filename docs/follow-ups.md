@@ -1538,6 +1538,8 @@ Done on the branch `review/phones` (23 December); the owner agreed to each visib
 - **Work items** are a plain list where they cannot be ticked: the calendar, an activity on a phone, completed work. The boxes stay in the planner and where an activity is edited.
 - **On the drawing** a distance of 0 cm is not written, and the hint names the gestures of a phone. A recap without beds says to plan them in Drafts.
 - **Words stay whole** at 360 px and with text at 130%: the bar at the foot of a draft, the tabs, the planner's month and bed names, the hint over a drawing.
+- **Choosing plants** on a phone held upright: the buttons stand in a bar under the drawing, which keeps the screen's width. An area in focus is fitted again when the drawing gets too small to show it whole; that holds for every drawing.
+- **The summary of an activity** is left out when it says line by line what the list of its work says. One that says more, or that a person changed, stays.
 - **The strip under the iPhone's clock** has the page's colour while Account, Help or another window fills the screen.
 
 Pressed after the changes: on the Android phone, in Italian, a sowing planned, recorded and seen in the seedbed, the forms for losses and for a harvest, a picking, the correction of a record, a composter dragged out of a bed's way, and Back from each, then the main screens sideways; on the iPhone, in English, the recap, the map, an activity, a note half written, the planner, a composter and the catalogue, with Safari's Back button. The simulator's swipe from the edge does nothing even on a plain page, so that one is for a real phone.
@@ -1547,11 +1549,6 @@ Left as they are:
 - **An iPhone offers a contact beside a field called Name** (a plant family, a bed). Safari goes by the word and ignores `autocomplete="off"`; only another word for the field would stop it.
 - **Safari gives a disclosure twice to a screen reader** ("Garden details, Garden details"), every `<details>` alike.
 - **Days of the calendar** are 36 to 41 px wide on narrow phones or with larger text, and at 320 px the work items of the planner keep about 96 px for their text.
-
-To decide with the owner:
-
-- **Choosing plants on a phone.** The buttons stand in a column beside the bed (`OutcomePlantTools.tsx`), which leaves the drawing about half the screen's width; a bar under the drawing would give it back.
-- **Work written twice.** An activity shows its summary and then the list of its work, and for prepared ground both say the same lines.
 
 Safari's driver does not find the iPhone simulator; an Apple UI test does the pressing instead (part 8j). The Android emulator runs with an image of its own.
 
