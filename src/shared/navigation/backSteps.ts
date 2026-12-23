@@ -5,9 +5,9 @@
  * The history has one entry for each step. It follows a moment after a change, once React has
  * shown what the change leads to: a surplus of entries is gone back over, and a missing one is
  * added. After a Back that left its step open (a form that asks first), or a page that showed its
- * steps late, the entry is still ahead, and the person returns to it. What Back itself opens, as that question, gets an entry only
- * once the person touches the page: Chrome on Android skips the entries a page adds untouched,
- * and the ones before them, so the Back after it would leave the app.
+ * steps late, the entry is still ahead, and the person returns to it. What Back itself opens, as
+ * that question, gets an entry only once the person touches the page: Chrome on Android skips the
+ * entries a page adds untouched, and the ones before them, so the Back after it would leave the app.
  * The address store (addressStore.ts) makes the moves. See docs/architecture.md, "Addresses".
  */
 
@@ -27,6 +27,8 @@ export type StepMoves = {
   readonly go: (steps: number) => void;
   /** Adds an entry for one more step. */
   readonly addStep: () => void;
+  /** Goes on to the page after the entry shown, if one is known. */
+  readonly passOver: () => void;
 };
 
 export type BackSteps = {
@@ -36,8 +38,11 @@ export type BackSteps = {
   readonly follow: () => void;
   /** The person is on an entry of another page. */
   readonly entered: () => void;
-  /** The browser's Back went to an entry of the same page from step `left`: the step on top answers it. */
-  readonly backed: (left: number) => void;
+  /**
+   * The browser went to another entry of the same page from step `left`: the step on top answers a
+   * Back, and a Forward onto the entry of a closed step goes on to the page after it.
+   */
+  readonly moved: (left: number) => void;
   /** The browser's Back or Forward was the last thing the person did. */
   readonly untouched: () => void;
   /** Follows the steps from now on, starting with the entries an earlier load of the page left. */
@@ -80,18 +85,21 @@ export function createBackSteps(moves: StepMoves): BackSteps {
     furthest = moves.step();
     follow();
   }
+  function change(steps: readonly BackStep[]) {
+    open = steps;
+    follow();
+  }
   return {
     add(step) {
-      open = [...open, step];
-      follow();
-      return () => {
-        open = open.filter((item) => item !== step);
-        follow();
-      };
+      change([...open, step]);
+      return () => change(open.filter((item) => item !== step));
     },
     follow,
     entered,
-    backed(left) {
+    moved(left) {
+      const step = moves.step();
+      if (step > left && step > open.length) moves.passOver();
+      if (step >= left) return;
       furthest = Math.max(furthest, left);
       touch.forget();
       onTop(open)?.onBack();

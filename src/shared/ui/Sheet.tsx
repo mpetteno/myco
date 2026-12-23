@@ -122,8 +122,8 @@ export function Sheet({
           if (!dismissal.disabled) dismissal.onClick();
         }}
         // Chromium closes the dialog on a second Escape even when the first was cancelled. A sheet
-        // that may not be dismissed, that must ask about a form first or that shows a detail, opens again; any other
-        // is closed as the screen asks. The event comes a task later, so a dialog opened again
+        // that may not be dismissed, that must ask about a form first or that shows a detail, opens
+        // again; any other is closed as the screen asks. The event comes a task later, so a dialog opened again
         // meanwhile (React's development double effects close and reopen it) is left as it is.
         onClose={(event) => {
           const element = event.currentTarget;

@@ -221,7 +221,7 @@ test('on a computer Back goes between addresses only: a window adds no entry', a
   assert.equal(path(), '/catalogue');
 });
 
-test('Forward opens again the catalogue that Back left', { todo: 'red: it stays on the garden' }, async (t) => {
+test('Forward opens again the catalogue that Back left', async (t) => {
   await openPhone(t);
   await click('Menu');
   await settled();

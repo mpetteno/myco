@@ -26,8 +26,9 @@ export type DetailWords = (detail: string) => Message;
 
 /**
  * The words an operation has for a failure: a message key by database code, or by kind
- * (`offline`, `conflict`…); a function where the refusal's detail completes them. A code wins over its kind. A table holds only what its operation
- * says differently: what it leaves out reads as the one text of the kind (`generalTexts`).
+ * (`offline`, `conflict`…); a function where the refusal's detail completes them. A code wins over
+ * its kind. A table holds only what its operation says differently: what it leaves out reads as
+ * the one text of the kind (`generalTexts`).
  */
 export type ErrorTexts = Readonly<Record<string, TranslationKey | DetailWords>>;
 

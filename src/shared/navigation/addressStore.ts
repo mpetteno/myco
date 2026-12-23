@@ -25,6 +25,7 @@ import { addressOf, parseAddress } from './address';
 import type { AppPlace, Place } from './address';
 import { createBackSteps } from './backSteps';
 import type { BackStep, BackSteps } from './backSteps';
+import { createPageEntries } from './pageEntries';
 
 export type AddressStore = {
   /** Calls `listener` when the address may have changed. Returns the function that stops it. */
@@ -67,9 +68,40 @@ type Move = { readonly to: Place; readonly go: () => void };
 // and how many steps lie between the page's own entry and it.
 type Entry = { readonly index: number; readonly path: string; readonly step: number };
 
+// A held move let through: the entry it left and the one it had reached.
+type Leaving = { readonly left: Entry; readonly reached: Entry };
+
+// What is on its way.
+type Way = {
+  // On the way back to the entry a held move left: the address is not the place shown. A held
+  // move let through on that way waits in it, to be made once the person is back.
+  returning?: { next?: () => void };
+  // The next move needs no asking: the store's own, or a held one let through, leaving from the
+  // entry shown. The one that passes over closed steps goes on for the browser, and is asked about.
+  passing: false | 'own' | 'held' | 'over';
+};
+
+type Position = {
+  /** The entry the person was on before the last move. */
+  readonly last: () => Entry;
+  /** Reads the entry a move of the browser reached. */
+  readonly reach: () => Entry;
+  /** Takes the entry reached, of the same page, and gives it the page's address. */
+  readonly stay: (reached: Entry) => void;
+  /** Takes the entry shown; `next` numbers one without a number. */
+  readonly shows: (next?: number) => void;
+  /** Takes the entry shown as one just added. */
+  readonly added: () => void;
+  /** Whether the page of an entry still has its own. */
+  readonly has: (entry: Entry) => boolean;
+  /** How far ahead the next page is, if one is known. */
+  readonly nextPage: () => number | undefined;
+};
+
 // What the moves call when a move arrives; when the person is back on the entry an undone move
 // left, with the move if it was let through meanwhile; after a move between the entries of one
-// page, with the step the browser's Back left; and for a move that must wait for the one on its way.
+// page, with the step the browser's Back or Forward left; and for a move that must wait for the
+// one on its way.
 type MoveEnds = {
   readonly arrived: () => void;
   readonly returned: (next?: () => void) => void;
@@ -98,7 +130,8 @@ export function createAddressStore(): AddressStore {
       if (goTo(addressOf(place), how, moves.index())) tell();
     } else if (moves.moving()) waiting.add(() => navigate(place, how));
     else if (goTo(addressOf(place), how, moves.index())) {
-      moves.shows();
+      if (how === 'push') moves.added();
+      else moves.shows();
       tell();
       if (how === 'push') steps.entered();
     }
@@ -156,7 +189,7 @@ function endsOf(waiting: Waiting, steps: () => BackSteps): Omit<MoveEnds, 'later
     },
     stepped(left) {
       waiting.returned();
-      if (left !== undefined) steps().backed(left);
+      if (left !== undefined) steps().moved(left);
       steps().follow();
     },
   };
@@ -230,61 +263,111 @@ function createWaiting(tell: () => void): Waiting {
 // address the page has now, and `stepped` is called. `go` makes a move without asking (a held
 // one, `from` the entry it left, is dropped once the person has gone on to another page), `shows`
 // records an entry the store starts on or went to by itself (`next` numbers one without a
-// number), `addStep` adds one for a step over the page, and `leaving` says that a held move let
-// through is on its way from the entry shown.
+// number), `added` one it just added, `addStep` adds one for a step over the page, `passOver`
+// goes on to the page after it, asking as the browser's Forward does, and `leaving` says that a
+// held move let through is on its way from the entry shown.
 function createMoves({ arrived, returned, stepped, later }: MoveEnds, allows: (move: Move) => boolean) {
-  // The entry the person was on before the last move.
-  let last: Entry = { index: 0, path: window.location.pathname, step: 0 };
-  // On the way back to the entry a held move left: the address is not the place shown. A held
-  // move let through on that way waits in it, to be made once the person is back.
-  let returning: { next?: () => void } | undefined;
-  // The next move needs no asking: the store's own, or a held one let through, leaving from the entry shown.
-  let passing: false | 'own' | 'held' = false;
-  function go(steps: number, how: 'own' | 'held' = 'own', from?: Entry) {
-    if (returning) return void (returning.next = () => go(steps, how, from));
-    if (passing) return later(() => go(steps, how, from));
-    if (from && !samePage(from, last)) return;
-    passing = how;
-    window.history.go(from ? steps + from.index - last.index : steps);
+  const position = createPosition();
+  const way: Way = { passing: false };
+  const standing = createStanding(position, way);
+  function go(steps: number, from?: Leaving) {
+    if (way.returning) return void (way.returning.next = () => go(steps, from));
+    if (way.passing) return later(() => go(steps, from));
+    const last = position.last();
+    if (from && !samePage(from.left, last)) return;
+    way.passing = from ? 'held' : 'own';
+    if (from && !position.has(from.reached)) return void window.setTimeout(() => again(from.reached.path), 0);
+    window.history.go(from ? from.reached.index - last.index : steps);
   }
-  function follow() {
-    const back = returning;
-    returning = undefined;
-    if (back) return returned(back.next);
-    const from = last;
-    const reached = entryShown(from.index + 1);
-    const steps = reached.index - from.index;
-    const asked = passing !== false;
-    passing = false;
-    if (samePage(from, reached)) {
-      last = withPath(reached, from.path);
-      return stepped(!asked && steps < 0 ? from.step : undefined);
-    }
-    const move = { to: parseAddress(reached.path), go: () => go(steps, 'held', from) };
-    // While the move is asked about, the person is on the entry it left: a place asked for waits.
-    returning = {};
-    if (steps !== 0 && !asked && reached.path !== from.path && !allows(move)) return window.history.go(-steps);
-    returning = undefined;
-    shows();
+  // A held Forward whose entry is gone, because what asked about it got its own in that place:
+  // the page gets a new entry.
+  function again(path: string) {
+    goTo(path, 'push', position.last().index);
+    standing.added();
     arrived();
   }
-  function shows(next = last.index) {
-    last = entryShown(next);
-    passing = false;
+  function follow() {
+    const { returning: back, passing } = way;
+    way.returning = undefined;
+    if (back) return returned(back.next);
+    const left = position.last();
+    const reached = position.reach();
+    const steps = reached.index - left.index;
+    const asked = passing === 'own' || passing === 'held';
+    way.passing = false;
+    if (samePage(left, reached)) {
+      position.stay(reached);
+      return stepped(asked ? undefined : left.step);
+    }
+    const move = { to: parseAddress(reached.path), go: () => go(steps, { left, reached }) };
+    // While the move is asked about, the person is on the entry it left: a place asked for waits.
+    way.returning = {};
+    if (steps !== 0 && !asked && reached.path !== left.path && !allows(move)) return window.history.go(-steps);
+    way.returning = undefined;
+    standing.shows();
+    arrived();
+  }
+  return { ...standing, follow, go: (steps: number) => go(steps) };
+}
+
+// What the moves say of where the store stands and what is on its way, and the entries it adds.
+function createStanding(position: Position, way: Way) {
+  function shows(next?: number) {
+    position.shows(next);
+    way.passing = false;
+  }
+  function added() {
+    position.added();
+    way.passing = false;
   }
   return {
-    follow,
-    go,
     shows,
-    returning: () => !!returning,
-    leaving: () => passing === 'held',
+    added,
+    returning: () => !!way.returning,
+    leaving: () => way.passing === 'held',
     // A move the store made itself (its own Back, a held move let through, the return from a held one) is on its way.
-    moving: () => passing !== false || !!returning,
-    index: () => entryNumber(window.history.state, 'mycoIndex') ?? last.index,
-    step: () => last.step,
+    moving: () => way.passing !== false || !!way.returning,
+    index: () => entryNumber(window.history.state, 'mycoIndex') ?? position.last().index,
+    step: () => position.last().step,
     addStep() {
-      window.history.pushState({ ...numbered(last.index + 1), mycoStep: last.step + 1 }, '');
+      const { index, step } = position.last();
+      window.history.pushState({ ...numbered(index + 1), mycoStep: step + 1 }, '');
+      added();
+    },
+    passOver() {
+      const ahead = position.nextPage();
+      if (ahead === undefined) return;
+      way.passing = 'over';
+      window.history.go(ahead);
+    },
+  };
+}
+
+// Where the store stands in the history, and the pages it knows of before and after.
+function createPosition(): Position {
+  let last: Entry = { index: 0, path: window.location.pathname, step: 0 };
+  const pages = createPageEntries();
+  function shows(next = last.index) {
+    last = entryShown(next);
+    pages.seen(ownIndex(last));
+  }
+  return {
+    last: () => last,
+    reach() {
+      const reached = entryShown(last.index + 1);
+      pages.seen(ownIndex(reached));
+      return reached;
+    },
+    stay: (reached) => void (last = withPath(reached, last.path)),
+    shows,
+    added() {
+      pages.added(last.index + 1);
       shows();
+    },
+    has: (entry) => pages.has(ownIndex(entry)),
+    nextPage() {
+      const page = pages.after(last.index);
+      return page === undefined ? undefined : page - last.index;
     },
   };
 }
@@ -323,7 +406,12 @@ function withPath(entry: Entry, path: string): Entry {
 
 // Whether two entries are the same page's: its own, or one of a step over it.
 function samePage(one: Entry, other: Entry): boolean {
-  return one.index - one.step === other.index - other.step;
+  return ownIndex(one) === ownIndex(other);
+}
+
+// The number of the own entry of the page an entry belongs to.
+function ownIndex({ index, step }: Entry): number {
+  return index - step;
 }
 
 // A number the store wrote in an entry's state: which entry it is, or which step over its page.
