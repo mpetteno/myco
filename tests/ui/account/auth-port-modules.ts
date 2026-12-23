@@ -9,3 +9,7 @@ export { AppProviders } from '@/app/shell/AppProviders';
 export { authTexts, currentPasswordTexts } from '@/features/account/api/authErrors';
 export { toDataError } from '@/shared/errors/dataError';
 export { useFormLeave } from '@/shared/navigation/workspaceNavigationContext';
+
+export { dataError } from '@/shared/errors/dataError';
+export { Sheet } from '@/shared/ui/Sheet';
+export { useWorkspaceBeforeSignOut } from '@/shared/navigation/workspaceNavigationContext';

@@ -7,7 +7,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { act, button, change, click, f, garden, open, visible } from '../../support/ui/workspace.mjs';
+import { act, button, change, click, f, garden, open, travel, visible } from '../../support/ui/workspace.mjs';
 
 const orchard = { ...garden, id: 'garden-b', name: 'Orchard' };
 const offline = { message: 'TypeError: Failed to fetch', code: '' };
@@ -166,3 +166,17 @@ test('the app opens with the focus at the top of the page', async () => {
   await open({ gardens: [garden] });
   assert.equal(document.activeElement, document.body);
 });
+
+test(
+  'Back to the garden open before has the focus on its title',
+  { todo: 'red: the focus is on nothing' },
+  async () => {
+    await open({ gardens: [garden, orchard] });
+    await openList();
+    await pick('Orchard');
+    await travel(() => window.history.back());
+    await settle();
+    assert.equal(document.activeElement.tagName, 'H1');
+    assert.match(document.activeElement.closest('header').textContent, /Garden/);
+  },
+);

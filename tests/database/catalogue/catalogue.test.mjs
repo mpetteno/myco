@@ -226,3 +226,15 @@ test('plant border defaults are readable by everyone, writable only by admins an
   await db.as(null, 'anon');
   await rejectsWith(db.query('select border_distance_cm from public.crops'), '42501');
 });
+
+test(
+  'the account command, with the secret key, gives and takes the right to edit the catalogue',
+  { todo: 'red: the table grants it nothing' },
+  async () => {
+    await db.as(null, 'service_role');
+    await db.query('insert into public.catalogue_administrators(user_id) values ($1) on conflict do nothing', [reader]);
+    assert.equal((await db.query('select user_id from public.catalogue_administrators')).rows.length, 2);
+    await db.query('delete from public.catalogue_administrators where user_id=$1', [reader]);
+    assert.equal((await db.query('select user_id from public.catalogue_administrators')).rows.length, 1);
+  },
+);

@@ -138,3 +138,15 @@ test('a temporary password is long, has each kind of character, and none that is
       /^(?=.*[a-z])(?=.*[A-Z])(?=.*[2-9])[a-km-np-zA-HJ-NP-Z2-9]{4}(-[a-km-np-zA-HJ-NP-Z2-9]{4}){3}$/,
     );
 });
+
+test(
+  'an option npm took for itself, without the --, is named',
+  { todo: 'red: the command runs without it' },
+  async () => {
+    const { optionTakenByNpm } = await import('../../../scripts/accounts/account-command.mjs');
+    assert.equal(optionTakenByNpm({ npm_config_project: 'myco-prod' }), '--project');
+    assert.equal(optionTakenByNpm({ npm_config_remove: 'true' }), '--remove');
+    assert.equal(optionTakenByNpm({ npm_config_admin: 'true' }), '--admin');
+    assert.equal(optionTakenByNpm({ npm_config_cache: '/tmp', PATH: '/bin' }), undefined);
+  },
+);

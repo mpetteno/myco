@@ -34,6 +34,7 @@ function makeAuthClient() {
   };
   const fetch = async (input, init = {}) => {
     const url = new URL(typeof input === 'string' ? input : input.url);
+    await server.gate?.(url);
     requests.push({ url, body: init.body ? JSON.parse(init.body) : null });
     const reply = (data, status = 200) =>
       new Response(JSON.stringify(data), {
@@ -243,4 +244,35 @@ test('a wrong current password changes nothing and says so', async () => {
     false,
   );
   assert.ok((await fixture.client.auth.getSession()).data.session, 'still signed in');
+});
+
+test(
+  'signing out while the password is replaced ends signed out',
+  { todo: 'red: the answer signs in again' },
+  async () => {
+    for (const held of ['/token', '/user']) {
+      const fixture = makeAuthClient();
+      globalThis.__mycoAuthClient = fixture.client;
+      await service.signIn(user.email, 'Fixture-password!');
+      const gate = Promise.withResolvers();
+      fixture.server.gate = (url) => (url.pathname.endsWith(held) ? gate.promise : undefined);
+      const replacing = service.replacePassword('Fixture-password!', 'A-new-password!');
+      await tick();
+      const leaving = service.signOut();
+      await tick();
+      gate.resolve();
+      await Promise.all([replacing, leaving]);
+      assert.equal((await fixture.client.auth.getSession()).data.session, null, held);
+    }
+  },
+);
+
+test('a sign-out follows a replacement that was refused', async () => {
+  const fixture = makeAuthClient();
+  globalThis.__mycoAuthClient = fixture.client;
+  await service.signIn(user.email, 'Fixture-password!');
+  fixture.server.invalidCredentials = true;
+  const replacing = assert.rejects(service.replacePassword('Wrong-password!', 'A-new-password!'));
+  await Promise.all([replacing, service.signOut()]);
+  assert.equal((await fixture.client.auth.getSession()).data.session, null);
 });
