@@ -97,6 +97,14 @@ test('a planned transplant shows how many of its plants are home-grown and how m
   assert.match(shown.textContent, /1 home-grown · 2 purchased/);
 });
 
+test('the title of a planned transplant is as high as the title of completed work', { todo: 'red: h3' }, async () => {
+  const transplantBatch = { cropKey: 'leek', source: 'external', positions: ['0:0:0'], seedbedCount: 0 };
+  const scope = { activityType: 'transplant', bedId: bed.id, areaId: 'rows' };
+  const planned = activity({ ...scope, plannedSnapshot: garden, transplantBatch });
+  const shown = await preview({ kind: 'planned', date: '2026-04-02', activity: planned });
+  assert.equal(shown.querySelector('h2')?.textContent, 'Transplant positions');
+});
+
 test('a recorded transplant says its positions are the planned arrangement, as Actual state does', async () => {
   const transplanted = { id: 'sowing-event', layoutRecordId: 'record', changes: [] };
   const shown = await preview(

@@ -441,3 +441,13 @@ test('planned work of a bed that is gone is not said to be of the whole garden',
   assert.match(panel().textContent, /Scope: Removed bed/);
   assert.doesNotMatch(panel().textContent, /Whole garden|Recorded bed/);
 });
+
+test('the month of the calendar panel is a heading under the title of the panel', { todo: 'red: h2' }, async () => {
+  await open({ records: [record('first', day())] });
+  await calendar();
+  const panel = visible('aside[aria-label="Calendar"]')[0];
+  assert.deepEqual(
+    [...panel.querySelectorAll('h2')].map((heading) => heading.textContent),
+    ['Calendar'],
+  );
+});

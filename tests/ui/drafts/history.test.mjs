@@ -450,3 +450,26 @@ test('the layouts are read on a focus only while the History panel shows', async
   await settle();
   assert.equal(f().suggestionReads, reads + 1);
 });
+
+test('History calls a bed that is gone a removed bed', { todo: 'red: Bed' }, async () => {
+  const water = {
+    id: 'water',
+    title: 'Water',
+    gardenId: 'garden-a',
+    bedId: 'gone',
+    activityType: 'care',
+    plannedDate: day(),
+    completedDate: day(),
+    notes: '',
+    status: 'completed',
+    draftActivity: true,
+    recordsLayout: false,
+    version: 1,
+    order: 1,
+  };
+  await open({ records: [record('first', day())], activities: [water] });
+  await editDraft();
+  await click('History');
+  assert.match(historyPanel().textContent, /Water/);
+  assert.match(historyPanel().textContent, /Removed bed/);
+});
