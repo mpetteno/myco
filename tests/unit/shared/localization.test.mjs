@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { after, test } from 'node:test';
 
 import { cleanupModules, loadModule } from '../../support/loader.mjs';
+import { readSource, sourceFiles } from '../../support/source-tree.mjs';
 
 const module = await loadModule('tests/unit/shared/localization-modules.ts', 'i18n', {
   external: ['react', 'react/jsx-runtime'],
@@ -91,4 +92,30 @@ test("a number in a message is written the reader's way", () => {
   assert.equal(module.createI18n('en').t('editor.plants', { count: 12500 }), '12,500 plants');
   assert.equal(module.createI18n('it').t('editor.plants', { count: 12500 }), '12.500 piante');
   assert.equal(module.createI18n('it').t('editor.savedMinimum', { minimum: 12.5 }).includes('12,5 cm'), true);
+});
+
+test('a measure in a message keeps the decimals it has', { todo: 'red: 100% for 99.9999%' }, () => {
+  assert.equal(
+    module.createI18n('en').t('catalogue.totalPercentage', { value: 99.9999 }).startsWith('Total: 99.9999%'),
+    true,
+  );
+  assert.equal(module.createI18n('it').t('catalogue.totalPercentage', { value: 99.9999 }).includes('99,9999%'), true);
+});
+
+test('a count goes to its message as a number, which chooses the word', { todo: 'red: "1 days"' }, () => {
+  const counted = Object.entries(module.messageTables.en).flatMap(([key, text]) =>
+    [...text.matchAll(/\{(\w+):[^}]*\|/g)].map(([, name]) => ({ key, name })),
+  );
+  assert.ok(counted.length > 10);
+  const written = sourceFiles('src').flatMap((path) => {
+    const source = readSource(path);
+    return counted
+      .filter(({ key, name }) =>
+        new RegExp(
+          `'${key.replace('.', '\\.')}', \\{[^}]*\\b${name}: [^,}]*(format\\w*|toString|String|toLocaleString)\\(`,
+        ).test(source),
+      )
+      .map(({ key }) => `${path}: ${key}`);
+  });
+  assert.deepEqual(written, []);
 });

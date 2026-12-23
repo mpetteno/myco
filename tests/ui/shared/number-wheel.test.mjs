@@ -39,7 +39,7 @@ for (const [kind, field] of [
 
 test('every number input of the app gives the focus up to the wheel', () => {
   const inputs = sourceFiles('src').flatMap((path) =>
-    [...readSource(path).matchAll(/<input\b[^]*?\/>/g)]
+    [...readSource(path).matchAll(/<(?:input|TextField)\b[^]*?\/>/g)]
       .filter(([text]) => text.includes('type="number"'))
       .map(([text]) => ({ path, text })),
   );
