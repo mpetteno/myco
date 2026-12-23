@@ -4,6 +4,7 @@ import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCat
 import { positionMarks } from '@/features/planning/utils/positionMarks';
 import type { PositionState } from '@/features/planning/utils/positionMarks';
 import { useI18n } from '@/shared/i18n/I18nProvider';
+import { formatLength } from '@/shared/units/length';
 import { FULL_PERCENT } from '@/shared/units/percent';
 
 /** One plant position as the picker shows it. */
@@ -20,15 +21,15 @@ type Props = {
 
 /** A position mark: a toggle button when it can be picked, otherwise a mark with a tooltip. */
 export function PositionPoint({ point, area, state, pressed, onSelect }: Props) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const display = useCatalogueText();
   const id = point.positionId;
   const mark = positionMarks[state];
   const name = t('planning.positionLabel', {
     crop: display.crop(point.crop),
     row: (point.rowIndex + 1).toString(),
-    x: point.xCm - area.xCm,
-    y: point.yCm - area.yCm,
+    x: formatLength(point.xCm - area.xCm, locale),
+    y: formatLength(point.yCm - area.yCm, locale),
   });
   const style = {
     left: `${(FULL_PERCENT * (point.xCm - area.xCm)) / area.widthCm}%`,

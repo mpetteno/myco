@@ -4,7 +4,7 @@ import { widestRowSpacingCm } from '@/domain/layout/rowPattern';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { NumberField } from '@/shared/ui/NumberField';
-import { leaveOnWheel, SMALLEST_POSITIVE_AMOUNT } from '@/shared/ui/numberInput';
+import { keepValueOnWheel, SMALLEST_POSITIVE_AMOUNT } from '@/shared/ui/numberInput';
 import { SelectField } from '@/shared/ui/SelectField';
 import { TextField } from '@/shared/ui/TextField';
 
@@ -36,7 +36,7 @@ export function RowLayoutFields({
             id="planting-row-count"
             label={t('editor.rowCount')}
             type="number"
-            onWheel={leaveOnWheel}
+            onWheel={keepValueOnWheel}
             inputMode="numeric"
             min={1}
             max={MAX_AREA_ROWS}

@@ -349,8 +349,8 @@ not add them. [lint: `file-layout/blank-lines`, which fixes it]
   `CheckboxField`). A day that is always set is a `DateField`: it keeps a
   day being typed and passes on only a full one, so the screen never checks
   the text itself. A control that cannot be one of them takes `plainInput`.
-  A number field gives up the focus when the mouse wheel turns over it
-  (`leaveOnWheel`), so scrolling the page never changes a number.
+  The mouse wheel over a number field scrolls the page and never changes the
+  number (`keepValueOnWheel`); the field keeps the focus.
   No field has text smaller than 16 px: an iPhone zooms in on one that
   has. A field's explanation and its error go in as
   `hint` and `error`: the field draws them under itself, is described by
@@ -394,7 +394,7 @@ not add them. [lint: `file-layout/blank-lines`, which fixes it]
   small action inside a form, is the `Button` with `variant="link"`:
   underlined text in the colour of the text around it, as wide as its text;
   with `aria-current="page"` it is the open page, filled and bold. A button
-  that opens a panel says so with `open` (on `Button` and `CanvasControl`): it
+  of a header or a toolbar that opens a panel says so with `open` (on `Button` and `CanvasControl`): it
   is announced as expanded and looks pressed, without `aria-pressed`, which is
   for a choice that is on. Each look
   of `Button` is one row of the table at the top of its file. A row of a

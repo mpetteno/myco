@@ -25,6 +25,9 @@ export type Message = { readonly key: TranslationKey; readonly values?: MessageV
 
 export const messageTables: MessageTables = { en, it };
 
+// The decimals a number of a message keeps: those of the finest measure the app stores, a seed mixture's share.
+const MESSAGE_DECIMALS = 6;
+
 // {name}, or {name:one|other}: the word that goes with a count.
 const placeholders = /\{(\w+)(?::([^|{}]*)\|([^|{}]*))?\}/g;
 
@@ -75,7 +78,7 @@ export function createI18n(requestedLocale: string, messages: MessageTables = me
   } catch {
     /* Invalid or unsupported locales use English. */
   }
-  const numbers = new Intl.NumberFormat(locale),
+  const numbers = new Intl.NumberFormat(locale, { maximumFractionDigits: MESSAGE_DECIMALS }),
     plurals = new Intl.PluralRules(locale);
   const t: Translator = (key, values = {}) =>
     (messages[locale]?.[key] ?? en[key]).replace(

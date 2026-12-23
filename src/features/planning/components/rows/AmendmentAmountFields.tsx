@@ -6,7 +6,7 @@ import type { AmendmentAmount } from '@/features/planning/hooks/useAmendmentAmou
 import { amendmentSurface } from '@/features/planning/utils/amendmentSurface';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { plainInput } from '@/shared/ui/classNames';
-import { leaveOnWheel } from '@/shared/ui/numberInput';
+import { keepValueOnWheel } from '@/shared/ui/numberInput';
 import { Select } from '@/shared/ui/Select';
 import { massUnits } from '@/shared/units/mass';
 
@@ -41,7 +41,7 @@ export function AmendmentAmountFields({ target, rate, material, amount, onEnter 
           <input
             className={`mt-1 ${plainInput}`}
             type="number"
-            onWheel={leaveOnWheel}
+            onWheel={keepValueOnWheel}
             step="any"
             min={0}
             value={amount.amount}

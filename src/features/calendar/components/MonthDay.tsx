@@ -73,7 +73,10 @@ export function MonthDay({ date, index, items, grid }: Props) {
         {statusDots.map(
           ([status, className]) =>
             items.some((item) => item.status === status) && (
-              <span key={status} className={className}>
+              <span
+                key={status}
+                className={`${className} group-aria-pressed:text-white dark:group-aria-pressed:text-green-950`}
+              >
                 ●
               </span>
             ),

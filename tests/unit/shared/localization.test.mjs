@@ -94,7 +94,7 @@ test("a number in a message is written the reader's way", () => {
   assert.equal(module.createI18n('it').t('editor.savedMinimum', { minimum: 12.5 }).includes('12,5 cm'), true);
 });
 
-test('a measure in a message keeps the decimals it has', { todo: 'red: 100% for 99.9999%' }, () => {
+test('a measure in a message keeps the decimals it has', () => {
   assert.equal(
     module.createI18n('en').t('catalogue.totalPercentage', { value: 99.9999 }).startsWith('Total: 99.9999%'),
     true,
@@ -102,7 +102,7 @@ test('a measure in a message keeps the decimals it has', { todo: 'red: 100% for 
   assert.equal(module.createI18n('it').t('catalogue.totalPercentage', { value: 99.9999 }).includes('99,9999%'), true);
 });
 
-test('a count goes to its message as a number, which chooses the word', { todo: 'red: "1 days"' }, () => {
+test('a count goes to its message as a number, which chooses the word', () => {
   const counted = Object.entries(module.messageTables.en).flatMap(([key, text]) =>
     [...text.matchAll(/\{(\w+):[^}]*\|/g)].map(([, name]) => ({ key, name })),
   );

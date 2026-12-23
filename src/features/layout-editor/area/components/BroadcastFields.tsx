@@ -108,7 +108,7 @@ export function BroadcastFields({
                   <NumberField
                     key={key}
                     id={`broadcast-component-${index}`}
-                    label={`${display.crop(component.crop)} · ${component.percentage}%`}
+                    label={`${display.crop(component.crop)} · ${component.percentage.toLocaleString(locale, { maximumFractionDigits: 6 })}%`}
                     unit="g"
                     readOnly
                     value={Math.round(quantity.components[index].grams)}

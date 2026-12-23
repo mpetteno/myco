@@ -5,7 +5,7 @@ import { Field } from './Field';
 import { describedBy } from './fieldNotes';
 import type { FieldNotes } from './fieldNotes';
 import { useScopedId } from './FieldScope';
-import { leaveOnWheel } from './numberInput';
+import { keepValueOnWheel } from './numberInput';
 
 type NumberFieldProps = ComponentProps<'input'> &
   FieldNotes & {
@@ -29,7 +29,7 @@ export function NumberField({ id, label, unit = 'cm', hint, error, ...props }: N
         {...describedBy(id, { hint, error }, props)}
         id={id}
         type="number"
-        onWheel={leaveOnWheel}
+        onWheel={keepValueOnWheel}
         inputMode="decimal"
         className={`min-h-12 w-full px-3 ${fieldBox}`}
       />
