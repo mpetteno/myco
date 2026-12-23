@@ -1531,6 +1531,8 @@ What only a real phone shows, asked of the owner:
 
 Asked for by the owner on 23 December: once Stage 8 is done and before Stage 9, go through the whole app on an iPhone and an Android simulator, as a person would: every screen, upright and sideways, in both languages and both themes. It takes in the phone lines of the checks above, and adds what a browser made narrow cannot show: the on-screen keyboard over a form, the camera and photo picker, the system Back gesture, pinch and drag on the drawings, the browser's own bars, larger text, and VoiceOver or TalkBack as far as a simulator has them. Faults are fixed as in Stage 8: a failing test first where a test can show it, and the owner's agreement for each visible change.
 
+Seen already, to decide there: the bar at the foot of a draft on an Italian phone (390 px) breaks **Cronologia** in the middle of the word, and on a 320 px phone the work items of the planner keep only about 96 px for their text.
+
 Safari's driver does not find the iPhone simulator; an Apple UI test does the pressing instead (part 8j). The Android emulator runs with an image of its own.
 
 ## Stage 9. Around the code
