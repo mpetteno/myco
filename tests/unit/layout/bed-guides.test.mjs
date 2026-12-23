@@ -71,3 +71,17 @@ test('a bed off the border and every centre has no alignment', () => {
   const loose = bed({ xCm: 105, yCm: 95 });
   assert.deepEqual(guides.bedAlignments(loose, garden, [loose]), []);
 });
+
+test(
+  'a side that touches the border or another bed has no distance to draw',
+  { todo: 'red: 0 cm covers the size of the bed' },
+  () => {
+    const corner = { id: 'corner', name: 'Corner', xCm: 0, yCm: 0, widthCm: 100, lengthCm: 100 };
+    const beside = { ...corner, id: 'beside', xCm: 100 };
+    const list = guides.bedClearances(corner, { widthCm: 500, lengthCm: 500 }, [corner, beside]);
+    assert.deepEqual(
+      list.map(({ side, distanceCm }) => [side, distanceCm]),
+      [['bottom', 400]],
+    );
+  },
+);

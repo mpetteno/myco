@@ -846,3 +846,66 @@ test('on a phone, work that is gone says it is no longer here', async () => {
     restore();
   }
 });
+
+test(
+  'work that cannot be ticked is a plain list, without boxes or a count',
+  { todo: 'red: boxes that do nothing' },
+  async (t) => {
+    t.after(emulatePhone());
+    const activity = {
+      id: 'phone-activity',
+      gardenId: garden.id,
+      bedId: 'bed-a',
+      bedName: 'Herbs',
+      activityType: 'care',
+      plannedDate: day(),
+      title: 'Water the herbs',
+      notes: '',
+      workItems: [
+        { id: 'water', text: 'Water near the roots', done: false },
+        { id: 'look', text: 'Look for aphids', done: false },
+      ],
+      status: 'planned',
+      version: 1,
+      order: 1,
+      plannedSnapshot: documentOf(garden),
+    };
+    await open({ activities: [activity] });
+    await click('Activities');
+    await act(async () =>
+      visible('button')
+        .find((item) => item.textContent.startsWith(activity.title))
+        .click(),
+    );
+    const work = visible('details[open]')[0];
+    assert.equal(work.querySelector('summary').textContent, 'Work to do');
+    assert.deepEqual(
+      [...work.querySelectorAll('ul li')].map((item) => item.textContent),
+      ['Water near the roots', 'Look for aphids'],
+    );
+    assert.equal(work.querySelector('[role="img"], input'), null);
+  },
+);
+
+test(
+  'the recap of a garden without beds says where beds are planned',
+  { todo: 'red: it names a button the phone has not' },
+  async (t) => {
+    t.after(emulatePhone());
+    const empty = { ...garden, beds: [] };
+    await open({ garden: empty, records: [record('empty', '2026-01-01', empty)] });
+    assert.ok(visible('p').some((line) => line.textContent === 'No beds recorded yet. Plan them in Drafts.'));
+  },
+);
+
+test(
+  "a field for the name of a thing asks the phone for no suggestions, and the account's keep theirs",
+  { todo: 'red: the iPhone offers a contact' },
+  async (t) => {
+    t.after(emulatePhone());
+    await open();
+    await click('Garden settings');
+    await click('Rename garden');
+    assert.equal(document.querySelector('dialog[open] input[id$="garden-identity-name"]').autocomplete, 'off');
+  },
+);

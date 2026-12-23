@@ -597,3 +597,20 @@ test('the coverage is said when the size is typed too, through sizes that are no
   t.mock.timers.reset();
   assert.match(said().join(), /^Compost needed for all beds: .+ Remaining compost: 770 L/);
 });
+
+test(
+  'the form of a composter says how to move it, once it is there to move',
+  { todo: 'red: nothing says how' },
+  async () => {
+    const composter = { id: 'orchard-bin', name: 'Orchard bin', shape: 'cube', sideCm: 60, xCm: 120, yCm: 0 };
+    const line = () => visible('p').some((item) => item.textContent === 'To move it, drag it on the garden map.');
+    await open({ records: [record('bins', day(), { ...garden, composters: [composter] })] });
+    await act(async () => canvasProps('garden').selection.onSelect(composter.id, { openDetails: true }));
+    await click('Edit composter');
+    assert.ok(line());
+    await click('Close Edit composter');
+    await click('Add composter');
+    assert.ok(visible('form')[0]);
+    assert.ok(!line());
+  },
+);

@@ -8,7 +8,14 @@ import { patternArea, patternPlan } from '../../support/fixtures/patterns.mjs';
 import { bed } from '../../support/fixtures/planting.mjs';
 import { cleanupModules, loadModule, moduleDirectory as directory } from '../../support/loader.mjs';
 import { standInPlugin } from '../../support/stand-ins/plugin.mjs';
-import { act, createElement, createRoot as createReactRoot, setRoot, unmount } from '../../support/ui/dom.mjs';
+import {
+  act,
+  createElement,
+  createRoot as createReactRoot,
+  emulatePhone,
+  setRoot,
+  unmount,
+} from '../../support/ui/dom.mjs';
 
 window.HTMLCanvasElement.prototype.getContext = () => ({ measureText: (text) => ({ width: text.length * 7 }) });
 
@@ -1005,3 +1012,32 @@ test('an edit of the selected area or bed is not read aloud as a new selection',
   await showArea({ ...area, kind: 'unplanted' });
   assert.equal(spoken(), first);
 });
+
+test(
+  'the line over a drawing names the gestures of the screen, and the button as it is written',
+  { todo: 'red: a wheel on a phone, and a button named Pan' },
+  async (t) => {
+    const line = async () => {
+      const root = createRoot(document.getElementById('root'));
+      globalThis.__focusSize = { widthPx: 600, heightPx: 400 };
+      await act(async () =>
+        root.render(
+          createElement(AreaPlanCanvas, {
+            bed: bed(),
+            plan: areaPlan([rows()]),
+            selection: { selectedId: null, onSelect: () => {} },
+            mode: {},
+          }),
+        ),
+      );
+      const said = [...document.querySelectorAll('p')]
+        .map((item) => item.textContent)
+        .find((text) => text.includes('zoom'));
+      await unmount();
+      return said;
+    };
+    assert.equal(await line(), 'Wheel or pinch to zoom · Use Pan view to move the view');
+    t.after(emulatePhone());
+    assert.equal(await line(), 'Pinch to zoom · Pan view to move');
+  },
+);
