@@ -14,10 +14,46 @@ import {
   today,
 } from './support/garden.mjs';
 
+// One red pixel.
+const photo = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==',
+  'base64',
+);
+
 test('a new account signs in to an empty list of gardens', { tag: '@phone' }, async ({ page, account }) => {
   await signIn(page, account);
   await expect(page.getByRole('heading', { name: 'Your gardens' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Create a garden' })).toBeVisible();
+});
+
+test('every address of the app is served with its security headers', async ({ request }) => {
+  for (const address of ['/', '/g/any-garden']) {
+    const headers = (await request.get(address)).headers();
+    expect(headers['content-security-policy']).toContain("frame-ancestors 'none'");
+    expect(headers['x-content-type-options']).toBe('nosniff');
+  }
+});
+
+test('a photo of a note is shown again after a reload', async ({ page, account }) => {
+  await signIn(page, account);
+  await createGarden(page);
+  await page.getByRole('button', { name: 'Add note' }).first().click();
+  await page.getByRole('textbox', { name: 'Note', exact: true }).fill('First tomato');
+  const chooser = page.waitForEvent('filechooser');
+  await page.getByRole('button', { name: 'Choose photo' }).click();
+  await (await chooser).setFiles({ name: 'tomato.png', mimeType: 'image/png', buffer: photo });
+  const shown = page.getByRole('img', { name: 'Photo attached to note' });
+  await expect(shown).toBeVisible();
+  await page.getByRole('button', { name: 'Save note' }).click();
+  await expect(page.getByRole('heading', { name: 'Add note' })).toBeHidden();
+  await page.reload();
+  await page.getByRole('button', { name: 'Notes' }).first().click();
+  await expect(shown).toHaveJSProperty('complete', true);
+  await expect(shown).not.toHaveJSProperty('naturalWidth', 0);
+  // An account with a photo in its notes cannot be deleted yet (Stage 9e).
+  await page.getByRole('button', { name: /^Delete note, / }).click();
+  await page.getByRole('button', { name: 'Delete note', exact: true }).click();
+  await expect(page.getByText('First tomato')).toBeHidden();
 });
 
 test('a new garden opens on its actual state, with nothing recorded', async ({ page, account }) => {

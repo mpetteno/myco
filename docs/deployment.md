@@ -539,11 +539,29 @@ Configure the production URL in the production Supabase Auth settings.
 [Static assets](https://developers.cloudflare.com/workers/static-assets/) ·
 [Custom domains](https://developers.cloudflare.com/workers/configuration/routing/custom-domains/)
 
+### Security headers
+
+The build writes `dist/_headers`, and Cloudflare serves the app with what it
+says. `config/vite/headers.ts` makes it from the built page and
+`VITE_SUPABASE_URL`, so nothing needs changing when the project changes:
+
+| Header | What it does |
+| --- | --- |
+| `Content-Security-Policy` | Runs only the app's own scripts, and the one inline script of `index.html` by its hash. The app asks only its own host and its Supabase project. No other site can show the app inside its page. |
+| `X-Content-Type-Options` | A file is read as the type it is served with. |
+| `Referrer-Policy` | Another site learns the app's host, never the address of a garden. |
+| `Permissions-Policy` | The app may use the camera; the microphone and the location are off. |
+
+A script, a picture or a request from another host does not work until it has
+its place in that file. The dev server sends none of these headers; the browser
+smoke tests run on a build served with them and fail when the app does
+something they forbid. `curl -I <address>` shows the headers of a deployed app.
+
 ## Release smoke checks
 
 Run `npm run test:browser` on the local stack first: it signs in, creates a
-garden, draws a bed in a draft, schedules and records its layout work, and
-reads the recorded garden on a computer and on a phone (see
+garden, keeps a note with a photo, draws a bed in a draft, schedules and records
+its layout work, and reads the recorded garden on a computer and on a phone (see
 [Verify changes](architecture.md#verify-changes)). Then check by hand:
 
 - Sign in with an account made by `npm run account`, choose its password, and

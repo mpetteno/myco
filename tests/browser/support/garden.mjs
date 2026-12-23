@@ -8,8 +8,25 @@ import { test as base, expect } from '@playwright/test';
 import { computer } from '../../../playwright.config.mjs';
 import { createAccount, deleteAccount } from './local-stack.mjs';
 
-/** A test with `account`: a new confirmed account, deleted with its gardens afterwards. */
+// What the browser refused because of the app's own Content-Security-Policy, on every page of a context.
+function refusals(context) {
+  const found = [];
+  context.on('console', (message) => {
+    if (message.text().includes('Content Security Policy')) found.push(message.text());
+  });
+  return found;
+}
+
+/**
+ * A test with `account`: a new confirmed account, deleted with its gardens afterwards. It fails when
+ * the app does something its security headers forbid.
+ */
 export const test = base.extend({
+  context: async ({ context }, provide) => {
+    const refused = refusals(context);
+    await provide(context);
+    expect(refused).toEqual([]);
+  },
   // oxlint-disable-next-line no-empty-pattern -- Playwright reads the fixtures a test asks for from this pattern
   account: async ({}, provide) => {
     const account = await createAccount();
@@ -34,8 +51,10 @@ export async function signIn(page, { email, password }) {
 /** Signs in on a computer next to the test's own browser, for work a phone cannot do. */
 export async function onComputer(browser, baseURL, work) {
   const context = await browser.newContext({ ...computer, baseURL });
+  const refused = refusals(context);
   try {
     await work(await context.newPage());
+    expect(refused).toEqual([]);
   } finally {
     await context.close();
   }

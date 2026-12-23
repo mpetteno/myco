@@ -748,7 +748,10 @@ Tests are grouped by what they need to run, then by app area:
 | `tests/browser/` | smoke tests of the real app in Chromium, on a computer and a phone, against the local Supabase stack | `npm run test:browser` (not part of `npm test`) |
 
 The browser smoke tests need the local stack (`npm run db:start`, with the
-migrations applied) and start the dev server themselves. Each test signs in as
+migrations applied). They build the app with the local settings into a folder of
+their own and serve it with Wrangler, so it answers with the hosted app's
+[security headers](deployment.md#security-headers); a test fails when the app
+does something those forbid. Each test signs in as
 a new confirmed account it makes through the local stack's admin API and
 deletes afterwards with its gardens; `tests/browser/support/local-stack.mjs`
 refuses any stack that is not on this machine. They are run before each
