@@ -175,3 +175,69 @@ test('numbers and words of an entry follow the language', async () => {
   assert.equal(shown.Attività, 'Semina diretta');
   assert.equal(shown.Mesi, 'apr–giu');
 });
+
+const red = { todo: 'red: found by the review of part 8h' };
+
+test("a product's small rate is shown as it is", red, async () => {
+  const data = fixture(false);
+  Object.assign(data.productCatalogue.products[0], { rate_amount: 0.0001, rate_unit: 'kg' });
+  await read(data, 'products', 'Compost tea');
+  assert.equal(values()['Label rate per square metre'], '0.0001 kg');
+});
+
+test("a cultivar's own note without a text in the language is not replaced by its crop's", red, async () => {
+  const data = fixture(false);
+  data.references.plant_guidance[0].watering_notes = 'Crop water';
+  data.references.plant_guidance.push({
+    id: 'own-care',
+    version: 1,
+    crop_id: 'crop',
+    cultivar_id: 'cultivar',
+    watering_notes: 'Own water',
+  });
+  data.translations = {
+    entries: [],
+    translations: [
+      {
+        entity: 'plant_guidance',
+        entry_id: 'own-care',
+        locale: 'en',
+        source_version: 1,
+        version: 1,
+        fields: { watering_notes: '' },
+      },
+    ],
+  };
+  await open(CataloguePage, { onBack() {} }, data);
+  await showCatalogueSection('plant_cultivars');
+  await act(async () => document.querySelector('[data-detail-entry="cultivar"]').click());
+  assert.equal('Watering notes' in values(), false);
+});
+
+test('two plants of a mixture with the same name are both shown', red, async (t) => {
+  const said = t.mock.method(console, 'error', () => {});
+  const data = fixture(false);
+  data.catalogue.crops.push({ ...data.catalogue.crops[0], id: 'other-crop' });
+  data.seedMixtures[0].components = [
+    { cropId: 'crop', cultivarId: null, percentage: 60 },
+    { cropId: 'other-crop', cultivarId: null, percentage: 40 },
+  ];
+  await read(data, 'seed_mixtures', 'Cover mix');
+  assert.deepEqual(
+    shownAll('dl dt').map((term) => term.textContent),
+    ['Watermelon', 'Watermelon'],
+  );
+  assert.equal(said.mock.callCount(), 0, 'no key twice');
+});
+
+test("a mixture's page has the focus on its title", red, async () => {
+  await read(fixture(false), 'seed_mixtures', 'Cover mix');
+  assert.equal(document.activeElement.textContent, 'Cover mix');
+});
+
+test('an activity with no months says it does not apply', red, async () => {
+  const data = fixture(false);
+  data.references.calendar_windows = [];
+  await read(data, 'plants', 'Watermelon');
+  assert.equal(values().Months, 'Does not apply');
+});

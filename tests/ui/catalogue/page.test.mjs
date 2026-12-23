@@ -891,3 +891,30 @@ test('notes have several lines in every form of the catalogue', async () => {
   await click('Add entry');
   assert.equal(document.getElementById('reference-notes').tagName, 'TEXTAREA', 'mulch_categories');
 });
+
+test(
+  'a refused calendar code takes the words of the last save away',
+  { todo: 'red: the last save is still said beside the refusal' },
+  async () => {
+    await open(SeasonalGuidance, {}, fixture());
+    await click('Calendar profiles');
+    await click('Add entry');
+    await change('reference-name', 'North');
+    await change('reference-code', 'north');
+    await click('Save entry');
+    assert.match(document.body.textContent, /Catalogue saved\./);
+    await change('reference-code', 'North Italy');
+    await click('Save entry');
+    assert.doesNotMatch(document.body.textContent, /Catalogue saved\./);
+  },
+);
+
+test('the calendars to choose from follow the alphabet', { todo: 'red: in the order they were added' }, async () => {
+  const data = fixture();
+  data.references.calendar_profiles.push({ id: 'alps', name: 'Alps', code: 'alps', notes: '', version: 1 });
+  await open(SeasonalGuidance, {}, data);
+  assert.deepEqual(
+    [...document.getElementById('growing-profile').options].map((option) => option.textContent),
+    ['Alps', 'Italy'],
+  );
+});
