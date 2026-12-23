@@ -4,7 +4,7 @@
  * See docs/catalogues.md, "Calendar and location".
  */
 
-import { MAX_NAME_LENGTH } from '@/domain/fieldLimits';
+import { MAX_NAME_LENGTH, MAX_PLACE_LENGTH } from '@/domain/fieldLimits';
 import { english } from '@/shared/i18n/i18n';
 import type { TranslationKey } from '@/shared/i18n/i18n';
 import { isObject } from '@/shared/types/isObject';
@@ -51,9 +51,6 @@ export type GardenLocation = {
 };
 
 const locationKeys: ReadonlySet<string> = new Set(['displayName', 'countryCode', 'regionCode', 'city']);
-
-// The full name of a place, as it is shown.
-const MAX_PLACE_LENGTH = 1000;
 
 export function createRegionLocation(regionCode: string, city = ''): GardenLocation | undefined {
   const name = city.trim();

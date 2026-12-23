@@ -6,7 +6,7 @@
  * the Supabase client.
  */
 
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, isAbsolute, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
@@ -16,10 +16,13 @@ import { reactPlugins } from '../../config/vite/react.ts';
 import { cachedCompile } from './compile-cache.mjs';
 
 // Inside node_modules, so a built module finds the packages it leaves out of its bundle.
-mkdirSync('node_modules/.tmp', { recursive: true });
+const modulesRoot = resolve('node_modules/.tmp');
+
+mkdirSync(modulesRoot, { recursive: true });
+removeAbandoned();
 
 /** Holds the built modules and the stand-ins a test writes for them. `cleanupModules` removes it. */
-export const moduleDirectory = mkdtempSync(resolve('node_modules/.tmp/myco-tests-'));
+export const moduleDirectory = mkdtempSync(join(modulesRoot, `myco-tests-${process.pid}-`));
 
 // The app reaches Supabase through one file. A built module never gets that file:
 // it gets a stand-in that hands out whatever `client` evaluates to when asked. When that
@@ -94,6 +97,25 @@ const leftOut = (external) => [
 /** Builds `entry` and imports it. Takes what `buildModule` takes. */
 export async function loadModule(entry, name, options) {
   return import(pathToFileURL(await buildModule(entry, name, options)).href);
+}
+
+// Removes the folders of test files that ended without `cleanupModules`: one that failed before
+// its first test, or was stopped. Node gives such a file no last word, so the next one does it.
+function removeAbandoned() {
+  for (const name of readdirSync(modulesRoot)) {
+    const owner = /^myco-tests-(\d+)-/.exec(name)?.[1];
+    if (owner && !isRunning(Number(owner))) rmSync(join(modulesRoot, name), { recursive: true, force: true });
+  }
+}
+
+// Signal 0 reaches nobody: it only asks whether the process is there.
+function isRunning(pid) {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (problem) {
+    return problem.code === 'EPERM';
+  }
 }
 
 export function cleanupModules() {

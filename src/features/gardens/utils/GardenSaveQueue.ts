@@ -31,12 +31,15 @@ export class GardenSaveQueue {
   private running: Promise<void> | null = null;
   private listeners = new Set<() => void>();
   private status: GardenSaveStatus = { state: 'saved' };
+  private current: SavedGarden;
+  private readonly save: Save;
+  private readonly onSaved: (garden: SavedGarden) => void;
 
-  constructor(
-    private current: SavedGarden,
-    private save: Save,
-    private onSaved: (garden: SavedGarden) => void,
-  ) {}
+  constructor(current: SavedGarden, save: Save, onSaved: (garden: SavedGarden) => void) {
+    this.current = current;
+    this.save = save;
+    this.onSaved = onSaved;
+  }
 
   getSnapshot = (): GardenSaveStatus => this.status;
   lastSavedGarden = (): SavedGarden => this.current;

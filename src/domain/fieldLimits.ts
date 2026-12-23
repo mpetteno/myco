@@ -7,6 +7,9 @@
 /** Names of gardens, beds, areas, crops, cultivars, materials, mixtures and composters. */
 export const MAX_NAME_LENGTH = 100;
 
+/** The full name of a garden's place, as it is shown. */
+export const MAX_PLACE_LENGTH = 1000;
+
 /** Titles of activities and records. */
 export const MAX_TITLE_LENGTH = 120;
 

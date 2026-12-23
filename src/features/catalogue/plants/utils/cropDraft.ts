@@ -5,11 +5,12 @@
  */
 
 import type { PlantCatalogue, CompanionRule, CompanionTarget, Crop } from '@/domain/catalogue/catalogue';
-import { companionTargetKey } from '@/domain/catalogue/catalogue';
+import { companionTargetKey, ruleSideWeights } from '@/domain/catalogue/catalogue';
 import { effectiveCalendar } from '@/domain/catalogue/cropGuidance';
 import { plantingMethods } from '@/domain/catalogue/referenceOptions';
 import { referenceSections } from '@/domain/catalogue/referenceTables';
 import type { ReferenceTablesWithCrops, ReferenceRow, RotationRule } from '@/domain/catalogue/referenceTables';
+import { sideWeight } from '@/domain/catalogue/rotationRules';
 import type { RuleSide } from '@/domain/catalogue/rotationRules';
 import { cropColumns, cultivarColumns } from '@/features/catalogue/utils/catalogueColumns';
 
@@ -18,9 +19,6 @@ import type { CropDraft, EditorRow, EditorTable } from './cropEditor';
 
 // A row that is already saved outranks any new one about the same pair.
 const SAVED_ROW_PRIORITY = 100;
-
-// How specific a rule's side is: a cultivar outranks a crop, a crop outranks a family.
-const targetWeights: Record<CompanionTarget['kind'], number> = { family: 0, crop: 1, cultivar: 3 };
 
 const detailKeys = [
   'name',
@@ -173,7 +171,7 @@ function companionRows(context: DraftContext, rules: readonly CompanionRule[]): 
       });
       return {
         row,
-        priority: own ? SAVED_ROW_PRIORITY : targetWeights[rule.first.kind] + targetWeights[rule.second.kind],
+        priority: own ? SAVED_ROW_PRIORITY : ruleSideWeights[rule.first.kind] + ruleSideWeights[rule.second.kind],
       };
     });
 }
@@ -260,9 +258,4 @@ function uniqueRelationships(rows: readonly RankedRow[]): EditorRow[] {
       selected.set(target, item);
   }
   return [...selected.values()].map((item) => item.row);
-}
-
-function sideWeight(cultivarId: unknown, cropId: unknown): number {
-  if (cultivarId) return targetWeights.cultivar;
-  return cropId ? targetWeights.crop : targetWeights.family;
 }

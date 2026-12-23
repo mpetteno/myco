@@ -125,6 +125,17 @@ test('Rename draft after a slow save gives the focus back, and opens nothing ove
   assert.deepEqual(openDialogs(), []);
 });
 
+test('Delete garden waits for the draft to be saved', async () => {
+  const release = await openSavingDraft();
+  f().gardenDeletions = [];
+  await press('Garden settings');
+  await press('Delete garden');
+  await press('Delete garden');
+  assert.equal(f().gardenDeletions.length, 0);
+  await release();
+  assert.equal(f().gardenDeletions.length, 1);
+});
+
 test('Calendar chosen while the draft is saved moves nobody out of the catalogue', async () => {
   const release = await openSavingDraft();
   await press('Menu');

@@ -7,12 +7,9 @@
 
 import type { CropSnapshot } from '@/domain/layout/cropSnapshot';
 
-import { companionTargetKey } from './catalogue';
+import { companionTargetKey, ruleSideWeights } from './catalogue';
 import type { RotationRelationship } from './referenceOptions';
 import type { RotationRule } from './referenceTables';
-
-// A rule about a cultivar outranks any mix of rules about its crop (1 a side) or family (0).
-const CULTIVAR_RULE_WEIGHT = 3;
 
 /** Which side of a rotation rule a crop is on: the one growing now or the one that grew before. */
 export type RuleSide = 'current' | 'previous';
@@ -27,6 +24,12 @@ export type RotationAdvice = {
   /** True when no rule matches and both crops belong to the same family, which is a crop to avoid. */
   readonly automatic: boolean;
 };
+
+/** How specific one side of a rule is, by what it names: `ruleSideWeights`. */
+export function sideWeight(cultivarId: string | null | undefined, cropId: string | null | undefined): number {
+  if (cultivarId) return ruleSideWeights.cultivar;
+  return cropId ? ruleSideWeights.crop : ruleSideWeights.family;
+}
 
 export const automaticFamilyPredecessor = (familyId: string | undefined): string | undefined =>
   familyId?.trim() ? companionTargetKey({ kind: 'family', id: familyId }) : undefined;
@@ -59,11 +62,6 @@ function ruleMatches(rule: RotationRule, side: RuleSide, crop: RotationCrop): bo
   if (rule[`${side}_cultivar_id`]) return rule[`${side}_cultivar_id`] === crop.cultivarId;
   if (rule[`${side}_crop_id`]) return rule[`${side}_crop_id`] === crop.id;
   return rule[`${side}_family_id`] === crop.familyId;
-}
-
-function sideWeight(cultivarId: string | null | undefined, cropId: string | null | undefined): number {
-  if (cultivarId) return CULTIVAR_RULE_WEIGHT;
-  return cropId ? 1 : 0;
 }
 
 function rotationRelationship(applicable: readonly RotationRule[], automatic: boolean): RotationAdvice['relationship'] {

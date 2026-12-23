@@ -121,16 +121,15 @@ test('the query library is left out of every built module, whatever the test lis
   }
 });
 
-test(
-  'a test file that fails before its first test leaves no folder behind',
-  { todo: 'red: only an after-hook removes the folder (Stage 9)' },
-  () => {
-    const file = "import { moduleDirectory } from './tests/support/loader.mjs'; console.log(moduleDirectory); throw 1;";
-    const { status, stdout } = spawnSync(process.execPath, ['--input-type=module', '--eval', file], {
-      encoding: 'utf8',
-    });
-    assert.equal(status, 1);
+test('the folder of a test file that ended without cleaning up goes with the next one, and a running one keeps its own', () => {
+  const load = (then) => {
+    const file = `import { moduleDirectory } from './tests/support/loader.mjs'; console.log(moduleDirectory); ${then}`;
+    const { stdout } = spawnSync(process.execPath, ['--input-type=module', '--eval', file], { encoding: 'utf8' });
     assert.match(stdout, /myco-tests-/);
-    assert.equal(existsSync(stdout.trim()), false);
-  },
-);
+    return stdout.trim();
+  };
+  const abandoned = load('throw new Error();');
+  load("import('./tests/support/loader.mjs').then((loader) => loader.cleanupModules());");
+  assert.equal(existsSync(abandoned), false);
+  assert.equal(existsSync(moduleDirectory), true);
+});

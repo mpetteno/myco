@@ -109,6 +109,7 @@ export function greenManureArea(garden: GardenDocument, activity: ActivityPropos
   ) {
     return { ...area, mixture: area.sowing.mixture };
   }
+  return undefined;
 }
 
 export function greenManureCutWindow(profile: GreenManureProfile, sowingDay: string): DateRange | undefined {
@@ -122,5 +123,5 @@ export function greenManureCutWindow(profile: GreenManureProfile, sowingDay: str
     return { start: `${label}-04-01`, end: `${label}-05-31` };
   }
   const start = addDays(sowingDay, SPRING_CUT_EARLIEST_DAYS);
-  if (start) return { start, end: addDays(sowingDay, SPRING_CUT_LATEST_DAYS) ?? LAST_DAY };
+  return start ? { start, end: addDays(sowingDay, SPRING_CUT_LATEST_DAYS) ?? LAST_DAY } : undefined;
 }

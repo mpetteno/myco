@@ -295,29 +295,25 @@ test('the props budget reads a props type from another file, behind a rest eleme
   ]);
 });
 
-test(
-  'the props budget reads a file that exports a whole module under a name',
-  { todo: 'red: the lint run stops (Stage 9)' },
-  (t) => {
-    const reported = runBudgets(
-      t,
-      { 'react-budgets/max-props': ['warn', { max: 1 }] },
-      {
-        'src/utils/sizes.ts': 'export const small = 1;\n',
-        'src/components/Panel.tsx': [
-          "export * as sizes from '../utils/sizes';",
-          "export * from '../utils/sizes';",
-          '',
-          'type PanelProps = { a: string; b: string };',
-          '',
-          'export function Panel({ a, b }: PanelProps) { return a + b; }',
-          '',
-        ].join('\n'),
-      },
-    );
-    assert.deepEqual(reported, ["src/components/Panel.tsx: Component 'Panel' takes 2 props. Maximum allowed is 1."]);
-  },
-);
+test('the props budget reads a file that exports a whole module under a name', (t) => {
+  const reported = runBudgets(
+    t,
+    { 'react-budgets/max-props': ['warn', { max: 1 }] },
+    {
+      'src/utils/sizes.ts': 'export const small = 1;\n',
+      'src/components/Panel.tsx': [
+        "export * as sizes from '../utils/sizes';",
+        "export * from '../utils/sizes';",
+        '',
+        'type PanelProps = { a: string; b: string };',
+        '',
+        'export function Panel({ a, b }: PanelProps) { return a + b; }',
+        '',
+      ].join('\n'),
+    },
+  );
+  assert.deepEqual(reported, ["src/components/Panel.tsx: Component 'Panel' takes 2 props. Maximum allowed is 1."]);
+});
 
 test('the props budget reads props that come in alternatives as the names of every branch', (t) => {
   const reported = runBudgets(

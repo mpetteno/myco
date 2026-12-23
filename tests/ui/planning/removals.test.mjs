@@ -315,6 +315,38 @@ test('removing an activity that resized the garden saves the earlier size', asyn
   assert.deepEqual(f().drafts[0].document.dimensions, garden.dimensions);
 });
 
+test('a removal that leaves a garden no draft can be is refused with its reason, and stays pending', async () => {
+  const larger = { widthCm: garden.dimensions.widthCm + 100, lengthCm: garden.dimensions.lengthCm };
+  const added = { ...garden.beds[0], id: 'new-bed', name: 'New bed', xCm: garden.dimensions.widthCm };
+  const document = { ...garden, dimensions: larger, beds: [...garden.beds, added] };
+  await open({
+    drafts: [draft('draft-a', 'Spring', document)],
+    activityProposals: () => [
+      {
+        type: 'layout',
+        changes: [{ facet: 'garden', bed: null, area: null, before: garden.dimensions, after: larger }],
+      },
+      {
+        type: 'layout',
+        bedId: added.id,
+        changes: [{ facet: 'bed', bed: added.id, area: null, before: null, after: added }],
+      },
+    ],
+  });
+  await editDraft();
+  await click('Plan draft');
+  // The garden goes back to its earlier size, and the new bed is past its edge.
+  await act(async () => rowButton(planRows()[0], 'Remove from draft').click());
+  await click('Save draft changes');
+  const said = visible('[role="alert"]')
+    .map((item) => item.textContent)
+    .join(' ');
+  assert.match(said, /A bed has invalid dimensions or a position outside the garden\./);
+  assert.equal(f().draftWrites?.length ?? 0, 0);
+  assert.deepEqual(f().drafts[0].document.dimensions, larger);
+  assert.match(currentForm().textContent, /Pending activity removals/);
+});
+
 test('removing planting and mulch activities restores only those editor objects', async () => {
   const original = patternArea('single', { lengthCm: 100, mulch: [mulchArea().mulch[0]] });
   const edited = {

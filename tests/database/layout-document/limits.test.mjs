@@ -63,10 +63,94 @@ const gardens = {
   server: (beds) => server('valid_scene($1)', { name: 'Garden', dimensions: { widthCm: 500, lengthCm: 500 }, beds }),
 };
 
+const documents = {
+  client: (garden) => !model.validateGarden(garden),
+  server: (garden) => server('valid_scene($1)', garden),
+};
+
+const document = (values) => ({ name: 'Garden', dimensions: { widthCm: 500, lengthCm: 500 }, beds: [], ...values });
+
+const composter = {
+  id: '00000000-0000-4000-8000-00000000000a',
+  name: 'Rear composter',
+  shape: 'cube',
+  sideCm: 60,
+  xCm: 0,
+  yCm: 0,
+};
+
+// Whether the database takes a row or refuses it by a check; what it writes is taken back.
+const takes = (insert) =>
+  db.transaction(async (transaction) => {
+    const accepted = await insert(transaction).then(
+      () => true,
+      (problem) => {
+        if (problem.code !== '23514') throw problem;
+        return false;
+      },
+    );
+    await transaction.rollback();
+    return accepted;
+  });
+
+const locations = {
+  client: (location) => model.validGardenLocation(location),
+  server: (location) =>
+    takes(async (transaction) => {
+      const user = '00000000-0000-4000-8000-00000000000b';
+      await transaction.query(
+        `with profile as (insert into public.calendar_profiles(name, code) values ('Limits', 'limits') returning id)
+         insert into public.calendar_coverage(calendar_profile_id, country_code, region_code)
+         select id, 'IT', 'IT-25' from profile`,
+      );
+      await transaction.query('insert into auth.users(id, email) values ($1, $2)', [user, 'limits@example.test']);
+      await transaction.query(
+        'insert into public.gardens(owner_id, name, width_cm, length_cm, location) values ($1, $2, 500, 500, $3)',
+        [user, 'Garden', JSON.stringify(location)],
+      );
+    }),
+};
+
+const region = { countryCode: 'IT', regionCode: 'IT-25', displayName: 'Lombardia' };
+
+const scientificNames = {
+  client: (scientificName) =>
+    !model.validateCropDetails({
+      name: 'Type A',
+      notes: '',
+      familyId: 'family',
+      scientificName,
+      plantSpacingCm: null,
+      rowSpacingCm: null,
+      borderDistanceCm: 15,
+    }),
+  server: (scientificName) =>
+    takes(async (transaction) => {
+      const { rows: families } = await transaction.query(
+        "insert into public.plant_families(name) values ('Family of the limits') returning id",
+      );
+      await transaction.query('insert into public.crops(family_id, name, scientific_name) values ($1, $2, $3)', [
+        families[0].id,
+        'Type A',
+        scientificName,
+      ]);
+    }),
+};
+
 const crop = { id: 'type-a', name: 'Type A', typeVersion: 1 };
 const link = { bedId: 'bed-a', areaId: 'area-a', cropKey: 'type-a', transplantOnly: true };
 
 const cases = [
+  ['the name of a garden', 'MAX_NAME_LENGTH', documents, (n) => document({ name: text(n) })],
+  [
+    'the name of a composter',
+    'MAX_NAME_LENGTH',
+    documents,
+    (n) => document({ composters: [{ ...composter, name: text(n) }] }),
+  ],
+  ['the place of a garden', 'MAX_PLACE_LENGTH', locations, (n) => ({ ...region, displayName: text(n) })],
+  ['the city of a garden', 'MAX_NAME_LENGTH', locations, (n) => ({ ...region, city: text(n) })],
+  ['the scientific name of a crop', 'MAX_SCIENTIFIC_NAME_LENGTH', scientificNames, (n) => text(n)],
   ['the name of a bed', 'MAX_NAME_LENGTH', gardens, (n) => [{ ...bed, name: text(n) }]],
   ['the identifier of a bed', 'MAX_ID_LENGTH', gardens, (n) => [{ ...bed, id: text(n) }]],
   ['the name of an area', 'MAX_NAME_LENGTH', plans, (n) => [rows({ name: text(n) })]],

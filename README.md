@@ -80,3 +80,7 @@ Tailwind CSS. Supabase supplies Auth, PostgreSQL, Storage and the Edge Functions
 for calendar sync and photo cleanup. Application code lives in `src/`, SQL in
 `db/migrations/` (applied by `scripts/db/migrate.mjs`), Edge Functions in
 `supabase/functions/`, and test suites in `tests/`.
+
+## Licence
+
+Copyright 2026 Matteo Pettenò. Myco is released under the [Apache License 2.0](LICENSE).

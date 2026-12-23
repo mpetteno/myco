@@ -196,6 +196,7 @@ export function activityAreaLabel(
     const number = bed ? scopeAreas(bed).indexOf(areaId) + 1 : 0;
     if (number) return t('editor.areaNumber', { number });
   }
+  return undefined;
 }
 
 export function scopedSeedbed(garden: GardenDocument, type: SeedbedActivityType, scope: AreaScope): SeedbedLine[] {

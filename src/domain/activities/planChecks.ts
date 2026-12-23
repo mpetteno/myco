@@ -96,7 +96,7 @@ function sowingProblem(row: DraftActivity, referencesLoaded: boolean): Translati
   if (row.activityType !== 'seedbed_sowing') return;
   if (!referencesLoaded && !row.sowingBatchId && row.seedbedLines?.some((line) => line.sources.length))
     return 'seedbed.loadingSurvival';
-  if (row.seedbedLines?.some((line) => !validActual(line.planned))) return 'seedbed.checkQuantities';
+  return row.seedbedLines?.some((line) => !validActual(line.planned)) ? 'seedbed.checkQuantities' : undefined;
 }
 
 function positionProblem(row: DraftActivity, positionPlan: PositionPlan | undefined): TranslationKey | undefined {
@@ -111,6 +111,7 @@ function positionProblem(row: DraftActivity, positionPlan: PositionPlan | undefi
     positionPlan.batch.positions.some((position) => !available.has(position))
   )
     return 'activity.invalidTransplantPositions';
+  return undefined;
 }
 
 // Why a green manure cut cannot go ahead: its sowing is not scheduled with it, not done yet, or dated after it.
@@ -122,5 +123,5 @@ function cutProblem(row: DraftActivity, check: RowCheck): TranslationKey | undef
     return record ? 'greenManure.waitForSowing' : 'greenManure.scheduleSowingFirst';
   }
   if (record && relatedById.get(cut.sowingId ?? '')?.status !== 'completed') return 'greenManure.waitForSowing';
-  if (sowingDate(cut.sowingId) > row.plannedDate) return 'greenManure.cutDateOrder';
+  return sowingDate(cut.sowingId) > row.plannedDate ? 'greenManure.cutDateOrder' : undefined;
 }

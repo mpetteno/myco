@@ -1,7 +1,7 @@
 /*
  * Loads the garden workspace for the UI tests with the repository stand-ins of
- * tests/support/stand-ins (they read `globalThis.__fixture`) and, unless a test asks for the
- * real one, a stand-in for the canvas.
+ * tests/support/stand-ins (they read `globalThis.__fixture`) and a stand-in for the canvas.
+ * The real canvas is tested in tests/ui/layout-editor/focused-canvas.test.mjs.
  */
 
 import assert from 'node:assert/strict';
@@ -69,15 +69,15 @@ writeFileSync(
   export const Circle = (props) => { globalThis.__resizeHandles?.push(props); return null; };`,
 );
 
-export const editorFixturePlugin = (realCanvas = false) => {
+export const editorFixturePlugin = () => {
   const repositories = standInPlugin();
   return {
     name: 'editor-fixtures',
     enforce: 'pre',
     resolveId(source) {
-      if (!realCanvas && (source.endsWith('/BedPlantingMarks') || source.endsWith('/AreaPlanCanvas'))) return canvas;
-      if (!realCanvas && source.endsWith('/GardenCanvas')) return gardenCanvas;
-      if (!realCanvas && source === 'react-konva') return konva;
+      if (source.endsWith('/BedPlantingMarks') || source.endsWith('/AreaPlanCanvas')) return canvas;
+      if (source.endsWith('/GardenCanvas')) return gardenCanvas;
+      if (source === 'react-konva') return konva;
       return repositories.resolveId(source);
     },
   };

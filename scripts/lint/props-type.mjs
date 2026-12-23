@@ -40,7 +40,8 @@ export function declarationsOf(program) {
       if (isFunction(declarator.init) && declarator.id.type === 'Identifier')
         functions.set(declarator.id.name, declarator.init);
     }
-    for (const specifier of declaration.source ? declaration.specifiers : []) {
+    // `export * from` and `export * as name from` name nothing one by one.
+    for (const specifier of declaration.source ? (declaration.specifiers ?? []) : []) {
       // `import { a as b } from` names b here; `export { a as b } from` names b for the files that import it.
       const local = specifier.type === 'ExportSpecifier' ? specifier.exported : specifier.local;
       const remote = specifier.type === 'ExportSpecifier' ? specifier.local : specifier.imported;
