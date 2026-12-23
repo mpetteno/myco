@@ -110,6 +110,7 @@ const noteKeys = [
   'noteWrites',
   'noteDelete',
   'photoUpload',
+  'photoDownloads',
 ] as const satisfies readonly (keyof StandInFixture)[];
 
 const calendarSyncKeys = [

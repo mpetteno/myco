@@ -199,3 +199,35 @@ test("an activity whose changes or seedbed lines have another shape is refused b
   answering({ activity_type: 'transplant', seedbed_lines: [{ crop: 5, planned: 3, buffer: 0, sources: [] }] });
   await assert.rejects(api.loadGardensWork(['garden']), { kind: 'unknown', message: /seedbed_lines/ });
 });
+
+// Runs `read` with the check of the garden's access unanswered, and says which tables were asked meanwhile.
+async function askedBesideTheCheck(read) {
+  let answer;
+  const checked = new Promise((resolve) => {
+    answer = () => resolve({ data: [{ id: 'garden' }] });
+  });
+  const { requests } = fakeSupabase(({ url }) => {
+    if (!url.pathname.endsWith('gardens')) return { data: [] };
+    // One garden is asked for as one row.
+    return url.searchParams.get('id')?.startsWith('eq.') ? checked.then(() => ({ data: { id: 'garden' } })) : checked;
+  });
+  const reading = read();
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  const asked = requests.map(({ url }) => url.pathname.split('/').at(-1)).sort();
+  answer();
+  await reading;
+  return asked;
+}
+
+test(
+  'the check of a garden’s access and the reads of its work and records leave together',
+  { todo: 'red: the reads wait for the check of the garden’s access (Stage 9)' },
+  async () => {
+    assert.deepEqual(await askedBesideTheCheck(() => api.loadGardensWork(['garden'])), [
+      'garden_activities',
+      'garden_record_summaries',
+      'gardens',
+    ]);
+    assert.deepEqual(await askedBesideTheCheck(() => api.loadRecords('garden')), ['garden_records', 'gardens']);
+  },
+);

@@ -6,6 +6,7 @@
  */
 
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { after, test } from 'node:test';
 
 import { cleanupModules, loadModule } from '../../support/loader.mjs';
@@ -99,3 +100,17 @@ test('a page asks for one row more than it shows and says whether more follow', 
   assert.equal(last.rows.length, 20);
   assert.equal(last.hasMore, false);
 });
+
+test(
+  'a page is as long as the API lets an answer be',
+  { todo: 'red: lists are read 200 rows at a time (Stage 9)' },
+  async () => {
+    const { readAllAfter } = await helpers();
+    const most = Number(/"max_rows": (\d+)/.exec(readFileSync('supabase/config.jsonc', 'utf8'))[1]);
+    const { client, requests } = fakeSupabase([{ data: [] }]);
+    await readAllAfter('record_order', (after, limit) =>
+      client.from('garden_records').select('id,record_order').gt('record_order', after).limit(limit),
+    );
+    assert.equal(requests[0].url.searchParams.get('limit'), String(most));
+  },
+);

@@ -33,6 +33,8 @@ function ageHistory(t) {
   aged.add(t);
 }
 
+const f = () => globalThis.__fixture;
+
 const focusWindow = () => act(async () => window.dispatchEvent(new window.Event('focus')));
 
 function suggestionOptions() {
@@ -664,3 +666,24 @@ test('an advice with no notes ends without a colon', async () => {
     reasons.join('\n'),
   );
 });
+
+test(
+  'with its panel closed, advice reads nothing and is worked out for nobody',
+  { todo: 'red: the advice is read and worked out with its panel closed (Stage 9)' },
+  async () => {
+    await openBed({ ...bed, areaPlan: areaPlan(rows()) }, suggestionOptions());
+    const read = () => ({
+      history: f().suggestionReads ?? 0,
+      references: (f().reads ?? []).filter((name) => name === 'reference').length,
+    });
+    assert.deepEqual(read(), { history: 0, references: 0 });
+    await click('Advice');
+    assert.ok(suggestionsPanel().querySelector('article'));
+    assert.deepEqual(read(), { history: 1, references: 1 });
+    // Closed and opened again, it shows what it read.
+    await click('Summary');
+    await click('Advice');
+    assert.ok(suggestionsPanel().querySelector('article'));
+    assert.deepEqual(read(), { history: 1, references: 1 });
+  },
+);

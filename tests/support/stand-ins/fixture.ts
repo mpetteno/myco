@@ -218,6 +218,7 @@ export type StandInFixture = {
   noteWrites?: Record<string, unknown>[];
   noteDelete?: Gate;
   photoUpload?: (file: File) => unknown;
+  photoDownloads?: number;
 
   /** The saves whose next answer is lost, once each, after they were written. */
   lostAnswers?: LosableRequest[];

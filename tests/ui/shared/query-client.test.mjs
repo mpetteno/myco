@@ -228,3 +228,19 @@ test('a screen a test mounts reads under the test’s own store', async () => {
   assert.equal(seen, page.queries());
   assert.equal(seen.getDefaultOptions().queries.retry, false, 'a failed read shows at once in a test');
 });
+
+test(
+  'a photo is kept as long as the person stays signed in, and never read again',
+  { todo: 'red: a photo is downloaded again each time it is shown (Stage 9)' },
+  async (t) => {
+    t.mock.timers.enable({ apis: ['Date', 'setTimeout'], now: start });
+    const client = await store();
+    const read = counted();
+    screen(client, ['photo', 'garden-a/photo-1'], read).stop();
+    await settle();
+    t.mock.timers.tick(24 * 60 * minute);
+    screen(client, ['photo', 'garden-a/photo-1'], read);
+    await focus();
+    assert.equal(read.count, 1);
+  },
+);

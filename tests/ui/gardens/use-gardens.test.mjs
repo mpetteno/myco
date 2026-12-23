@@ -229,3 +229,24 @@ test('a list read before a garden was opened keeps that garden when it answers a
   );
   await unmount();
 });
+
+test(
+  'the garden the app opens comes from the list just read, with no read of its own',
+  { todo: 'red: the garden opened first is read twice (Stage 9)' },
+  async () => {
+    window.sessionStorage.clear();
+    window.history.replaceState(null, '', '/');
+    const first = { id: 'first', name: 'Garden', version: 3 };
+    // Reading the garden by itself is refused, so only the list can answer.
+    globalThis.__fixture = gardensFixture({ gardens: [first], deniedGardenId: 'first' });
+    let store;
+    function Probe() {
+      store = useGardens('owner');
+      return null;
+    }
+    const root = setRoot(createRoot(document.getElementById('root')));
+    await act(async () => root.render(underAddress(createElement(Probe))));
+    assert.deepEqual(store.active, { ...first, beds: [] });
+    await unmount();
+  },
+);

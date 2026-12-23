@@ -117,3 +117,30 @@ test('the focus goes to Capture photo, and back to Take photo', async () => {
     Object.defineProperty(navigator, 'mediaDevices', { configurable: true, value: devices });
   }
 });
+
+const photoNote = {
+  id: 'note-photo',
+  version: 1,
+  target: { kind: 'garden' },
+  observedOn: '2026-03-01',
+  createdAt: '2026-03-01T08:00:00.000Z',
+  body: 'First tomato',
+  category: 'observation',
+  photoPath: 'garden-a/photo-1',
+};
+
+test(
+  'a saved photo is downloaded once, however often it is shown',
+  { todo: 'red: a photo is downloaded again each time it is shown (Stage 9)' },
+  async () => {
+    await open({ notes: [structuredClone(photoNote)] });
+    const shown = () => document.querySelector('img[alt="Photo attached to note"]');
+    await click('Notes');
+    assert.ok(shown());
+    await click('Back to garden');
+    assert.equal(shown(), null);
+    await click('Notes');
+    assert.ok(shown());
+    assert.equal(f().photoDownloads, 1);
+  },
+);
