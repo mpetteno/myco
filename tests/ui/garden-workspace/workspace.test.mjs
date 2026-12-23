@@ -994,3 +994,24 @@ test('the banner that reads the garden again says Reload', async () => {
   const failure = visible('[role="alert"]').find((item) => /Check your connection/.test(item.textContent));
   assert.equal(failure.querySelector('button').textContent, 'Reload');
 });
+
+test(
+  'a draft opened after the seedbed was viewed is the draft: its notes, and Back to its bed',
+  { todo: 'red: it counts as the seedbed' },
+  async () => {
+    await open();
+    await switchPage('actualState');
+    await switchView('seedbed');
+    await editDraft();
+    await click('Select fixture bed');
+    await click('Edit bed');
+    await click('Notes');
+    await click('Add note');
+    assert.equal(field('Location').value, `bed:${garden.beds[0].id}`);
+    await click('Cancel');
+    await clickBack('Back to bed');
+    await click('Menu');
+    await click('Calendar');
+    await clickBack('Back to bed');
+  },
+);

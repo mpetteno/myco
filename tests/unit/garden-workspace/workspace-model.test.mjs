@@ -471,14 +471,19 @@ test('a copy, a rename and a revision show inside the screen they were opened on
   assert.equal(model.shown({ ...at, action: action('rename') }, around).inlineDialogSurface, undefined);
 });
 
-test("the editor underneath is the drafts page's layout with a draft or a correction and no list of drafts", async () => {
-  const { model, at } = await start({ page: 'drafts' });
-  assert.equal(model.shown(at, around).editorUnderneath, true);
-  assert.equal(model.shown(at, { ...around, draftId: undefined }).editorUnderneath, false);
-  assert.equal(model.shown(at, { ...around, draftId: undefined, correcting: true }).editorUnderneath, true);
-  assert.equal(model.shown({ ...at, draftListOpen: true }, around).editorUnderneath, false);
-  assert.equal(model.shown({ ...at, gardenView: 'seedbed' }, around).editorUnderneath, false);
-});
+test(
+  'the editor underneath is the drafts page with a draft or a correction and no list of drafts',
+  { todo: 'red: the view of Actual state counts too' },
+  async () => {
+    const { model, at } = await start({ page: 'drafts' });
+    assert.equal(model.shown(at, around).editorUnderneath, true);
+    assert.equal(model.shown(at, { ...around, draftId: undefined }).editorUnderneath, false);
+    assert.equal(model.shown(at, { ...around, draftId: undefined, correcting: true }).editorUnderneath, true);
+    assert.equal(model.shown({ ...at, draftListOpen: true }, around).editorUnderneath, false);
+    // The view is Actual state's: it says nothing of a draft.
+    assert.equal(model.shown({ ...at, gardenView: 'seedbed' }, around).editorUnderneath, true);
+  },
+);
 
 test('the drafts show their list while the list of drafts is open or no draft is, unless a record is corrected', async () => {
   const { model, at } = await start({ page: 'drafts' });
