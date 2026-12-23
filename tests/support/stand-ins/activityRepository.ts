@@ -217,6 +217,7 @@ export const reviewDraftActivities: typeof Real.reviewDraftActivities = async (s
       date: activity.plannedDate,
       type: activity.activityType,
       bedId: activity.bedId,
+      bedName: activity.bedName,
       areaId: activity.areaId,
       status: activity.status,
       changes: activity.activityChanges,

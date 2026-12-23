@@ -12,11 +12,12 @@ import {
   alerts,
   chooseScope,
   gardenChoices,
+  openCalendar,
   openTwoGardens,
   other,
   settle,
 } from '../../support/ui/work-calendar.mjs';
-import { act, click, f, garden, visible } from '../../support/ui/workspace.mjs';
+import { act, click, clickBack, f, garden, visible } from '../../support/ui/workspace.mjs';
 
 test("the full calendar shows this garden's work, then every garden's with its name, then the chosen gardens'", async (t) => {
   await openTwoGardens(t);
@@ -107,3 +108,24 @@ test('the calendar tab and its list are both called Activities', async (t) => {
   assert.ok(tab.includes('Activities'), tab.join(', '));
   assert.ok(visible('h2').some((heading) => heading.textContent === 'Activities'));
 });
+
+test(
+  'the full calendar opens on the month of the day it is opened from, with its filters',
+  { todo: 'red: the month it was left on' },
+  async (t) => {
+    await openTwoGardens(t);
+    const month = () => visible('section[aria-label="Month calendar"] h2')[0].textContent;
+    await chooseScope('all');
+    await click('Previous work month');
+    await click('Previous work month');
+    assert.equal(month(), 'October 2026');
+    // A look at the other view is no new opening.
+    await click('Seasonal guidance');
+    await click('Activities');
+    assert.equal(month(), 'October 2026');
+    await clickBack('Back to garden');
+    await openCalendar();
+    assert.equal(month(), 'December 2026');
+    assert.equal(visible('#work-gardens')[0].value, 'all', 'the filters stay');
+  },
+);

@@ -197,6 +197,36 @@ test('scheduled activities come back in the order their rows were sent', async (
   );
 });
 
+test('a refused schedule says which of its rows was refused', { todo: 'red: no detail' }, async () => {
+  const garden = await createGarden();
+  const draft = await save(garden, base);
+  const info = await review(draft);
+  const refusal = (rows) =>
+    schedule(draft, info, rows).then(
+      () => assert.fail('the schedule was accepted'),
+      ({ code, detail }) => [code, detail],
+    );
+  assert.deepEqual(await refusal([work('care'), work('harvest'), { ...work('other'), title: ' ' }]), [
+    '22023',
+    'activity 3',
+  ]);
+  // A date that is none, which no check words, keeps its own code.
+  assert.deepEqual(await refusal([work('care'), work('other', 'soon')]), ['22007', 'activity 2']);
+  await rejectsWith(schedule({ ...draft, version: draft.version + 1 }, info, [work('care')]), '40001');
+});
+
+test(
+  'the review names the bed of an activity, also one the draft no longer has',
+  { todo: 'red: no bed name' },
+  async () => {
+    const garden = await createGarden();
+    const draft = await save(garden, base);
+    await schedule(draft, await review(draft), [work('care')]);
+    const without = await save(garden, { ...base, beds: [] }, draft.id, draft.version);
+    assert.equal((await review(without)).related[0].bedName, bed.name);
+  },
+);
+
 test('the planner works out today from the time zone it is sent', async () => {
   const garden = await createGarden();
   const baseline = await one('select id from public.garden_records where garden_id=$1', [garden]);
