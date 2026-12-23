@@ -16,6 +16,7 @@ import {
   documentOf,
   draft,
   emulatePhone,
+  escape,
   field,
   garden,
   open,
@@ -191,6 +192,26 @@ test('the catalogue leads back one step at a time, and the bed left open is ther
   assert.equal(heading(), garden.name);
   assert.equal(path(), '/g/garden-a');
 });
+
+// Chrome on Android asks an open window to close on Back, before the history: a `cancel`, or only
+// a `close` when the person has not touched the page since the last one.
+test(
+  "Back that Android gives to the window itself does what the window's arrow does",
+  { todo: 'red: the whole window closes' },
+  async (t) => {
+    await openPhone(t);
+    await click('Garden settings');
+    await click('Rename garden');
+    await escape();
+    assert.deepEqual(openDialogs(), ['Garden settings']);
+    await click('Rename garden');
+    await act(async () => document.querySelector('dialog[open]').close());
+    await settled();
+    assert.deepEqual(openDialogs(), ['Garden settings']);
+    await escape();
+    assert.deepEqual(openDialogs(), []);
+  },
+);
 
 test('on a computer Back goes between addresses only: a window adds no entry', async () => {
   startAt('/catalogue');
