@@ -15,8 +15,11 @@ import {
   editDraft,
   emulatePhone,
   open,
+  planCalendar,
+  planCards,
   rowButton,
   transplantReadinessFixture,
+  withManualSowing,
 } from '../../support/ui/workspace.mjs';
 
 const notice = () =>
@@ -109,3 +112,21 @@ test('the button and its words are in Italian, on a phone too', async (t) => {
   assert.equal(notice(), '1 data aggiunta');
   assert.ok(button('Annulla'));
 });
+
+test(
+  'the calendar of a sowing goes to the date it is given, wherever it was',
+  { todo: 'red: it stays where it was' },
+  async (t) => {
+    t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-03-10T10:00:00Z') });
+    await open(withManualSowing(transplantReadinessFixture()));
+    await editDraft();
+    await click('Plan draft');
+    const calendar = () => planCalendar(planCards('Seedbed')[0]);
+    const chosen = () =>
+      calendar().querySelector('button[data-month-day][aria-pressed="true"]')?.getAttribute('aria-label');
+    await act(async () => rowButton(calendar(), 'Today').click());
+    assert.match(chosen(), /Mar 10/);
+    await press('Use suggested dates');
+    assert.match(chosen(), /Mar 21/);
+  },
+);
