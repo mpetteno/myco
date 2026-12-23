@@ -1,14 +1,22 @@
-import { useState } from 'react';
-
 import type { RectCm } from '@/domain/layout/geometry';
-import { positionMarks, positionState, rangeSelection } from '@/features/planning/utils/positionMarks';
+import { usePositionPicking } from '@/features/planning/hooks/usePositionPicking';
+import type { RangeStep } from '@/features/planning/hooks/usePositionPicking';
+import { pickerDrawing, SPOT_PX } from '@/features/planning/utils/pickerDrawing';
+import type { PickerPoint } from '@/features/planning/utils/pickerDrawing';
+import { positionMarks, positionState } from '@/features/planning/utils/positionMarks';
+import type { PositionState } from '@/features/planning/utils/positionMarks';
+import type { TranslationKey } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
+import { subduedText } from '@/shared/ui/classNames';
+import { StatusText } from '@/shared/ui/StatusText';
 
 import { PositionControls } from './PositionControls';
 import { PositionPoint } from './PositionPoint';
-import type { PickerPoint } from './PositionPoint';
 
-const POSITIONS_PER_PAGE = 180;
+const rangeHelp = {
+  first: 'planning.rangeFirst',
+  last: 'planning.rangeLast',
+} as const satisfies Record<Exclude<RangeStep, undefined>, TranslationKey>;
 
 /** Positions other activities already use: scheduled, assigned to another batch, or planted. */
 export type TakenPositions = {
@@ -27,6 +35,7 @@ type Props = {
   heading?: string;
 };
 
+/** The plants of an area as they stand in its rows, to choose which ones a transplant moves or to see them. */
 export function TransplantPositionPicker({
   layout,
   selected,
@@ -37,82 +46,60 @@ export function TransplantPositionPicker({
   heading,
 }: Props) {
   const { t } = useI18n();
-  const [page, setPage] = useState(0);
-  const [anchor, setAnchor] = useState<{ id: string; selecting: boolean }>();
+  const picking = usePositionPicking({ points: layout.points, selected, selectable, onChange });
+  const { shown, rangeStep, canPick } = picking;
   const { scheduled = [], assigned = [], planted = [] } = taken;
-  const pages = Math.ceil(layout.points.length / POSITIONS_PER_PAGE);
-  const currentPage = Math.min(page, Math.max(0, pages - 1));
-  const points = layout.points.slice(currentPage * POSITIONS_PER_PAGE, (currentPage + 1) * POSITIONS_PER_PAGE);
-  const editable = new Set(selectable);
   const sets = {
     planted: new Set(planted),
     scheduled: new Set(scheduled),
     assigned: new Set(assigned),
     selected: new Set(selected),
   };
-  const width = axisSize(
-    points.map((point) => point.xCm),
-    layout.area.widthCm,
-    220,
-  );
-  const height = axisSize(
-    points.map((point) => point.yCm),
-    layout.area.lengthCm,
-    100,
-  );
-  const legend = [
+  const drawing = pickerDrawing(shown);
+  const legend: PositionState[] = [
     'selected',
     ...(onChange ? (['available'] as const) : []),
     ...(scheduled.length ? (['scheduled'] as const) : []),
     ...(assigned.length ? (['assigned'] as const) : []),
     ...(planted.length ? (['planted'] as const) : []),
-  ] as const;
+  ];
   const label = heading ?? t(recording ? 'planning.actualPositions' : 'planning.transplantPositions');
-
-  function selectPosition(id: string, extend: boolean) {
-    if (extend && anchor && editable.has(anchor.id)) {
-      const range = { from: anchor.id, to: id, selecting: anchor.selecting };
-      const next = rangeSelection(layout.points, range, { selected, editable });
-      if (next) {
-        onChange?.(next);
-        return;
-      }
-    }
-    const selecting = !sets.selected.has(id);
-    setAnchor({ id, selecting });
-    onChange?.(selecting ? [...selected, id] : selected.filter((value) => value !== id));
-  }
-
-  function replaceSelection(positions: readonly string[]) {
-    setAnchor(undefined);
-    onChange?.(positions);
-  }
 
   return (
     <section aria-label={label} className="space-y-2 text-sm">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h5 className="font-semibold">{label}</h5>
+        <h3 className="font-semibold">{label}</h3>
         <span role={onChange ? 'status' : undefined}>
           {t(recording ? 'planning.actualPositionCount' : 'planning.selectedPositionCount', { count: selected.length })}
         </span>
       </div>
       <div
+        // A page starts from its first plants.
+        key={picking.page}
         role="group"
         aria-label={label}
-        className="max-h-72 overflow-auto rounded-lg border border-stone-300 bg-stone-100 dark:border-stone-700 dark:bg-stone-900"
+        className="max-h-96 overflow-auto rounded-lg border border-stone-300 bg-stone-100 dark:border-stone-700 dark:bg-stone-900"
+        onKeyDown={picking.onKeyDown}
       >
-        <div className="relative min-w-full" style={{ width, height }}>
-          <div className="absolute inset-4">
-            {points.map((point) => {
-              const canSelect = !!onChange && editable.has(point.positionId);
+        <div
+          className="relative min-w-full"
+          style={{ width: drawing.widthPx + SPOT_PX, height: drawing.heightPx + SPOT_PX }}
+        >
+          {/* Half a spot on each side, so that the plants at the edges have all of theirs. */}
+          <div className="absolute inset-5.5">
+            {shown.map((point) => {
+              const id = point.positionId;
+              const picks = canPick(id);
               return (
                 <PositionPoint
-                  key={point.positionId}
+                  key={id}
                   point={point}
                   area={layout.area}
-                  state={positionState(point.positionId, sets, canSelect)}
-                  pressed={sets.selected.has(point.positionId)}
-                  onSelect={canSelect ? selectPosition : undefined}
+                  drawing={drawing}
+                  state={positionState(id, sets, picks)}
+                  tabStop={id === picking.tabStop}
+                  onFocusPlant={picking.onFocusPlant}
+                  onPick={picks ? picking.pick : undefined}
                 />
               );
             })}
@@ -128,22 +115,24 @@ export function TransplantPositionPicker({
         ))}
       </ul>
       {onChange && selectable.length > 1 && (
-        <p className="text-xs text-stone-600 dark:text-stone-300">{t('planning.positionRangeHelp')}</p>
+        <>
+          {/* A finger has no Shift key: the button below does the same. */}
+          <p className={`text-xs pointer-coarse:hidden ${subduedText}`}>{t('planning.positionRangeHelp')}</p>
+          <StatusText>{rangeStep && t(rangeHelp[rangeStep])}</StatusText>
+        </>
       )}
       <PositionControls
-        editing={onChange && { onSelectAll: () => replaceSelection(selectable), onClear: () => replaceSelection([]) }}
-        page={currentPage}
-        pages={pages}
-        onPage={setPage}
+        editing={
+          onChange && {
+            onSelectAll: () => picking.replace(selectable),
+            onClear: () => picking.replace([]),
+            range: selectable.length > 1 ? { on: !!rangeStep, onToggle: picking.toggleRange } : undefined,
+          }
+        }
+        page={picking.page}
+        pages={picking.pages}
+        onPage={picking.showPage}
       />
     </section>
   );
-}
-
-function axisSize(coordinates: readonly number[], length: number, minimum: number) {
-  const distinct = [...new Set(coordinates)].sort((a, b) => a - b);
-  const gap = distinct
-    .slice(1)
-    .reduce((closest, coordinate, index) => Math.min(closest, coordinate - distinct[index]), length);
-  return Math.max(minimum, Math.ceil((33 * length) / gap + 32));
 }

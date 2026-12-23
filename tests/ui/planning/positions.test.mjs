@@ -24,7 +24,7 @@ import {
   transplantReadinessFixture,
 } from '../../support/ui/workspace.mjs';
 
-// Two rows of three plants, across the bed.
+// The fixture's area has two rows of three plants, down the bed.
 const DAY = '2026-04-25';
 
 async function openPicker(t, fixture = transplantReadinessFixture()) {
@@ -50,86 +50,72 @@ async function key(name) {
   );
 }
 
-test(
-  'the plants are one stop for the Tab key and the arrows move between them',
-  { todo: 'red: a stop each' },
-  async (t) => {
-    await openPicker(t);
-    const stops = () => plants().filter((plant) => plant.tabIndex === 0);
-    const at = () => plants().indexOf(document.activeElement);
-    assert.deepEqual(stops(), [plants()[0]]);
-    await act(async () => plants()[0].focus());
-    const perRow = plants().filter((plant) => plant.getAttribute('aria-label').includes('row 1')).length;
-    await key('ArrowRight');
-    assert.equal(at(), 1);
-    assert.deepEqual(stops(), [plants()[1]]);
-    await key('ArrowDown');
-    assert.equal(at(), perRow + 1);
-    await key('ArrowDown');
-    assert.equal(at(), perRow + 1, 'the last row has none below');
-    await key('End');
-    assert.equal(at(), plants().length - 1);
-    await key('ArrowRight');
-    assert.equal(at(), plants().length - 1, 'the row ends there');
-    await key('Home');
-    await key('ArrowUp');
-    await key('ArrowLeft');
-    assert.equal(at(), 0);
-    assert.ok(
-      chosen().every((value) => !value),
-      'moving chooses nothing',
-    );
-  },
-);
+test('the plants are one stop for the Tab key and the arrows move between them', async (t) => {
+  await openPicker(t);
+  const stops = () => plants().filter((plant) => plant.tabIndex === 0);
+  const at = () => plants().indexOf(document.activeElement);
+  assert.deepEqual(stops(), [plants()[0]]);
+  await act(async () => plants()[0].focus());
+  await key('ArrowDown');
+  assert.equal(at(), 1);
+  assert.deepEqual(stops(), [plants()[1]]);
+  await key('ArrowRight');
+  assert.equal(at(), 4, 'the same place in the next row');
+  await key('ArrowRight');
+  assert.equal(at(), 4, 'there is no row after the last');
+  await key('End');
+  assert.equal(at(), 5);
+  await key('ArrowDown');
+  assert.equal(at(), 5, 'the row ends there');
+  await key('Home');
+  await key('ArrowLeft');
+  assert.equal(at(), 0);
+  assert.ok(
+    chosen().every((value) => !value),
+    'moving chooses nothing',
+  );
+});
 
-test(
-  'Select a range changes every plant from the first pressed to the last',
-  { todo: 'red: only with Shift' },
-  async (t) => {
-    await openPicker(t);
-    const range = () => rowButton(card(), 'Select a range');
-    assert.equal(range().getAttribute('aria-pressed'), 'false');
-    await press(range());
-    assert.equal(range().getAttribute('aria-pressed'), 'true');
-    assert.match(card().textContent, /Choose the first plant\./);
-    await press(plants()[1]);
-    assert.match(card().textContent, /Now choose the last plant\./);
-    await press(plants()[4]);
-    assert.deepEqual(chosen(), [false, true, true, true, true, false]);
-    assert.equal(range().getAttribute('aria-pressed'), 'false');
-    await press(plants()[0]);
-    assert.deepEqual(chosen(), [true, true, true, true, true, false], 'one plant at a time again');
-    await press(range());
-    await press(plants()[2]);
-    await press(plants()[3]);
-    assert.deepEqual(chosen(), [true, true, false, false, true, false], 'a range that starts by taking a plant away');
-    await press(range());
-    await press(rowButton(card(), 'Clear selection'));
-    assert.equal(range().getAttribute('aria-pressed'), 'false');
-  },
-);
+test('Select a range changes every plant from the first pressed to the last', async (t) => {
+  await openPicker(t);
+  const range = () => rowButton(card(), 'Select a range');
+  assert.equal(range().getAttribute('aria-pressed'), 'false');
+  await press(range());
+  assert.equal(range().getAttribute('aria-pressed'), 'true');
+  assert.match(card().textContent, /Choose the first plant\./);
+  await press(plants()[1]);
+  assert.match(card().textContent, /Now choose the last plant\./);
+  await press(plants()[4]);
+  assert.deepEqual(chosen(), [false, true, true, true, true, false]);
+  assert.equal(range().getAttribute('aria-pressed'), 'false');
+  await press(plants()[0]);
+  assert.deepEqual(chosen(), [true, true, true, true, true, false], 'one plant at a time again');
+  await press(range());
+  await press(plants()[2]);
+  await press(plants()[3]);
+  assert.deepEqual(chosen(), [true, true, false, false, true, false], 'a range that starts by taking a plant away');
+  await press(range());
+  await press(rowButton(card(), 'Clear selection'));
+  assert.equal(range().getAttribute('aria-pressed'), 'false');
+});
 
-test(
-  'a sign means one thing in the picker and in the calendar above it',
-  { todo: 'red: ● and ✓ mean two' },
-  async (t) => {
-    await openPicker(t);
-    await press(rowButton(card(), 'Select all available'));
-    assert.match(planDay(card(), DAY).textContent, /◐ 6/);
-    const legend = planCalendar(card()).querySelector('[data-calendar-legend]').textContent;
-    for (const words of ['◐ Draft', '◷ Scheduled', '● Completed', '– Cancelled'])
-      assert.ok(legend.includes(words), `${words} in ${legend}`);
-    await press(plants()[5]);
-    await press(rowButton(card(), 'Schedule'));
-    await choosePlanDate(card(), '2026-04-28');
-    const taken = [...card().querySelectorAll('[role="img"][aria-label^="Type A, row"]')];
-    assert.equal(taken.length, 5);
-    assert.match(taken[0].getAttribute('aria-label'), / · Scheduled$/);
-    assert.equal(taken[0].textContent.trim(), '◷');
-  },
-);
+test('a sign means one thing in the picker and in the calendar above it', async (t) => {
+  await openPicker(t);
+  await press(rowButton(card(), 'Select all available'));
+  assert.match(planDay(card(), DAY).textContent, /◐ 6/);
+  const legend = planCalendar(card()).querySelector('[data-calendar-legend]').textContent;
+  for (const words of ['◐ Draft', '◷ Scheduled', '● Completed', '– Cancelled'])
+    assert.ok(legend.includes(words), `${words} in ${legend}`);
+  await press(plants()[5]);
+  await press(rowButton(card(), 'Schedule'));
+  await choosePlanDate(card(), '2026-04-28');
+  const taken = [...card().querySelectorAll('[role="img"][aria-label^="Type A, row"]')];
+  assert.equal(taken.length, 5);
+  assert.match(taken[0].getAttribute('aria-label'), / · Scheduled$/);
+  assert.equal(taken[0].textContent.trim(), '◷');
+});
 
-test('the planting method is two buttons, and the one in use saves nothing', { todo: 'red: a list' }, async (t) => {
+test('the planting method is two buttons, and the one in use saves nothing', async (t) => {
   const fixture = transplantReadinessFixture();
   fixture.drafts[0].document.seedbed.links[0].transplantOnly = true;
   await openPicker(t, fixture);
@@ -152,23 +138,17 @@ test('the planting method is two buttons, and the one in use saves nothing', { t
   assert.equal(button('Save and leave'), undefined);
 });
 
-test(
-  'the headings of the plan go down one level at a time',
-  { todo: 'red: a month as high as its section' },
-  async (t) => {
-    await openPicker(t);
-    const levels = [
-      ...currentForm().closest('[data-garden-page], main, body').querySelectorAll('h1, h2, h3, h4, h5, h6'),
-    ]
-      .filter((heading) => !heading.closest('[hidden]'))
-      .map((heading) => [Number(heading.tagName[1]), heading.textContent]);
-    let above = 1;
-    for (const [level, text] of levels) {
-      assert.ok(level <= above + 1, `${text}: h${level} after h${above}`);
-      above = level;
-    }
-    const level = (text) => levels.find((item) => item[1].startsWith(text))?.[0];
-    assert.ok(level('April 2026') > level('Draft calendar'), 'a month is under its section');
-    assert.ok(level('Apr 25, 2026') > level('Herbs'), 'a day of a card is under its bed');
-  },
-);
+test('the headings of the plan go down one level at a time', async (t) => {
+  await openPicker(t);
+  const levels = [...currentForm().closest('[data-garden-page], main, body').querySelectorAll('h1, h2, h3, h4, h5, h6')]
+    .filter((heading) => !heading.closest('[hidden]'))
+    .map((heading) => [Number(heading.tagName[1]), heading.textContent]);
+  let above = 1;
+  for (const [level, text] of levels) {
+    assert.ok(level <= above + 1, `${text}: h${level} after h${above}`);
+    above = level;
+  }
+  const level = (text) => levels.find(([, words]) => words.startsWith(text))?.[0];
+  assert.ok(level('March 2026') > level('Draft calendar'), 'a month is under its section');
+  assert.ok(level('Apr 25, 2026') > level('Herbs'), 'a day of a card is under its bed');
+});

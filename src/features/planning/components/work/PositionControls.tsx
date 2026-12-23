@@ -3,13 +3,18 @@ import { Button } from '@/shared/ui/Button';
 
 type Props = {
   /** Set when positions can be picked. */
-  editing?: { onSelectAll: () => void; onClear: () => void };
+  editing?: {
+    onSelectAll: () => void;
+    onClear: () => void;
+    /** Picks every plant from the first pressed to the last. Not given when there is only one to pick. */
+    range?: { on: boolean; onToggle: () => void };
+  };
   page: number;
   pages: number;
   onPage: (page: number) => void;
 };
 
-/** Select all and clear, and the paging of a long list of positions. */
+/** Select all, clear and select a range, and the paging of a long list of positions. */
 export function PositionControls({ editing, page, pages, onPage }: Props) {
   const { t } = useI18n();
   if (!editing && pages <= 1) return null;
@@ -23,6 +28,17 @@ export function PositionControls({ editing, page, pages, onPage }: Props) {
           <Button type="button" variant="secondary" width="auto" onClick={editing.onClear}>
             {t('planning.clearPositions')}
           </Button>
+          {editing.range && (
+            <Button
+              type="button"
+              variant="secondary"
+              width="auto"
+              aria-pressed={editing.range.on}
+              onClick={editing.range.onToggle}
+            >
+              {t('planning.selectRange')}
+            </Button>
+          )}
         </>
       )}
       {pages > 1 && (

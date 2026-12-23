@@ -28,7 +28,7 @@ export function DraftPlanPage(props: DraftPlanProps) {
   }
   return (
     <section className="space-y-3">
-      {props.showHeading !== false && <h3 className="font-semibold">{t('planning.title')}</h3>}
+      {props.showHeading !== false && <h2 className="font-semibold">{t('planning.title')}</h2>}
       {error ? <p role="alert">{error}</p> : <p role="status">{t('workspace.readingVersion')}</p>}
       {error && (
         <Button width="auto" onClick={readAgain}>

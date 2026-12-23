@@ -152,11 +152,11 @@ test('a dated transplant can be scheduled separately after saving its sowing rem
   await choosePlanDate(sowing, '2026-03-10');
   await assignTransplant(transplant(), '2026-04-18');
   await act(async () => rowButton(sowing, 'Remove from draft').click());
-  assert.match(planDay(transplant(), '2026-04-18').textContent, /○ 6/);
+  assert.match(planDay(transplant(), '2026-04-18').textContent, /◐ 6/);
   await click('Save draft changes');
   assert.deepEqual(planRows(), []);
   assert.equal(planDay(transplant(), '2026-04-18').getAttribute('aria-pressed'), 'true');
-  assert.match(planDay(transplant(), '2026-04-18').textContent, /○ 6/);
+  assert.match(planDay(transplant(), '2026-04-18').textContent, /◐ 6/);
   await submit();
   assert.equal(document.querySelector('dialog[open]'), null);
   assert.equal(currentForm(), undefined);
@@ -415,7 +415,7 @@ test('save and leave saves a removal and keeps an edited, unscheduled transplant
   assert.equal(f().drafts[0].document.seedbed.links[0].transplantOnly, true);
   await click('Plan draft');
   assert.deepEqual(planRows(), []);
-  assert.match(planDay(transplant(), '2026-05-05').textContent, /○ 6/);
+  assert.match(planDay(transplant(), '2026-05-05').textContent, /◐ 6/);
   assert.equal(notes().value, 'Water after transplanting.');
   assert.deepEqual(f().activities, []);
   await click('Back to draft');

@@ -36,7 +36,7 @@ test('every calendar of the planner explains its marks', async (t) => {
   assert.match(legend(draftCalendar()), /Seedbed sowing/);
   assert.match(legend(draftCalendar()), /Transplant/);
   const days = legend(planCalendar(transplant));
-  for (const word of ['Possible days', '○ Draft', '● Scheduled', '✓ Completed', '– Cancelled'])
+  for (const word of ['Possible days', '◐ Draft', '◷ Scheduled', '● Completed', '– Cancelled'])
     assert.ok(days.includes(word), `${word} in ${days}`);
   assert.match(legend(planCalendar(activityRow('Seedbed sowing'))), /Possible days.*Suggested days/s);
 });

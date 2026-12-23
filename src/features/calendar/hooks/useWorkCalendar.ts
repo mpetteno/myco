@@ -128,7 +128,7 @@ export function useWorkCalendar({
         `${entry.gardenId}:${entry.bedId}`,
         {
           gardenId: entry.gardenId,
-          name: entry.bedName ?? garden.beds.find((item) => item.id === entry.bedId)?.name ?? t('calendar.recordedBed'),
+          name: entry.bedName ?? garden.beds.find((item) => item.id === entry.bedId)?.name ?? t('activity.removedBed'),
         },
       ]),
   );

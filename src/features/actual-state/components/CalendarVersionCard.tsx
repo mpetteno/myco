@@ -9,6 +9,7 @@ import type {
 } from '@/features/actual-state/types/gardenCalendar';
 import { shownScene, plannedSowing } from '@/features/actual-state/utils/shownState';
 import type { ShownState } from '@/features/actual-state/utils/shownState';
+import { activityPlaceLabel } from '@/features/calendar/utils/activityPlace';
 import type { I18n } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
@@ -99,10 +100,7 @@ function VersionSummary({ shownState, title, status }: Pick<Props, 'shownState' 
       <p className="text-xs">
         {versionLabel(shownState, { t, locale })}
         {shownState.kind === 'planned' &&
-          ` · ${t('workspace.versionScope', { name: shownState.activity.bedName ?? t('activity.wholeGarden') })}`}
-        {shownState.kind === 'planned' &&
-          shownState.activity.areaNumber &&
-          ` · ${t('editor.areaNumber', { number: shownState.activity.areaNumber })}`}
+          ` · ${t('workspace.versionScope', { name: activityPlaceLabel(shownState.activity, t) })}`}
       </p>
       {record?.plantOutcome && <PlantOutcomeDetails outcome={record.plantOutcome} notes={record.notes} />}
       {!hasVersion(shownState) && <p className="text-xs">{t('workspace.activityNoVersion')}</p>}

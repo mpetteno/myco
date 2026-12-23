@@ -84,7 +84,7 @@ export function PreparationAmendments({
 
   return (
     <section aria-label={t('amendment.title')} className={detailCard}>
-      <h4 className="font-semibold">{t('amendment.title')}</h4>
+      <h3 className="font-semibold">{t('amendment.title')}</h3>
       {!catalogue.catalogue && catalogue.loading && <p role="status">{t('suggestions.loading')}</p>}
       {catalogue.loadFailed && (
         <div>
@@ -115,7 +115,7 @@ export function PreparationAmendments({
           )}
           {advice ? (
             <div className="space-y-2 rounded-lg bg-stone-50 p-3 dark:bg-stone-900">
-              <h5 className="font-medium">{t('amendment.suggestion')}</h5>
+              <h4 className="font-medium">{t('amendment.suggestion')}</h4>
               <p>
                 {t('amendment.suggestedFor', {
                   category: display.productCategory(advice.category),

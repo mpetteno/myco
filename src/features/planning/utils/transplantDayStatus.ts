@@ -1,15 +1,20 @@
 /*
  * Reading a card's transplant days: the label of each status and the mark a calendar day
- * gets. They are grouped by date with `entriesByDate` (shared/units/days.ts).
+ * gets. The marks are the position picker's, so a sign means one thing on the card. They are
+ * grouped by date with `entriesByDate` (shared/units/days.ts).
  */
 
 import type { TransplantDay } from '@/features/planning/types/transplantDays';
 import type { TranslationKey } from '@/shared/i18n/i18n';
 
-const marks = { draft: '○', planned: '●', completed: '✓', cancelled: '–' } as const satisfies Record<
-  TransplantDay['status'],
-  string
->;
+import { positionMarks } from './positionMarks';
+
+const marks = {
+  draft: positionMarks.assigned.mark,
+  planned: positionMarks.scheduled.mark,
+  completed: positionMarks.planted.mark,
+  cancelled: '–',
+} as const satisfies Record<TransplantDay['status'], string>;
 
 /** The mark of each status, in the order the legend explains them. */
 export const statusMarks = [

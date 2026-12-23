@@ -93,8 +93,8 @@ export function DraftCalendar({
       aria-label={t('planning.draftCalendar')}
       className="@container/draft-calendar min-w-0 space-y-3 rounded-xl border border-stone-200 bg-stone-50 p-3 lg:sticky lg:top-6 lg:max-h-[calc(100cqh-2.5rem)] lg:overflow-y-auto dark:border-stone-700 dark:bg-stone-900"
     >
-      <h3 className="font-semibold">{t('planning.draftCalendar')}</h3>
-      <MonthGrid month={monthOf(day)}>
+      <h2 className="font-semibold">{t('planning.draftCalendar')}</h2>
+      <MonthGrid inSection month={monthOf(day)}>
         <MonthSteps
           onToday={() => setDay(today)}
           onMonth={(month) => {

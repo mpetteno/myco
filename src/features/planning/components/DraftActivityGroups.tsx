@@ -108,7 +108,7 @@ export function DraftActivityGroups<T extends { id: string }>({
         <summary
           className={`min-h-11 cursor-pointer list-none content-center px-3 py-2.5 focus-visible:outline-2 focus-visible:-outline-offset-2 sm:px-4 [&::-webkit-details-marker]:hidden ${styles.summary}`}
         >
-          <h3 className="flex items-center gap-2 font-semibold">
+          <h2 className="flex items-center gap-2 font-semibold">
             <span id={id} className="min-w-0 flex-1 wrap-anywhere">
               {name}
             </span>
@@ -118,7 +118,7 @@ export function DraftActivityGroups<T extends { id: string }>({
             <span aria-hidden="true" className="text-stone-500 group-open/activities:rotate-90 dark:text-stone-300">
               ▸
             </span>
-          </h3>
+          </h2>
         </summary>
         <ul className="space-y-3 border-t border-stone-200 p-2 sm:p-4 dark:border-stone-700">
           {orderDraftActivities(

@@ -39,7 +39,7 @@ export function ActivityCalendar({ timing, date, today, month, limits, onMonth, 
         {label ?? t('calendar.title')}
       </summary>
       {open && (
-        <MonthGrid month={month} minDay={minDay}>
+        <MonthGrid inSection month={month} minDay={minDay}>
           {/* Today is offered only while it can be chosen. */}
           <MonthSteps
             onMonth={onMonth}

@@ -53,7 +53,7 @@ export function RecordedPlan({ source, review, today, showHeading }: Props) {
   const documents = { garden: source.garden, base: review.base };
   return (
     <section className="space-y-3">
-      {showHeading && <h3 className="font-semibold">{t('planning.title')}</h3>}
+      {showHeading && <h2 className="font-semibold">{t('planning.title')}</h2>}
       <p role="status">{t('planning.versionRecorded')}</p>
       <div className="grid min-w-0 items-start gap-4 lg:grid-cols-[minmax(0,4fr)_minmax(0,5fr)]">
         <DraftCalendar today={today} entries={items.map((item) => planCalendarEntry(item, { ...documents, t }))} />

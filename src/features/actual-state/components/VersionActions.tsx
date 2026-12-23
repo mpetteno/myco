@@ -1,6 +1,7 @@
 import type { ChangeAction } from '@/features/actual-state/types/gardenChange';
 import { shownScene } from '@/features/actual-state/utils/shownState';
 import type { ShownState } from '@/features/actual-state/utils/shownState';
+import { activityPlaceLabel } from '@/features/calendar/utils/activityPlace';
 import { GreenManureCutAdvice } from '@/features/planning/components/work/GreenManureCutAdvice';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
@@ -38,8 +39,7 @@ export function VersionActions({ shownState, variant, busy, canEditLayout, onAct
       )}
       {(variant === 'calendar' || variant === 'sheet') && activity && (
         <p className="text-sm break-words">
-          {activity.title} · {t('workspace.versionScope', { name: activity.bedName ?? t('activity.wholeGarden') })}
-          {activity.areaNumber && ` · ${t('editor.areaNumber', { number: activity.areaNumber })}`}
+          {activity.title} · {t('workspace.versionScope', { name: activityPlaceLabel(activity, t) })}
         </p>
       )}
       {!compact && activity?.status === 'planned' && activity.greenManureCut && (

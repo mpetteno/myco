@@ -172,6 +172,9 @@ export const planningMessages = {
   'planning.actualPositionCount': '{count} transplanted',
   'planning.selectAllPositions': 'Select all available',
   'planning.clearPositions': 'Clear selection',
+  'planning.selectRange': 'Select a range',
+  'planning.rangeFirst': 'Choose the first plant.',
+  'planning.rangeLast': 'Now choose the last plant.',
   'planning.positionRangeHelp':
     'Select or deselect a plant, then Shift-click another to apply the same change to the range.',
   'planning.previousPositions': 'Previous positions',
@@ -392,6 +395,9 @@ export const italianPlanningMessages: Record<keyof typeof planningMessages, stri
   'planning.actualPositionCount': '{count} {count:trapiantata|trapiantate}',
   'planning.selectAllPositions': 'Seleziona tutte le disponibili',
   'planning.clearPositions': 'Deseleziona tutte',
+  'planning.selectRange': 'Seleziona un intervallo',
+  'planning.rangeFirst': 'Scegli la prima pianta.',
+  'planning.rangeLast': 'Ora scegli l’ultima pianta.',
   'planning.positionRangeHelp':
     'Seleziona o deseleziona una pianta, poi tieni premuto Maiusc e cliccane un’altra per applicare la stessa scelta all’intervallo.',
   'planning.previousPositions': 'Posizioni precedenti',

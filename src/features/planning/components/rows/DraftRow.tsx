@@ -24,8 +24,8 @@ import { DraftRowDetails } from './DraftRowDetails';
 import { DraftRowNextCrop } from './DraftRowNextCrop';
 import { DraftRowScope } from './DraftRowScope';
 import { DraftRowSeedCounts } from './DraftRowSeedCounts';
-import { EstablishmentSelect } from './EstablishmentSelect';
 import { GreenManureSowing } from './GreenManureSowing';
+import { PlantingMethodButtons } from './PlantingMethodButtons';
 import { PreparationAmendments } from './PreparationAmendments';
 
 type Props = {
@@ -90,7 +90,7 @@ export function DraftRow({ row, sharedSowingCalendar = false }: Props) {
         row.areaId &&
         activity.changes?.some((change) => change.facet === 'crop' && change.after) &&
         scopedTransplantOptions(activity).length > 0 && (
-          <EstablishmentSelect scope={activity} method="direct" disabled={hasRemovals} />
+          <PlantingMethodButtons scope={activity} method="direct" disabled={hasRemovals} />
         )}
       <RowLead row={row} overview={overview} sowingDateForCut={sowingDateForCut} />
       {row.activityType === 'transplant' && row.areaId && !positionPlans.has(row.id) && (

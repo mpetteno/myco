@@ -69,7 +69,7 @@ test("the leave prompt's Save waits for a manual sowing and stays when it is not
   assert.notEqual(document.querySelector('h1')?.textContent, 'Catalogue');
 });
 
-test('removing a sowing added by hand asks first', { todo: 'red: one tap' }, async () => {
+test('removing a sowing added by hand asks first', async () => {
   await open(withManualSowing(transplantReadinessFixture()));
   await editDraft();
   await click('Plan draft');

@@ -187,14 +187,14 @@ test('Plan shows saved titles as written and the place of a scheduled activity s
   assert.equal(document.querySelector('#saved-draft legend').textContent, 'Planting · Area 1');
   assert.equal(document.querySelector('#custom-draft legend').textContent, 'Water gently · Herbs · Area 1');
   assert.equal(activityRow('Layout work').querySelector('legend').textContent, 'Layout work');
-  assert.equal(document.querySelector('#scheduled-preparation h4').textContent, 'Loosen soil');
+  assert.equal(document.querySelector('#scheduled-preparation h3').textContent, 'Loosen soil');
   const preparationEntry = rowButton(draftCalendar(), 'Loosen soil');
   assert.equal(preparationEntry.textContent, 'Loosen soil');
   assert.equal(
     document.getElementById(preparationEntry.getAttribute('aria-describedby')).textContent,
     'Herbs · Area 1',
   );
-  assert.equal(document.querySelector('#scheduled-activity h4').textContent, 'Mulch · Area 1');
+  assert.equal(document.querySelector('#scheduled-activity h3').textContent, 'Mulch · Area 1');
 });
 
 test('both calendars show scheduled titles as saved and the location separately', async (t) => {
@@ -407,7 +407,7 @@ test('the phone planner lists activities above bed groups and schedules one with
       transplant().querySelector(':scope > summary').textContent,
       /6 scheduled · 0 transplanted · 0 awaiting a date/,
     );
-    assert.match(planDay(transplant(), '2026-05-05').textContent, /● 6/);
+    assert.match(planDay(transplant(), '2026-05-05').textContent, /◷ 6/);
     assert.ok(button('Schedule activities'));
     assert.equal(f().activities.length, 1);
   } finally {
@@ -443,7 +443,7 @@ test('Record done confirms seedbed quantities and keeps the planner open through
   );
   assert.equal(f().seedbedEvents[0].changes[0].sown, 8);
   assert.equal(transplantNotes().value, 'Keep these transplant notes.');
-  assert.match(planDay(planCards('Transplant')[0], '2026-05-05').textContent, /○ 6/);
+  assert.match(planDay(planCards('Transplant')[0], '2026-05-05').textContent, /◐ 6/);
   assert.match(activityGroups()[0].querySelector('summary').textContent, /1 of 2 to plan/);
   assert.match(draftCalendar().textContent, /Seedbed sowing · Type ACompleted/);
 });
@@ -1132,7 +1132,7 @@ test('a failed planting-method save leaves no focus behind for the next save', a
   const transplant = planCards('Transplant')[0];
   await act(async () => transplant.querySelector('summary').click());
   f().failing('saveDraft', Error('Save refused'));
-  await change(transplant.querySelector('select'), 'direct');
+  await act(async () => rowButton(transplant, 'Direct sowing').click());
   assert.match(currentForm().textContent, /Check your connection/);
   f().draftSave = undefined;
   const sowing = planCards('Seedbed sowing')[0];

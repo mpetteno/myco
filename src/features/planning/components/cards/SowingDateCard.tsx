@@ -64,7 +64,7 @@ export function SowingDateCard({ today, dates, active, timing, disabled, actions
   return (
     <section className="space-y-3" aria-label={t('planning.sowingDates')}>
       {timing && <ActivityWindow timing={timing} details />}
-      <MonthGrid compact month={month} disabled={disabled}>
+      <MonthGrid inSection compact month={month} disabled={disabled}>
         <MonthSteps
           onMonth={(month) => setNavigation({ batch: active?.id, month })}
           onToday={() => setNavigation({ batch: active?.id, month: monthOf(today), day: today })}

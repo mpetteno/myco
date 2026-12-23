@@ -5,7 +5,7 @@ import { areaHasTransplantWork, transplantCardPositions } from '@/domain/activit
 import { transplantArea } from '@/domain/activities/transplantPositions';
 import type { TransplantBatch } from '@/domain/activities/transplantPositions';
 import { DraftActivityDisclosure } from '@/features/planning/components/DraftActivityDisclosure';
-import { EstablishmentSelect } from '@/features/planning/components/rows/EstablishmentSelect';
+import { PlantingMethodButtons } from '@/features/planning/components/rows/PlantingMethodButtons';
 import { ActivityReadiness } from '@/features/planning/components/timing/ActivityReadiness';
 import type { DraftPlanner } from '@/features/planning/hooks/plannerContext';
 import { usePlannerActions, usePlannerView } from '@/features/planning/hooks/plannerContext';
@@ -105,7 +105,7 @@ export function TransplantCard({ card }: { card: TransplantCardGroup }) {
   const areaHasWork = areaHasTransplantWork(scope, [...related, ...completed], plannedRows);
   return (
     <DraftActivityDisclosure id={card.id} title={title} summary={summary}>
-      {!areaHasWork && <EstablishmentSelect scope={scope} method="transplant" disabled={disabled || hasRemovals} />}
+      {!areaHasWork && <PlantingMethodButtons scope={scope} method="transplant" disabled={disabled || hasRemovals} />}
       <TransplantDateCard
         calendar={{
           today,

@@ -16,7 +16,7 @@ export function TransplantDayCalendar({ calendar, disabled }: { calendar: Transp
   const { month, showMonth } = useShownMonth(day, timing?.suggestedDay || today);
   const byDate = entriesByDate(dates);
   return (
-    <MonthGrid compact month={month} disabled={disabled}>
+    <MonthGrid inSection compact month={month} disabled={disabled}>
       <MonthSteps
         onMonth={showMonth}
         onToday={() => {

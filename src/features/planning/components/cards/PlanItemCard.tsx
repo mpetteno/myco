@@ -35,7 +35,7 @@ export function PlanItemCard({ item }: { item: PlanItem }) {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="min-w-0 space-y-1">
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <h4 className="font-medium break-words">{activity.title}</h4>
+            <h3 className="font-medium break-words">{activity.title}</h3>
             <span className="rounded-full bg-stone-100 px-2 py-0.5 text-xs text-stone-700 dark:bg-stone-800 dark:text-stone-200">
               {t(statusKeys[kind])}
             </span>
