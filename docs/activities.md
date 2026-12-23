@@ -52,7 +52,7 @@ In **Record done**, confirm the positions actually transplanted and the actual
 home-grown count. Missed positions become available again. **Actual state** shows
 the confirmed plants, and the seedbed balance reflects home-grown seedlings only.
 
-Already scheduled work appears in Plan when reopened. **Back to draft** takes an
+Already scheduled work appears in Plan when reopened. **Move back to draft** takes an
 activity off the calendar and returns it to the editable list with its previous
 date, title, notes, and checklist saved with the draft. The draft's layout and
 seedbed edits stay in place, and linked work remains scheduled independently.
@@ -76,7 +76,7 @@ Select an activity in the Actual state calendar, or follow its link from the
 list of drafts, to inspect the frozen arrangement and activity scope. **Edit
 planned activity** changes the date, title, notes, or checklist. **Cancel
 planned activity** leaves a cancelled entry on its scheduled date. To change
-what a scheduled draft activity applies, use **Back to draft** in the draft's
+what a scheduled draft activity applies, use **Move back to draft** in the draft's
 Plan.
 
 ## Green manure
@@ -97,7 +97,7 @@ adds a **Green manure cuttings** mulch layer to the same area in actual history.
 The catalogue must contain a mulch material whose `role` is
 `green_manure_cuttings`; otherwise scheduling the cut reports that the cuttings
 material is unavailable.
-Use **Back to draft** on the cutting activity before removing its pending sowing.
+Use **Move back to draft** on the cutting activity before removing its pending sowing.
 
 ## Work instructions and completion
 

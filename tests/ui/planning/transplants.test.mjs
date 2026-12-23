@@ -360,7 +360,7 @@ test('one layout preparation date follows the earliest assigned transplant in th
   assert.match(preparation().textContent, /Preparation window · Apr 7.*12/);
   assert.equal(planDay(preparation(), date).getAttribute('aria-pressed'), 'true');
   await choosePlanDate(secondCrop(), '2026-04-22');
-  await act(async () => rowButton(secondCrop(), 'Back to draft').click());
+  await act(async () => rowButton(secondCrop(), 'Move back to draft').click());
   await clearPlants(secondCrop());
   assert.equal(suggested(), undefined);
   assert.equal(planDay(preparation(), date).getAttribute('aria-pressed'), 'true');
@@ -487,7 +487,7 @@ test('one amendment for an undated transplant and manual products stay in the pr
   assert.ok(scheduled.workItems.some((item) => item.text === edited && item.done));
   assert.ok(scheduled.workItems.some((item) => item.text.includes('Local blend')));
   const scheduledCard = document.getElementById(scheduled.id);
-  await act(async () => rowButton(scheduledCard, 'Back to draft').click());
+  await act(async () => rowButton(scheduledCard, 'Move back to draft').click());
   assert.ok(item(edited));
   assert.ok(item('Local blend'));
   await act(async () => rowButton(preparation(), 'Record done').click());
@@ -805,7 +805,7 @@ test('transplants for one mixed area have independent dates, actions and seedbed
       [crops[1].id, '2026-05-08'],
     ],
   );
-  await act(async () => rowButton(cropA(), 'Back to draft').click());
+  await act(async () => rowButton(cropA(), 'Move back to draft').click());
   assert.match(planDay(cropA(), '2026-05-04').textContent, /○/);
   assert.match(planDay(cropB(), '2026-05-08').textContent, /●/);
   assert.deepEqual(
@@ -946,7 +946,7 @@ test('a scheduled transplant whose area the draft can no longer lay out asks to 
   await click('Plan draft');
   const [card] = planCards('Transplant into a removed area');
   assert.match(card.textContent, /The rows of this area cannot be laid out\. Fix the area with Edit bed/);
-  assert.ok(rowButton(card, 'Back to draft'));
+  assert.ok(rowButton(card, 'Move back to draft'));
 });
 
 test('in a plan opened for one transplant, clearing a saved transplant day takes it off the card', async (t) => {

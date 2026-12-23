@@ -120,7 +120,7 @@ test('the actual state shows recorded work without a reload', async ({ page, acc
   await openPlanner(page);
   await scheduleLayoutToday(page);
   await recordDone(page);
-  await page.getByRole('button', { name: 'Back to draft' }).click();
+  await page.getByRole('button', { name: 'Back to draft', exact: true }).click();
   await showActualState(page);
   await expect(gardenDrawing(page)).toHaveAccessibleName(/^Recorded garden, .* 1 bed\./, { timeout: 5000 });
 });

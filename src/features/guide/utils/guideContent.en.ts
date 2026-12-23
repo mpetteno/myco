@@ -158,7 +158,7 @@ export const englishGuide = {
       details: [
         'Choose Plan draft to review suggested work and add activities for the whole garden, a bed or an area. Give each activity its own date and review the recap and checklist.',
         'Choose Save draft changes to save unscheduled planner entries with the draft, for everyone in the garden. Choose Schedule activities to add reviewed work to Calendar.',
-        'Open an activity in Calendar to edit its date, notes or checklist, or cancel it. To change the arrangement it applies, return to Plan draft, choose Back to draft, then review and schedule it again.',
+        'Open an activity in Calendar to edit its date, notes or checklist, or cancel it. To change the arrangement it applies, return to Plan draft, choose Move back to draft, then review and schedule it again.',
         'Checking off instructions saves progress. Once the work is finished, choose Record done, review the actual date and quantities where required, then confirm. Care and harvest log the work. Layout, planting and mulch apply their own scheduled changes.',
         'Use the draft picker to record an entire draft without scheduling.',
       ],

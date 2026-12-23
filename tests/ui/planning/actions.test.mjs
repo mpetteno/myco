@@ -54,9 +54,15 @@ test('draft and scheduled work each say how they are taken back', async (t) => {
   await click('Plan draft');
   assert.match(
     planCards('Seedbed sowing')[0].textContent,
-    /This work is in the calendar\. Back to draft takes it off the calendar\./,
+    /This work is in the calendar\. Move back to draft takes it off the calendar\./,
   );
-  await click('Back to draft · Seedbed sowing · Type A');
+  const spoken = visible('button').map((item) => item.getAttribute('aria-label') ?? item.textContent.trim());
+  assert.equal(
+    spoken.filter((name) => name === 'Back to draft').length,
+    1,
+    'only the header arrow goes back to the draft',
+  );
+  await click('Move back to draft · Seedbed sowing · Type A');
   assert.ok(activityRow('Seedbed sowing'));
 });
 

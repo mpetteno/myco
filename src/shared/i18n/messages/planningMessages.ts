@@ -121,9 +121,9 @@ export const planningMessages = {
   'planning.activityScheduled': '“{activity}” was scheduled.',
   'planning.preparationWindow': 'Preparation window · {range}',
   'planning.clearDate': 'Clear date',
-  'planning.unplan': 'Back to draft',
-  'planning.unplanFor': 'Back to draft · {activity}',
-  'planning.scheduledHelp': 'This work is in the calendar. Back to draft takes it off the calendar.',
+  'planning.unplan': 'Move back to draft',
+  'planning.unplanFor': 'Move back to draft · {activity}',
+  'planning.scheduledHelp': 'This work is in the calendar. Move back to draft takes it off the calendar.',
   'planning.activityUnplanned': '“{activity}” is back in the draft and ready to edit.',
   'planning.plannedActivityChanged':
     'This activity is no longer pending. Reload the plan to see the latest activities.',
@@ -327,8 +327,8 @@ export const italianPlanningMessages: Record<keyof typeof planningMessages, stri
   'planning.invalidDetails':
     'Controlla date, istruzioni ed eventuali quantità del semenzaio prima di mettere in calendario.',
   'planning.scheduled': 'In calendario',
-  'planning.groupProgress': '{remaining} di {total} da pianificare',
-  'planning.groupAllPlanned': 'Tutto pianificato',
+  'planning.groupProgress': '{remaining} di {total} da mettere in calendario',
+  'planning.groupAllPlanned': 'Tutto in calendario',
   'planning.groupAllCompleted': 'Tutto eseguito',
   'planning.scheduleOne': 'Metti in calendario',
   'planning.activityRefreshFailed': 'L’attività è stata salvata. Aggiorna il piano per rivedere le attività rimanenti.',
