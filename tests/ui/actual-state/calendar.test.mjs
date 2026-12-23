@@ -419,3 +419,29 @@ test('a form opened in the garden calendar starts at the top of the panel', asyn
   assert.ok(scroller.querySelector('form'));
   assert.equal(scroller.scrollTop, 0);
 });
+
+test(
+  'planned work of a bed that is gone is not said to be of the whole garden',
+  { todo: 'red: Whole garden' },
+  async () => {
+    const water = {
+      id: 'water',
+      title: 'Water',
+      gardenId: garden.id,
+      bedId: 'gone',
+      activityType: 'care',
+      plannedDate: day(),
+      notes: '',
+      status: 'planned',
+      version: 1,
+      order: 1,
+    };
+    await open({ activities: [water] });
+    await calendar();
+    const panel = () => visible('aside[aria-label="Calendar"]')[0];
+    assert.match(agenda()[0].textContent, /Removed bed/);
+    await act(async () => agenda()[0].click());
+    assert.match(panel().textContent, /Scope: Removed bed/);
+    assert.doesNotMatch(panel().textContent, /Whole garden|Recorded bed/);
+  },
+);

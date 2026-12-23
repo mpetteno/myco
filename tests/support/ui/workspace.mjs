@@ -304,7 +304,7 @@ export const rowButton = (row, label) =>
 export async function choosePlanDate(row, date) {
   const calendar = planCalendar(row);
   assert.ok(calendar, 'Missing activity calendar');
-  const shown = new Date(`1 ${calendar.querySelector('h2').textContent}`);
+  const shown = new Date(`1 ${calendar.querySelector('h2, h3').textContent}`);
   const [year, month] = date.split('-').map(Number);
   const months = (year - shown.getFullYear()) * 12 + month - 1 - shown.getMonth();
   const step = calendar.querySelector(`[aria-label="${months < 0 ? 'Previous' : 'Next'} work month"]`);

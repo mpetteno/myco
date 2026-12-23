@@ -140,3 +140,10 @@ test('a seedbed entry of the garden shown reads no seedbed of its own', async ()
   assert.match(shown.textContent, /Leek/);
   assert.equal(globalThis.__fixture.seedbedReads, undefined);
 });
+
+test('completed work of a bed that is gone names the bed as removed', { todo: 'red: Whole garden' }, async () => {
+  const done = activity({ bedId: 'gone', status: 'completed', completedDate: '2026-04-02' });
+  const shown = await preview({ kind: 'work', date: '2026-04-02', activity: done });
+  assert.match(shown.textContent, /Removed bed/);
+  assert.doesNotMatch(shown.textContent, /Whole garden/);
+});
