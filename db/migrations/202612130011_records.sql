@@ -157,14 +157,19 @@ end;
 $$;
 
 -- Adds a record from a full document, or corrects one. A correction keeps the
--- record's scope, and a bed record may change only its own bed.
+-- record's scope, and a bed record may change only its own bed. A record of a
+-- composter says again what happened to it when a correction changes the
+-- composters, until someone gives it other words: `p_words_by_app` says that a
+-- new title and notes are the app's own, for the calendar feed.
 create function public.save_garden_record(
   p_garden_id uuid, p_record_id uuid, p_record_version bigint, p_request_id uuid, p_record_date date,
-  p_time_zone text, p_title text, p_notes text, p_document jsonb, p_kind text, p_bed_id text
+  p_time_zone text, p_title text, p_notes text, p_document jsonb, p_kind text, p_bed_id text,
+  p_words_by_app boolean default false
 ) returns public.garden_records
 language plpgsql security definer set search_path = '' as $$
 declare
   garden public.gardens; existing public.garden_records; result public.garden_records; request_hash text;
+  bins_before jsonb; bins jsonb;
 begin
   garden := private.lock_garden(p_garden_id);
   if p_record_id is null or p_request_id is null or p_record_date is null
@@ -204,11 +209,27 @@ begin
     ) then raise exception 'A bed record can change only its own bed' using errcode = '22023'; end if;
     insert into public.garden_record_revisions(record_id, version, previous_record, corrected_by)
     values (existing.id, existing.version, to_jsonb(existing), (select auth.uid()));
+    result := existing;
+    if existing.composter_change is not null and not existing.composter_change ? 'reworded' then
+      bins := coalesce(p_document->'composters', '[]');
+      -- The app words a composter's change for each reader until someone writes other words.
+      if not coalesce(p_words_by_app, false)
+        and (existing.title <> btrim(p_title) or existing.notes <> btrim(coalesce(p_notes, ''))) then
+        result.composter_change := existing.composter_change || '{"reworded": true}';
+      elsif bins is distinct from coalesce(existing.scene->'composters', '[]') then
+        select coalesce(r.scene->'composters', '[]') into bins_before from public.garden_records r
+          where r.garden_id = garden.id and r.deleted_at is null
+            and (r.record_date, r.record_order) < (p_record_date, existing.record_order)
+          order by r.record_date desc, r.record_order desc limit 1;
+        bins_before := coalesce(bins_before, '[]');
+        -- With no composter changed any more, or several, the record is one of the garden's layout.
+        result.composter_change := coalesce(private.composter_change(bins_before, bins), '{"kind": "layout"}');
+        result.layout_only := result.composter_change->>'kind' = 'moved' or (bins @> bins_before and bins_before @> bins);
+      end if;
+    end if;
     update public.garden_records set record_date = p_record_date, title = btrim(p_title),
       notes = btrim(coalesce(p_notes, '')), scene = p_document, version = version + 1,
-      -- The app words a composter's change for each reader until someone writes other words.
-      composter_change = case when title = btrim(p_title) and notes = btrim(coalesce(p_notes, ''))
-        then composter_change else composter_change || '{"reworded": true}' end,
+      composter_change = result.composter_change, layout_only = result.layout_only,
       updated_at = now(),
       last_request_id = p_request_id, last_request_actor = (select auth.uid()), last_request_hash = request_hash
     where id = existing.id returning * into result;
@@ -507,7 +528,7 @@ $$;
 
 grant execute on function
   public.record_garden_draft(uuid, uuid, bigint, uuid, uuid, date, text, text, text, text),
-  public.save_garden_record(uuid, uuid, bigint, uuid, date, text, text, text, jsonb, text, text),
+  public.save_garden_record(uuid, uuid, bigint, uuid, date, text, text, text, jsonb, text, text, boolean),
   public.delete_garden_record(uuid, uuid, bigint, uuid),
   public.record_garden_plant_outcome(uuid, uuid, bigint, uuid, date, text, text, text, jsonb, text, text, text),
   public.save_garden_composters(uuid, uuid, bigint, uuid, text, text, jsonb, text),

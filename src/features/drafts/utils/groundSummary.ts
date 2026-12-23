@@ -2,7 +2,7 @@
  * What the History panel of a draft shows of a piece of ground: the crops recorded on it now and
  * before, its mulch, and the completed work. Crops and mulch are matched by position in the
  * garden, in cm, so they follow the ground under a bed that moved; completed work is matched by
- * bed id. See docs/history.md, "Drafts: design and schedule".
+ * bed id. See docs/actual-state.md, "Drafts: design and schedule".
  */
 
 import { precedingCrops } from '@/domain/advice/groundHistory';

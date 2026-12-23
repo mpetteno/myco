@@ -1,6 +1,6 @@
 /*
  * A record: the garden as it stood on a day, with its scene. Records are ordered by day, then by
- * the order in which they were saved. See docs/history.md, "Recorded state by date".
+ * the order in which they were saved. See docs/actual-state.md, "Recorded state by date".
  */
 
 import { MAX_NOTES_LENGTH, MAX_TITLE_LENGTH } from '@/domain/fieldLimits';

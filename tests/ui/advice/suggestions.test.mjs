@@ -6,7 +6,7 @@ import { areaPlan, rows } from '../../support/fixtures/areas.mjs';
 import { straw } from '../../support/fixtures/mulch.mjs';
 import { patternArea, patternPlan } from '../../support/fixtures/patterns.mjs';
 import { bed, snapshot } from '../../support/fixtures/planting.mjs';
-import { queries } from '../../support/ui/dom.mjs';
+import { queries, pickCrop } from '../../support/ui/dom.mjs';
 import {
   canvasProps,
   act,
@@ -32,6 +32,8 @@ function ageHistory(t) {
   else t.mock.timers.enable({ apis: ['Date'], now: later });
   aged.add(t);
 }
+
+const f = () => globalThis.__fixture;
 
 const focusWindow = () => act(async () => window.dispatchEvent(new window.Event('focus')));
 
@@ -169,7 +171,7 @@ test('whole-bed crop actions update the target draft area while advice keeps its
 
   await selectArea(neighbor.id);
   await click('Edit area');
-  await choose('planting-crop', 'type-b');
+  await pickCrop('planting-crop', 'Type B');
   await click('Advice');
   await choose('bed-advice-area', '');
   const reopened = [...suggestionsPanel().querySelectorAll('details')].find((item) =>
@@ -423,6 +425,7 @@ test('late suggestion responses after leaving the editor cannot replace the next
         }),
     },
   );
+  await click('Advice');
   await click('Back to garden');
   await act(async () => finish([]));
   assert.equal(suggestionsPanel(), null);
@@ -663,4 +666,21 @@ test('an advice with no notes ends without a colon', async () => {
     reasons.some((line) => line.endsWith('Favourable rotation after Previous crop')),
     reasons.join('\n'),
   );
+});
+
+test('with its panel closed, advice reads nothing and is worked out for nobody', async () => {
+  await openBed({ ...bed, areaPlan: areaPlan(rows()) }, suggestionOptions());
+  const read = () => ({
+    history: f().suggestionReads ?? 0,
+    references: (f().reads ?? []).filter((name) => name === 'reference').length,
+  });
+  assert.deepEqual(read(), { history: 0, references: 0 });
+  await click('Advice');
+  assert.ok(suggestionsPanel().querySelector('article'));
+  assert.deepEqual(read(), { history: 1, references: 1 });
+  // Closed and opened again, it shows what it read.
+  await click('Summary');
+  await click('Advice');
+  assert.ok(suggestionsPanel().querySelector('article'));
+  assert.deepEqual(read(), { history: 1, references: 1 });
 });

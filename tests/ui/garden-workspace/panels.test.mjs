@@ -11,6 +11,7 @@ import {
   click,
   closeDialog,
   coverPlan,
+  day,
   draft,
   editDraft,
   f,
@@ -61,6 +62,7 @@ test('Garden settings changes draft size with existing validation and Undo', asy
   await click('Garden size');
   const width = document.getElementById('garden-width');
   assert.equal(width.value, '500');
+  assert.equal(document.getElementById('garden-unit').value, 'cm', 'a garden under 10 m');
   await change(width, '200');
   await click('Update garden');
   assert.ok(document.querySelector('#garden-settings-panel [role="alert"]').textContent);
@@ -92,6 +94,25 @@ test('garden size: a rounded size stays open and says so, and Undo with the form
   await click('Undo');
   assert.equal(canvasProps('garden').dimensions.widthCm, 500);
   assert.equal(document.getElementById('garden-width').value, '500');
+});
+
+test('garden size: a garden of 10 m or more is measured in metres', async () => {
+  const large = { ...garden, dimensions: { widthCm: 850, lengthCm: 1200 } };
+  await open({ gardens: [large], records: [record('first', day(), large)], drafts: [draft('large', 'Large', large)] });
+  await editDraft();
+  await click('Garden settings');
+  await click('Garden size');
+  assert.equal(document.getElementById('garden-unit').value, 'm');
+  assert.equal(document.getElementById('garden-width').value, '8.5');
+  assert.equal(document.getElementById('garden-length').value, '12');
+  await change(document.getElementById('garden-width'), '9.02');
+  await click('Update garden');
+  assert.equal(canvasProps('garden').dimensions.widthCm, 900);
+  assert.equal(document.getElementById('garden-width').value, '9');
+  assert.match(
+    document.getElementById('garden-settings-panel').querySelector('[role="status"]').textContent,
+    /Saved\. Width rounded to 9 m\./,
+  );
 });
 
 test('garden size: only the field that is wrong is marked, and the rounded one is named', async () => {

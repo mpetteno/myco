@@ -23,6 +23,7 @@ import {
   setRoot,
   suggestionsPanel,
   useBedEditor,
+  useBedSuggestions,
   layoutEditorFixture,
 } from '../../support/ui/layout-editor.mjs';
 
@@ -137,17 +138,28 @@ test('stale component actions cannot replace a changed target, changed pattern, 
     seedMixtures: [],
   });
   function Harness() {
+    const editedBed = { ...bed, areaPlan: original };
     const editor = useBedEditor({
-      bed: { ...bed, areaPlan: original },
+      bed: editedBed,
       onSavePlan: (plans) => {
         writes.push(structuredClone(plans));
         return null;
       },
       beforeLeaving: async () => null,
       onBack() {},
-      suggestionContext: { gardenId: 'garden-a', enabled: true, revision: 'fixture' },
     });
-    globalThis.__componentEditor = editor;
+    const suggestions = useBedSuggestions(
+      { gardenId: 'garden-a', enabled: true, shown: true },
+      {
+        bed: editedBed,
+        plan: editor.plan.areaPlan,
+        selectedId: editor.plan.selectedId,
+        componentId: editor.advised.componentId,
+        catalogue: editor.catalogues.catalogue,
+        mixtures: editor.catalogues.mixtures,
+      },
+    );
+    globalThis.__componentEditor = { ...editor, suggestions: { ...editor.advised, suggestions } };
     return null;
   }
   setRoot(createRoot(document.getElementById('root')));

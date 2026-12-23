@@ -1,7 +1,7 @@
 /*
  * Loaded data follows one policy, set in src/app/queryClient.ts by the first word of a
- * query's key. So every key starts with `garden` or `catalogue` and is made in a feature's
- * api/queries.ts, and no other file says how long data is trusted, when it is read again or
+ * query's key. So every key starts with `garden`, `catalogue` or `photo` and is made in a feature's
+ * api/queries.ts, or in src/shared/photos/queries.ts, and no other file says how long data is trusted, when it is read again or
  * whether a failed read is retried: a retry written beside a query would also outlive the
  * tests' "retries off". See docs/architecture.md, "Loaded data".
  */
@@ -29,7 +29,7 @@ const queryMember = /^(?:queryKey|queryFn|mutationFn)$/;
 // The library's own switches for focus, timing and the network, and the store itself.
 const policySwitches = ['focusManager', 'notifyManager', 'onlineManager', 'QueryClient'];
 
-const isQueriesFile = (path) => /^src\/features\/.+\/api\/queries\.ts$/.test(path);
+const isQueriesFile = (path) => /^src\/(?:features\/.+\/api|shared\/photos)\/queries\.ts$/.test(path);
 
 // A key as it is declared: `export const recordsKey = (gardenId) => ['garden', …]`, or without
 // `export` when only its own file reads under it.
@@ -44,7 +44,7 @@ const keyFirst = new Set(['getQueryData', 'setQueryData', 'getQueryState']);
 // A file that may hand a key over without writing `queryKey:`.
 const mayHandKeys = /\bmarks\s*:|\b(?:getQueryData|setQueryData|getQueryState)\b/;
 
-const scopes = ['garden', 'catalogue'];
+const scopes = ['garden', 'catalogue', 'photo'];
 
 // Whether `object` is a query or a save: it names a key, a read or a write, or it spreads a query.
 const isQueryObject = (object) =>
@@ -122,14 +122,14 @@ function handedKeys(path, text) {
   });
 }
 
-/** The keys that do not start with `garden` or `catalogue`, or that are not one a queries.ts declares. */
+/** The keys that do not start with `garden`, `catalogue` or `photo`, or that are not one a queries.ts declares. */
 export function strayKeys(files = sourceFiles(), read = readSource) {
   const declared = new Set();
   const problems = [];
   for (const path of files.filter(isQueriesFile)) {
     for (const [, name, scope] of read(path).matchAll(keyDeclaration)) {
       if (scopes.includes(scope)) declared.add(name);
-      else problems.push(`${path}: ${name} does not start with 'garden' or 'catalogue'`);
+      else problems.push(`${path}: ${name} does not start with 'garden', 'catalogue' or 'photo'`);
     }
   }
   for (const path of files.filter((file) => file !== queryType)) {
@@ -138,7 +138,8 @@ export function strayKeys(files = sourceFiles(), read = readSource) {
     for (const [written, scope] of [...[...text.matchAll(keyUse)].map((match) => match.slice(1)), ...handed]) {
       if (written.startsWith('[')) {
         if (!isQueriesFile(path)) problems.push(`${path}: a key is written outside an api/queries.ts`);
-        else if (!scopes.includes(scope)) problems.push(`${path}: a key does not start with 'garden' or 'catalogue'`);
+        else if (!scopes.includes(scope))
+          problems.push(`${path}: a key does not start with 'garden', 'catalogue' or 'photo'`);
       } else if (!declared.has(written)) problems.push(`${path}: ${written} is not a key an api/queries.ts declares`);
     }
   }
@@ -183,7 +184,7 @@ test('the checks catch a policy on a query written as a plain object, and a key 
   ]);
 });
 
-test('every query key starts with garden or catalogue and comes from an api/queries.ts', () => {
+test('every query key starts with garden, catalogue or photo and comes from an api/queries.ts', () => {
   assert.deepEqual(strayKeys(), []);
 });
 
@@ -235,7 +236,7 @@ test('the checks catch a policy set beside a query and a key of another kind or 
   assert.deepEqual(strayKeys(paths, read), [
     'src/features/advice/hooks/useAdvice.ts: a key is written outside an api/queries.ts',
     'src/features/advice/hooks/useAdvice.ts: adviceKey is not a key an api/queries.ts declares',
-    "src/features/records/api/queries.ts: a key does not start with 'garden' or 'catalogue'",
-    "src/features/records/api/queries.ts: draftsKey does not start with 'garden' or 'catalogue'",
+    "src/features/records/api/queries.ts: a key does not start with 'garden', 'catalogue' or 'photo'",
+    "src/features/records/api/queries.ts: draftsKey does not start with 'garden', 'catalogue' or 'photo'",
   ]);
 });

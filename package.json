@@ -2,6 +2,7 @@
   "name": "myco",
   "private": true,
   "version": "0.0.0",
+  "license": "Apache-2.0",
   "type": "module",
   "scripts": {
     "dev": "vite --host 0.0.0.0",
@@ -19,7 +20,7 @@
     "build": "tsc -b && vite build",
     "typecheck": "tsc -b && tsc -p supabase/functions/tsconfig.json",
     "test": "node --test --test-global-setup=tests/support/global-setup.mjs \"tests/**/*.test.mjs\"",
-    "test:random": "node --test --test-global-setup=tests/support/global-setup.mjs --test-randomize \"tests/**/*.test.mjs\"",
+    "test:random": "node --test --test-global-setup=tests/support/global-setup.mjs --test-randomize --test-shard=${TEST_SHARD:-1/1} \"tests/**/*.test.mjs\"",
     "test:unit": "node --test --test-isolation=none \"tests/unit/**/*.test.mjs\"",
     "test:ui": "node --test \"tests/ui/**/*.test.mjs\"",
     "test:repository": "node --test \"tests/repository/**/*.test.mjs\"",

@@ -9,6 +9,7 @@ import { useState } from 'react';
 import type { GuideEntry, GuideSearch } from '@/features/guide/types/guideSearch';
 import type { GuideTopic } from '@/features/guide/utils/guideContent.en';
 import { showTopic } from '@/features/guide/utils/showTopic';
+import { searchText, searchWords } from '@/shared/i18n/searchText';
 
 /** `onSearch` is called when the search text changes: the screen shows the top of what is found. */
 export function useGuideSearch(
@@ -18,7 +19,7 @@ export function useGuideSearch(
 ): GuideSearch {
   const [query, setQuery] = useState('');
   const [indexOpen, setIndexOpen] = useState(false);
-  const terms = searchText(query).split(' ').filter(Boolean);
+  const terms = searchWords(query);
   const topics: GuideEntry[] = Object.entries(guideTopics).filter(([, topic]) => {
     if (!terms.length) return true;
     const text = searchText([topic.title, topic.summary, ...topic.details, topic.keywords].join(' '));
@@ -47,14 +48,4 @@ export function useGuideSearch(
     updateSearch,
     jumpToTopic,
   };
-}
-
-// Lower case, without accents, with every run of other characters than letters and digits as one space.
-function searchText(value: string) {
-  return value
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/\p{M}/gu, '')
-    .replace(/[^\p{L}\p{N}]+/gu, ' ')
-    .trim();
 }

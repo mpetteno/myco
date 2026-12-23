@@ -51,7 +51,7 @@ A within-row pattern is stored as
 ## Scope
 
 Every planting selection requires a crop and may specify one of its cultivars.
-Family filtering remains available. A botanical family alone cannot be assigned
+The crop field finds crops by family too. A botanical family alone cannot be assigned
 to an area.
 
 Mixed patterns apply to Harvest crop with Plant rows. Broadcast sowing, seed
@@ -210,7 +210,7 @@ Keep Purpose and Planting method in their existing positions. Plant rows shows
 shared Rows run, Number of rows and target row distance controls before Pattern
 (Single crop, Alternating rows and Alternating plants within rows).
 
-Mixed controls show an ordered list with a family filter, crop, optional cultivar,
+Mixed controls show an ordered list with one field for the crop or cultivar, the
 plant distance and Reset for each component. Each crop is headed by the letter it
 has in the example above the list (Crop A, Crop B). Add, Remove and Move earlier/later
 controls work with mouse, touch and keyboard. Reordering moves the component and
@@ -291,8 +291,9 @@ each row strip at midpoints between adjacent plant centres, assigning each cell
 to its plant component. Outer cells reach the area edges, so every part of the area
 is assigned once. These derived regions may
 have 2.5 cm boundaries and are not editable grid geometry. Translate them into
-garden coordinates for rotation overlap. Historical single-crop occupancy keeps
-its current interpretation. These regions describe planned occupancy, not root
+garden coordinates for rotation overlap. A single-crop row area
+covers its whole area. When only some positions are occupied, each plant covers
+the 5 cm cell around it. These regions describe planned occupancy, not root
 spread or inferred sowing/harvest dates.
 
 Suggestions identify the target component explicitly. Applying a crop suggestion

@@ -9,14 +9,19 @@ areas.
 In **Drafts**, add a rectangular bed with a name, width and length. New beds
 occupy the first free grid position scanned from the top left. Drag to move a
 bed, or enter a numeric position in its settings. The position snaps to 5 cm
-and is bounded by the garden and neighbouring beds. Guides show edge-to-edge
-gaps and exact alignments during editing. Distances use centimetres.
+and is bounded by the garden and neighbouring beds. Guides show the gap on each
+side to the nearest bed, composter or border, and exact alignments during editing.
+A side of a new bed, or of a new garden, is brought to the 5 cm step when its field
+is left, and the field says "Width rounded to 85 cm."; the settings of a bed or a
+garden say it once saved.
 
 Select **Resize bed** to show edge and corner handles. Dragging keeps the
 opposite edge or corner fixed. Resizing scales the areas with the bed and
 commits bed and area changes together. Garden size changes must still contain
 all beds. The camera fits and may rotate the view to the available space.
 Zoom, pan, fit and focus preserve the underlying centimetre coordinates.
+A button beside the drawing shows its name under a mouse, with the keyboard's
+focus, and while a finger is held on it; letting go then presses nothing.
 
 Use Ctrl/Cmd+C and Ctrl/Cmd+V to copy or paste a selected bed or area. Paste
 finds free space and uses independent IDs. Area copies can move between beds
@@ -247,30 +252,18 @@ guidance is computed from the loaded catalogue and is not saved with the plan.
 Catalogue edits do not silently rearrange saved plant positions.
 
 Each draft has one arrangement per bed. Use [activities](activities.md) to
-schedule planting and mulch work, and [history](history.md) to inspect what was
+schedule planting and mulch work, and [Actual state](actual-state.md) to inspect what was
 actually recorded. The layout stores row or broadcast settings. Plant points
 are derived from those settings.
 
 ## Verification
 
-`npm test` checks row capacities and orientations, grid rounding, bed-edge
-clearance, advisory companions, splitting, bounds, copying, candidate limits and
-persistence. The actual database migrations run in isolated PostgreSQL to verify
-malformed plans, shared editing, stale saves, revocation and client/database
-agreement.
-Tests create no live users or live garden data.
-DOM interaction tests use React and jsdom, with the canvas and backend stubbed,
-to check opening the non-modal bed screen, controls, metadata edits, draft
-autosave, invalid-field discard, pending/failed saves and disabled garden keyboard shortcuts.
-They do not verify real canvas rendering or device layout.
-The suite also covers custom row distribution, single-row centring, independent
-directions, impossible counts and transparent grid drawing. It covers stable
-area-relative clearances during moves/resizes, resize gesture rejection at the
-last fitting geometry, catalogue-based warning measurements and persistence of
-dense-row overrides. It covers the 2-row creation default, balanced margins,
-compression at 15 cm, restoring spacing after expansion, centred guides in both
-orientations, resize limits and client/database agreement across catalogue
-spacings.
+The rules are tested in [`tests/unit/layout`](../tests/unit/layout), what the
+database accepts in
+[`tests/database/layout-document`](../tests/database/layout-document), and the
+editor in [`tests/ui/layout-editor`](../tests/ui/layout-editor), with the canvas
+and the backend stubbed. The browser smoke tests draw a bed on the real canvas
+([Verify changes](architecture.md#verify-changes)).
 
 The plan corpus (`tests/support/plan-corpus/plan-corpus.mjs`) holds about 1,450 plans:
 every kind of area and pattern, with each field at its limits and just past

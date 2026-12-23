@@ -208,7 +208,8 @@ create table public.garden_records (
   plant_outcome jsonb,
   -- What happened to the one composter the record changed, so that each reader's
   -- language can word it: { kind, composter, previous?, reworded? }. `reworded`
-  -- is there once a correction gave the record words of its own.
+  -- is there once a correction gave the record words of its own. The kind is
+  -- `layout`, alone, once a correction left no composter changed, or several.
   composter_change jsonb,
   -- The planned date of the activity this record completes; null for any other record.
   activity_planned_date date,

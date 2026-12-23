@@ -4,7 +4,7 @@ import { cropLetter } from '@/domain/layout/cropLetter';
 import { widestRowSpacingCm } from '@/domain/layout/rowPattern';
 import type { MixedPattern, RowComponent, RowPattern } from '@/domain/layout/rowPattern';
 import { reorderRowComponent } from '@/domain/layout/rowPatternEdits';
-import { CropCultivarFields } from '@/features/catalogue/plants/components/CropCultivarFields';
+import { CropPickerField } from '@/features/catalogue/plants/components/CropPickerField';
 import { useFieldReasons } from '@/features/layout-editor/area/hooks/useFieldReasons';
 import { changeListItem, itemAfterRemoval } from '@/features/layout-editor/area/utils/listItemFocus';
 import { useI18n } from '@/shared/i18n/I18nProvider';
@@ -54,8 +54,7 @@ export function PatternComponentFields({
         {t('editor.patternCrop', { letter })}
         {plants !== undefined ? ` · ${t('editor.plants', { count: plants })}` : ''}
       </p>
-      <CropCultivarFields
-        searchable
+      <CropPickerField
         catalogue={catalogue}
         idPrefix={`pattern-${component.id}`}
         crop={component.crop.id ? component.crop : undefined}

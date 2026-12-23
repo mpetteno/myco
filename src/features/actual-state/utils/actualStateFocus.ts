@@ -2,7 +2,7 @@
  * What one day shown puts in front of the Actual state page: the activity or record in view,
  * the bed area it touched, its transplants and its seedbed work. The work alone
  * (`actualStateWork`) is what the page and the calendar's preview both draw, through
- * ShownStateBody. See docs/history.md.
+ * ShownStateBody. See docs/actual-state.md.
  */
 
 import type { Activity } from '@/domain/activities/activities';

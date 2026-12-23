@@ -149,6 +149,7 @@ const expected = {
     40001: 'error.unknown',
     invalid_credentials: 'auth.credentials',
     same_password: 'auth.samePassword',
+    reauthentication_needed: 'auth.signInTooOld',
   },
   catalogue: {
     ...everywhere,

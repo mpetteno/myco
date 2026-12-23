@@ -2,7 +2,10 @@
 
 ## Garden identity and draft layouts
 
-After signing in, create a garden with a name, width and length in centimetres.
+After signing in, create a garden with a name, width and length. Its sides are typed in metres or,
+when **Unit** says so, in centimetres, and so are those of **Garden size**, which starts in metres
+for a garden of 10 m or more; choosing the other unit converts what is typed. Beds are typed in
+centimetres, and everything is kept in them.
 Choose a supported region for regional guidance. An optional city gives the
 location a display label. The new garden starts without beds. Use the garden picker to create or open
 another garden, and **Garden settings** to manage the current garden's name,
@@ -27,7 +30,7 @@ garden its owner; the app does not send it. The create form makes the garden's i
 the same id when Create is pressed again, so a retry after a lost answer opens
 the garden already made instead of making a second one. Editable layouts are named drafts with their
 own version and JSON document in `garden_drafts`. Draft size, beds and their
-plans save as one document. Use [Actual state and Drafts](history.md) for how
+plans save as one document. Use [Actual state and Drafts](actual-state.md) for how
 recorded states, seedbed and snapshots relate to those drafts. See
 [Database](database.md) for the schema.
 
@@ -91,7 +94,9 @@ The record keeps what happened to the bin (`garden_records.composter_change`), w
 works out from the two layouts. Its title and notes are written from that in each reader's language
 (`recordWords` in `src/domain/records/composterChange.ts`); the ones saved with it are in the
 language of whoever made the change, and the calendar feed uses them. A correction that changes the
-title or the notes marks the change as reworded, and every reader then sees the words given.
+title or the notes marks the change as reworded, and every reader then sees the words given. Until
+then a correction of the bin itself changes what the record says: the new size, or **Garden layout**
+when the bin is no longer there or several bins changed.
 
 ## Garden Notes
 
@@ -102,7 +107,9 @@ recorded crop groups. Note photos are stored in the private
 and current editors can add, edit, and remove notes from Actual State. Notes
 keep their observation dates and saved labels when their targets disappear
 from the current layout. The browser resizes new photos to a maximum of
-1,600 pixels on their longest edge and encodes them as WebP where supported.
+1,600 pixels on their longest edge and encodes them as WebP. A browser that cannot write
+WebP (Safari) makes a JPEG, or a PNG for a picture that is see-through
+somewhere. A saved photo is downloaded once and kept while the app is open.
 
 Open **Notes** in Actual state or on the phone tab bar. **Add note** and
 contextual note actions can prefill the garden, bed, area, composter, seedbed

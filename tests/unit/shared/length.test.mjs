@@ -5,7 +5,10 @@ import { after, test } from 'node:test';
 
 import { cleanupModules, loadModule } from '../../support/loader.mjs';
 
-const { formatLength, formatSides, formatSize } = await loadModule('src/shared/units/length.ts', 'length');
+const { cmAsTyped, formatLength, formatSides, formatSize, typedAsCm } = await loadModule(
+  'src/shared/units/length.ts',
+  'length',
+);
 
 after(cleanupModules);
 
@@ -26,4 +29,17 @@ test('a length takes the unit of the longest one shown beside it', () => {
   assert.equal(formatLength(1500, 'en'), '15 m');
   assert.equal(formatLength(800, 'en', 1500), '8 m');
   assert.deepEqual(formatSides({ widthCm: 800, lengthCm: 1500 }, 'en'), { width: '8 m', length: '15 m' });
+});
+
+test('a length typed in metres is the same one in centimetres, and the other way round', () => {
+  assert.equal(typedAsCm('12.5', 'm'), '1250');
+  assert.equal(typedAsCm('2.07', 'm'), '207', 'and not 206.99999999999997');
+  assert.equal(typedAsCm('12.5', 'cm'), '12.5');
+  assert.equal(cmAsTyped('1255', 'm'), '12.55');
+  assert.equal(cmAsTyped('5', 'm'), '0.05');
+  assert.equal(cmAsTyped('830', 'cm'), '830');
+  for (const convert of [typedAsCm, cmAsTyped]) {
+    assert.equal(convert('', 'm'), '', 'an empty field stays empty');
+    assert.equal(convert('-', 'm'), '-');
+  }
 });

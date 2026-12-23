@@ -47,8 +47,8 @@ with `lint-baseline.json`:
 Two rules are counted today, `react-budgets/max-props` and
 `react-budgets/no-object-literal-props`. What they still find is in the five
 screens (the workspace, the planner, Actual state, the garden editor and the
-bed editor), and goes with their rebuild; every other part of the app keeps
-both.
+bed editor): most are groups of values a screen packs for a part, so that the
+part stays under eight props. Every other part of the app keeps both.
 
 When a rule reaches zero, make it an error in `.oxlintrc.json`. A rule newly
 set to `"warn"` is recorded with
@@ -56,8 +56,7 @@ set to `"warn"` is recorded with
 exactly the rules set to warn. [`lint-tooling.test.mjs`]
 
 The pre-commit hook stops on errors only, so a new warning is first seen by
-`npm run lint`. [Follow-ups](follow-ups.md) lists what each counted rule still
-finds.
+`npm run lint`.
 
 To switch a rule off for one line, write the reason after two dashes:
 `// oxlint-disable-next-line no-magic-numbers -- months of the year`. A disable
@@ -481,8 +480,8 @@ not add them. [lint: `file-layout/blank-lines`, which fixes it]
 
 Ask first what kind of value it is. Each kind below has one home, and only
 interface state is placed by how far apart the components that read it are.
-The code does not keep all of these rules yet; [Follow-ups](follow-ups.md)
-lists what breaks them.
+A few places in the large screens do not keep all of these rules;
+[Follow-ups](follow-ups.md#tidying-inside-the-five-screens) lists them.
 
 1. **Worked out, not stored.** A value that can be worked out from props,
    state or loaded data is not state: compute it while rendering. Keep the
@@ -510,10 +509,8 @@ lists what breaks them.
      file that listens for focus.
      [`today.test.mjs`, `server-reads.test.mjs`] A part does not call
      `localDay()` while it renders: the React Compiler may keep the answer, so
-     the day would stay on yesterday. No check holds this yet: the
-     workspace and Actual state still do, until their rebuilds, and are
-     listed in the follow-ups. A request, or the handler of a press, works
-     out the day when it runs.
+     the day would stay on yesterday. No check holds this. A request, or
+     the handler of a press, works out the day when it runs.
 3. **One way to save.** A save is a mutation: one at a time, with its own
    pending and error state, and a request id that stays the same while its
    arguments do. When it succeeds it marks the reads it changed as out of
@@ -753,6 +750,5 @@ deleted, not kept. When something has to stay for a while, mark it
   too. Frame timing is not backfilled with tests: lint guards it.
 - A commit that deletes tests lists them in its message, each with the code
   it covered.
-- Keep merge commits rather than squashing. Before any history is squashed,
-  copy the evidence that matters (a red-then-green pair, a list of deleted
-  tests) into [follow-ups](follow-ups.md).
+- Keep merge commits rather than squashing: a failing test and its fix stay
+  two commits that can be read.

@@ -8,6 +8,8 @@ import { MAX_MIXTURE_COMPONENTS, PERCENTAGE_TOLERANCE } from '@/domain/catalogue
 import type { SeedMixtureSnapshot } from '@/domain/catalogue/seedMixture';
 import { MAX_ID_LENGTH, MAX_NAME_LENGTH, MAX_NOTES_LENGTH } from '@/domain/fieldLimits';
 import type { Message } from '@/shared/i18n/i18n';
+import { hasOnlyFields } from '@/shared/types/hasOnlyFields';
+import type { FieldsOf } from '@/shared/types/hasOnlyFields';
 import { isObject } from '@/shared/types/isObject';
 import { FULL_PERCENT } from '@/shared/units/percent';
 
@@ -19,7 +21,7 @@ import {
   rowAreas,
   rowClearanceSettings,
 } from './areaPlan';
-import type { AreaPlan, BroadcastArea, PatternRowArea, PlanArea } from './areaPlan';
+import type { AreaPlan, BroadcastArea, PatternRowArea, PlanArea, UnplantedArea } from './areaPlan';
 import { MAX_AREA_ROWS, MAX_PLANTS_PER_BED } from './areaRows';
 import { cropSelectionKey, validCropSnapshot } from './cropSnapshot';
 import { GRID_SIZE_CM, isOnGridCm } from './garden';
@@ -30,6 +32,35 @@ import { layoutRowAreas } from './patternLayout';
 import type { PatternRowLayout } from './patternLayout';
 import { validateClearances } from './plantClearances';
 import { patternComponents, validPlantPositionId, validateRowPattern } from './rowPattern';
+
+type CommonField = keyof PatternRowArea & keyof BroadcastArea & keyof UnplantedArea;
+
+const commonFields: Readonly<Record<CommonField, true>> = {
+  id: true,
+  name: true,
+  kind: true,
+  purpose: true,
+  mulch: true,
+  xCm: true,
+  yCm: true,
+  widthCm: true,
+  lengthCm: true,
+};
+
+// The fields of an area of each kind, as the database's valid_area_plans lists them.
+const areaFields: { readonly [Kind in PlanArea['kind']]: FieldsOf<Extract<PlanArea, { readonly kind: Kind }>> } = {
+  rows: {
+    ...commonFields,
+    rowDirection: true,
+    rowCount: true,
+    rowSpacingCm: true,
+    pattern: true,
+    clearancesCm: true,
+    occupiedPlantPositions: true,
+  },
+  broadcast: { ...commonFields, sowing: true, density: true, densityUnit: true },
+  unplanted: { ...commonFields, prepared: true },
+};
 
 // The areas already checked and the mulch layers they hold, what a later area must not repeat or
 // overlap; it grows as each area passes. The bed is the one the plan is checked for.
@@ -118,6 +149,12 @@ function validateAreaUse(area: PlanArea): Message | null {
   return area.densityUnit === 'g_m2' ? null : { key: 'planting.validation.broadcastUnit' };
 }
 
+// A field no area of this kind has would be kept with the garden, and read by nobody.
+function hasUnknownField(area: PlanArea): boolean {
+  if (!hasOnlyFields(area, areaFields[area.kind])) return true;
+  return area.kind === 'broadcast' && !hasOnlyFields(area.sowing, { kind: true, [area.sowing.kind]: true });
+}
+
 // The mulch of one area. Layer identifiers are unique in the whole plan, so `layerIds` collects them.
 // Mulch past the bed's edge is refused after its own layers and before an id an earlier area took,
 // where the mulch's own fit check stood, as an area outside the bed (round 3, question 17).
@@ -186,6 +223,7 @@ function validateArea(area: PlanArea, checked: Checked): Message | null {
     return { key: 'planting.validation.areaFields' };
   const useError = validateAreaUse(area);
   if (useError) return useError;
+  if (hasUnknownField(area)) return { key: 'planting.validation.areaFields' };
   if (checked.areas.some((other) => overlaps(area, other))) return { key: 'planting.validation.areaOverlap' };
   return validateAreaMulch(area, checked) ?? (area.kind === 'broadcast' ? validateSowing(area) : null);
 }

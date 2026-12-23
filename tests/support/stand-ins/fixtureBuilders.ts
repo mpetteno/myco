@@ -28,6 +28,7 @@ const catalogueKeys = [
   'catalogue',
   'catalogueLoadError',
   'catalogueLoadWait',
+  'photoDownloads',
   'references',
   'referenceLoad',
   'referenceLoadError',
@@ -110,6 +111,7 @@ const noteKeys = [
   'noteWrites',
   'noteDelete',
   'photoUpload',
+  'photoDownloads',
 ] as const satisfies readonly (keyof StandInFixture)[];
 
 const calendarSyncKeys = [

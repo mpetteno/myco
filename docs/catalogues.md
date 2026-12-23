@@ -443,7 +443,7 @@ activity does not apply; it is not converted to missing guidance.
 - Previous/Next uses the displayed list's order and filters captured when opened. Related child links start a sequence of those children. End buttons are disabled; saving a rename does not reorder the active sequence.
 - Back to catalogue returns to the originating category with its search, scroll and focus restored after refresh. Dirty navigation uses Save and leave, Discard and leave, or Stay.
 - Read-only users can follow all links; editing permissions and saved revisions are unchanged.
-- Bed and focused-area crop pickers support a family filter for both row and broadcast crops. Filtering does not save or replace a crop. A current crop outside the filter remains planted and is identified beside the picker until another crop is chosen. Saved catalogue references remain supported.
+- Every place that plants a crop has one field, **Crop or cultivar** (`CropPickerField.tsx`). Pressing it lists the crops from A to Z with their families; typing finds a crop, a cultivar or a family by any of its words, ignoring case and accents, and lists cultivars as "San Marzano · Tomato". On a phone the list fills the screen. Looking plants nothing: leaving the field, or Escape, brings back the crop planted. A crop or cultivar that left the catalogue is shown as a saved reference.
 
 ## Remove catalogue entries
 

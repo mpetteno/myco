@@ -4,9 +4,8 @@
  * from the store's queries, read while the workspace is shown, so the store reads them again
  * when the window gets its focus back once they are a minute old. A failure shows when there is
  * nothing to show, or when a read the workspace asked for failed and nothing was read since; a
- * read the store makes on its own fails quietly. Until the workspace's saves mark the queries
- * (Stage 6), a save puts what it answered in the work's copy, and the refresh after it reads the
- * rest; no refresh follows an unplan. See docs/architecture.md, "Loaded data".
+ * read the store makes on its own fails quietly. A save of the workspace puts what it answered
+ * in the work's copy, and the refresh after it reads the rest; no refresh follows an unplan. See docs/architecture.md, "Loaded data".
  */
 
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -19,6 +18,7 @@ import { latestRecorded, sameRecord } from '@/domain/records/records';
 import type { WorkspaceActual, WorkspaceWork } from '@/features/garden-workspace/types/workspaceTypes';
 import { readNow, settled, shownFailure } from '@/features/garden-workspace/utils/askedReads';
 import type { Failure } from '@/features/garden-workspace/utils/askedReads';
+import type { RecordHistory } from '@/features/garden-workspace/utils/workspaceReads';
 import {
   latestRecordKey,
   latestRecordQuery,
@@ -28,6 +28,7 @@ import {
   workQuery,
 } from '@/features/records/api/queries';
 import type { GardenWork } from '@/features/records/api/queries';
+import { loadRecord } from '@/features/records/api/recordRepository';
 import { seedbedKey, seedbedQuery } from '@/features/seedbed/api/queries';
 import { errorText, toDataError } from '@/shared/errors/dataError';
 import { useI18n } from '@/shared/i18n/I18nProvider';
@@ -147,6 +148,18 @@ export function useWorkspaceData(openedGarden: SavedGarden, today: string): Work
     if (record) await client.fetchQuery(latestRecordQuery(gardenId, record.id, record.version));
   }
 
+  function historyOf(listed: readonly ListedRecord[]): RecordHistory {
+    const newest = latestRecorded(listed, localDay());
+    return {
+      gardenId,
+      records: listed,
+      readRecord: (record) =>
+        record.id === newest?.id
+          ? client.fetchQuery(latestRecordQuery(gardenId, record.id, record.version))
+          : loadRecord(gardenId, record.id),
+    };
+  }
+
   return {
     garden,
     settingsSaved: (value) => setGarden(value),
@@ -194,7 +207,7 @@ export function useWorkspaceData(openedGarden: SavedGarden, today: string): Work
     pendingRecords: work.data !== onScreen.data ? work.data?.records : undefined,
     pendingAt: work.data !== onScreen.data ? work.dataUpdatedAt : 0,
     showStoredWork,
-    reads: { readWork, readLatestRecord, fetchLatestRecord },
+    reads: { readWork, readLatestRecord, fetchLatestRecord, historyOf },
   };
 }
 

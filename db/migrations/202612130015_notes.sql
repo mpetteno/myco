@@ -3,9 +3,10 @@
 --
 -- Its table is in the garden_tables migration.
 
--- A photo nobody refers to any more is left for cleanup.
+-- A photo nobody refers to any more is left for cleanup. With its own rights: when an account is
+-- deleted its notes go too, and Supabase's Auth, which deletes it, may use nothing of the app.
 create function private.retire_note_photo() returns trigger
-language plpgsql set search_path = '' as $$
+language plpgsql security definer set search_path = '' as $$
 begin
   if old.photo_path is not null and (tg_op = 'DELETE' or old.photo_path is distinct from new.photo_path) then
     perform private.retire_photo(old.photo_path);

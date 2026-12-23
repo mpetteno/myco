@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { patternArea, patternPlan } from '../../support/fixtures/patterns.mjs';
+import { cropOptions } from '../../support/ui/dom.mjs';
 import {
   AppShell,
   I18nProvider,
@@ -893,9 +894,10 @@ test('a family renamed in the catalogue shows its new name in the open bed edito
   await click('Save entry');
   await click('Back to catalogue');
   await clickBack('Back to bed');
+  await act(async () => document.getElementById('planting-crop').click());
   assert.deepEqual(
-    [...document.getElementById('planting-family').options].map((option) => option.textContent),
-    ['All families', 'Renamed family'],
+    [...cropOptions()[0].children].map((part) => part.textContent),
+    ['Type A', 'Renamed family'],
   );
 });
 

@@ -44,6 +44,12 @@ export const DEFAULT_BORDER_DISTANCE_CM = 15;
 
 export const MAX_SCIENTIFIC_NAME_LENGTH = 200;
 
+/**
+ * How specific one side of a companion or rotation rule is. The sides add up: a cultivar on one
+ * side outranks even a crop on both, and a crop outranks a family.
+ */
+export const ruleSideWeights: Readonly<Record<CompanionTarget['kind'], number>> = { family: 0, crop: 1, cultivar: 3 };
+
 /** What a companion or rotation rule can be about, from the widest to the narrowest. */
 export const targetKinds = ['family', 'crop', 'cultivar'] as const;
 
@@ -156,9 +162,7 @@ export function companionAdvice(
       (targetMatches(rule.first, first) && targetMatches(rule.second, second)) ||
       (targetMatches(rule.first, second) && targetMatches(rule.second, first)),
   );
-  // A cultivar endpoint outranks even two crop endpoints.
-  const specificity = (rule: CompanionRule) =>
-    ({ family: 0, crop: 1, cultivar: 3 })[rule.first.kind] + { family: 0, crop: 1, cultivar: 3 }[rule.second.kind];
+  const specificity = (rule: CompanionRule) => ruleSideWeights[rule.first.kind] + ruleSideWeights[rule.second.kind];
   const priority = Math.max(-1, ...matching.map(specificity));
   const applicable = matching.filter((rule) => specificity(rule) === priority);
   return { relationship: companionVerdict(applicable), rules: applicable };

@@ -3,6 +3,9 @@
 export const commonMessages = {
   'common.retry': 'Try again',
   'common.close': 'Close',
+  'common.unit': 'Unit',
+  'common.metres': 'Metres (m)',
+  'common.centimetres': 'Centimetres (cm)',
   'common.closeNamed': 'Close {name}',
   'common.today': 'Today',
   'common.date': 'Date',
@@ -26,6 +29,9 @@ export const commonMessages = {
 export const italianCommonMessages: Record<keyof typeof commonMessages, string> = {
   'common.retry': 'Riprova',
   'common.close': 'Chiudi',
+  'common.unit': 'Unità',
+  'common.metres': 'Metri (m)',
+  'common.centimetres': 'Centimetri (cm)',
   'common.closeNamed': 'Chiudi {name}',
   'common.today': 'Oggi',
   'common.date': 'Data',

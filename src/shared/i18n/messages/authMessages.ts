@@ -35,6 +35,7 @@ export const authMessages = {
   'auth.password': 'Password',
   'auth.savePassword': 'Save password',
   'auth.samePassword': 'Choose a password different from the current one.',
+  'auth.signInTooOld': 'You signed in more than a day ago. Sign out, then sign in again with the temporary password.',
 } as const;
 
 export const italianAuthMessages: Record<keyof typeof authMessages, string> = {
@@ -72,4 +73,6 @@ export const italianAuthMessages: Record<keyof typeof authMessages, string> = {
   'auth.password': 'Password',
   'auth.savePassword': 'Salva password',
   'auth.samePassword': 'Scegli una password diversa da quella attuale.',
+  'auth.signInTooOld':
+    'Hai effettuato l’accesso più di un giorno fa. Esci, poi accedi di nuovo con la password temporanea.',
 };

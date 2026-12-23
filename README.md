@@ -69,7 +69,7 @@ the existing production build from `dist/`.
 | [What Myco calculates and saves](docs/data-lifecycle.md) | Live advice, browser-local state, autosave, scheduling and dated records |
 | [Architecture and handoff](docs/architecture.md) | Code entry points, data flow, invariants and verification |
 | [Deployment](docs/deployment.md) | Local stack, migrations, catalogue transfer, GitHub Actions deploys (migrations, Edge Functions, Cloudflare frontend) |
-| [Actual state and Drafts](docs/history.md) | Phone navigation, named drafts, seedbed and historical corrections |
+| [Actual state and Drafts](docs/actual-state.md) | Phone navigation, named drafts, seedbed and historical corrections |
 | [Work planning](docs/activities.md) | Scheduling, completion, preparation, maintenance and plant outcomes |
 | [Planting and geometry](docs/planting.md) | Garden and bed controls, layout rules and persistence |
 | [Saved gardens and Notes](docs/saved-gardens.md) | Garden identity, save behavior, notes and composters |
@@ -80,3 +80,7 @@ Tailwind CSS. Supabase supplies Auth, PostgreSQL, Storage and the Edge Functions
 for calendar sync and photo cleanup. Application code lives in `src/`, SQL in
 `db/migrations/` (applied by `scripts/db/migrate.mjs`), Edge Functions in
 `supabase/functions/`, and test suites in `tests/`.
+
+## Licence
+
+Copyright 2026 Matteo Pettenò. Myco is released under the [Apache License 2.0](LICENSE).

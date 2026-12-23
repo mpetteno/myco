@@ -12,7 +12,7 @@
  *   returns. This needs the syntax tree: text cannot say what a function returns.
  *
  * Both lists hold what breaks the rule today and may only shrink.
- * See docs/code-style.md, "React", and docs/follow-ups.md, "Stage 6. Rebuild".
+ * See docs/code-style.md, "React".
  */
 
 import assert from 'node:assert/strict';
@@ -129,7 +129,7 @@ export function settersHandedOut(files = sourceFiles(), read = readSource) {
 }
 
 // What breaks the rule today. A file that stops carrying a raw setter leaves the list, and
-// a count only falls. Stage 6 rebuilds these screens and empties both lists.
+// a count only falls.
 const rawSetterFiles = {
   'src/shared/photos/usePhotoDraft.ts': 1,
 };

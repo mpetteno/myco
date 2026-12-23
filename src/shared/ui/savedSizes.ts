@@ -4,8 +4,9 @@
  * the form, as with Undo, a field still being typed keeps what was typed.
  */
 
-import type { TranslationKey, Translator } from '@/shared/i18n/i18n';
-import { formatLength } from '@/shared/units/length';
+import type { I18n, TranslationKey } from '@/shared/i18n/i18n';
+import { formatLengthIn } from '@/shared/units/length';
+import type { LengthUnit } from '@/shared/units/length';
 
 /** The measures of a bed, an area or the garden, in the order a form asks for them. */
 export const sizeKeys = ['xCm', 'yCm', 'widthCm', 'lengthCm'] as const;
@@ -22,9 +23,6 @@ const roundedTexts = {
   lengthCm: 'editor.roundedLength',
 } as const satisfies Record<SizeKey, TranslationKey>;
 
-// The fields are typed in centimetres, so a long measure is not said in metres.
-const FIELD_UNIT = 0;
-
 /** What a field shows when its value goes from `before` to `now`: the new value, unless something else was typed. */
 export function followed(typed: string, before: string | number | undefined, now: string | number): string {
   return before === undefined || typed === String(before) ? String(now) : typed;
@@ -39,11 +37,16 @@ export function roundedSizes(
   return Object.fromEntries(changed.map((key) => [key, saved[key]]));
 }
 
+/** "Length rounded to 85 cm.", in the unit it was typed in. */
+export function roundedSideText(key: SizeKey, sizeCm: number, { t, locale }: I18n, unit: LengthUnit): string {
+  return t(roundedTexts[key], { size: formatLengthIn(unit, sizeCm, locale) });
+}
+
 /** "Saved. Length rounded to 85 cm.", or nothing when no measure was rounded. */
-export function roundedText(rounded: RoundedSizes, { t, locale }: { t: Translator; locale: string }): string {
+export function roundedText(rounded: RoundedSizes, i18n: I18n, unit: LengthUnit = 'cm'): string {
   const texts = sizeKeys.flatMap((key) => {
     const sizeCm = rounded[key];
-    return sizeCm === undefined ? [] : [t(roundedTexts[key], { size: formatLength(sizeCm, locale, FIELD_UNIT) })];
+    return sizeCm === undefined ? [] : [roundedSideText(key, sizeCm, i18n, unit)];
   });
-  return texts.length ? t('editor.savedRounded', { rounded: texts.join(' ') }) : '';
+  return texts.length ? i18n.t('editor.savedRounded', { rounded: texts.join(' ') }) : '';
 }

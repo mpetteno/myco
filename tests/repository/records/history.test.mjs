@@ -32,7 +32,7 @@ test("suggestion snapshots are bulk-paginated, ordered chronologically and use e
     return {
       data:
         url.searchParams.get('record_order') === 'gt.0'
-          ? Array.from({ length: 200 }, (_, i) => ({
+          ? Array.from({ length: 1000 }, (_, i) => ({
               ...row,
               id: `event-${i}`,
               record_order: i + 1,
@@ -42,7 +42,7 @@ test("suggestion snapshots are bulk-paginated, ordered chronologically and use e
               {
                 ...row,
                 id: 'backdated',
-                record_order: 201,
+                record_order: 1001,
                 record_date: '2026-01-01',
                 kind: 'bed',
                 bed_id: 'bed-a',
@@ -52,14 +52,18 @@ test("suggestion snapshots are bulk-paginated, ordered chronologically and use e
     };
   });
   const result = await repository.loadRecords('garden-a');
-  assert.equal(result.length, 201);
+  assert.equal(result.length, 1001);
   assert.equal(result[0].scene.name, 'Backdated');
   assert.equal(result[0].kind, 'bed');
   assert.equal(result[0].bedId, 'bed-a');
-  assert.equal(result.at(-1).scene.name, 'Frozen 199');
+  assert.equal(result.at(-1).scene.name, 'Frozen 999');
   assert.equal(requests.length, 3, 'one authorization read plus bulk pages, no request per record');
-  assert.equal(requests[2].url.searchParams.get('record_order'), 'gt.200');
-  for (const request of requests.slice(1)) {
+  const pages = requests.filter(({ url }) => !url.pathname.endsWith('gardens'));
+  assert.deepEqual(
+    pages.map(({ url }) => url.searchParams.get('record_order')),
+    ['gt.0', 'gt.1000'],
+  );
+  for (const request of pages) {
     assert.equal(request.method, 'GET');
     assert.ok(request.url.pathname.endsWith('garden_records'));
     assert.equal(request.url.searchParams.get('garden_id'), 'eq.garden-a');
@@ -68,14 +72,26 @@ test("suggestion snapshots are bulk-paginated, ordered chronologically and use e
 });
 
 test('suggestion history rejects revoked access and partial page failures', async () => {
-  let { requests } = fakeSupabase(() => ({ data: [] }));
+  fakeSupabase(() => ({ data: [] }));
   await assert.rejects(repository.loadRecords('garden-a'), /access|available/);
-  assert.equal(requests.length, 1);
-  ({ requests } = fakeSupabase(({ url }) =>
+  const { requests } = fakeSupabase(({ url }) =>
     url.pathname.endsWith('gardens') ? { data: [{ id: 'garden-a' }] } : { data: { code: '42501' }, status: 403 },
-  ));
+  );
   await assert.rejects(repository.loadRecords('garden-a'), /access|available/);
   assert.equal(requests.length, 2);
+});
+
+test('the check of a garden’s access and the read of its records leave together', async () => {
+  let answer;
+  const checked = new Promise((resolve) => {
+    answer = () => resolve({ data: [{ id: 'garden-a' }] });
+  });
+  const { requests } = fakeSupabase(({ url }) => (url.pathname.endsWith('gardens') ? checked : { data: [] }));
+  const reading = repository.loadRecords('garden-a');
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  assert.deepEqual(requests.map(({ url }) => url.pathname.split('/').at(-1)).sort(), ['garden_records', 'gardens']);
+  answer();
+  assert.deepEqual(await reading, []);
 });
 
 test('loads a scoped snapshot by garden and record id', async () => {
@@ -118,7 +134,7 @@ test('historical writes send an explicit document, revision, scope and retry ide
   const { requests } = fakeSupabase(() => ({ data: functionRow('garden_records', { ...row, version: 2 }) }));
   const record = { id: 'event-a', version: 1, kind: 'layout', date: '2026-02-10', title: 'Old', notes: '' };
   const details = { date: '2026-01-10', title: ' Correction ', notes: ' Note ' };
-  await repository.saveRecord('garden-a', record, { scene: document, details }, 'retry-a');
+  await repository.saveRecord('garden-a', record, { scene: document, details, wordsByApp: true }, 'retry-a');
   assert.equal(requests.length, 1);
   assert.equal(requests[0].url.pathname, '/rest/v1/rpc/save_garden_record');
   assert.deepEqual(requests[0].body, {
@@ -133,6 +149,7 @@ test('historical writes send an explicit document, revision, scope and retry ide
     p_document: document,
     p_kind: 'layout',
     p_bed_id: null,
+    p_words_by_app: true,
   });
   await assert.rejects(
     repository.saveRecord(
@@ -189,12 +206,12 @@ test('drafts are listed in pages with their creator labels and closed state', as
     return {
       data:
         url.searchParams.get('offset') === '0'
-          ? Array.from({ length: 200 }, (_, index) => ({ ...draftRow, id: `draft-${index}` }))
+          ? Array.from({ length: 1000 }, (_, index) => ({ ...draftRow, id: `draft-${index}` }))
           : [{ ...draftRow, closed_at: '2026-03-10' }],
     };
   });
   const drafts = await repository.listDrafts('garden-a');
-  assert.equal(drafts.length, 201);
+  assert.equal(drafts.length, 1001);
   assert.equal(drafts.at(-1).creatorLabel, 'Owner');
   assert.equal(drafts[0].closedAt, undefined);
   assert.equal(drafts.at(-1).closedAt, '2026-03-10');

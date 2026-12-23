@@ -60,7 +60,7 @@ export function transplantArea(garden: GardenDocument, { bedId, areaId }: AreaSc
   const preview = previewPlan({ version: AREA_PLAN_FORMAT, respectAreaSpacing: false, areas: [saved] }, bed, {
     planned: true,
   });
-  if (!preview.error) return { area: saved, points: preview.points };
+  return preview.error ? undefined : { area: saved, points: preview.points };
 }
 
 export function positionsForCrop(points: readonly PatternPoint[], cropKey: string): string[] {

@@ -87,7 +87,7 @@ export function preparationAmendmentScope(
   activity: ActivityProposal,
 ): AmendmentScope | undefined {
   const bed = garden.beds.find((bed) => bed.id === activity.bedId);
-  if (!bed || activity.type !== 'layout') return;
+  if (!bed || activity.type !== 'layout') return undefined;
   const changes = (activity.changes ?? []).filter((change) => change.bed === bed.id);
   const areasChanged = new Set(
     changes
@@ -98,13 +98,13 @@ export function preparationAmendmentScope(
       .map((change) => change.area),
   );
   const newBed = changes.some((change) => change.facet === 'bed' && change.before == null && change.after != null);
-  if (!newBed && !areasChanged.size) return;
+  if (!newBed && !areasChanged.size) return undefined;
 
   const wholeBed = !activity.areaId && newBed;
   const areas = areaPlanFromBed(bed)
     .areas.map((area, index) => ({ area, number: index + 1 }))
     .filter(({ area }) => (activity.areaId ? area.id === activity.areaId : wholeBed || areasChanged.has(area.id)));
-  if (wholeBed || areas.length) return { bed, wholeBed, areas };
+  return wholeBed || areas.length ? { bed, wholeBed, areas } : undefined;
 }
 
 export function amendmentTargets(scope: AmendmentScope, transplants: readonly ActivityProposal[]): AmendmentTarget[] {

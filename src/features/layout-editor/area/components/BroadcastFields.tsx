@@ -2,7 +2,7 @@ import { MAX_SOWING_DENSITY_G_PER_M2, sowingQuantity } from '@/domain/layout/are
 import type { BroadcastArea } from '@/domain/layout/areaPlan';
 import { cropSelectionKey } from '@/domain/layout/cropSnapshot';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
-import { CropCultivarFields } from '@/features/catalogue/plants/components/CropCultivarFields';
+import { CropPickerField } from '@/features/catalogue/plants/components/CropPickerField';
 import { useFieldReasons } from '@/features/layout-editor/area/hooks/useFieldReasons';
 import type { BedCatalogues, BedPlanActions } from '@/features/layout-editor/bed/hooks/useBedEditor';
 import { useI18n } from '@/shared/i18n/I18nProvider';
@@ -37,9 +37,8 @@ export function BroadcastFields({
   return (
     <>
       {area.purpose === 'crop' && catalogue && (
-        <CropCultivarFields
+        <CropPickerField
           key={area.id}
-          searchable
           idPrefix="broadcast"
           catalogue={catalogue}
           crop={area.sowing.kind === 'crop' ? area.sowing.crop : undefined}

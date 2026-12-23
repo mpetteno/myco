@@ -5,7 +5,7 @@ import { balancedAreaLayout } from '@/domain/layout/balancedAreaLayout';
 import type { CropSnapshot } from '@/domain/layout/cropSnapshot';
 import type { SizeCm } from '@/domain/layout/garden';
 import type { PlantClearances } from '@/domain/layout/plantClearances';
-import { CropCultivarFields } from '@/features/catalogue/plants/components/CropCultivarFields';
+import { CropPickerField } from '@/features/catalogue/plants/components/CropPickerField';
 import { useFieldReasons } from '@/features/layout-editor/area/hooks/useFieldReasons';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
@@ -44,7 +44,7 @@ export function SingleCropRowFields({
   return (
     <fieldset className={fieldGroup}>
       <legend className="px-1 text-sm font-medium">{t('editor.plantRows')}</legend>
-      <CropCultivarFields searchable catalogue={catalogue} crop={crop.crop} onCrop={onCrop} error={error('crop')} />
+      <CropPickerField catalogue={catalogue} crop={crop.crop} onCrop={onCrop} error={error('crop')} />
       <LiveNumberField
         id="planting-plant-spacing"
         label={t('editor.betweenPlants')}

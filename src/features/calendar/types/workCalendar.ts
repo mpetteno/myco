@@ -1,6 +1,6 @@
 /*
  * What the work calendar is given by the workspace, the dates it shows and the filters of its
- * agenda. See docs/history.md.
+ * agenda. See docs/actual-state.md.
  */
 
 import type { ActivityType } from '@/domain/activities/activities';

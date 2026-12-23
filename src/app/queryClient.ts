@@ -3,7 +3,8 @@
  * again. The policy is set here by the first word of a query's key, so no feature has its own:
  * `garden` data is trusted for a minute and read again when the person comes back to the
  * window; `catalogue` data is trusted for an hour, kept for the session and never read again
- * on focus. A failed read is tried once more only when no answer came; a save never is.
+ * on focus; a `photo` never changes under its path, so it is read once and kept for the session.
+ * A failed read is tried once more only when no answer came; a save never is.
  * Nothing waits for the network to come back: a read or a save made offline fails at once.
  * See docs/architecture.md, "Loaded data".
  */
@@ -37,6 +38,12 @@ export function createQueryClient({ retries = true }: { retries?: boolean } = {}
   });
   client.setQueryDefaults(['catalogue'], {
     staleTime: 60 * MINUTE_MS,
+    gcTime: Infinity,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+  });
+  client.setQueryDefaults(['photo'], {
+    staleTime: Infinity,
     gcTime: Infinity,
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,

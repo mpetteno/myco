@@ -5,7 +5,7 @@
  * the garden's calendar gives the correction up as the menu's Calendar does.
  */
 
-import { recordWords } from '@/domain/records/composterChange';
+import { correctedWords } from '@/domain/records/composterChange';
 import type { ShownState } from '@/features/actual-state/utils/shownState';
 import type { WorkspaceState, WorkspaceSteps } from '@/features/garden-workspace/types/workspaceTypes';
 import { loadDraft } from '@/features/records/api/draftRepository';
@@ -99,7 +99,12 @@ export function useCorrectionFlow(workspace: Parts): CorrectionFlow {
           if (record && current)
             send({
               type: 'dialogOpened',
-              action: { kind: 'correct', garden: current, date: record.date, ...recordWords(record, { t, locale }) },
+              action: {
+                kind: 'correct',
+                garden: current,
+                date: record.date,
+                ...correctedWords(record, current.composters ?? [], { t, locale }),
+              },
             });
         }),
     );

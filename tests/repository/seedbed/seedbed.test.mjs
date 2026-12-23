@@ -9,7 +9,7 @@ const repository = await loadModule('tests/repository/seedbed/seedbed-modules.ts
 after(cleanupModules);
 
 // The page size of whole-list reads (READ_PAGE_SIZE).
-const pageSize = 200;
+const pageSize = 1000;
 
 const event = (order) => ({
   id: `event-${order}`,

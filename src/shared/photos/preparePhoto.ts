@@ -1,8 +1,9 @@
 /*
  * Shrinks a chosen photo in the browser before upload: the longer edge to at most 1600 px,
- * encoded again as WebP. A browser that cannot write WebP gives JPEG for a JPEG source and PNG
- * otherwise. Storage accepts these three types only, up to 10 MiB a file (db/migrations), so the
- * shrunk file is checked against that, not the original. A photo the browser cannot decode fails.
+ * encoded again as WebP. A browser that cannot write WebP (Safari) gives JPEG, or PNG for a photo
+ * that is see-through somewhere, which JPEG would fill with black. Storage accepts these three
+ * types only, up to 10 MiB a file (db/migrations), so the shrunk file is checked against that, not
+ * the original. A photo the browser cannot decode fails.
  */
 
 const MAX_PHOTO_EDGE_PX = 1600;
@@ -30,9 +31,9 @@ export async function preparePhoto(file: File): Promise<File> {
     context.imageSmoothingQuality = 'high';
     context.drawImage(image, 0, 0, canvas.width, canvas.height);
 
-    // An unsupported encoder returns PNG. Keep transparency for PNG and WebP sources.
+    // An unsupported encoder returns PNG.
     let encoded = await encode(canvas, 'image/webp');
-    if (encoded?.type !== 'image/webp' && file.type === 'image/jpeg') {
+    if (encoded?.type !== 'image/webp' && (file.type === 'image/jpeg' || isOpaque(context))) {
       encoded = (await encode(canvas, 'image/jpeg')) ?? encoded;
     }
     if (!encoded?.size) throw new Error('Could not encode the photo.');
@@ -43,6 +44,13 @@ export async function preparePhoto(file: File): Promise<File> {
     image.close();
     canvas.width = canvas.height = 0;
   }
+}
+
+// Whether no pixel of the drawing is see-through. Every fourth value of the pixels is one's opacity.
+function isOpaque(context: CanvasRenderingContext2D): boolean {
+  const { data } = context.getImageData(0, 0, context.canvas.width, context.canvas.height);
+  for (let index = 3; index < data.length; index += 4) if (data[index] !== 255) return false;
+  return true;
 }
 
 function encode(canvas: HTMLCanvasElement, type: string): Promise<Blob | null> {

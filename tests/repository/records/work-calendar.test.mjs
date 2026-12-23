@@ -45,20 +45,20 @@ test('work reads are permission-checked and paginated independently, retaining d
       ? [{ id: 'garden' }]
       : url.pathname.endsWith('garden_activities')
         ? url.searchParams.get('activity_order') === 'gt.0'
-          ? Array.from({ length: 200 }, (_, i) => ({ ...row, id: `activity-${i}`, activity_order: i + 1 }))
-          : [{ ...row, activity_order: 201 }]
+          ? Array.from({ length: 1000 }, (_, i) => ({ ...row, id: `activity-${i}`, activity_order: i + 1 }))
+          : [{ ...row, activity_order: 1001 }]
         : [
             { ...record, id: 'record', record_order: 1, kind: 'layout', title: 'Removed', deleted_at: '2026-11-26' },
             { ...record, id: 'move', record_order: 2, kind: 'bed', bed_id: 'bed', title: 'Moved', layout_only: true },
           ],
   }));
   const result = await api.loadGardensWork(['garden']);
-  assert.equal(result.activities.length, 201);
+  assert.equal(result.activities.length, 1001);
   assert.equal(result.records[0].deleted, true);
   assert.equal(result.records[1].layoutOnly, true);
   assert.equal(result.records[1].kind, 'bed');
   assert.equal(result.records[0].date, '2026-11-25');
-  assert.ok(requests.some((r) => r.url.searchParams.get('activity_order') === 'gt.200'));
+  assert.ok(requests.some((r) => r.url.searchParams.get('activity_order') === 'gt.1000'));
   assert.ok(
     requests
       .filter((r) => !r.url.pathname.endsWith('gardens'))
@@ -73,12 +73,11 @@ test('work reads are permission-checked and paginated independently, retaining d
   assert.ok(!records.url.searchParams.get('select').includes('scene'), 'the calendar never downloads whole gardens');
 });
 
-test('empty scopes make no requests and lost access fails without reading private activity or record rows', async () => {
+test('empty scopes make no requests and lost access fails, whatever the reads beside the check answer', async () => {
   const { requests } = fakeSupabase(() => ({ data: [] }));
   assert.deepEqual(await api.loadGardensWork([]), { activities: [], records: [] });
   assert.equal(requests.length, 0);
   await assert.rejects(api.loadGardensWork(['garden']), /no longer available/);
-  assert.equal(requests.length, 1);
 });
 
 test('activity failures read as a conflict, a lost connection, removed access or an unknown answer', async () => {
@@ -198,4 +197,31 @@ test("an activity whose changes or seedbed lines have another shape is refused b
   await assert.rejects(api.loadGardensWork(['garden']), { kind: 'unknown', message: /activity_changes/ });
   answering({ activity_type: 'transplant', seedbed_lines: [{ crop: 5, planned: 3, buffer: 0, sources: [] }] });
   await assert.rejects(api.loadGardensWork(['garden']), { kind: 'unknown', message: /seedbed_lines/ });
+});
+
+// Runs `read` with the check of the garden's access unanswered, and says which tables were asked meanwhile.
+async function askedBesideTheCheck(read) {
+  let answer;
+  const checked = new Promise((resolve) => {
+    answer = () => resolve({ data: [{ id: 'garden' }] });
+  });
+  const { requests } = fakeSupabase(({ url }) => {
+    if (!url.pathname.endsWith('gardens')) return { data: [] };
+    // One garden is asked for as one row.
+    return url.searchParams.get('id')?.startsWith('eq.') ? checked.then(() => ({ data: { id: 'garden' } })) : checked;
+  });
+  const reading = read();
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  const asked = requests.map(({ url }) => url.pathname.split('/').at(-1)).sort();
+  answer();
+  await reading;
+  return asked;
+}
+
+test('the check of a garden’s access and the reads of its work leave together', async () => {
+  assert.deepEqual(await askedBesideTheCheck(() => api.loadGardensWork(['garden'])), [
+    'garden_activities',
+    'garden_record_summaries',
+    'gardens',
+  ]);
 });

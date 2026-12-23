@@ -16,8 +16,10 @@ import { Button } from '@/shared/ui/Button';
 import { ErrorText } from '@/shared/ui/ErrorText';
 import { useInvalidFocus } from '@/shared/ui/focusFirstInvalid';
 import { Hint } from '@/shared/ui/Hint';
-import { NumberField } from '@/shared/ui/NumberField';
+import { LengthUnitField } from '@/shared/ui/LengthUnitField';
+import { SideField } from '@/shared/ui/SideField';
 import { TextField } from '@/shared/ui/TextField';
+import type { LengthUnit } from '@/shared/units/length';
 
 import { GardenLocationFields } from './GardenLocationFields';
 
@@ -39,6 +41,8 @@ export function GardenCreateForm({ create }: { create: Save<NewGarden, void> }) 
   const { t } = useI18n();
   const [location, setLocation] = useState<GardenLocation>();
   const [{ name, width, length }, setFields] = useState(blankFields);
+  // A garden is measured in metres; its sides are kept as typed, in centimetres.
+  const [unit, setUnit] = useState<LengthUnit>('m');
   // How often the form was discarded. The location fields keep their own text, so they start again with it.
   const [discards, setDiscards] = useState(0);
   const pending = create.pending;
@@ -108,27 +112,28 @@ export function GardenCreateForm({ create }: { create: Save<NewGarden, void> }) 
         error={problems.name && t(problems.name)}
         onChange={(event) => setFields((fields) => ({ ...fields, name: event.target.value }))}
       />
-      <NumberField
+      <LengthUnitField id="new-garden-unit" unit={unit} onUnit={setUnit} disabled={pending} />
+      <SideField
         id="new-garden-width"
-        label={t('editor.width')}
-        min={GRID_SIZE_CM}
-        step={GRID_SIZE_CM}
-        required
+        side="widthCm"
+        gridCm={GRID_SIZE_CM}
+        unit={unit}
         disabled={pending}
         value={width}
+        rounded={parseDimensionCm}
         error={problems.width && t(problems.width)}
-        onChange={(event) => setFields((fields) => ({ ...fields, width: event.target.value }))}
+        onValue={(width) => setFields((fields) => ({ ...fields, width }))}
       />
-      <NumberField
+      <SideField
         id="new-garden-length"
-        label={t('editor.length')}
-        min={GRID_SIZE_CM}
-        step={GRID_SIZE_CM}
-        required
+        side="lengthCm"
+        gridCm={GRID_SIZE_CM}
+        unit={unit}
         disabled={pending}
         value={length}
+        rounded={parseDimensionCm}
         error={problems.length && t(problems.length)}
-        onChange={(event) => setFields((fields) => ({ ...fields, length: event.target.value }))}
+        onValue={(length) => setFields((fields) => ({ ...fields, length }))}
       />
       <Hint>{t('gardens.newDimensions')}</Hint>
       <GardenLocationFields

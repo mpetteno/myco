@@ -21,15 +21,15 @@ test('reference guidance loads all pages with a stable order', async () => {
   const { requests } = fakeSupabase(({ url }) => ({
     data: url.pathname.endsWith('calendar_windows')
       ? url.searchParams.get('offset') === '0'
-        ? Array.from({ length: 200 }, (_, i) => windowRow(`window-${i}`))
+        ? Array.from({ length: 1000 }, (_, i) => windowRow(`window-${i}`))
         : [windowRow('last-window')]
       : [],
   }));
   const result = await repo.loadReferenceTables();
-  assert.equal(result.calendar_windows.length, 201);
+  assert.equal(result.calendar_windows.length, 1001);
   const pages = requests.filter((r) => r.url.pathname.endsWith('calendar_windows'));
   assert.equal(pages.length, 2);
-  assert.equal(pages[1].url.searchParams.get('offset'), '200');
+  assert.equal(pages[1].url.searchParams.get('offset'), '1000');
   assert.equal(pages[0].url.searchParams.get('order'), 'created_at.asc,id.asc');
 });
 

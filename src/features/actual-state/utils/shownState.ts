@@ -5,7 +5,7 @@
  * record read as its day is the latest by then, and newer work read in the background shows the
  * day's latest record in its place, under the key of the older one: its panels and selection
  * stay until the record shown changes version.
- * See docs/history.md, "Recorded state by date".
+ * See docs/actual-state.md, "Recorded state by date".
  */
 
 import type { Activity } from '@/domain/activities/activities';
@@ -40,6 +40,7 @@ export type GardenCorrection = { key: string; record: RecordWithScene; activity?
 export function shownScene(shownState: ShownState): GardenDocument | undefined {
   if (shownState.kind === 'recorded') return shownState.record.scene;
   if (shownState.kind === 'planned' && !plannedSowing(shownState)) return shownState.activity.plannedSnapshot;
+  return undefined;
 }
 
 /** Why a shown state draws nothing: the bed asked for is not in its garden, or it has no garden. */
@@ -50,8 +51,8 @@ export function missingMessage(shownState: ShownState, scene: GardenDocument | u
 
 /** A planned seedbed sowing: planned work with no garden to draw, shown as its seedbed lines. */
 export function plannedSowing(shownState: ShownState): Activity | undefined {
-  if (shownState.kind === 'planned' && shownState.activity.activityType === 'seedbed_sowing')
-    return shownState.activity;
+  const sowing = shownState.kind === 'planned' && shownState.activity.activityType === 'seedbed_sowing';
+  return sowing ? shownState.activity : undefined;
 }
 
 /** What the page starts afresh on: the record or activity shown, or the key of the state a record took the place of. */

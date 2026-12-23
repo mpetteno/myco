@@ -486,6 +486,7 @@ test("private functions run with raised rights only where the caller's own right
       'is_catalogue_admin',
       'link_catalogue_photo',
       'my_garden_ids',
+      'retire_note_photo',
       'touch_calendar_profile',
       'touch_guidance_owner',
       'touch_relationship_owners',

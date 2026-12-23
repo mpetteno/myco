@@ -83,8 +83,11 @@ export async function loadGardensWork(
 ): Promise<{ activities: readonly Activity[]; records: readonly ListedRecord[] }> {
   if (!gardenIds.length) return { activities: [], records: [] };
   const client = getSupabaseClient();
-  const readable = rowsOf(await dataOf(client.from('gardens').select('id').in('id', gardenIds), activityListTexts));
-  if (readable.length !== new Set(gardenIds).size) throw dataError('calendar.gardenNoAccess');
+  // Checked beside the reads: without access they answer no rows, which would show an empty garden.
+  const checkAccess = async () => {
+    const readable = rowsOf(await dataOf(client.from('gardens').select('id').in('id', gardenIds), activityListTexts));
+    if (readable.length !== new Set(gardenIds).size) throw dataError('calendar.gardenNoAccess');
+  };
   const [activities, records] = await Promise.all([
     readAllAfter(
       'activity_order',
@@ -110,6 +113,7 @@ export async function loadGardensWork(
           .limit(limit),
       activityListTexts,
     ),
+    checkAccess(),
   ]);
   return { activities: activities.map(listedActivityFromRow), records: records.map(listedRecordFromRow) };
 }

@@ -6,6 +6,9 @@
  */
 
 import { withSupabase } from '@supabase/server';
+// Names the version `@supabase/server` uses: without it a deploy takes the newest. See
+// docs/deployment.md, "Edge Function dependencies".
+import '@supabase/supabase-js';
 
 const notesBucket = 'garden-note-images';
 const catalogueBucket = 'catalogue-images';

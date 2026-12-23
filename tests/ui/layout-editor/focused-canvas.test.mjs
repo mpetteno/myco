@@ -42,7 +42,7 @@ writeFileSync(
   export const useDarkMode=()=>globalThis.__focusDark??false;
   export const GardenGrid=()=>null;export const MulchMarks=()=>null;
   export const PlantingMarks=()=>null;export const AreaMeasurementGuides=()=>null;
-  export const BedAlignmentGuides=()=>null;export const BedDistanceGuides=()=>null;
+  export const BedAlignmentGuides=()=>null;export const Label=Group;export const Tag=()=>null;
 `,
 );
 
@@ -70,7 +70,6 @@ const { GardenCanvas, AreaPlanCanvas, zoomCamera, fitBoundsCamera } = await load
             '/PlantingMarks',
             '/AreaMeasurementGuides',
             '/BedAlignmentGuides',
-            '/BedDistanceGuides',
           ].some((suffix) => source.endsWith(suffix))
         )
           return stub;
@@ -467,6 +466,9 @@ test('garden handles keep their preview across a drag and resize their areas and
   assert.equal(commits.at(-1).areaPlan.areas[0].widthCm, 130);
 });
 
+// The text of a distance guide, not of a bed's size.
+const distance = /^\d+ cm$/;
+
 test('garden canvas shows dimensions only for the selected bed in both editing and read-only views', async () => {
   globalThis.__focusSize = { widthPx: 1000, heightPx: 600 };
   const container = document.getElementById('root');
@@ -483,7 +485,8 @@ test('garden canvas shows dimensions only for the selected bed in both editing a
         createElement(GardenCanvas, { ...props, selection: { selectedId, onSelect() {} }, mode: { readOnly } }),
       ),
     );
-  const labels = () => [...container.querySelectorAll('span')].map((span) => span.textContent);
+  const labels = () =>
+    [...container.querySelectorAll('span')].map((span) => span.textContent).filter((text) => !distance.test(text));
 
   for (const readOnly of [false, true]) {
     await render(null, readOnly);
@@ -602,6 +605,33 @@ test('garden canvas selects and moves composter footprints without bed handles i
     }
     if (!turn) assert.ok(globalThis.__composterLabel.y > outside.sideCm, 'the label sits below an unrotated footprint');
   }
+});
+
+test('a selected bed shows its distance to a composter nearer than the border', async () => {
+  const root = createRoot(document.getElementById('root'));
+  globalThis.__focusSize = { widthPx: 1000, heightPx: 600 };
+  const placed = { ...bed, xCm: 100, yCm: 100, widthCm: 100, lengthCm: 100 };
+  const composter = { id: 'composter', name: 'Bin', shape: 'cube', sideCm: 50, xCm: 235, yCm: 120 };
+  const shownWith = async (composters) => {
+    const props = {
+      dimensions: { widthCm: 500, lengthCm: 500 },
+      beds: [placed],
+      composters,
+      selection: { selectedId: placed.id, onSelect() {} },
+      handlers: { onMoveBed() {}, onResizeBed() {}, onEditBed() {} },
+    };
+    await act(async () => root.render(createElement(GardenCanvas, props)));
+    return [...document.querySelectorAll('#root span')]
+      .map((item) => item.textContent)
+      .filter((text) => distance.test(text));
+  };
+  assert.deepEqual(await shownWith([]), ['100 cm', '300 cm', '100 cm', '300 cm']);
+  assert.deepEqual(await shownWith([composter]), ['100 cm', '35 cm', '100 cm', '300 cm']);
+  assert.deepEqual(
+    await shownWith([{ ...composter, xCm: 550 }]),
+    ['100 cm', '300 cm', '100 cm', '300 cm'],
+    'one past the border',
+  );
 });
 
 test('opening a composter sidebar shortens its label without shifting the label center', async () => {

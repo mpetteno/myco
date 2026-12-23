@@ -22,7 +22,7 @@ rules.
 | Record a picking, final harvest or plant loss | Confirmation saves the occurrence date, selected occupied positions, crop counts and any harvest weights. Final harvest and loss clear the positions in the current recorded layout. Statistics are calculated from saved outcome, seedbed and transplant records. |
 | Browse, correct or delete history | Browsing selects the effective recorded layout or a frozen activity snapshot. Correction edits stay in memory until **Save correction** writes the selected record with revision checking. Deletion soft-deletes that record. Later records and frozen plans retain their own snapshots. |
 
-See [Saved gardens](saved-gardens.md), [Drafts and history](history.md), and
+See [Saved gardens](saved-gardens.md), [Drafts and history](actual-state.md), and
 [Planning and recording work](activities.md) for the controls and recovery flows.
 
 ## Other workflows

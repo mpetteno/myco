@@ -127,12 +127,15 @@ applied stay applied. The test database applies the files with the same code. `l
 
 | Command | Does |
 | --- | --- |
-| `status [--strict]` | Lists pending files. Warns about applied files that changed, and applied versions with no file. `--strict` exits 1 unless nothing is pending and there are no warnings. |
+| `status [--applied \| --strict]` | Lists pending files. Warns about applied files that changed, and applied versions with no file. `--applied` exits 1 when a file is pending or was changed after it was applied; `--strict` also when a version has no file. |
 | `up [--dry-run]` | Applies pending files in version order. |
 | `setting <key> <json>` | Writes `myco_meta.settings`, for example `catalogue_import_enabled true`. |
 
 Without `MYCO_DATABASE_URL` the runner targets the local stack. With it, the
-runner targets that database and refuses one that is not Supabase. The
+runner targets that database and refuses one that is not Supabase. It reaches a
+hosted one only over an encrypted connection with Supabase's own certificate
+([`scripts/db/supabase-root-2021.crt`](../scripts/db/supabase-root-2021.crt),
+valid until April 2031), whatever `sslmode` the address carries. The
 project-specific name keeps a `DATABASE_URL` exported for
 another project from being used by mistake.
 
@@ -149,10 +152,10 @@ Rules for migration files:
   project by [Create a hosted project](#create-a-hosted-project).
 - Once the new production has applied them, the files are frozen: never edit
   an applied file. Put the change in a new file.
-- Keep each migration compatible with the frontend currently deployed. The
-  old frontend keeps serving for the seconds between the migration and the
-  frontend upload, and stays live if the frontend step fails. Add first,
-  remove in a later release.
+- Keep each migration compatible with the frontend and the Edge Functions
+  currently deployed. The old ones keep serving for the seconds between the
+  migration and their own deploy, and stay live if a later step fails. Add
+  first, remove in a later release.
 - New tables and functions are closed by default: the first migration revokes
   the privileges Supabase would otherwise grant. Grant only what the app calls,
   and put helpers in the `private` schema. `npm test` fails for a `public`
@@ -233,12 +236,29 @@ into `dev`, and `dev` merges into `main`.
 | Trigger | Jobs | Touches |
 | --- | --- | --- |
 | Pull request into `dev` or `main` | `validate` and `lint` | Nothing hosted |
-| Push to `dev` | `validate` and `lint`, then `deploy` with Environment `dev` | `myco-dev` |
-| Push to `main` | `validate` and `lint`, then `deploy` with Environment `prod`, after approval | `myco-prod`, then the frontend Worker |
+| Push to `dev` | `validate` and `lint`, then `deploy` with Environment `dev` if `DEPLOY_DEV` is `on` | `myco-dev` |
+| Push to `main` | `validate` and `lint`, then `deploy` with Environment `prod` if `DEPLOY_PROD` is `on`, after approval | `myco-prod`, then the frontend Worker |
 | Manual run on `dev` or `main` | The same as a push | The same as a push |
 
-`validate` runs on a GitHub-hosted runner without Supabase: `npm ci`,
-`npm test`, `npm run typecheck` and `npm run build`. In `npm test`, the database tests apply every migration to a
+Deploys are off until you turn them on. `DEPLOY_DEV` and `DEPLOY_PROD` are
+repository variables (**Settings → Secrets and variables → Actions →
+Variables**), not variables of an environment: the job reads them before it
+enters one. Without the value `on` the run ends green with `deploy` skipped.
+Re-running an old run uses the workflow of its own commit, so a run from before
+these variables does not wait for them. A tag named `main` or `dev` deploys
+nothing.
+
+`validate` passes when two jobs before it did: `tests` runs the suite in halves,
+side by side, and `build` runs `npm run typecheck` and `npm run build`. Its
+download is about 220 kB smaller than the deployed one (2,264 kB and 2,481 kB on
+23 December 2026), as a build without a project's address leaves the Supabase
+client out. The
+branch rules name only `validate` and `lint`, so the work can be split again
+without changing them. The jobs run on GitHub's own machines without Supabase,
+with the Node version of `.node-version` and with each action pinned to a commit.
+A new push to a pull request stops the run of the push before it.
+
+The database tests apply every migration to a
 fresh PGlite database with the Supabase stand-in, so a migration that fails, or
 uses more of Supabase than the stand-in holds, fails `validate`;
 `tests/architecture/migrations.test.mjs` checks the file names and versions
@@ -264,16 +284,33 @@ also an annotation on the run, naming the rule.
 `deploy` runs these steps in order and stops at the first failure:
 
 1. Check that the environment has every secret and variable it needs.
-2. `db:status`, so the log lists what will run.
-3. `db:migrate`.
-4. Deploy `calendar-sync` and `cleanup-photos` with `--no-verify-jwt`.
-5. Prod only: `npm run build` with the prod `VITE_` variables, then
-   `npm run deploy:frontend` (`wrangler deploy`), which uploads `dist/` to the
-   Worker described in [`wrangler.jsonc`](../wrangler.jsonc).
+2. Install the packages without running their install scripts.
+3. Prod only: `npm run build` with the prod `VITE_` variables.
+4. List the project's functions, which fails on an expired token before
+   anything has changed.
+5. `db:status`, so the log lists what will run, then `db:migrate`.
+6. `db:status -- --applied`, which fails when an applied file was edited: the
+   runner does not apply it again.
+7. Deploy every function in `supabase/functions/`, with the access
+   [`supabase/config.jsonc`](../supabase/config.jsonc) gives it.
+8. Prod only: `npm run deploy:frontend` (`wrangler deploy`), which uploads
+   `dist/` to the Worker described in [`wrangler.jsonc`](../wrangler.jsonc).
+
+Each secret reaches only the steps that use it, so neither a package nor the
+build can read the database password or a token.
 
 Deploys to one environment queue instead of overlapping. If a step fails, the
 remaining migrations and the frontend wait for a fixing commit. `dev` has no
 hosted frontend; use `npm run dev:remote` against it.
+
+### Updates
+
+Dependabot opens one pull request a month with the new minor and patch versions
+of the packages and of the actions, each at least a week old
+([`.github/dependabot.yml`](../.github/dependabot.yml)). Merge it when the
+checks pass. It leaves out new major versions, which `npm outdated` lists, and
+the two Supabase packages the Edge Functions pin too: see
+[Edge Function dependencies](#edge-function-dependencies).
 
 ### GitHub setup
 
@@ -283,7 +320,7 @@ different values:
 | Name | Kind | Value |
 | --- | --- | --- |
 | `DATABASE_URL` | Secret | The project's **session pooler** connection string, port 5432, from the dashboard's **Connect** dialog. GitHub runners are IPv4-only and the direct connection is IPv6. The session pooler also keeps the advisory lock working. |
-| `SUPABASE_ACCESS_TOKEN` | Secret | A Supabase personal access token, for function deploys |
+| `SUPABASE_ACCESS_TOKEN` | Secret | A Supabase access token made only for this, to list and deploy functions |
 | `SUPABASE_PROJECT_REF` | Variable | The project ref |
 | `CLOUDFLARE_API_TOKEN` | Secret, `prod` only | A Cloudflare API token from the **Edit Cloudflare Workers** template, limited to this account |
 | `CLOUDFLARE_ACCOUNT_ID` | Variable, `prod` only | The Cloudflare account ID |
@@ -291,10 +328,22 @@ different values:
 | `VITE_SUPABASE_PUBLISHABLE_KEY` | Variable, `prod` only | The `myco-prod` publishable key. Public, so a variable; never a secret or service-role key. |
 
 The deploy job stops at its first step until the environment has all of them.
-On `prod`, add yourself under **Required reviewers**. Every merge to `main`
-then waits in the Actions tab until you approve it, including frontend-only
-changes. Review the merged migration files before approving. Require the `validate` and `lint` checks in the branch
-rules for `dev` and `main`: without that rule a failing pull request can still be merged, and only the deploy stops.
+Set the protections before the first secret:
+
+1. On `prod`, tick **Required reviewers** and add yourself. Leave **Prevent
+   self-review** off, because you are the only reviewer, and turn off **Allow
+   administrators to bypass configured protection rules**. Every merge to `main`
+   then waits in the Actions tab until you approve it, including frontend-only
+   changes. Review the merged migration files before approving.
+2. Under **Deployment branches and tags**, choose **Selected branches and
+   tags** and add `main` for `prod` and `dev` for `dev`.
+3. In **Settings → Rules → Rulesets**, make a rule for `dev` and `main` that
+   requires a pull request and the status checks `validate` and `lint`, each
+   added by name. A rule with an empty list of checks lets a failing pull
+   request be merged, and only the deploy stops.
+
+Set `DEPLOY_DEV` to `on` when the dev project is ready, and `DEPLOY_PROD` when
+the new production is.
 
 CI does not set Edge Function secrets, Auth URLs, the photo-cleanup cron job or
 its Vault secret, catalogue administrators or catalogue import. Those are
@@ -304,7 +353,8 @@ A frontend change and the migration it needs can ship in the same merge: the
 job applies the migration before it uploads the frontend.
 
 To roll back the frontend, use **Deployments** on the Worker in the Cloudflare
-dashboard, or re-run an earlier successful workflow run. Once the new
+dashboard, or re-run an earlier successful workflow run, which also deploys that
+run's Edge Functions again and leaves the migrations as they are. Once the new
 production has applied the baseline, migrations only go forward: fix a bad one
 with a new migration.
 
@@ -339,8 +389,8 @@ and it has not been rehearsed.
    - Let the workflow migrate and deploy the functions on the next push to
      `dev`, or run `npm run db:migrate` with dev's `MYCO_DATABASE_URL`.
    - Turn on import: `node scripts/db/migrate.mjs setting catalogue_import_enabled true`.
-   - Set the Auth Site URL and redirect to `http://localhost:5173/`,
-     make your account, which can edit the catalogue
+   - Set the [hosted settings](#hosted-settings), with the Site URL and the
+     redirect `http://localhost:5173/`, make your account, which can edit the catalogue
      (`npm run account -- add <email> --admin --project myco-dev`, see
      [Giving people access](authentication.md#giving-people-access)), and import
      the file.
@@ -349,8 +399,8 @@ and it has not been rehearsed.
    - Run the release smoke checks with `npm run dev:remote`.
 4. Production: create the project the same way. Then:
    - Update the `prod` GitHub Environment, including `VITE_SUPABASE_URL` and
-     `VITE_SUPABASE_PUBLISHABLE_KEY`, and set the Auth Site URL and redirects
-     for the production address ([authentication](authentication.md)).
+     `VITE_SUPABASE_PUBLISHABLE_KEY`, and set the
+     [hosted settings](#hosted-settings), with the production address.
    - Set `CALENDAR_SYNC_SIGNING_KEY`, and recreate the photo cleanup cron job
      and its Vault secret.
    - Merge `dev` into `main` and approve the deploy. It applies the
@@ -373,10 +423,35 @@ and it has not been rehearsed.
 5. Cultivar and product photos are not in the catalogue file. Upload them
    again in production.
 
+### Hosted settings
+
+A new project does not start with these, and no file sets them: set them by hand
+in the dashboard of both projects, before anyone has an account. The local stack
+has its own in [`supabase/config.jsonc`](../supabase/config.jsonc).
+
+| Setting | Value | Why |
+| --- | --- | --- |
+| Auth: **Allow new users to sign up** | Off | The publishable key is in the page, and with it anyone could make an account. `npm run account` works all the same. |
+| Auth: **Allow anonymous sign-ins** | Off | The same. |
+| Auth, the Email provider: **Confirm Email** | On | Gardens are shared by address, and sharing trusts a confirmed one. Only `npm run account` confirms an address without an email, as the owner vouches for it. |
+| The Email provider: minimum password length | 8 | The app asks for eight. A new project starts at 6. |
+| The Email provider: a recent sign-in to change the password (`secure_password_change` in the local file) | On | A new password needs a sign-in of the last 24 hours, so a stolen older session cannot change it. |
+| The Email provider: the current password with a change | Off | The app checks it by signing in with it first, and does not send it with the change. |
+| Auth, URL configuration: Site URL and redirect URLs | Dev: `http://localhost:5173/`. Production: the app's address, with its `/` | Where a link of Supabase Auth may lead. Add no other address without a use for it. |
+| Database settings: **Enforce SSL on incoming connections** | On | A connection without encryption is refused. |
+| Data API settings: **Max rows** | 1,000, as it starts | The app reads long lists 1,000 rows at a time and takes a shorter answer as the end. |
+
+The names follow Supabase's guides to
+[Auth](https://supabase.com/docs/guides/auth/general-configuration),
+[passwords](https://supabase.com/docs/guides/auth/password-security) and
+[SSL](https://supabase.com/docs/guides/platform/ssl-enforcement); the dashboard
+may word them otherwise. Then check, with the project's publishable key and not
+in the app: a sign-up is refused, and so is a new password of 6 characters.
+
 ### Names
 
-Rename the production project to `myco-prod` in its dashboard settings. The
-name is display-only; the ref and URLs do not change.
+Name the production project `myco-prod` in its dashboard settings. The name is
+only shown; the ref and URLs do not depend on it.
 
 ### Free-tier limits and recovery
 
@@ -404,22 +479,72 @@ upgrade, change both, run `npm install`, and commit the `deno.json`, manifest
 and lockfile together. `npm test` fails while the two disagree
 (`tests/architecture/edge-function-deps.test.mjs`), so CI stops before deploying.
 
+A lock file would not help: `functions deploy --use-api` uploads the function's
+own files and its `deno.json`, and Supabase resolves the packages on its side.
+So each function also imports `@supabase/supabase-js` by name, even
+`cleanup-photos`, which only `@supabase/server` needs it for: without that line
+each deploy would take the newest version. Three small packages below them
+(`jose`, `@supabase/middleware` and `@supabase/phoenix`) can still move within
+their own minor versions.
+
 ## Photo cleanup
 
 The deploy job publishes the function. To deploy it by hand from the repository
 root:
 
 ```sh
-npx supabase functions deploy cleanup-photos --no-verify-jwt --remote=<project-ref>
+npx supabase functions deploy cleanup-photos --remote=<project-ref>
 ```
 
-Schedule an HTTP POST every five minutes via Supabase Cron to
-`https://<project-ref>.supabase.co/functions/v1/cleanup-photos`.
-Configure the project secret API key in Vault and send it as the `apikey` header.
-The function uses `withSupabase({ auth: 'secret' })`, claims eligible uploads from
-the database, removes them from `garden-note-images` or `catalogue-images`, and
-acknowledges removal. See the
-[Supabase scheduling guide](https://supabase.com/docs/guides/functions/schedule-functions).
+The function claims the photos whose time has come from the database, 100 at
+most, removes them from `garden-note-images` or `catalogue-images`, and tells
+the database they are gone. It answers `{"removed": 2}`, or 401 to a caller
+without the project's `default` secret API key in the `apikey` header.
+
+The database calls it every five minutes. Set it up once for each project:
+
+1. In the dashboard, open **Integrations → Vault** and add a secret named
+   `cleanup_photos_key`, with the project's secret API key (`sb_secret_…`, from
+   **Project Settings → API Keys**) as its value. Do not write the key in the
+   SQL editor, which keeps what was run in it.
+2. In the SQL editor, with the project's own ref in the address:
+
+   ```sql
+   create extension if not exists pg_cron;
+   create extension if not exists pg_net with schema extensions;
+
+   select cron.schedule('cleanup-photos', '*/5 * * * *', $job$
+     select net.http_post(
+       url := 'https://<project-ref>.supabase.co/functions/v1/cleanup-photos',
+       headers := jsonb_build_object('apikey',
+         (select decrypted_secret from vault.decrypted_secrets where name = 'cleanup_photos_key')),
+       timeout_milliseconds := 30000)
+   $job$);
+   ```
+
+3. Six minutes later, see what the function answered. Answers are kept for six
+   hours:
+
+   ```sql
+   select created, status_code, content, error_msg from net._http_response order by created desc limit 5;
+   ```
+
+Scheduling again under the same name replaces the job.
+`select cron.unschedule('cleanup-photos');` stops it. `cron.job_run_details`
+says only that the request was sent, not what the function answered.
+
+When the secret API key is replaced, change the value of `cleanup_photos_key` in
+Vault in the same sitting: until then every call answers 401 and photos nobody
+uses stay in Storage. Nothing else is lost, and the next good call catches up.
+
+To run it by hand, put the key in the shell without it showing or staying in
+the history:
+
+```sh
+read -rs CLEANUP_KEY
+curl -X POST -H "apikey: $CLEANUP_KEY" https://<project-ref>.supabase.co/functions/v1/cleanup-photos
+unset CLEANUP_KEY
+```
 
 The two buckets share Supabase's Free plan storage allowance.
 [Supabase Storage pricing](https://supabase.com/docs/guides/storage/pricing)
@@ -435,12 +560,14 @@ links. The deploy job publishes the function; to
 deploy it by hand:
 
 ```sh
-npx supabase functions deploy calendar-sync --no-verify-jwt --remote=<project-ref>
+npx supabase functions deploy calendar-sync --remote=<project-ref>
 ```
 
 Google and Apple fetch the HTTPS feed without a Myco session. The function
 verifies the URL signature on reads and uses the caller's Supabase session for
-settings changes. Treat the full subscription URL as a credential, including
+settings changes. An error of the database that nobody expects answers 503, and
+the function's log in the dashboard says which database function failed, with
+the code and the message. Treat the full subscription URL as a credential, including
 where request URLs are captured in platform logs.
 
 To test it in dev, open a garden you own and go to **Calendar → Activities →
@@ -492,11 +619,29 @@ Configure the production URL in the production Supabase Auth settings.
 [Static assets](https://developers.cloudflare.com/workers/static-assets/) ·
 [Custom domains](https://developers.cloudflare.com/workers/configuration/routing/custom-domains/)
 
+### Security headers
+
+The build writes `dist/_headers`, and Cloudflare serves the app with what it
+says. `config/vite/headers.ts` makes it from the built page and
+`VITE_SUPABASE_URL`, so nothing needs changing when the project changes:
+
+| Header | What it does |
+| --- | --- |
+| `Content-Security-Policy` | Runs only the app's own scripts, and the one inline script of `index.html` by its hash. The app asks only its own host and its Supabase project. No other site can show the app inside its page. |
+| `X-Content-Type-Options` | A file is read as the type it is served with. |
+| `Referrer-Policy` | Another site learns the app's host, never the address of a garden. |
+| `Permissions-Policy` | The app may use the camera; the microphone and the location are off. |
+
+A script, a picture or a request from another host does not work until it has
+its place in that file. The dev server sends none of these headers; the browser
+smoke tests run on a build served with them and fail when the app does
+something they forbid. `curl -I <address>` shows the headers of a deployed app.
+
 ## Release smoke checks
 
 Run `npm run test:browser` on the local stack first: it signs in, creates a
-garden, draws a bed in a draft, schedules and records its layout work, and
-reads the recorded garden on a computer and on a phone (see
+garden, keeps a note with a photo, draws a bed in a draft, schedules and records
+its layout work, and reads the recorded garden on a computer and on a phone (see
 [Verify changes](architecture.md#verify-changes)). Then check by hand:
 
 - Sign in with an account made by `npm run account`, choose its password, and

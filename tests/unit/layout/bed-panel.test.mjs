@@ -2,7 +2,7 @@
  * The bed editor's side panel as one reducer: which tool shows (the summary, the bed's settings, an
  * area's fields or advice), whether the panel is open, closed or follows the screen width, and
  * what the page reads from it. A deselection always leaves an area's fields, so the arrow keys to
- * another area never bring them back (the Stage 2 fix).
+ * another area never bring them back.
  */
 
 import assert from 'node:assert/strict';

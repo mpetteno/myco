@@ -286,6 +286,32 @@ test('product creation and editing support photos and readers have preview-only 
   assert.equal(button('Remove photo'), undefined);
 });
 
+test('a product changed by someone else keeps what was typed, and its archive is refused in the same words', async () => {
+  const data = fixture();
+  await open(CataloguePage, { onBack() {} }, data);
+  await click('Products');
+  await click('Edit Compost tea');
+  await change('ground-name', 'Nettle tea');
+  data.saveError = '40001';
+  await click('Save entry');
+  const alert = () =>
+    shownAll('[role="alert"]')
+      .map((item) => item.textContent)
+      .filter(Boolean)
+      .join(' ');
+  assert.match(alert(), /changed/);
+  assert.equal(document.getElementById('ground-name').value, 'Nettle tea');
+  assert.equal(data.writes.length, 0);
+  await click('Archive');
+  assert.match(alert(), /changed/);
+  assert.equal(document.getElementById('ground-name').value, 'Nettle tea');
+  assert.ok(button('Archive'), 'the product is not archived');
+  data.saveError = null;
+  await click('Save entry');
+  assert.equal(alert(), '');
+  assert.equal(data.writes.at(-1).details.name, 'Nettle tea');
+});
+
 test('linked family, crop and cultivar details work for readers and return to the original list', async () => {
   await open(CataloguePage, { onBack() {} }, navigationFixture(false));
   await click('View Cucurbitaceae');

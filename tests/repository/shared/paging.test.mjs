@@ -6,6 +6,7 @@
  */
 
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { after, test } from 'node:test';
 
 import { cleanupModules, loadModule } from '../../support/loader.mjs';
@@ -20,7 +21,7 @@ const records = (from, count) =>
 
 test('a list is read by key: each request asks for the rows after the last one read', async () => {
   const { readAllAfter } = await helpers();
-  const { client, requests } = fakeSupabase([{ data: records(1, 200) }, { data: records(201, 5) }]);
+  const { client, requests } = fakeSupabase([{ data: records(1, 1000) }, { data: records(1001, 5) }]);
   const rows = await readAllAfter('record_order', (after, limit) =>
     client
       .from('garden_records')
@@ -29,13 +30,13 @@ test('a list is read by key: each request asks for the rows after the last one r
       .order('record_order')
       .limit(limit),
   );
-  assert.equal(rows.length, 205);
-  assert.equal(rows.at(-1).id, 'record-205');
+  assert.equal(rows.length, 1005);
+  assert.equal(rows.at(-1).id, 'record-1005');
   assert.deepEqual(
     requests.map(({ url }) => [url.searchParams.get('record_order'), url.searchParams.get('limit')]),
     [
-      ['gt.0', '200'],
-      ['gt.200', '200'],
+      ['gt.0', '1000'],
+      ['gt.1000', '1000'],
     ],
   );
 });
@@ -57,7 +58,7 @@ test('a page that is not full ends the read', async () => {
 
 test('a failed page fails the whole read with the app error', async () => {
   const { readAllAfter } = await helpers();
-  const { client } = fakeSupabase([{ data: records(1, 200) }, { data: { code: '42501' }, status: 403 }]);
+  const { client } = fakeSupabase([{ data: records(1, 1000) }, { data: { code: '42501' }, status: 403 }]);
   await assert.rejects(
     readAllAfter(
       'record_order',
@@ -76,7 +77,7 @@ test('a failed page fails the whole read with the app error', async () => {
 
 test('a row without its order column fails by that name, not with a second request', async () => {
   const { readAllAfter } = await helpers();
-  const { client, requests } = fakeSupabase([{ data: records(1, 200).map(({ id }) => ({ id })) }]);
+  const { client, requests } = fakeSupabase([{ data: records(1, 1000).map(({ id }) => ({ id })) }]);
   await assert.rejects(
     readAllAfter('record_order', (after, limit) =>
       client.from('garden_records').select('id').gt('record_order', after).order('record_order').limit(limit),
@@ -98,4 +99,14 @@ test('a page asks for one row more than it shows and says whether more follow', 
   const last = await read();
   assert.equal(last.rows.length, 20);
   assert.equal(last.hasMore, false);
+});
+
+test('a page is as long as the API lets an answer be', async () => {
+  const { readAllAfter } = await helpers();
+  const most = Number(/"max_rows": (\d+)/.exec(readFileSync('supabase/config.jsonc', 'utf8'))[1]);
+  const { client, requests } = fakeSupabase([{ data: [] }]);
+  await readAllAfter('record_order', (after, limit) =>
+    client.from('garden_records').select('id,record_order').gt('record_order', after).limit(limit),
+  );
+  assert.equal(requests[0].url.searchParams.get('limit'), String(most));
 });

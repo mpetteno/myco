@@ -20,12 +20,12 @@ actions write shared data or dated history.
   Functions, Cloudflare frontend) and release checks.
 - [Database](database.md) maps the schemas, tables, the functions the app
   calls, the layout format and error codes.
-- [Follow-ups](follow-ups.md) lists known bugs, loose ends and unverified
-  documentation claims still to fix.
+- [Follow-ups](follow-ups.md) lists what is still open, and the steps of the
+  fresh start in a new repository, database and deployment.
 
 ## Garden workflows
 
-- [Actual state and Drafts](history.md) covers phone navigation, named drafts,
+- [Actual state and Drafts](actual-state.md) covers phone navigation, named drafts,
   snapshot inspection, seedbed batches, balances and historical corrections.
 - [Planning and recording work](activities.md) covers suggested activities,
   dates, unplanning, completion, preparation, plant outcomes and calendar sync.

@@ -9,6 +9,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { patternArea, patternPlan } from '../../support/fixtures/patterns.mjs';
+import { pickCrop } from '../../support/ui/dom.mjs';
 import {
   act,
   agenda,
@@ -170,7 +171,7 @@ test('Escape in the manual sowing form with a typed quantity asks before it clos
   await click('Plan draft');
   await click('Seedbed planning');
   await click('Add manual sowing');
-  await change(document.getElementById('seedbed-crop'), tomato.id);
+  await pickCrop('seedbed-crop', tomato.name);
   await change(document.getElementById('seedbed-manual-quantity'), '7');
   await escape();
   assert.equal(openDialogs().at(-1), prompt);

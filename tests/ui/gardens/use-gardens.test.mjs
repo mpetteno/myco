@@ -172,8 +172,7 @@ test('a reload opens the garden of the address, the plain address the garden tha
 
   // The garden this person had open last is no longer shared. From the plain address it is
   // passed over for the next one, without a word.
-  globalThis.__fixture.gardens = [second, first];
-  globalThis.__fixture.deniedGardenId = second.id;
+  globalThis.__fixture.gardens = [first];
   startAgain();
   await mount('owner');
   assert.equal(store.active.id, first.id);
@@ -189,14 +188,6 @@ test('a reload opens the garden of the address, the plain address the garden tha
   assert.equal(store.active, null);
   assert.equal(store.missing, 'garden');
   assert.equal(window.location.pathname, '/g/second');
-
-  // A garden that left the list is missing in the same way.
-  globalThis.__fixture.deniedGardenId = undefined;
-  await act(async () => store.choose(second.id));
-  globalThis.__fixture.gardens = [first];
-  await mount('owner');
-  assert.equal(store.active, null);
-  assert.equal(store.missing, 'garden');
 });
 
 test('a list read before a garden was opened keeps that garden when it answers after', async () => {
@@ -227,5 +218,22 @@ test('a list read before a garden was opened keeps that garden when it answers a
     store.gardens.map((item) => item.id),
     ['first', 'shared', 'new'],
   );
+  await unmount();
+});
+
+test('the garden the app opens comes from the list just read, with no read of its own', async () => {
+  window.sessionStorage.clear();
+  window.history.replaceState(null, '', '/');
+  const first = { id: 'first', name: 'Garden', version: 3 };
+  // Reading the garden by itself is refused, so only the list can answer.
+  globalThis.__fixture = gardensFixture({ gardens: [first], deniedGardenId: 'first' });
+  let store;
+  function Probe() {
+    store = useGardens('owner');
+    return null;
+  }
+  const root = setRoot(createRoot(document.getElementById('root')));
+  await act(async () => root.render(underAddress(createElement(Probe))));
+  assert.deepEqual(store.active, { ...first, beds: [] });
   await unmount();
 });

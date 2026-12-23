@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import { areaPlan, rows } from '../../support/fixtures/areas.mjs';
 import { straw } from '../../support/fixtures/mulch.mjs';
 import { bed, snapshot } from '../../support/fixtures/planting.mjs';
+import { pickCrop } from '../../support/ui/dom.mjs';
 import {
   cameraMoves,
   canvasProps,
@@ -76,7 +77,7 @@ test('a crop with no row-spacing advice, picked for automatic rows, keeps the ar
   await type('planting-row-count', '');
   await type('planting-row-spacing', '35');
   const before = globalThis.__fixture.saves.length;
-  await choose('planting-crop', 'type-b');
+  await pickCrop('planting-crop', 'Type B');
   assert.ok(globalThis.__fixture.saves.length > before, 'the plan with the new crop is saved');
   const saved = globalThis.__fixture.saves.at(-1).beds[0].areaPlan.areas[0];
   assert.equal(saved.pattern.crop.id, 'type-b');

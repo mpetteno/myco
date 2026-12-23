@@ -62,8 +62,8 @@ export const saveComposters: typeof Real.saveComposters = async (
   return saved;
 };
 
-// The one change between two lists, as the database works it out.
-function changeBetween(before: readonly Composter[], after: readonly Composter[]): ComposterChange | undefined {
+/** The one change between two lists, as the database works it out. */
+export function changeBetween(before: readonly Composter[], after: readonly Composter[]): ComposterChange | undefined {
   const added = after.find(({ id }) => !before.some((item) => item.id === id));
   if (added) return { kind: 'added', composter: detailsOf(added) };
   const removed = before.find(({ id }) => !after.some((item) => item.id === id));

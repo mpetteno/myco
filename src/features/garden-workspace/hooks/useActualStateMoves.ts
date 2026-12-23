@@ -35,6 +35,7 @@ type Parts = Pick<
   | 'isAlive'
   | 'garden'
   | 'page'
+  | 'reads'
   | 'send'
   | 'today'
 > &
@@ -77,7 +78,7 @@ export function useActualStateMoves(workspace: Parts): ActualStateMoves {
   function showDate(date: string, values = records) {
     if (parseDay(date))
       void inspect(
-        () => readDate(garden.id, date, values),
+        () => readDate(date, workspace.reads.historyOf(values)),
         (next) => ({ type: 'dayShown', shownState: next }),
       );
   }
@@ -100,7 +101,7 @@ export function useActualStateMoves(workspace: Parts): ActualStateMoves {
   function returnToCalendarDay(date: string) {
     if (!activityReturn) return showDate(date);
     void inspect(
-      () => readDate(garden.id, date, records),
+      () => readDate(date, workspace.reads.historyOf(records)),
       (next) => ({ type: 'calendarDayReturned', shownState: next }),
     );
   }

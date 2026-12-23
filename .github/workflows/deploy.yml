@@ -1,7 +1,9 @@
-# Validates and lints every pull request, then deploys in order: migrations, Edge Functions,
-# then (prod only) the frontend Worker. A failing step stops everything after it.
+# Validates and lints every pull request into dev or main, and every push to them. A push then
+# deploys in order: migrations, Edge Functions, then (prod only) the frontend Worker. A failing
+# step stops everything after it.
 #   push to dev  -> GitHub Environment "dev"  (myco-dev; no hosted frontend)
-#   push to main -> GitHub Environment "prod" (myco-prod, waits for a required reviewer)
+#   push to main -> GitHub Environment "prod" (myco-prod)
+# Deploys are off: each waits for its repository variable, DEPLOY_DEV or DEPLOY_PROD, to be "on".
 # This is the only production deployer: Cloudflare Workers Builds is disconnected.
 # Setup and secrets: docs/deployment.md, "Continuous deployment".
 name: Validate and deploy
@@ -16,25 +18,61 @@ on:
 permissions:
   contents: read
 
+# A new push to a pull request stops the run of the push before it. A run of main or dev is never stopped.
+concurrency:
+  group: ${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: true
+
 jobs:
-  validate:
+  # The test files in two halves, side by side. The migrations are applied once in each to a fresh
+  # database, and each database test file opens a copy.
+  # Tests run in a new random order each time, so one that needs another test's data fails here.
+  # To repeat a failing order: TEST_SHARD=<half>/2 npm run test:random -- with the printed seed
+  # (docs/architecture.md, "Verify changes").
+  tests:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2]
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
         with:
-          node-version: 26
+          node-version-file: .node-version
           cache: npm
       - run: npm ci
-      # How many cores the runner has, to choose how many test files run at once.
-      - run: nproc
-      # The migrations are applied once to a fresh database, and each database test file opens a copy.
-      # Tests run in a new random order each time, so one that needs another test's data fails here.
-      # To repeat a failing order, pass the printed seed: --test-random-seed=<seed>.
       - run: npm run test:random
+        env:
+          TEST_SHARD: ${{ matrix.part }}/2
+
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - run: npm ci
       - run: npm run typecheck
       - run: npm run build
+
+  # The check the branch rule asks for, with one name however the work above is split.
+  validate:
+    needs: [tests, build]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Tests, types and build all passed
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "tests, build: $RESULTS"
+          [ "$RESULTS" = "success success" ]
 
   # Style checks in their own job, so they report without waiting for the tests.
   # CI never rewrites code: fix locally with `npm run format`, and see
@@ -43,10 +81,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
         with:
-          node-version: 26
+          node-version-file: .node-version
           cache: npm
       - run: npm ci
       - name: Formatting (fix with npm run format)
@@ -56,23 +94,30 @@ jobs:
 
   deploy:
     needs: [validate, lint]
-    if: github.event_name != 'pull_request' && (github.ref_name == 'dev' || github.ref_name == 'main')
+    # Off unless the repository variable of the target says "on". The full ref, so that a tag
+    # named main or dev deploys nothing. Checked by tests/architecture/deploy-workflow.test.mjs.
+    if: >-
+      github.event_name != 'pull_request' &&
+      ((github.ref == 'refs/heads/main' && vars.DEPLOY_PROD == 'on') ||
+      (github.ref == 'refs/heads/dev' && vars.DEPLOY_DEV == 'on'))
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    environment: ${{ github.ref_name == 'main' && 'prod' || 'dev' }}
+    environment: ${{ github.ref == 'refs/heads/main' && 'prod' || 'dev' }}
     # Deploys to one environment queue instead of overlapping. A newer queued run
     # replaces an older queued one, which is fine: it carries the same migrations.
     concurrency:
-      group: deploy-${{ github.ref_name == 'main' && 'prod' || 'dev' }}
+      group: deploy-${{ github.ref == 'refs/heads/main' && 'prod' || 'dev' }}
       cancel-in-progress: false
+    # No secret here: each step names the ones it uses, so that nothing else, a package least of
+    # all, can read them.
     env:
-      MYCO_DATABASE_URL: ${{ secrets.DATABASE_URL }}
-      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
       SUPABASE_PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF }}
-      FRONTEND: ${{ github.ref_name == 'main' }}
+      FRONTEND: ${{ github.ref == 'refs/heads/main' }}
     steps:
       - name: Check environment settings
         env:
+          MYCO_DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
           VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
@@ -90,25 +135,44 @@ jobs:
             require Variable VITE_SUPABASE_PUBLISHABLE_KEY VITE_SUPABASE_PUBLISHABLE_KEY
           fi
           exit $missing
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
         with:
-          node-version: 26
+          node-version-file: .node-version
           cache: npm
-      - run: npm ci
-      - name: Pending migrations
-        run: npm run --silent db:status
-      - name: Apply migrations
-        run: npm run --silent db:migrate
-      - name: Deploy Edge Functions
-        run: npx supabase functions deploy calendar-sync cleanup-photos --no-verify-jwt --use-api --remote="$SUPABASE_PROJECT_REF"
-      # The frontend ships only after the migrations and functions above succeeded.
+      # The few packages with an install script work without it.
+      - run: npm ci --ignore-scripts
+      # Whatever can fail without touching the project does so before the migrations.
       - name: Build frontend
         if: env.FRONTEND == 'true'
         env:
           VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
           VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
         run: npm run build
+      # Only reads: an expired token would otherwise stop the deploy between the migrations and the functions.
+      - name: Check Supabase access
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        run: npx supabase functions list --remote="$SUPABASE_PROJECT_REF"
+      - name: Pending migrations
+        env:
+          MYCO_DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: npm run --silent db:status
+      - name: Apply migrations
+        env:
+          MYCO_DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: npm run --silent db:migrate
+      # Fails when a file was changed after this database applied it: the runner does not apply it again.
+      - name: Check applied migrations
+        env:
+          MYCO_DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: npm run --silent db:status -- --applied
+      # Every function of supabase/functions, with the access supabase/config.jsonc gives it.
+      - name: Deploy Edge Functions
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        run: npx supabase functions deploy --use-api --remote="$SUPABASE_PROJECT_REF"
+      # The frontend ships only after the migrations and functions above succeeded.
       - name: Deploy frontend
         if: env.FRONTEND == 'true'
         env:

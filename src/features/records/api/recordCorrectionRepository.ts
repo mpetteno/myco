@@ -2,7 +2,7 @@
  * Corrects and deletes one record of a garden, through save_garden_record and
  * delete_garden_record. Each call names the version of the record the person saw and a request
  * id, so a retry is safe and a stale version is refused; the database keeps the previous version
- * in garden_record_revisions. See docs/history.md, "Correct and delete history".
+ * in garden_record_revisions. See docs/actual-state.md, "Correct and delete history".
  */
 
 import { validateGarden } from '@/domain/gardens/gardenDocument';
@@ -18,13 +18,18 @@ import { recordTexts } from './recordErrors';
 import { recordWithSceneFromRow } from './recordRepository';
 
 /** The record's new content: the garden as it was, and its date, title and notes. */
-export type RecordChange = { readonly scene: GardenDocument; readonly details: RecordDetails };
+export type RecordChange = {
+  readonly scene: GardenDocument;
+  readonly details: RecordDetails;
+  /** Whether the title and the notes are the ones the app wrote: a composter's record then stays worded for each reader. */
+  readonly wordsByApp: boolean;
+};
 
 /** Corrects `record`, the version the person saw: its kind and bed stay. */
 export async function saveRecord(
   gardenId: string,
   record: GardenRecord,
-  { scene, details }: RecordChange,
+  { scene, details, wordsByApp }: RecordChange,
   requestId: string,
 ): Promise<RecordWithScene> {
   const problem = invalidError(validateRecordDetails(details)) ?? invalidError(validateGarden(scene));
@@ -43,6 +48,7 @@ export async function saveRecord(
       p_document: scene,
       p_kind: record.kind,
       p_bed_id: record.bedId ?? null,
+      p_words_by_app: wordsByApp,
     },
     { oneRow: true, texts: { ...recordTexts, [errorCodes.bedConflict]: 'record.correctionBedConflict' } },
   );

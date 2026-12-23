@@ -48,8 +48,9 @@ on for at most an hour, until its access token runs out.
 - Sign in with the email and the password you were given. Supabase keeps the
   session across reloads and refreshes it through its client library.
 - A temporary password must be replaced before the app opens, with one of at
-  least eight characters. Supabase can enforce additional password requirements
-  configured in the project.
+  least eight characters, within a day of signing in: after that the screen asks
+  to sign out and in again. Supabase can enforce additional password
+  requirements configured in the project.
 - For a forgotten password, ask the person who gave you access: the sign-in
   screen says so. They run the reset above.
 - Open **Menu → Account** to see the current email, change the password, choose the
@@ -70,8 +71,8 @@ A build with `VITE_SIGN_UP=open` offers **Create an account** under the sign-in
 form. `.env.development` sets it for `npm run dev`; no other build has it. If
 email confirmation is required, the app asks to check the inbox and returns to
 the sign-in form; a valid confirmation link can also restore the session
-through the Supabase client. Before opening it to strangers, read "Before
-sign-up is opened" in the [follow-ups](follow-ups.md).
+through the Supabase client. Before opening it to strangers, read
+[Before sign-up is opened](follow-ups.md#before-sign-up-is-opened).
 
 ## Code
 
@@ -114,16 +115,13 @@ the account-service error screen. Restart Vite after changing environment values
 
 The local stack's Auth settings live in `supabase/config.jsonc`: Site URL
 `http://localhost:5173`, sign-up open, email confirmation off, and Auth email
-delivered to the local mail inbox at http://127.0.0.1:54324. Hosted projects
-are configured in Supabase Authentication's URL Configuration:
+delivered to the local mail inbox at http://127.0.0.1:54324. A password has at
+least 8 characters, and a new one needs a sign-in of the last 24 hours.
 
-1. In `myco-dev`, set the Site URL to `http://localhost:5173/` and add it as an
-   allowed redirect.
-2. Add any deliberately used phone or LAN URLs to the dev project.
-3. Set the production Site URL in `myco-prod`.
-4. In both, turn off **Allow new users to sign up**: the publishable key is in
-   the page, and with it anyone could otherwise make an account. `npm run
-   account` works all the same.
+A hosted project keeps its settings in the Supabase dashboard:
+[Hosted settings](deployment.md#hosted-settings) lists them, with sign-up off
+and email confirmation on. Add the address of a phone or another computer to the
+dev project's redirects only while you use it.
 
 Sign-up requests use the start of the app on the current origin (`/`) as the
 email-confirmation redirect, whatever address the person is on. Supabase must

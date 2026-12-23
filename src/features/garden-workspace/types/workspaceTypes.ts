@@ -14,6 +14,7 @@ import type { NoteTarget } from '@/domain/notes/notes';
 import type { ListedRecord, RecordWithScene } from '@/domain/records/records';
 import type { SeedbedEvent } from '@/domain/seedbed/recordedSeedbed';
 import type { GardenCorrection, ShownState } from '@/features/actual-state/utils/shownState';
+import type { RecordHistory } from '@/features/garden-workspace/utils/workspaceReads';
 import type { EditorBridge } from '@/features/layout-editor/garden/types/editorBridge';
 import type { GardenScreenCallbacks } from '@/features/layout-editor/garden/types/gardenScreenCallbacks';
 import type { DataError } from '@/shared/errors/dataError';
@@ -103,6 +104,8 @@ export type WorkspaceReads = {
   readLatestRecord: (records: readonly ListedRecord[], first: boolean) => Promise<DataError | undefined>;
   /** Reads the garden as the latest of `records` left it, unless it is stored and fresh; gives a failure without showing it. */
   fetchLatestRecord: (records: readonly ListedRecord[]) => Promise<void>;
+  /** The history made of `records`: their latest is read with the store's own read of it, any other by itself. */
+  historyOf: (records: readonly ListedRecord[]) => RecordHistory;
 };
 
 export type WorkspaceWork = {

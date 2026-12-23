@@ -1,0 +1,30 @@
+# One pull request a month with the new minor and patch versions of the packages and the actions.
+# See docs/deployment.md, "Updates".
+version: 2
+
+multi-ecosystem-groups:
+  monthly:
+    schedule:
+      interval: monthly
+
+updates:
+  - package-ecosystem: npm
+    directory: /
+    patterns: ['*']
+    multi-ecosystem-group: monthly
+    # A week for a bad release to be found and withdrawn.
+    cooldown:
+      default-days: 7
+    ignore:
+      # The Edge Functions pin the same version in their deno.json: updated by hand, both together.
+      - dependency-name: '@supabase/server'
+      - dependency-name: '@supabase/supabase-js'
+      - dependency-name: '*'
+        update-types: ['version-update:semver-major']
+
+  - package-ecosystem: github-actions
+    directory: /
+    patterns: ['*']
+    multi-ecosystem-group: monthly
+    cooldown:
+      default-days: 7

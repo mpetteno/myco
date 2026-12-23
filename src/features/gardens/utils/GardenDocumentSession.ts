@@ -42,11 +42,10 @@ export class GardenDocumentSession {
   private snapshot: GardenDocumentSnapshot;
   private readonly listeners = new Set<() => void>();
   private reported: GardenSaveStatus = { state: 'saved' };
+  private readonly callbacks: GardenDocumentCallbacks;
 
-  constructor(
-    saved: SavedGarden,
-    private readonly callbacks: GardenDocumentCallbacks,
-  ) {
+  constructor(saved: SavedGarden, callbacks: GardenDocumentCallbacks) {
+    this.callbacks = callbacks;
     this.history = startHistory(documentOf(saved));
     this.queue = new GardenSaveQueue(saved, callbacks.save, callbacks.onSaved);
     this.snapshot = this.read();

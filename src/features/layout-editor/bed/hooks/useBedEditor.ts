@@ -4,7 +4,8 @@
  * offer. The action that makes a new plan hands it to onSavePlan when it fits the bed; a plan
  * that does not fit, or that the garden refused, stays here as a draft, counts as dirty and
  * makes Back and closing the tab ask first. It returns a slice for each part: the plan as shown,
- * the catalogues, the advice, Undo and Redo, leaving, and the changes. See docs/areas.md, "Editor".
+ * the catalogues, what the advice is for, Undo and Redo, leaving, and the changes.
+ * See docs/areas.md, "Editor".
  */
 
 import { useEffect, useMemo, useReducer, useRef } from 'react';
@@ -25,8 +26,6 @@ import { firstFieldProblem } from '@/domain/layout/planFieldProblems';
 import type { PlanFieldProblem } from '@/domain/layout/planFieldProblems';
 import { previewPlan } from '@/domain/layout/planPreview';
 import type { PlanPreview } from '@/domain/layout/planPreview';
-import type { SuggestionContext } from '@/features/advice/hooks/useBedSuggestions';
-import { useBedSuggestions } from '@/features/advice/hooks/useBedSuggestions';
 import type { BedAdvice } from '@/features/advice/types/bedAdvice';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import {
@@ -123,7 +122,8 @@ export type BedPlanActions = Omit<AreaChanges, 'applySuggestion'> & {
 export type BedPlanEditor = {
   readonly plan: BedPlanView;
   readonly catalogues: BedCatalogues;
-  readonly suggestions: BedAdvice;
+  /** What the advice of the bed is for and changes; the page adds the suggestions, which it shows. */
+  readonly advised: Omit<BedAdvice, 'suggestions' | 'location'>;
   readonly history: BedPlanHistory;
   readonly leave: BedLeave;
   readonly act: BedPlanActions;
@@ -135,7 +135,6 @@ export type BedEditorOptions = {
   onSavePlan: (plans: BedPlanSave, size?: SizeCm) => Message | null;
   beforeLeaving: () => Promise<DataError | null>;
   onBack: () => void;
-  suggestionContext?: SuggestionContext;
   gardenBeds?: readonly Bed[];
   initialAreaId?: string;
   /** Told before each new plan is saved: what the page said about the change before it no longer holds. */
@@ -147,7 +146,6 @@ export function useBedEditor({
   onSavePlan,
   beforeLeaving,
   onBack,
-  suggestionContext,
   gardenBeds,
   initialAreaId,
   onEdit,
@@ -190,14 +188,6 @@ export function useBedEditor({
   const { catalogue, mixtures, mulchCatalogue, loading, referenceError } = references;
   const selected = plan.areas.find((area) => area.id === selectedId);
   const { suggestionComponentId, selectSuggestionComponent } = useSuggestionComponent(selected);
-  const suggestions = useBedSuggestions(suggestionContext, {
-    bed,
-    plan,
-    selectedId,
-    componentId: suggestionComponentId,
-    catalogue,
-    mixtures,
-  });
   const cropColors = useGardenCropColors([
     ...(gardenBeds ?? [bed]).filter((item) => item.id !== bed.id),
     { ...bed, areaPlan: plan },
@@ -262,9 +252,7 @@ export function useBedEditor({
       error: referenceError ? errorText(referenceError, t) : '',
       retry: references.retry,
     },
-    suggestions: {
-      suggestions,
-      location: suggestionContext?.location,
+    advised: {
       componentId: suggestionComponentId,
       selectComponent: selectSuggestionComponent,
       selected,

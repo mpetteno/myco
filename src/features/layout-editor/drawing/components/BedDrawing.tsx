@@ -112,7 +112,7 @@ export function BedDrawing({ beds, context, selection, edits, obstacles = {}, ov
       {guideBed && showDistanceGuides && (
         <BedDistanceGuides
           bed={guideBed}
-          beds={beds}
+          neighbours={moveObstacles}
           garden={garden}
           pixelsPerCm={pixelsPerCm}
           dark={dark}

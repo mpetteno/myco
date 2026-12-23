@@ -134,8 +134,8 @@ snapshots; selecting a catalogue entry again adopts the current revision.
 
 **Focus area** or a desktop double-click enlarges an area within the bed page.
 Neighbouring areas remain visible and selectable. Use the mouse wheel, pinch,
-or **Zoom in / Zoom out** to zoom; wheel zoom follows the pointer and pinch
-follows the fingers. Enable **Pan** to drag the view with a mouse or one finger;
+or **Zoom in** and **Zoom out** to zoom; wheel zoom follows the pointer and pinch
+follows the fingers. Turn on **Pan view** to drag the view with a mouse or one finger;
 two fingers can zoom and pan together. **Fit bed** restores the full bed.
 These view changes never save geometry or add undo steps.
 
@@ -202,8 +202,8 @@ signing out and a correction ask the bed page through its handle
 together for `BedPage` to draw, and stops a resize while rendering once the
 editor is hidden, covered by the draft history or left for another screen.
 The editor hands each part the slice it reads: `useBedEditor` gives the plan as
-shown, the catalogues, the advice, Undo and Redo, leaving and the changes, and
-`useBedPage` adds the side panel, the message a copy or paste left, and the
+shown, the catalogues, what the advice is for, Undo and Redo, leaving and the
+changes, and `useBedPage` adds the crop ideas, the side panel, the message a copy or paste left, and the
 groups of the header, the canvas and the inspector. While an area is moved or
 resized on the canvas, the canvas applies the change once, to the neighbours a
 resize pushes too, and the plants and the measurements follow that one result;
@@ -237,46 +237,6 @@ In the bed editor, a resize from Settings is one Undo step: Undo restores the
 size and the areas together, and earlier steps stay available. A resize that
 leaves the plan unchanged (a bed with no areas) is undone from the garden.
 
-## Persistence and history
-
-`Bed.areaPlan` is the only place a bed's planting and mulch are saved. Transient
-projections reuse the row geometry and mulch rendering code; they are never
-persisted. The database rejects a bed that carries a separate planting or mulch
-plan beside `areaPlan`. Garden resizing and copy/paste also validate and
-preserve the areas. [Database](database.md#layout-documents) describes the
-whole layout document and where it is stored.
-
-The [paired green manure workflow](activities.md#green-manure) schedules sowing
-and cutting as separate activities. Recording the scheduled cut ends the live
-planting and adds a cuttings layer in actual history. Custom work logged as
-notes only has no automatic effect on the area.
-
-## Verification
-
-Tests cover client/database validation agreement, mixture totals and cultivar
-ownership, administrator/reader/anonymous permissions, atomic rollback and stale
-versions, saved snapshots, densities and seed quantities, resizing and copying,
-all three editor methods, attached mulch, autosave failures, invalid drafts,
-catalogue section navigation and history. No live test mixtures are inserted.
-
-Client and database enforce the same planting rules on every saved area. Row
-areas use Harvest crop purpose. A Harvest crop broadcast area requires a
-crop/cultivar snapshot, and a Green manure area requires a seed-mixture
-snapshot. A missing mixture does not fall back to a catalogue crop or an
-invented composition; the edit stays an unsaved draft until a mixture is
-chosen. Broadcast densities are always in g/m².
-
-Every area carries a `name` string, which the format requires. Labels for
-planted areas do not use it: editor titles, area lists, canvas labels, summaries
-and derived mulch labels use the selected planting reference. An unplanted
-area is called by its saved name when it has one, on every screen, and
-"Unplanted" otherwise. The app saves an empty name, so only an area from
-older or imported data has one.
-
-Each row area uses only its own row spacing, plant spacing and minimum border
-clearances. Adjacent areas never remove one another's plants. The plan's
-`respectAreaSpacing` field is always `false`; the format requires it.
-
 The area settings pane contains fields, action controls and validation messages.
 Inline explanatory paragraphs, reference summaries and general guidance are
 omitted. Seed totals and saved mixture component weights are read-only fields;
@@ -296,3 +256,44 @@ and the field; **Keep editing** opens the area's fields and goes to it.
 
 The forms for a position or a size round to 5 cm and say which measure they
 rounded; a measure they refuse is marked at its field, and nothing is saved.
+
+## Persistence and history
+
+`Bed.areaPlan` is the only place a bed's planting and mulch are saved. Transient
+projections reuse the row geometry and mulch rendering code; they are never
+persisted. The database rejects a bed that carries a separate planting or mulch
+plan beside `areaPlan`. Garden resizing and copy/paste also validate and
+preserve the areas. [Database](database.md#layout-documents) describes the
+whole layout document and where it is stored.
+
+The [paired green manure workflow](activities.md#green-manure) schedules sowing
+and cutting as separate activities. Recording the scheduled cut ends the live
+planting and adds a cuttings layer in actual history. Custom work logged as
+notes only has no automatic effect on the area.
+
+Client and database enforce the same planting rules on every saved area. Row
+areas use Harvest crop purpose. A Harvest crop broadcast area requires a
+crop/cultivar snapshot, and a Green manure area requires a seed-mixture
+snapshot. A missing mixture does not fall back to a catalogue crop or an
+invented composition; the edit stays an unsaved draft until a mixture is
+chosen. Broadcast densities are always in g/m².
+
+Every area carries a `name` string, which the format requires. Labels for
+planted areas do not use it: editor titles, area lists, canvas labels, summaries
+and derived mulch labels use the selected planting reference. An unplanted
+area is called by its saved name when it has one, on every screen, and
+"Unplanted" otherwise. The app saves an empty name, so only an area from
+older or imported data has one.
+
+Each row area uses only its own row spacing, plant spacing and minimum border
+clearances. Adjacent areas never remove one another's plants. The plan's
+`respectAreaSpacing` field is always `false`; the format requires it.
+
+## Verification
+
+The rules of an area are tested in
+[`tests/unit/layout`](../tests/unit/layout), what the database accepts in
+[`tests/database/layout-document`](../tests/database/layout-document), and the
+editor in [`tests/ui/layout-editor`](../tests/ui/layout-editor).
+[Bed planting](planting.md#verification) describes the plans both sides are
+compared on.

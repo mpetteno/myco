@@ -12,6 +12,7 @@
 --
 -- Contract:
 --   roles   anon, authenticated, service_role (PostgREST conventions)
+--           supabase_auth_admin, which owns auth.users and deletes accounts
 --   auth    auth.users(id, email, email_confirmed_at, raw_user_meta_data)
 --           auth.uid() from the PostgREST JWT claim settings
 --   storage storage.buckets, storage.objects (metadata only, RLS enabled)
@@ -20,7 +21,7 @@ do $$
 declare
   role_name text;
 begin
-  foreach role_name in array array['anon', 'authenticated', 'service_role'] loop
+  foreach role_name in array array['anon', 'authenticated', 'service_role', 'supabase_auth_admin'] loop
     if not exists (select 1 from pg_catalog.pg_roles where rolname = role_name) then
       execute format('create role %I nologin', role_name);
     end if;
@@ -38,6 +39,7 @@ create table if not exists auth.users (
   email_confirmed_at timestamptz,
   raw_user_meta_data jsonb not null default '{}'::jsonb
 );
+alter table auth.users owner to supabase_auth_admin;
 
 -- Same resolution order as Supabase: the legacy single-claim setting, then the
 -- claims object PostgREST sets for each request.
@@ -49,7 +51,7 @@ language sql stable as $$
   )::uuid
 $$;
 
-grant usage on schema auth to anon, authenticated, service_role;
+grant usage on schema auth to anon, authenticated, service_role, supabase_auth_admin;
 grant execute on function auth.uid() to anon, authenticated, service_role;
 
 create schema if not exists storage;

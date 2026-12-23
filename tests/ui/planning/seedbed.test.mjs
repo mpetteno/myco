@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
+import { pickCrop } from '../../support/ui/dom.mjs';
 import {
   act,
   button,
@@ -26,7 +27,7 @@ test('manual-only seedbed sowings use Italian Plan draft controls and duplicate 
   await click('Pianifica bozza');
   await click('Pianificazione del semenzaio');
   await click('Aggiungi semina manuale');
-  await change(document.getElementById('seedbed-crop'), tomato.id);
+  await pickCrop('seedbed-crop', tomato.name);
   await change(document.getElementById('seedbed-manual-quantity'), '7');
   await submit();
   const seedbed = () => document.querySelector('section[aria-label="Semenzaio"]');
@@ -53,7 +54,7 @@ test("the leave prompt's Save waits for a manual sowing and stays when it is not
   await click('Plan draft');
   await click('Seedbed planning');
   await click('Add manual sowing');
-  await change(document.getElementById('seedbed-crop'), tomato.id);
+  await pickCrop('seedbed-crop', tomato.name);
   await change(document.getElementById('seedbed-manual-quantity'), '7');
   f().failing('saveDraft');
   // The sheet is modal, so no screen opens the leave prompt over it today; the menu behind it is

@@ -41,11 +41,10 @@ export type TimingOptions = {
 
 export function plantingActivity(proposal: ActivityProposal): PlantingActivity | undefined {
   if (proposal.type === 'seedbed_sowing' || proposal.type === 'transplant') return proposal.type;
-  if (
+  const sown =
     proposal.type === 'planting' &&
-    !proposal.changes?.some((change) => change.facet === 'crop' && change.after === null)
-  )
-    return 'direct_sowing';
+    !proposal.changes?.some((change) => change.facet === 'crop' && change.after === null);
+  return sown ? 'direct_sowing' : undefined;
 }
 
 export function activityCrops(garden: GardenDocument, proposal: ActivityProposal): TimingCrop[] {

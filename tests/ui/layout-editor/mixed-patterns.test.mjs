@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import { areaPlan, rows } from '../../support/fixtures/areas.mjs';
 import { patternArea, patternPlan } from '../../support/fixtures/patterns.mjs';
 import { bed, snapshot } from '../../support/fixtures/planting.mjs';
+import { pickCrop } from '../../support/ui/dom.mjs';
 import {
   canvasProps,
   act,
@@ -24,7 +25,7 @@ async function makeMixed(kind = 'alternating') {
   await openBed({ ...bed, areaPlan: areaPlan(rows()) }, mixedOptions());
   await choose('row-pattern', kind);
   const second = currentArea().pattern.components[1];
-  await choose(`pattern-${second.id}-crop`, 'type-b');
+  await pickCrop(`pattern-${second.id}-crop`, 'Type B');
 }
 
 test('mixed controls retain incomplete drafts, autosave complete choices and Undo/Redo keep the plan format', async () => {
@@ -37,7 +38,7 @@ test('mixed controls retain incomplete drafts, autosave complete choices and Und
   assert.ok(button('Keep editing'));
   await click('Keep editing');
   const second = currentArea().pattern.components[1];
-  await choose(`pattern-${second.id}-crop`, 'type-b');
+  await pickCrop(`pattern-${second.id}-crop`, 'Type B');
   const saved = structuredClone(latestPlan());
   assert.equal(saved.version, 6);
   assert.equal(saved.areas[0].pattern.components[1].crop.id, 'type-b');
@@ -59,7 +60,7 @@ test("Reset row spacing takes the widest row spacing of the pattern's crops", as
   await openBed({ ...bed, areaPlan: areaPlan(rows()) }, options);
   await choose('row-pattern', 'alternating');
   const second = currentArea().pattern.components[1];
-  await choose(`pattern-${second.id}-crop`, 'type-b');
+  await pickCrop(`pattern-${second.id}-crop`, 'Type B');
   assert.equal(
     currentArea().rowSpacingCm,
     55,
@@ -105,7 +106,7 @@ test('entry controls preserve entry IDs while reordering, and add/remove compone
   await click('Add crop to sequence');
   const added = currentArea().pattern.components[2];
   assert.equal(latestPlan().areas[0].pattern.components.length, 2, 'unset crop stays a draft');
-  await choose(`pattern-${added.id}-crop`, 'type-b');
+  await pickCrop(`pattern-${added.id}-crop`, 'Type B');
   assert.equal(latestPlan().areas[0].pattern.components.length, 3);
   await click('Remove crop C');
   assert.equal(currentArea().pattern.components.length, 2);
@@ -211,10 +212,10 @@ test('within-row controls default to Repeat, preserve crop identities, autosave 
   assert.equal(document.getElementById('in-row-sequence').value, 'repeat');
   beforePattern();
   let components = currentArea().pattern.components;
-  await choose(`pattern-${components[1].id}-crop`, 'type-b');
+  await pickCrop(`pattern-${components[1].id}-crop`, 'Type B');
   await click('Add crop to sequence');
   components = currentArea().pattern.components;
-  await choose(`pattern-${components[2].id}-crop`, 'type-c');
+  await pickCrop(`pattern-${components[2].id}-crop`, 'Type C');
   await type('planting-row-count', '1');
   assert.equal(latestPlan().areas[0].rowCount, 1, 'three crops may use a single row');
   const repeated = structuredClone(latestPlan());

@@ -27,7 +27,7 @@ test('two beds 50 cm apart give a 50 cm distance drawn at the middle of the stre
   const right = side(guides.bedClearances(placed, garden, [placed, neighbour]), 'right');
   assert.deepEqual(right, {
     side: 'right',
-    kind: 'bed',
+    kind: 'neighbour',
     distanceCm: 50,
     start: { xCm: 200, yCm: 250 },
     end: { xCm: 250, yCm: 250 },

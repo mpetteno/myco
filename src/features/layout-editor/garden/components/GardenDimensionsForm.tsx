@@ -13,10 +13,12 @@ import { ErrorText } from '@/shared/ui/ErrorText';
 import { useScopedId } from '@/shared/ui/FieldScope';
 import { useInvalidFocus } from '@/shared/ui/focusFirstInvalid';
 import { Hint } from '@/shared/ui/Hint';
-import { NumberField } from '@/shared/ui/NumberField';
+import { LengthUnitField } from '@/shared/ui/LengthUnitField';
 import { followed, roundedSizes, roundedText } from '@/shared/ui/savedSizes';
 import type { RoundedSizes } from '@/shared/ui/savedSizes';
+import { SideField } from '@/shared/ui/SideField';
 import { StatusText } from '@/shared/ui/StatusText';
+import { readingUnit } from '@/shared/units/length';
 
 type GardenDimensionsFormProps = {
   onApply: (dimensions: SizeCm) => Message | null;
@@ -34,6 +36,8 @@ export function GardenDimensionsForm({ onApply, dimensions, onApplied }: GardenD
     errorId = useScopedId('dimension-error');
   const [width, setWidth] = useState(String(dimensions.widthCm));
   const [length, setLength] = useState(String(dimensions.lengthCm));
+  // The unit the sides are typed in; they are kept as typed, in centimetres.
+  const [unit, setUnit] = useState(() => readingUnit(Math.max(dimensions.widthCm, dimensions.lengthCm)));
   // The size the fields were last brought to.
   const [shown, setShown] = useState(dimensions);
   const [refusal, setRefusal] = useState<Refusal>({});
@@ -90,31 +94,30 @@ export function GardenDimensionsForm({ onApply, dimensions, onApplied }: GardenD
       <Hint size="sm" id={helpId}>
         {t('editor.dimensionsSnap')}
       </Hint>
-      <NumberField
+      <LengthUnitField id="garden-unit" unit={unit} onUnit={setUnit} />
+      <SideField
         id="garden-width"
-        label={t('editor.width')}
-        min={GRID_SIZE_CM}
-        step={GRID_SIZE_CM}
-        required
+        side="widthCm"
+        gridCm={GRID_SIZE_CM}
+        unit={unit}
         value={width}
         error={refusal.width ? t(dimensionProblem(width)) : undefined}
-        onChange={(event) => {
-          setWidth(event.target.value);
+        onValue={(typed) => {
+          setWidth(typed);
           setApplied(undefined);
           setRefusal({ ...refusal, width: false });
         }}
         aria-describedby={`${helpId} ${errorId}`}
       />
-      <NumberField
+      <SideField
         id="garden-length"
-        label={t('editor.length')}
-        min={GRID_SIZE_CM}
-        step={GRID_SIZE_CM}
-        required
+        side="lengthCm"
+        gridCm={GRID_SIZE_CM}
+        unit={unit}
         value={length}
         error={refusal.length ? t(dimensionProblem(length)) : undefined}
-        onChange={(event) => {
-          setLength(event.target.value);
+        onValue={(typed) => {
+          setLength(typed);
           setApplied(undefined);
           setRefusal({ ...refusal, length: false });
         }}
@@ -124,7 +127,9 @@ export function GardenDimensionsForm({ onApply, dimensions, onApplied }: GardenD
         {refusal.whole && messageText(t, refusal.whole)}
       </ErrorText>
       <Button type="submit">{t('editor.updateGarden')}</Button>
-      <StatusText>{applied && (roundedText(applied.rounded, { t, locale }) || t('editor.gardenApplied'))}</StatusText>
+      <StatusText>
+        {applied && (roundedText(applied.rounded, { t, locale }, unit) || t('editor.gardenApplied'))}
+      </StatusText>
     </form>
   );
 }

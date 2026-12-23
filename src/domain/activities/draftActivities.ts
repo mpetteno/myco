@@ -173,7 +173,7 @@ export function relatedActivity(activity: Activity): RelatedActivity {
 
 /** The crop of a seedbed sowing of one crop. Sowings of the same crop are shown together. */
 export function sowingCrop(proposal: ActivityProposal): string | undefined {
-  if (proposal.type === 'seedbed_sowing') return onlyLineCrop(proposal.seedbedLines);
+  return proposal.type === 'seedbed_sowing' ? onlyLineCrop(proposal.seedbedLines) : undefined;
 }
 
 /** The crop that puts a sowing beside the transplant it supplies in the plan: a transplant's batch first, as the batch is what it plants. */

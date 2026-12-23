@@ -69,3 +69,14 @@ test('the check catches drift, missing packages and non-npm specifiers', () => {
     ],
   );
 });
+
+test('every function names its supabase-js, so no package brings a newer one at a deploy', () => {
+  const named = Object.entries(importMaps()).filter(([name, { imports }]) => {
+    const source = readFileSync(join(functionsDir, name, 'index.ts'), 'utf8');
+    return imports['@supabase/supabase-js'] && source.includes("'@supabase/supabase-js'");
+  });
+  assert.deepEqual(
+    named.map(([name]) => name),
+    Object.keys(importMaps()),
+  );
+});

@@ -45,6 +45,18 @@ export function compare(files, history) {
   };
 }
 
+/**
+ * What keeps the database from being as the files say: the files pending, and those changed since
+ * they were applied. A version without a file is not one: re-running an old deploy, to roll the
+ * frontend back, meets the migrations that came after it.
+ */
+export function notAsApplied({ pending, changed }) {
+  return [
+    ...pending.map((file) => `${file.name} is not applied`),
+    ...changed.map((file) => `${file.name} changed after it was applied`),
+  ];
+}
+
 // Comments, quoted text (an E'' string may escape a quote with a backslash) and dollar-quoted
 // bodies, which hold no statement of the file itself.
 const notStatements =

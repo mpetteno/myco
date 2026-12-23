@@ -75,21 +75,27 @@ export async function loadRecord(gardenId: string, id: string): Promise<RecordWi
 /** Every record of a garden in date order, for advice that depends on what grew where. */
 export async function loadRecords(gardenId: string): Promise<RecordWithScene[]> {
   const client = getSupabaseClient();
-  const garden = await dataOf(client.from('gardens').select('id').eq('id', gardenId).maybeSingle(), recordTexts);
-  if (!garden) throw dataErrorOfKind('gone', recordTexts);
-  const rows = await readAllAfter(
-    'record_order',
-    (after, limit) =>
-      client
-        .from('garden_records')
-        .select(recordColumns)
-        .eq('garden_id', gardenId)
-        .is('deleted_at', null)
-        .gt('record_order', after)
-        .order('record_order')
-        .limit(limit),
-    recordTexts,
-  );
+  // Checked beside the read: without access it answers no rows, which would be an empty history.
+  const checkAccess = async () => {
+    const garden = await dataOf(client.from('gardens').select('id').eq('id', gardenId).maybeSingle(), recordTexts);
+    if (!garden) throw dataErrorOfKind('gone', recordTexts);
+  };
+  const [rows] = await Promise.all([
+    readAllAfter(
+      'record_order',
+      (after, limit) =>
+        client
+          .from('garden_records')
+          .select(recordColumns)
+          .eq('garden_id', gardenId)
+          .is('deleted_at', null)
+          .gt('record_order', after)
+          .order('record_order')
+          .limit(limit),
+      recordTexts,
+    ),
+    checkAccess(),
+  ]);
   return rows.map(recordWithSceneFromRow).sort((a, b) => a.date.localeCompare(b.date) || a.order - b.order);
 }
 

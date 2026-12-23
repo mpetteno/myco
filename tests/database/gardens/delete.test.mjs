@@ -246,6 +246,82 @@ test('confirmed owner deletion cascades everything the garden owns, preserving o
   for (const table of owned) assert.ok((await count(table, other)) > 0, table);
 });
 
+// An account is deleted by Supabase's Auth, with a role of its own that may use nothing of the app.
+const deleteAccount = async (id) => {
+  await db.as(null, 'supabase_auth_admin');
+  await db.query('delete from auth.users where id=$1', [id]);
+  await db.as(null);
+};
+
+// A note with a photo, which the note's going leaves for cleanup.
+async function photoNote(id) {
+  const photo = crypto.randomUUID(),
+    path = `${id}/${photo}`;
+  await db.as(owner);
+  await db.query('select public.stage_note_photo($1,$2)', [id, photo]);
+  await db.query("insert into storage.objects(bucket_id,name) values('garden-note-images',$1)", [path]);
+  await db.query(
+    "select public.save_garden_note($1,$2,null,$3,'garden',null,null,null,'2020-06-05','UTC','A photo',null,$4)",
+    [id, crypto.randomUUID(), crypto.randomUUID(), path],
+  );
+  return path;
+}
+
+test("deleting the owner's account deletes their gardens, and leaves the photos of their notes for cleanup", async () => {
+  const path = await photoNote(garden);
+  await deleteAccount(owner);
+  for (const table of owned) assert.equal(await count(table), 0, table);
+  assert.equal(Number((await one('select count(*) from public.gardens')).count), 0);
+  assert.equal((await one('select state from public.photo_uploads where path=$1', [path])).state, 'retired');
+});
+
+// The triggers after a delete, or after any update, of the tables an account's going reaches.
+// Postgres 17, which Supabase runs, fires an after trigger of a cascade as the role that began the
+// delete: Auth's, which may not use the app's functions. The tests run on Postgres 18, which no longer
+// does that, so they cannot fail as Supabase would; the browser smoke tests delete such an account there.
+test('what runs after a row goes with an account runs with its own rights', async () => {
+  await db.as(null);
+  const { rows } = await db.query(`
+      with recursive reached as (
+        select 'auth.users'::regclass::oid as id
+        union
+        select c.conrelid from pg_constraint c join reached r on c.confrelid = r.id
+        where c.contype = 'f' and c.confdeltype in ('c', 'n')
+      )
+      select t.tgname as name, p.prosecdef as own_rights
+      from pg_trigger t join pg_proc p on p.oid = t.tgfoid
+      where t.tgrelid in (select id from reached) and not t.tgisinternal and t.tgtype & 2 = 0
+        and (t.tgtype & 8 <> 0 or t.tgtype & 16 <> 0 and t.tgattr = '')
+      order by 1`);
+  assert.ok(rows.some((trigger) => trigger.name === 'garden_notes_retire_photo'));
+  assert.deepEqual(
+    rows.filter((trigger) => !trigger.own_rights).map((trigger) => trigger.name),
+    [],
+  );
+});
+
+test("deleting a member's account keeps the garden and all they did in it", async () => {
+  await photoNote(garden);
+  await db.as(editor);
+  await db.query('select public.save_garden_note($1,$2,null,$3,$4,null,null,null,$5,$6,$7,null,null)', [
+    garden,
+    crypto.randomUUID(),
+    crypto.randomUUID(),
+    'garden',
+    '2020-06-05',
+    'UTC',
+    'A note of the member',
+  ]);
+  await db.as(null);
+  const before = {};
+  for (const table of owned) before[table] = await count(table);
+  await deleteAccount(editor);
+  for (const table of owned)
+    assert.equal(await count(table), before[table] - (table === 'garden_members' ? 1 : 0), table);
+  const note = await one("select author_id from public.garden_notes where body='A note of the member'");
+  assert.equal(note.author_id, null);
+});
+
 test('every table with a garden_id belongs to the list this test checks', async () => {
   await db.as(null);
   const tables = (

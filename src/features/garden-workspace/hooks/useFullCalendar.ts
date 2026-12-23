@@ -86,9 +86,10 @@ export function useFullCalendar(
   async function readWorkToRecord(entry: CalendarEntry) {
     const selection = await readSelection(entry);
     // Help, a menu, a plan or another view opened while it was read stays as it is.
-    if (!cardInFront(entry)) return;
+    if (!cardInFront(entry)) return undefined;
     if (selection?.value.kind === 'planned' && selection.value.activity.status === 'planned') return selection;
     if (selection) setFullCalendarSelection(selection);
+    return undefined;
   }
 
   if (fullCalendarOpen && !fullCalendarVisited) setFullCalendarVisited(true);

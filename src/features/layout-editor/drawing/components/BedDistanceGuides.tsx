@@ -1,6 +1,6 @@
 import { Group, Label, Line, Tag, Text } from 'react-konva';
 
-import type { Bed } from '@/domain/layout/bed';
+import type { Bed, LayoutFootprint } from '@/domain/layout/bed';
 import { bedClearances } from '@/domain/layout/bedClearances';
 import type { SizeCm } from '@/domain/layout/garden';
 import { useI18n } from '@/shared/i18n/I18nProvider';
@@ -9,14 +9,22 @@ import { formatLength } from '@/shared/units/length';
 
 type BedDistanceGuidesProps = {
   bed: Bed;
-  beds: readonly Bed[];
+  /** What stands around the bed: the other beds and the composters. */
+  neighbours: readonly LayoutFootprint[];
   garden: SizeCm;
   pixelsPerCm: number;
   dark: boolean;
   cameraRotationDeg: 0 | 90;
 };
 
-export function BedDistanceGuides({ bed, beds, garden, pixelsPerCm, dark, cameraRotationDeg }: BedDistanceGuidesProps) {
+export function BedDistanceGuides({
+  bed,
+  neighbours,
+  garden,
+  pixelsPerCm,
+  dark,
+  cameraRotationDeg,
+}: BedDistanceGuidesProps) {
   const { locale } = useI18n();
   const tickCm = 4 / pixelsPerCm;
   const labelHeightCm = 20 / pixelsPerCm;
@@ -25,7 +33,7 @@ export function BedDistanceGuides({ bed, beds, garden, pixelsPerCm, dark, camera
 
   return (
     <Group listening={false}>
-      {bedClearances(bed, garden, beds).map(({ side, kind, distanceCm, start, end }) => {
+      {bedClearances(bed, garden, neighbours).map(({ side, kind, distanceCm, start, end }) => {
         const horizontal = side === 'left' || side === 'right';
         const color = kind === 'border' ? colors.borderGuide : colors.neighbourGuide;
         const text = formatLength(distanceCm, locale);
