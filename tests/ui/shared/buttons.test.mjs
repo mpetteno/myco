@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import { after, test } from 'node:test';
 
 import { cleanupModules, loadModule } from '../../support/loader.mjs';
-import { announced, createElement as h, render } from '../../support/ui/dom.mjs';
+import { act, announced, createElement as h, render } from '../../support/ui/dom.mjs';
 
 const external = { external: ['react', 'react-dom', 'react/jsx-runtime'] };
 
@@ -171,3 +171,54 @@ test('a button looks on while its panel is open or its choice is on, and only th
     }
   }
 });
+
+test(
+  'a finger held on a button beside a drawing shows its name, and letting go then presses nothing',
+  { todo: 'red: a touch never shows the name' },
+  async (t) => {
+    t.mock.timers.enable({ apis: ['setTimeout'] });
+    const { CanvasControl } = await loadModule('src/features/canvas/components/CanvasControl.tsx', 'control', external);
+    let presses = 0;
+    await render(h(CanvasControl, { icon: 'fit', label: 'Fit garden', onClick: () => presses++ }));
+    const pointer = (type, pointerType = 'touch') =>
+      act(async () =>
+        button().dispatchEvent(Object.assign(new window.Event(type, { bubbles: true }), { pointerType })),
+      );
+    const wait = (ms) => act(async () => t.mock.timers.tick(ms));
+    const press = () => act(async () => button().click());
+    const held = () => button().parentElement.hasAttribute('data-held');
+
+    await pointer('pointerdown');
+    await wait(200);
+    assert.equal(held(), false);
+    await pointer('pointerup');
+    await press();
+    assert.equal(presses, 1, 'a tap is a press');
+    await wait(1000);
+    assert.equal(held(), false, 'and shows nothing');
+
+    await pointer('pointerdown');
+    await wait(600);
+    assert.equal(held(), true);
+    await pointer('pointerup');
+    await press();
+    assert.equal(held(), false);
+    assert.equal(presses, 1, 'the name was asked for, not the press');
+
+    await pointer('pointerdown');
+    await wait(600);
+    await pointer('pointercancel');
+    assert.equal(held(), false, 'the column was scrolled');
+    await pointer('pointerdown');
+    await pointer('pointerup');
+    await press();
+    assert.equal(presses, 2, 'the next tap presses again');
+
+    await pointer('pointerdown', 'mouse');
+    await wait(600);
+    assert.equal(held(), false, 'a mouse shows the name on hover');
+    await pointer('pointerup', 'mouse');
+    await press();
+    assert.equal(presses, 3);
+  },
+);
