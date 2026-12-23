@@ -108,7 +108,7 @@ like after work was done on a date.
 | `garden_draft_activities` | The planner's rows of a draft that are not scheduled yet: one versioned list per draft, which every member sees and edits. |
 | `garden_activities` | Planned, completed and cancelled work. `activity_changes` holds the frozen changes; `planned_snapshot` the draft they came from. |
 | `garden_activity_receipts` | One row per scheduling request, so a retry returns the same activities. |
-| `garden_records` | Dated states. `scene` is the whole garden after the record; `kind` is `layout` (whole garden) or `bed`. |
+| `garden_records` | Dated states. `scene` is the whole garden after the record; `kind` is `layout` (whole garden) or `bed`. `composter_change` says what a record did to a composter. |
 | `garden_record_revisions` | The previous version of a record that was corrected or deleted: a write-only log with no read rule or grant, for a restore by hand. Its copies go with their record. |
 | `garden_seedbed_events` | Sowings, transplants, losses and discards that move the seedbed balance. |
 | `garden_composter_readings` | Fill levels recorded for a composter. |

@@ -83,36 +83,32 @@ test('a closed sheet gives the focus to the element it names, or back to the one
   assert.equal(document.activeElement.id, 'named');
 });
 
-test(
-  'a sheet closed with a question open over it gives the focus once both are gone',
-  { todo: 'red: it falls to the page' },
-  async () => {
-    const screen = (open) => [
-      h('button', { key: 'map', id: 'map' }, 'Map'),
-      open &&
-        h(m.Sheet, { key: 'editor', title: 'Edit composter', onClose() {}, returnFocusId: 'map' }, [
-          h('button', { key: 'remove', id: 'remove' }, 'Remove'),
-          h(Question, { key: 'question' }),
-        ]),
-    ];
-    let ask;
-    function Question() {
-      const [asked, setAsked] = useState(false);
-      ask = () => setAsked(true);
-      return asked && h(m.Sheet, { title: 'Remove it?', onClose() {} }, 'Its removal is recorded.');
-    }
-    await render(screen(true));
-    document.getElementById('remove').focus();
-    await act(async () => ask());
-    // A browser gives no focus to what is behind an open modal dialog; jsdom would.
-    const map = document.getElementById('map');
-    map.focus = () => {
-      if (!dialogs().length) window.HTMLElement.prototype.focus.call(map);
-    };
-    await render(screen(false));
-    assert.equal(document.activeElement, map);
-  },
-);
+test('a sheet closed with a question open over it gives the focus once both are gone', async () => {
+  const screen = (open) => [
+    h('button', { key: 'map', id: 'map' }, 'Map'),
+    open &&
+      h(m.Sheet, { key: 'editor', title: 'Edit composter', onClose() {}, returnFocusId: 'map' }, [
+        h('button', { key: 'remove', id: 'remove' }, 'Remove'),
+        h(Question, { key: 'question' }),
+      ]),
+  ];
+  let ask;
+  function Question() {
+    const [asked, setAsked] = useState(false);
+    ask = () => setAsked(true);
+    return asked && h(m.Sheet, { title: 'Remove it?', onClose() {} }, 'Its removal is recorded.');
+  }
+  await render(screen(true));
+  document.getElementById('remove').focus();
+  await act(async () => ask());
+  // A browser gives no focus to what is behind an open modal dialog; jsdom would.
+  const map = document.getElementById('map');
+  map.focus = () => {
+    if (!dialogs().length) window.HTMLElement.prototype.focus.call(map);
+  };
+  await render(screen(false));
+  assert.equal(document.activeElement, map);
+});
 
 test('Escape on a sheet opened over another closes that one only', async () => {
   showOn('wide');

@@ -82,9 +82,16 @@ never include them. Direct draft recording carries forward the recorded bins
 for the selected date and can fail if the draft layout collides with them.
 
 Adding, editing, moving, or removing a bin records today's layout through
-`save_garden_composters`, so bins change only on the garden as it is today. Additions, edits and removals appear in
-Activities with the bin name and any changes to its name, shape or dimensions.
-Moving a bin only updates the recorded layout.
+`save_garden_composters`, so bins change only on the garden as it is today, one bin at a time.
+**Remove composter** asks first. A saved bin is selected on the map, which says it was saved.
+Additions, edits and removals appear in Activities, under the kind **Composter**, with the bin name
+and any changes to its name, shape or dimensions. Moving a bin only updates the recorded layout.
+
+The record keeps what happened to the bin (`garden_records.composter_change`), which the database
+works out from the two layouts. Its title and notes are written from that in each reader's language
+(`recordWords` in `src/domain/records/composterChange.ts`); the ones saved with it are in the
+language of whoever made the change, and the calendar feed uses them. A correction that changes the
+title or the notes marks the change as reworded, and every reader then sees the words given.
 
 ## Garden Notes
 

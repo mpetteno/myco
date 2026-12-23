@@ -6,7 +6,7 @@
 import { useLayoutEffect, useRef } from 'react';
 import type { RefObject } from 'react';
 
-import { focusIfShown } from '@/shared/ui/focusIfShown';
+import { focusIfShown, nothingFocused } from '@/shared/ui/focusIfShown';
 
 import { useLatest } from './useLatest';
 
@@ -39,7 +39,14 @@ export function useSheetDialog(page: string | undefined, returnFocusId: string |
       element.close();
       const id = returnId();
       const target = id ? document.getElementById(id) : previous;
-      if (!focusIfShown(target)) focusIfShown(previous);
+      const giveBack = () => {
+        if (!focusIfShown(target)) focusIfShown(previous);
+      };
+      giveBack();
+      // A question open over the sheet goes just after it, and nothing behind it takes the focus until then.
+      queueMicrotask(() => {
+        if (nothingFocused()) giveBack();
+      });
     };
   }, [returnTarget]);
   useLayoutEffect(() => {

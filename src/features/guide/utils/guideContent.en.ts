@@ -219,7 +219,7 @@ export const englishGuide = {
       details: [
         'Open Notes or use Add note in the garden, bed, area, composter or seedbed. Choose the observation date, location and optional category. Write the note and take or choose a photo if you want one.',
         'Use the notebook filters to find saved observations. Use the edit or delete action on a note. Its saved location label stays available if that item is removed.',
-        'Open the garden map in Actual state and choose Add composter. Select a bin to see capacity and fill history, change its details or remove it. Choose a percentage and use Save fill level.',
+        'Open the garden map in Actual state and choose Add composter. Select a bin to see capacity and fill history, change its details or remove it. Choose a percentage and use Save fill level. What happens to a composter is in Activities and Calendar, under Composter.',
       ],
       keywords: 'journal notebook observations photo image camera upload filter compost bin cylinder fill volume',
     },

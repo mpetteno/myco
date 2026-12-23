@@ -223,7 +223,7 @@ export const italianGuide = {
       details: [
         'Apri Note o aggiungi una nota dall’orto, da una proda, da un’area, da una compostiera o dal semenzaio. Scegli la data, il luogo ed eventualmente una categoria. Scrivi la nota e, se vuoi, scatta o scegli una foto.',
         'Usa i filtri del taccuino per trovare le osservazioni. Usa i comandi di modifica o eliminazione sulla nota. Il luogo registrato nella nota rimane visibile anche se l’elemento viene rimosso.',
-        'Apri la mappa dell’orto in Stato attuale e aggiungi una compostiera. Selezionala per vedere capacità e cronologia del riempimento, modificare i dati o rimuoverla. Scegli una percentuale e usa Salva livello di riempimento.',
+        'Apri la mappa dell’orto in Stato attuale e aggiungi una compostiera. Selezionala per vedere capacità e cronologia del riempimento, modificare i dati o rimuoverla. Scegli una percentuale e usa Salva livello di riempimento. Quello che succede a una compostiera si trova in Attività e nel Calendario, alla voce Compostiera.',
       ],
       keywords: 'diario taccuino osservazioni foto immagine fotocamera filtro compost compostiera riempimento capacità',
     },

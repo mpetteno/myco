@@ -196,9 +196,7 @@ The review of the stage (17 December) found 26 problems, each confirmed by a sec
 What is left:
 
 - **Back and the open garden.** Part 6k (below) made Back and Forward switch gardens: choosing a garden while one is open adds an entry, and an entry of another garden opens that garden after the open garden's checks. What is left: Back on a garden's first page leaves Myco even when the person came from the garden list; Back does not step through the pages of a garden (they replace, the rule of this stage); the garden list stays open over the garden a Back opens; from the catalogue, Back to another garden's entry shows the open garden again in the catalogue's entry, so that garden then holds two entries; and the list is reopened by one remembered value, which misses one path (catalogue, menu Gardens, Back, Back leaves the list closed). Where: `src/app/shell/useWorkspaceDestination.ts`, `src/features/garden-workspace/hooks/useWorkspaceDisplay.ts`. Action: with the workspace model of Stage 6 (step 14), put the garden list in the address, so Back closes it and Back from a garden's first page returns to it. First test: Back from a garden opened from the list shows the list. Size: S.
-- **Save guards still written by hand.** 1 file on the list of `kit.test.mjs`: `ComposterForm`; it guards with state only, so two presses in one tick can both run (part 6k took `useGardens`, the garden picker and the leave prompt of `WorkspaceNavigation` off the list, part 6zd `useCalendarSubscription`, part 6zf `useFillReadings` and the members hook, part 6zg the six of the catalogue's forms and its export, part 6zh the crop editor's save, part 6zj the work calendar's two). Action: it moves to `useSave` with the composter's screen in Stage 6. Size: with the rebuilds.
 - **`userId` still travels through hook inputs.** The session made the user readable anywhere; since part 6h no component takes it as a prop, but the id still travels through hook inputs and state (the planner's hooks, the workspace's state, the gardens store): 24 files name it (79 before the stage). Action: each Stage 6 rebuild drops its own. Size: with the rebuilds.
-- **A sign-out in another tab skips the unsaved-changes check.** The session store follows the other tab at once, and what was typed goes with the workspace. Asking to save cannot help there: the session a save needs is gone already (part 8f). What can: keep the workspace on screen under a question to sign in again as the same person. Action: the owner decides whether it is worth it, with the words. Size: M.
 - **A disabled text field looks like an enabled one.** Dimming it would dim what a catalogue reader must read. Action: decide with the read-only catalogue items of Stage 8. Size: S.
 - **Not measured.** The time of the first test run after a clean install on the 4-core CI runner (25 s here, 20 to 22 s with the cache); the planner and the canvas in a real browser before and after the compiler. Action: read the CI log of the first pull request; profile after the Stage 6 rebuilds. Size: S.
 
@@ -1413,17 +1411,11 @@ On the branch `stage/8a-shared-parts` (23 December); each fault started from a f
 
 Removals follow one rule: layout edits, where Undo already exists, remove at once and show the Undo message of Stage 5, with Undo in the header; removals that write to the server or to the history ask first. (Default: the review's recommendation.)
 
-- **"Remove composter" is one tap next to Save, and in Actual state it writes history.** One tap removes the composter from the recorded garden and records its removal; notes and catalogue entries ask before removing. Where: `src/features/composters/components/ComposterForm.tsx:153`, `src/features/actual-state/utils/actualStateCommands.ts:219`, `src/features/notes/components/NoteDeleteConfirm.tsx:28`. Action: ask first ("Remove {name}? This records its removal in the garden history."), and move the button to a danger area at the bottom of the form, away from Save. First test: Remove asks; Cancel keeps the composter. Size: S. (Default: the review's recommendation.)
-
 - **Smaller one-tap removals.**
 
   | Where | Today | Action |
   | --- | --- | --- |
   | `src/features/catalogue/plants/components/CropEditorFooter.tsx:31`, `src/features/catalogue/plants/components/CropEditor.tsx:81` | The crop editor's "Discard changes" is a small link beside Save and resets the whole page in one tap. | Ask first, with the confirmation dialog. (Default: the review's recommendation.) |
-
-### Fields and photos
-
-- **A refused photo repeats the help text.** The field takes any image up to 50 MB and `preparePhoto.ts` checks the shrunk file, but on refusal the help text only turns red with an alert role, and "Clear file error" reads as technical. Where: `src/shared/photos/PhotoField.tsx`, `src/shared/i18n/messages/photoMessages.ts` (`photo.help`, `photo.clearError`). Action: write a refusal that names the problem (not an image, or too large), and rename the button "Choose another photo". Check first: an iPhone, with a HEIC photo and a very large one. Size: S.
 
 ### Part 8b, done: the planner and the calendars
 
@@ -1453,6 +1445,14 @@ Two readers reviewed the part. Confirmed and fixed, each from a failing test: Ad
 
 On the branch `stage/8f-account-gardens` (23 December); each fault started from a failing test. People get their account, a new password and the right to edit the catalogue from `npm run account` on the owner's computer (`scripts/accounts/`), and no email is sent. Account has **Change password**, which asks for the current one; sign-in says who to ask for a forgotten one, and offers **Create an account** only in a build that says so. The list of gardens shows what is known while it is read again, marks the open garden **Open now**, and has **Reload this garden**. Removing an editor asks first. Signing out with a changed form asks to save, discard or stay. The app's menu is **Menu** everywhere, sign-in has it on a computer too, and the two Back arrows that led nowhere are gone. The browser's tab names the screen and the garden. After a garden is opened, loaded again, deleted or left, its title or the gardens' has the focus. A long question's title goes on a second line on a phone. Two readers then went through the part, and each fault they found was fixed from a failing test: a sign-out during a change of password signed the person in again; one refused after the leave prompt could say nothing; `npm run account` without the `--` lost its options, and on a new hosted project had no right to make an administrator; the tab was wrong on a phone; a list answered late could drop a garden just opened; and Back between two gardens left the focus nowhere.
 
+### Part 8g, done: records, notes and photos
+
+On the branch `stage/8g-records-notes-photos` (23 December); each fault started from a failing test. **Remove composter** stands apart under Save and asks first in Actual state; in a correction it is a layout edit, removed at once with Undo. A record keeps what happened to a composter (`garden_records.composter_change`, `0011`), so its title and notes are in each reader's language, and its kind is **Composter** in every list, filter and the feed ([Composters](saved-gardens.md#composters)). A saved composter is said, selected and has the focus on the drawing. A refused photo says why: not a photo, over 50 MB, or one the browser cannot open; the photo before it stays. Catalogue photos are described with their entry, the buttons of a note with its place and day, and the lists that load say what they load. The coverage of a composter is read in one line once the typing stops. The focus goes to Capture photo and back to Take photo, to the next sowing after one is removed, and to the first idea Show more brings. Seen in the browser: a sheet closed with a question open over it lost the focus on a phone, which every sheet now gives back.
+
+### Records and history
+
+- **Nothing opens the seedbed's part of the History panel** (found in part 8g). `SeedbedHistory` is drawn for a scope of the kind `seedbed`, which no button asks for. Where: `src/features/drafts/components/SeedbedHistory.tsx`, `src/features/drafts/components/DraftHistoryPanel.tsx`. Action: the owner decides whether Seedbed planning gets a History button, or the part is deleted. Size: S.
+
 ### Planner and calendars
 
 - **Smaller planner and calendar problems.**
@@ -1476,10 +1476,7 @@ On the branch `stage/8f-account-gardens` (23 December); each fault started from 
 
   | Where | Today | Action |
   | --- | --- | --- |
-  | `src/features/garden-workspace/components/WorkspaceError.tsx:18`, `src/shared/i18n/messages/calendarMessages.ts` (`calendar.refresh`), `src/features/composters/components/ComposterFill.tsx:41`, `src/features/calendar/components/DesktopWorkCommands.tsx:37`, `src/features/calendar/components/PhoneWorkCommands.tsx:54` | "Refresh calendar" labels buttons that reload the whole workspace and the composter fill readings; desktop and phone name the real calendar refresh differently. | "Reload" on the workspace banner, "Try again" for fill readings, one calendar label on both layouts. |
-  | `src/features/garden-workspace/components/phone/PhoneDetailScreen.tsx:86`, `src/shared/i18n/messages/workspaceMessages.ts` (`workspace.noState`) | On a phone, a removed bed or activity shows "No completed garden state has been recorded on or before this date." | A "this item is no longer here" message. |
-  | `src/features/drafts/components/HistoryLoadStatus.tsx:25`, `src/shared/i18n/messages/workspaceMessages.ts` (`workspace.readingVersion`), `src/features/drafts/components/WorkHistory.tsx:33`, `src/features/actual-state/components/SeedbedRecordPreview.tsx:29` | History panels say "Loading garden arrangement…" while work or seedbed records load; the seedbed preview says the load failed when the record is simply not in it. | A waiting message per list, and a "not found" message. |
-  | `src/features/actual-state/utils/changeSubmission.ts:79`, `src/shared/i18n/messages/draftMessages.ts` (`draft.recordFutureDate`), `src/features/records/api/recordingRepository.ts:41` | Completing an activity with a future date says "…to record this draft" (one message for drafts, planner completions and transplant batches, and for the server error). | A separate message for completing an activity. Found during the second check, not checked again. |
+  | `src/features/garden-workspace/components/WorkspaceError.tsx:18`, `src/shared/i18n/messages/calendarMessages.ts` (`calendar.refresh`), `src/features/calendar/components/DesktopWorkCommands.tsx:37`, `src/features/calendar/components/PhoneWorkCommands.tsx:54` | "Refresh calendar" labels the button that reloads the whole workspace; desktop and phone name the real calendar refresh differently. | "Reload" on the workspace banner, one calendar label on both layouts. |
 
 ### Garden and bed editors
 
@@ -1503,16 +1500,12 @@ On the branch `stage/8f-account-gardens` (23 December); each fault started from 
 
 ### Accessibility
 
-- **Focus falls to the page when a sheet or a list swaps its content.** Seen in the browser after the last step of removing a sowing in Seedbed planning, whose Edit button goes with it (`src/features/seedbed/components/SeedbedPage.tsx`): the focus should go to the next sowing, or to Add manual sowing. Seen in jsdom after "Take photo"; traced after "Show more" crop ideas, and when Reset or Disable in calendar sync turn into a confirmation. Where: `src/shared/photos/PhotoField.tsx:76`, `src/features/advice/components/CropChoices.tsx:57`, `src/features/calendar/components/CalendarSyncLink.tsx:54`. Action: focus "Capture photo" when the camera is ready and "Take photo" when it closes; after "Show more", the first new idea; in calendar sync, the confirmation text. First test: a jsdom test per case that checks `document.activeElement`. Size: S.
-
 - **Smaller accessibility problems.**
 
   | Where | Today | Action |
   | --- | --- | --- |
-  | `src/features/catalogue/reference/components/ReferenceEntryActions.tsx:25`, `src/features/catalogue/seasonal-guidance/components/CalendarOwnerCard.tsx:41`, `src/features/notes/components/NotesFeed.tsx:51`, `src/features/catalogue/plants/components/CropCalendarSection.tsx:26`, `src/features/catalogue/plants/components/CalendarEntryEditor.tsx:72` | Repeated buttons ("Edit", "View details", "Plan", "Edit note", "Delete note", "Will remove", "Undo", every window's ×) do not say what they act on. | Add the entry, crop, note place and date, or window to each name, as the mulch and product lists already do. |
+  | `src/features/catalogue/reference/components/ReferenceEntryActions.tsx:25`, `src/features/catalogue/seasonal-guidance/components/CalendarOwnerCard.tsx:41`, `src/features/catalogue/plants/components/CropCalendarSection.tsx:26`, `src/features/catalogue/plants/components/CalendarEntryEditor.tsx:72` | Repeated buttons ("Edit", "View details", "Plan", "Will remove", "Undo", every window's ×) do not say what they act on. | Add the entry, crop or window to each name, as the mulch and product lists already do. |
   | `src/shared/ui/Sheet.tsx:108`, `src/shared/navigation/WorkspaceNavigationProvider.tsx:213` | The leave prompt ties only its title to the dialog, so its explanation is skipped; the kit's `ConfirmSheet` ties both since Stage 5. | Give the prompt's Sheet `role="alertdialog"` and `aria-describedby`, as `ConfirmSheet` does. Check with a screen reader. |
-  | `src/shared/photos/PhotoPreview.tsx:11`, `src/features/catalogue/plants/components/CropDetailsSection.tsx:79` | Catalogue photos are described as "Photo attached to note". | An alt text prop on the photo field and preview ("Photo of {entry}"). |
-  | `src/features/composters/components/ComposterCoverage.tsx:86`, `src/shared/i18n/messages/composterMessages.ts:40` | Composter coverage re-reads its whole list on every keystroke; "Optional · Up to 40% covered" is unclear. | Announce a short total after typing pauses; reword "Can cover up to 40% of this bed (optional)". Check with a screen reader. |
   | `src/features/canvas/components/CanvasControl.tsx:38`, `src/features/canvas/components/CanvasNavigation.tsx:27` | The canvas control rail shows icons only (labels on hover or focus, which touch never triggers). | Offer labels for touch. |
 
 ### Ideas
@@ -1536,7 +1529,7 @@ Not defects; each is a small product addition to weigh after the stages above.
 
 ### The kit's lists
 
-- **The parts drawn by hand that Stage 6 left.** `tests/architecture/kit.test.mjs` still lists 24 files with a `<button>` of their own (and the two named exceptions, `WorkspaceMenu` and `ThemeToggle`), 18 with a `<details>` of their own, 42 with a status or alert line of their own and 1 save guard written by hand (`ComposterForm`, with the composter's screen). No Stage 6 part had them in its way: a raw button is mostly a calendar day, a list row or a header control with a look of its own; a disclosure has its own summary; a status line sits inside text or a layout the kit's `StatusText` does not draw.
+- **The parts drawn by hand that Stage 6 left.** `tests/architecture/kit.test.mjs` still lists 24 files with a `<button>` of their own (and the two named exceptions, `WorkspaceMenu` and `ThemeToggle`), 18 with a `<details>` of their own, 39 with a status or alert line of their own; no save guard is written by hand any more. No Stage 6 part had them in its way: a raw button is mostly a calendar day, a list row or a header control with a look of its own; a disclosure has its own summary; a status line sits inside text or a layout the kit's `StatusText` does not draw.
   Where: `tests/architecture/kit.test.mjs:17`, `tests/architecture/kit.test.mjs:54`, `tests/architecture/kit.test.mjs:76`.
   Action: each screen of this stage moves its own onto `Button`, `Disclosure`, `StatusText` or `ErrorText` and `useSave` as it changes what the person sees, and takes its files off the lists; a look the kit lacks becomes one of its looks first.
   Size: with each screen.

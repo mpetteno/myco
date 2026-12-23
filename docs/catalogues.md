@@ -511,7 +511,9 @@ maintenance use catalogue references when proposing activities. See
 
 Catalogue administrators can take, choose, replace, or remove one photo while
 creating or editing a cultivar or product. Signed-in readers can see saved photos
-in the detail view. New photos use the same browser compression as Notes.
+in the detail view, described with the entry's name. New photos use the same browser compression as
+Notes, and the same checks: a file that is not a photo, one over 50 MB and one the browser cannot
+open are each refused with the reason, and the photo that was there stays.
 
 Catalogue uploads use the private `catalogue-images` bucket, at the path
 `catalogue/<photo id>`, and are readable only after attachment.
