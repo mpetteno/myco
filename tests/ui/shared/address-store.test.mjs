@@ -370,6 +370,218 @@ test("a move to another place from an entry without an address takes that entry'
   assert.equal(window.history.state.mycoIndex, 1, 'one Back reaches the garden');
 });
 
+// Waits until the store has brought the history to the steps that are open.
+async function settled() {
+  for (let turn = 0; turn < 8; turn++) await tick();
+}
+
+// A step over the page that closes when Back asks it, unless `stay` is set.
+function step(store, level = 1) {
+  const opened = { asked: 0, stay: false };
+  opened.close = store.addStep({
+    level,
+    onBack: () => {
+      opened.asked++;
+      if (!opened.stay) opened.close();
+    },
+  });
+  return opened;
+}
+
+test(
+  'each step over a page has an entry, and Back asks only the one on top',
+  { todo: 'red: no steps yet' },
+  async (t) => {
+    const { store, heard, stop } = await listening();
+    t.after(stop);
+    store.navigate(garden);
+    const entries = window.history.length;
+    // Opened in the wrong order, as React's effects may: the level says which is on top.
+    const window2 = step(store, 9);
+    const bed = step(store, 2);
+    await settled();
+    assert.equal(window.history.length, entries + 2);
+    assert.equal(window.location.pathname, '/g/garden-a');
+    assert.deepEqual(store.getPrevious(), { screen: 'start' }, 'Back on the screen leads where it led');
+    const told = heard.count;
+
+    await moved(() => window.history.back());
+    await settled();
+    assert.deepEqual([window2.asked, bed.asked], [1, 0]);
+    await moved(() => window.history.back());
+    await settled();
+    assert.deepEqual([window2.asked, bed.asked], [1, 1]);
+    assert.equal(window.history.state.mycoIndex, 1);
+    assert.equal(window.location.pathname, '/g/garden-a');
+    assert.equal(heard.count, told, 'the place never changed');
+
+    // Nothing is open: the next Back is an ordinary one.
+    await moved(() => window.history.back());
+    assert.equal(window.location.pathname, '/');
+  },
+);
+
+test('a step that stays open keeps its entry, without a new one', { todo: 'red: no steps yet' }, async (t) => {
+  const { store, stop } = await listening();
+  t.after(stop);
+  store.navigate(garden);
+  const form = step(store);
+  form.stay = true;
+  await settled();
+  const entries = window.history.length;
+  await moved(() => window.history.back());
+  await settled();
+  assert.equal(form.asked, 1);
+  assert.equal(window.history.state.mycoIndex, 2, 'the person is on its entry again');
+  assert.equal(window.history.length, entries);
+
+  // It closes later, as a draft that is saved first does.
+  form.close();
+  await settled();
+  assert.equal(window.history.state.mycoIndex, 1);
+});
+
+test(
+  'a step closed on the screen takes its entry away; one that takes its place keeps it',
+  { todo: 'red: no steps yet' },
+  async (t) => {
+    const { store, stop } = await listening();
+    t.after(stop);
+    store.navigate(garden);
+    const menu = step(store);
+    await settled();
+    const entries = window.history.length;
+    menu.close();
+    const account = step(store);
+    let moves = 0;
+    const count = () => moves++;
+    window.addEventListener('popstate', count);
+    t.after(() => window.removeEventListener('popstate', count));
+    await settled();
+    assert.equal(moves, 0);
+    assert.equal(window.history.length, entries);
+    account.close();
+    await settled();
+    assert.equal(window.history.state.mycoIndex, 1);
+    assert.equal(account.asked, 0, 'a close on the screen asks nobody');
+  },
+);
+
+test(
+  'what Back itself opens gets no entry until the person touches the page, and Back still closes it',
+  { todo: 'red: no steps yet' },
+  async (t) => {
+    const { store, stop } = await listening();
+    t.after(stop);
+    store.navigate(garden);
+    let prompt;
+    store.addStep({ level: 1, onBack: () => (prompt = step(store, 9)) });
+    await settled();
+    const entries = window.history.length;
+    await moved(() => window.history.back());
+    await settled();
+    assert.equal(window.history.length, entries, 'an entry added without a touch would let the phone skip them all');
+    assert.equal(window.history.state.mycoIndex, 2);
+    await moved(() => window.history.back());
+    await settled();
+    assert.equal(prompt.asked, 1);
+    assert.equal(window.history.state.mycoIndex, 2, 'the form under it is still open');
+
+    step(store, 9);
+    window.dispatchEvent(new window.MouseEvent('click'));
+    await settled();
+    assert.equal(window.history.state.mycoIndex, 3);
+  },
+);
+
+test(
+  'the entries of one page share its address, whichever one it was changed on',
+  { todo: 'red: no steps yet' },
+  async (t) => {
+    const { store, stop } = await listening();
+    t.after(stop);
+    store.navigate(garden);
+    const drafts = step(store);
+    await settled();
+    store.navigate({ ...garden, page: 'drafts', view: 'layout', draftId: 'draft-a' }, 'replace');
+    assert.equal(window.location.pathname, '/g/garden-a/drafts/draft-a');
+    let asked = 0;
+    t.after(store.guardLeave(() => ++asked > 0));
+    await moved(() => window.history.back());
+    await settled();
+    assert.equal(drafts.asked, 1);
+    assert.equal(asked, 0, 'the page was not left');
+    assert.equal(window.location.pathname, '/g/garden-a/drafts/draft-a', 'until the page says where it is now');
+  },
+);
+
+test(
+  'Back on the screen leaves the page with its steps, and a return finds the ones still open',
+  { todo: 'red: no steps yet' },
+  async (t) => {
+    const { store, stop } = await listening();
+    t.after(stop);
+    store.navigate(garden);
+    const bed = step(store, 1);
+    const menu = step(store, 9);
+    await settled();
+    // The menu goes with the move; the bed is hidden behind the page it leads to.
+    store.navigate(catalogue);
+    menu.close();
+    bed.close();
+    const plant = step(store);
+    await settled();
+    assert.equal(window.history.state.mycoIndex, 5);
+
+    await moved(() => store.back());
+    step(store, 1);
+    await settled();
+    assert.equal(plant.asked, 0);
+    assert.equal(window.location.pathname, '/g/garden-a');
+    assert.equal(window.history.state.mycoIndex, 2, "on the bed's entry, not the menu's");
+  },
+);
+
+test('entries left by steps open before a reload are gone back over', { todo: 'red: no steps yet' }, async (t) => {
+  window.history.pushState({ mycoIndex: 4 }, '', '/g/garden-a');
+  window.history.pushState({ mycoIndex: 5, mycoStep: 1 }, '');
+  window.history.pushState({ mycoIndex: 6, mycoStep: 2 }, '');
+  loaded ??= loadModule('src/shared/navigation/addressStore.ts', 'address-store');
+  const store = (await loaded).createAddressStore();
+  t.after(store.subscribe(() => {}));
+  await settled();
+  assert.equal(window.history.state.mycoIndex, 4);
+});
+
+test(
+  'a held move let through after the prompt got its own entry still leaves the page',
+  { todo: 'red: no steps yet' },
+  async (t) => {
+    const { store, stop } = await listening();
+    t.after(stop);
+    store.navigate(garden);
+    let go;
+    let prompt;
+    t.after(
+      store.guardLeave((later) => {
+        if (go) return true;
+        go = later;
+        prompt = step(store, 9);
+        return false;
+      }),
+    );
+    await moved(() => window.history.back());
+    await settled();
+    window.dispatchEvent(new window.MouseEvent('click'));
+    await settled();
+    assert.equal(window.history.state.mycoIndex, 2);
+    prompt.close();
+    await moved(() => go());
+    await settled();
+    assert.equal(window.location.pathname, '/');
+  },
+);
+
 test('an entry made by someone else gets the next number, and the place stays the same', async (t) => {
   window.history.replaceState(null, '', '/g/garden-a#access_token=abc');
   const { store, stop } = await listening();
