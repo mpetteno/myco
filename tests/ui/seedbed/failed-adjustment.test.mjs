@@ -119,3 +119,17 @@ test('a seedbed loss whose answer was lost, its form closed and filled in again,
   assert.equal(f().seedbedEvents.length, 2);
   assert.equal(f().activities.length, 1);
 });
+
+test('the button of a loss says it is saving', { todo: 'red: it only goes grey' }, async () => {
+  await open({ seedbedEvents: [structuredClone(sown)], records: [] });
+  await switchPage('actualState');
+  await switchView('seedbed');
+  await click('Record loss or discard');
+  await change(field('Crop'), crop.id);
+  await change(field('Lost'), '2');
+  let answer;
+  f().adjustmentSave = () => new Promise((resolve) => (answer = resolve));
+  await submit();
+  assert.equal(currentForm().querySelector('button[type="submit"]').textContent, 'Saving…');
+  await act(async () => answer());
+});

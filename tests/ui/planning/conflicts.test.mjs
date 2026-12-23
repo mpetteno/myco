@@ -286,3 +286,18 @@ test('Record done refused as out of date offers Reload plan behind the dialog', 
   await click('Cancel');
   assert.ok(button('Reload plan'));
 });
+
+test(
+  'work another member already scheduled is refused with Reload plan',
+  { todo: 'red: no Reload plan is offered' },
+  async (t) => {
+    await openPlan(t);
+    await choosePlanDate(activityRow('Seedbed sowing'), '2026-03-20');
+    f().failing('savePlan', { code: 'P4513', details: 'activity 1' });
+    await submit();
+    assert.match(currentForm().textContent, /already/);
+    assert.ok(button('Reload plan'));
+    await click('Reload plan');
+    assert.equal(button('Reload plan'), undefined);
+  },
+);

@@ -624,3 +624,43 @@ test('Show more ideas puts the focus on the first new one', async () => {
   assert.ok(ideas().length > before);
   assert.equal(document.activeElement, ideas()[before]);
 });
+
+test('an advice with no notes ends without a colon', { todo: 'red: it ends in ": "' }, async () => {
+  const options = suggestionOptions();
+  const previous = rows({ crop: { ...snapshot, id: 'old-crop', name: 'Previous crop' } });
+  options.records = [
+    {
+      id: 'old-record',
+      gardenId: 'garden-a',
+      date: '2025-01-01',
+      order: 1,
+      status: 'completed',
+      kind: 'layout',
+      scene: {
+        name: 'Garden',
+        dimensions: { widthCm: 500, lengthCm: 500 },
+        beds: [{ ...bed, areaPlan: areaPlan(previous) }],
+      },
+    },
+  ];
+  await openBed({ ...bed, areaPlan: areaPlan(rows()) }, options);
+  globalThis.__fixture.references.rotation_rules = [
+    {
+      id: 'exception',
+      version: 1,
+      current_family_id: null,
+      current_crop_id: 'type-a',
+      previous_family_id: null,
+      previous_crop_id: 'old-crop',
+      relationship: 'favourable_after',
+      notes: '',
+    },
+  ];
+  await readCatalogueAgain();
+  await click('Advice');
+  const reasons = [...suggestionsPanel().querySelectorAll('article li, article p')].map((line) => line.textContent);
+  assert.ok(
+    reasons.some((line) => line.endsWith('Favourable rotation after Previous crop')),
+    reasons.join('\n'),
+  );
+});

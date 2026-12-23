@@ -311,3 +311,12 @@ test('all garden beds share one distinct crop palette in single and mixed editor
   assert.equal(new Set([...colors, singleColor()]).size, 9, 'the ninth crop must not reuse the first eight colors');
   assert.equal(globalThis.__fixture.saves.length, 0, 'global colors are derived without rewriting the garden');
 });
+
+test('Change planting method letters the crops as the editor does', { todo: 'red: it numbers them' }, async () => {
+  await makeMixed();
+  await choose('area-kind', 'broadcast');
+  assert.deepEqual(
+    [...document.getElementById('conversion-retained-crop').options].map((option) => option.textContent),
+    ['A: Type A', 'B: Type B'],
+  );
+});

@@ -423,3 +423,67 @@ test("a refused field's message follows a language switch", async () => {
   assert.match(alertText(), /Inserisci uno spessore positivo in centimetri\./);
   assert.equal(data.writes.length, 0);
 });
+
+// The fields marked wrong in the form shown, with the reason under each.
+const refusedFields = () =>
+  [...document.querySelectorAll('form [aria-invalid="true"]')].map((field) => [
+    field.id,
+    document.getElementById(`${field.id}-error`).textContent,
+  ]);
+
+const submitForm = (id) => act(async () => document.getElementById(id).form.requestSubmit());
+
+test(
+  'a catalogue form names what is missing at each field, in the language shown',
+  { todo: 'red: the browser stops it with its own bubble' },
+  async () => {
+    const data = fixture();
+    await open(InLanguage, { locale: 'en', onBack() {} }, data);
+    const forms = [
+      ['materials', 'Add mulch type', 'mulch-type-name', ['mulch-type-name']],
+      ['products', 'Add product', 'ground-name', ['ground-name', 'ground-category']],
+      ['seed_mixtures', 'Add seed mixture', 'mixture-name', ['mixture-name']],
+      ['families', 'Add family', 'catalogue-entry-name', ['catalogue-entry-name']],
+    ];
+    for (const [section, add, field, wrong] of forms) {
+      await showCatalogueSection(section);
+      await click(add);
+      await submitForm(field);
+      const ids = refusedFields();
+      assert.deepEqual(
+        ids.map(([id]) => id.replace(/^.*-(?=mulch-type|ground|mixture-name|catalogue-entry)/, '')),
+        wrong,
+      );
+      assert.equal(ids[0][1], 'Fill in this field.');
+      assert.equal(document.activeElement.id, ids[0][0]);
+      assert.equal(document.getElementById(field).form.noValidate, true);
+      await change(field, 'Name');
+      assert.equal(
+        refusedFields().some(([id]) => id === ids[0][0]),
+        false,
+        'the reason goes with the mistake',
+      );
+      await change(field, '');
+      await click('Back to catalogue');
+    }
+    await click('Add family');
+    await submitForm('catalogue-entry-name');
+    await act(async () => root.render(createElement(InLanguage, { locale: 'it', onBack() {} })));
+    assert.equal(refusedFields()[0][1], 'Compila questo campo.');
+    assert.deepEqual(data.writes ?? [], []);
+  },
+);
+
+test(
+  'a number out of its range says the range',
+  { todo: 'red: the browser stops it with its own bubble' },
+  async () => {
+    await open(CataloguePage, { onBack() {} }, fixture());
+    await showCatalogueSection('seed_mixtures');
+    await click('Add seed mixture');
+    await change('mixture-name', 'Green');
+    await change('mixture-percentage-0', '120');
+    await submitForm('mixture-name');
+    assert.deepEqual(refusedFields(), [['mixture-percentage-0', 'Enter at most 100.']]);
+  },
+);

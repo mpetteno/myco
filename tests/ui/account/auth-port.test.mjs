@@ -353,3 +353,30 @@ test('a refused sign-out says why though Account closed with the form that was s
     refused = false;
   }
 });
+
+test('Account stays open while the password changes, so a refusal is read', { todo: 'red: it closes' }, async () => {
+  const fake = fakeAuth({ changeError: { code: 'invalid_credentials' } });
+  let answer;
+  const { replacePassword } = fake.service;
+  fake.service.replacePassword = async (...values) => {
+    await new Promise((resolve) => (answer = resolve));
+    return replacePassword(...values);
+  };
+  setRoot(createRoot(document.getElementById('root')));
+  const Workspace = () => (typeof m.useSession() === 'object' ? inWorkspace(m, h(m.WorkspaceMenu)) : null);
+  await act(async () =>
+    root.render(h(m.I18nProvider, { locale: 'en' }, h(m.AuthServiceProvider, { service: fake.service }, h(Workspace)))),
+  );
+  await act(async () => fake.emit({ user: account }));
+  await act(async () => document.querySelector('button[aria-label="Menu"]').click());
+  await click('Account');
+  await fillNewPassword('Wrong-password!', 'A-new-password!');
+  const sheet = () => document.querySelector('dialog[open]');
+  await act(async () => sheet().dispatchEvent(new Event('cancel', { cancelable: true })));
+  assert.ok(sheet(), 'Escape leaves it open');
+  await act(async () => answer());
+  assert.equal(document.getElementById('auth-error').textContent, 'The current password is not correct.');
+  await act(async () => sheet().dispatchEvent(new Event('cancel', { cancelable: true })));
+  await click('Discard and leave').catch(() => undefined);
+  assert.equal(document.getElementById('auth-current-password'), null, 'and it closes once answered');
+});

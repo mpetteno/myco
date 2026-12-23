@@ -390,3 +390,16 @@ test('garden size: Undo with the form open keeps the side that is still being ty
   assert.deepEqual(canvasProps('garden').dimensions, before);
   assert.deepEqual([size('width').value, size('length').value], [String(before.widthCm), '700']);
 });
+
+test('garden size: a size too large to keep says so', { todo: 'red: it asks for at least 5 cm' }, async () => {
+  await open();
+  await editDraft();
+  await click('Select fixture bed');
+  await click('Garden settings');
+  await click('Garden size');
+  await change(document.getElementById('garden-width'), '99999999999999999999');
+  await change(document.getElementById('garden-length'), '2');
+  await click('Update garden');
+  assert.equal(document.getElementById('garden-width-error').textContent, 'The size is too large.');
+  assert.equal(document.getElementById('garden-length-error').textContent, 'Enter at least 5 cm.');
+});

@@ -939,3 +939,50 @@ test('a draft whose open bed has unfinished area fields keeps the Calendar from 
   assert.match(document.body.textContent, /Complete or discard the area settings/);
   assert.equal(document.getElementById('planting-plant-spacing').value, '');
 });
+
+test("Help's Back names the screen it goes to", { todo: 'red: it says "previous screen"' }, async () => {
+  const back = () =>
+    [...document.querySelectorAll('[data-workspace-screen="help"] button')]
+      .map((item) => item.getAttribute('aria-label') ?? item.textContent)
+      .find((name) => name.startsWith('Back'));
+  const helpBack = async () => {
+    await click('Menu');
+    await click('Help');
+    const name = back();
+    await act(async () =>
+      [...document.querySelectorAll('[data-workspace-screen="help"] button')]
+        .find((item) => (item.getAttribute('aria-label') ?? item.textContent) === name)
+        .click(),
+    );
+    return name;
+  };
+  await open();
+  await switchPage('actualState');
+  assert.equal(await helpBack(), 'Back to garden');
+  await switchView('seedbed');
+  assert.equal(await helpBack(), 'Back to seedbed');
+  await editDraft();
+  assert.equal(await helpBack(), 'Back to draft');
+  await click('Plan draft');
+  assert.equal(await helpBack(), 'Back to plan');
+  await click('Back to draft');
+  await click('Select fixture bed');
+  await click('Edit bed');
+  assert.equal(await helpBack(), 'Back to bed');
+  await click('Menu');
+  await click('Calendar');
+  assert.equal(await helpBack(), 'Back to calendar');
+  await click('Menu');
+  await click('Catalogue');
+  assert.equal(await helpBack(), 'Back to catalogue');
+});
+
+test('the banner that reads the garden again says Reload', { todo: 'red: it says Refresh calendar' }, async () => {
+  await open({
+    historyLoad: async () => {
+      throw Error('Could not read the recorded garden');
+    },
+  });
+  const failure = visible('[role="alert"]').find((item) => /Check your connection/.test(item.textContent));
+  assert.equal(failure.querySelector('button').textContent, 'Reload');
+});
