@@ -34,6 +34,7 @@ for (const key of [
   'Event',
   'MouseEvent',
   'KeyboardEvent',
+  'MutationObserver',
 ])
   globalThis[key] = dom.window[key];
 

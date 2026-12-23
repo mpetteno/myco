@@ -510,3 +510,74 @@ test("a composter's fill readings behind the catalogue are not read on a focus",
   await act(async () => window.dispatchEvent(new window.Event('focus')));
   assert.equal(f().fillReads, reads);
 });
+
+const typedForm = { id: 'bin', name: 'Bin', shape: 'cube', sideCm: 50, xCm: 300, yCm: 0 };
+const leaveAsked = () => visible('dialog[open]').some((dialog) => dialog.textContent.startsWith('Unsaved changes'));
+
+// The composter's form open in a correction, with a new name typed.
+async function correctComposterName() {
+  await open({ records: [record('current', day(), { ...garden, composters: [typedForm] })] });
+  await inspectAction('Correct record');
+  await act(async () => canvasProps('garden').handlers.onMoveComposter('bin', { xCm: 350, yCm: 0 }));
+  await act(async () => canvasProps('garden').selection.onSelect('bin', { openDetails: true }));
+  await change(visible('#composter-name')[0], 'Big bin');
+}
+
+test(
+  'in a correction, removing a composter asks nothing about what was typed in it',
+  { todo: 'red: found in the review of 8e' },
+  async () => {
+    await correctComposterName();
+    await click('Remove composter');
+    assert.equal(canvasProps('garden').composters.length, 0);
+    assert.equal(leaveAsked(), false);
+  },
+);
+
+test(
+  'in a correction, a name saved from the question of Undo is not taken back by it',
+  { todo: 'red: found in the review of 8e' },
+  async () => {
+    await correctComposterName();
+    await click('Undo');
+    assert.ok(leaveAsked());
+    await click('Save and leave');
+    const [composter] = canvasProps('garden').composters;
+    assert.deepEqual([composter.name, composter.xCm], ['Big bin', 350]);
+  },
+);
+
+test(
+  'in Actual state, whatever takes the place of a changed panel asks about it first',
+  { todo: 'red: found in the review of 8e' },
+  async () => {
+    await open();
+    for (const label of ['Summary', 'Garden settings', 'Calendar']) {
+      await click('Add composter');
+      await change(visible('#composter-name')[0], 'Big bin');
+      await click(label);
+      assert.ok(leaveAsked(), label);
+      await click('Stay');
+      assert.equal(visible('#composter-name')[0].value, 'Big bin', label);
+      await click(label);
+      await click('Discard and leave');
+      assert.equal(visible('#composter-name').length, 0, label);
+      await click(label);
+    }
+  },
+);
+
+test(
+  'in Actual state, the button of the settings leaves them closed once their form is saved',
+  { todo: 'red: found in the review of 8e' },
+  async () => {
+    await open();
+    await click('Garden settings');
+    await click('Rename garden');
+    await change(visible('#garden-identity-name')[0], 'Orchard');
+    await click('Garden settings');
+    assert.ok(leaveAsked());
+    await click('Save and leave');
+    assert.equal(visible('aside').length, 0);
+  },
+);

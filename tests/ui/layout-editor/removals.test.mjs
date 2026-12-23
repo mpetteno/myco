@@ -190,3 +190,84 @@ test('a removal is not undone by the message once the area it was in was changed
   await type('planting-row-spacing', '45');
   assert.equal(undoToast(), null);
 });
+
+test(
+  'Undo of a removed area leaves the open panel and what was typed in it as they are',
+  { todo: 'red: found in the review of 8e' },
+  async () => {
+    await openBed({ ...bed, areaPlan: areaPlan(rows({ lengthCm: 60 })) });
+    await click('Settings');
+    await type('bed-name', 'Herbs');
+    await act(async () => drawing().focus());
+    await act(async () =>
+      drawing().dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Delete', bubbles: true, cancelable: true })),
+    );
+    await undoRemoval();
+    assert.equal(document.querySelector('dialog[open]'), null);
+    assert.equal(document.getElementById('bed-name').value, 'Herbs');
+    assert.equal(selectedArea().id, 'area-a');
+  },
+);
+
+test(
+  'Undo of a removal asks about another area’s changed form before it brings anything back',
+  { todo: 'red: found in the review of 8e' },
+  async () => {
+    await openBed({
+      ...bed,
+      areaPlan: areaPlan(rows({ lengthCm: 60 }), rows({ id: 'area-b', yCm: 100, lengthCm: 60 })),
+    });
+    await press('Remove selected area');
+    await act(async () => canvasProps().selection.onSelect('area-b', { openDetails: true }));
+    await type('area-bounds-lengthCm', '40');
+    await undoRemoval();
+    assert.ok(document.querySelector('dialog[open]')?.textContent.includes('Unsaved changes'));
+    assert.equal(canvasProps().plan.areas.length, 1);
+    await click('Discard and leave');
+    assert.equal(canvasProps().plan.areas.length, 2);
+    assert.equal(selectedArea().id, 'area-a');
+  },
+);
+
+test(
+  'the message goes when the garden changed elsewhere, since nothing may be undone then',
+  { todo: 'red: found in the review of 8e' },
+  async () => {
+    await openBed({ ...bed, areaPlan: areaPlan(rows()) });
+    globalThis.__fixture.gardenConflict = true;
+    await press('Remove selected area');
+    assert.ok(canvasProps().mode.readOnly);
+    assert.equal(undoToast(), null);
+  },
+);
+
+test(
+  'the message of a removed bed goes when the garden changed elsewhere',
+  { todo: 'red: found in the review of 8e' },
+  async () => {
+    await openBed();
+    globalThis.__fixture.gardenConflict = true;
+    await click('Settings');
+    await press('Delete bed');
+    assert.equal(canvasProps('garden').beds.length, 0);
+    assert.equal(undoToast(), null);
+  },
+);
+
+test(
+  'on a phone, Delete all areas leaves the focus on the page of the summary, which stays open',
+  { todo: 'red: found in the review of 8e' },
+  async () => {
+    const restore = emulatePhone();
+    try {
+      await openBed({ ...bed, areaPlan: areaPlan(rows()) }, { selectArea: false });
+      await click('Summary');
+      await press('Delete all areas');
+      await confirmDeleteAllAreas();
+      assert.equal(canvasProps().plan.areas.length, 0);
+      assert.ok(document.querySelector('dialog[open]')?.contains(document.activeElement));
+    } finally {
+      restore();
+    }
+  },
+);
