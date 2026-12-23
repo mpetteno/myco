@@ -37,6 +37,23 @@ test('Close on the bed settings asks about what was typed, and saves it when tol
   assert.equal(document.activeElement, button('Settings'));
 });
 
+test(
+  'the question about typed work is an alert dialog that a screen reader hears whole',
+  { todo: 'red: only its title is read' },
+  async () => {
+    await openBed();
+    await click('Settings');
+    await type('bed-name', 'Herbs');
+    await click('Close Bed settings');
+    const question = document.querySelector('dialog[open]');
+    assert.equal(question.getAttribute('role'), 'alertdialog');
+    assert.equal(
+      document.getElementById(question.getAttribute('aria-describedby')).textContent,
+      'Save your changes before leaving, or discard them.',
+    );
+  },
+);
+
 test('another tool, or an area chosen on the drawing, asks before it takes the place of changed bed settings', async () => {
   await openBed({ ...bed, areaPlan: twoAreas() }, { selectArea: false });
   await click('Settings');
