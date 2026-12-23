@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 
-import type { Catalogue } from '@/domain/catalogue/catalogue';
-import { pickerKey } from '@/domain/layout/plantingPlan';
+import type { PlantCatalogue } from '@/domain/catalogue/catalogue';
+import { pickerKey } from '@/domain/layout/pickerKey';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Hint } from '@/shared/ui/Hint';
@@ -12,10 +12,10 @@ type SearchResult = { key: string; name: string; label: string };
 
 type Props = {
   idPrefix: string;
-  catalogue: Catalogue;
+  catalogue: PlantCatalogue;
   /** The crops the family filter leaves, already named. */
   crops: readonly Named[];
-  /** Takes the picker key of the crop or variety chosen. */
+  /** Takes the picker key of the crop or cultivar chosen. */
   onPick: (key: string) => void;
 };
 
@@ -75,7 +75,7 @@ export function CropSearchField({ idPrefix, catalogue, crops, onPick }: Props) {
           </ul>
         ) : (
           <Hint size="sm" role="status">
-            {t('translation.noMatches')}
+            {t('catalogue.noMatches')}
           </Hint>
         ))}
     </div>

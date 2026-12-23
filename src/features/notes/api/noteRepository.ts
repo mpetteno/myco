@@ -6,15 +6,15 @@
  * See docs/saved-gardens.md, "Garden Notes".
  */
 
-import { MAX_NOTE_TARGET_LABEL_LENGTH, noteCategories, noteTargetKinds } from '@/domain/notes/noteModel';
-import type { Note, NoteTarget } from '@/domain/notes/noteModel';
+import { MAX_NOTE_TARGET_LABEL_LENGTH, noteCategories, noteTargetKinds } from '@/domain/notes/notes';
+import type { Note, NoteTarget } from '@/domain/notes/notes';
 import type { NoteListFilters } from '@/features/notes/types/gardenNotes';
 import { uploadStagedPhoto } from '@/shared/photos/photoRepository';
 import { getSupabaseClient } from '@/shared/supabase/client';
 import { call } from '@/shared/supabase/database';
 import { readPage } from '@/shared/supabase/paging';
 import { checked, integer, oneOf, optionalText, text } from '@/shared/supabase/rows';
-import type { Row } from '@/shared/supabase/rows';
+import type { DatabaseRow } from '@/shared/supabase/rows';
 import { browserTimeZone } from '@/shared/supabase/timeZone';
 
 import { noteDeleteTexts, noteLoadTexts, noteSaveTexts } from './noteErrors';
@@ -25,9 +25,9 @@ const isTargetKind = oneOf(noteTargetKinds);
 
 const isCategory = oneOf(noteCategories);
 
-type NoteCursor = Pick<Note, 'id' | 'date' | 'createdAt'>;
+type NoteCursor = Pick<Note, 'id' | 'observedOn' | 'createdAt'>;
 
-type NoteContent = Pick<Note, 'id' | 'target' | 'date' | 'body' | 'category' | 'imagePath'>;
+type NoteContent = Pick<Note, 'id' | 'target' | 'observedOn' | 'body' | 'category' | 'photoPath'>;
 
 /** `before` is the last note already shown. The notes of the seedbed include those of its crops. */
 export async function listNotes(
@@ -50,9 +50,9 @@ export async function listNotes(
   if (before)
     query = query.or(
       [
-        `observed_on.lt.${before.date}`,
-        `and(observed_on.eq.${before.date},created_at.lt.${before.createdAt})`,
-        `and(observed_on.eq.${before.date},created_at.eq.${before.createdAt},id.lt.${before.id})`,
+        `observed_on.lt.${before.observedOn}`,
+        `and(observed_on.eq.${before.observedOn},created_at.lt.${before.createdAt})`,
+        `and(observed_on.eq.${before.observedOn},created_at.eq.${before.createdAt},id.lt.${before.id})`,
       ].join(','),
     );
   const page = query
@@ -63,11 +63,11 @@ export async function listNotes(
   return { notes: rows.map(fromRow), hasMore };
 }
 
-export function stageNoteImage(gardenId: string, imageId: string, file: File): Promise<string> {
-  return uploadStagedPhoto(`${gardenId}/${imageId}`, file, async () => {
+export function stageNotePhoto(gardenId: string, photoId: string, file: File): Promise<string> {
+  return uploadStagedPhoto(`${gardenId}/${photoId}`, file, async () => {
     const stored = await call(
       'stage_note_photo',
-      { p_garden_id: gardenId, p_photo_id: imageId },
+      { p_garden_id: gardenId, p_photo_id: photoId },
       { texts: noteSaveTexts },
     );
     return stored === true;
@@ -92,11 +92,11 @@ export async function saveNote(
       p_target_id: 'id' in target ? target.id : null,
       p_bed_id: target.kind === 'area' ? target.bedId : null,
       p_target_label: 'label' in target ? target.label.slice(0, MAX_NOTE_TARGET_LABEL_LENGTH) : null,
-      p_observed_on: note.date,
+      p_observed_on: note.observedOn,
       p_time_zone: browserTimeZone(),
       p_body: note.body,
       p_category: note.category,
-      p_photo_path: note.imagePath,
+      p_photo_path: note.photoPath,
     },
     { texts: noteSaveTexts },
   );
@@ -114,21 +114,21 @@ export async function deleteNote(gardenId: string, note: Note): Promise<void> {
   );
 }
 
-function fromRow(row: Row): Note {
+function fromRow(row: DatabaseRow): Note {
   return {
     id: text(row, 'id'),
     version: integer(row, 'version'),
     target: targetFromRow(row),
-    date: text(row, 'observed_on'),
+    observedOn: text(row, 'observed_on'),
     createdAt: text(row, 'created_at'),
     body: text(row, 'body'),
     category: row.category === null ? null : checked(row, 'category', isCategory),
-    imagePath: optionalText(row, 'photo_path') ?? null,
+    photoPath: optionalText(row, 'photo_path') ?? null,
   };
 }
 
 // The id and label columns are set for every kind of place that has them, and the bed for an area.
-function targetFromRow(row: Row): NoteTarget {
+function targetFromRow(row: DatabaseRow): NoteTarget {
   const kind = checked(row, 'target_kind', isTargetKind);
   if (kind === 'garden' || kind === 'seedbed') return { kind };
   const place = { id: text(row, 'target_id'), label: text(row, 'target_label') };

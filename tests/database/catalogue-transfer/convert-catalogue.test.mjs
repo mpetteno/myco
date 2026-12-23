@@ -23,8 +23,16 @@ async function build() {
 // old table, column and translation names.
 function beforeRename(data) {
   const name = (key) => key.replace(/^crops$/, 'plant_types').replace(/(^|_)crop(_a|_b)?_id$/, '$1plant_type$2_id');
+  // The old word for a crop put it after a family, so the sides stood the other way round.
+  const familyFirst = ({ crop_a_id, family_b_id, ...rule }) => ({
+    ...rule,
+    family_a_id: family_b_id,
+    crop_b_id: crop_a_id,
+    crop_a_id: null,
+    family_b_id: null,
+  });
   const rows = (table, list) =>
-    list.map((entry) => {
+    (table === 'companion_rules' ? list.map(familyFirst) : list).map((entry) => {
       const renamed = Object.fromEntries(Object.entries(entry).map(([key, value]) => [name(key), value]));
       if (table === 'catalogue_translations' && renamed.entity === 'crops') renamed.entity = 'plant_types';
       return renamed;
@@ -46,6 +54,8 @@ const sourceCopy = databaseCopies(async () => {
       select id, 42, 56 from public.crops;
     insert into public.rotation_rules(current_crop_id, previous_family_id, relationship)
       select c.id, f.id, 'avoid_after' from public.crops c cross join public.plant_families f;
+    insert into public.companion_rules(crop_a_id, family_b_id, relationship)
+      select c.id, f.id, 'companion' from public.crops c cross join public.plant_families f;
     insert into public.catalogue_translations(entity, entry_id, locale, fields, source_fields, source_version)
       select 'crops', id, 'it', '{"name":"Pomodoro"}', jsonb_build_object('name', name, 'notes', notes), version
       from public.crops;
@@ -71,9 +81,11 @@ afterEach(async () => {
 test('an export from before the crops rename converts to one that imports', async () => {
   const exported = (await row(source, 'select public.export_catalogue() as data')).data;
   const { data, marked, halfFilled } = await convert(JSON.parse(JSON.stringify(beforeRename(exported))));
-  assert.equal(data.formatVersion, 3);
+  assert.equal(data.formatVersion, 1);
   assert.deepEqual(Object.keys(data.tables), Object.keys(exported.tables));
   assert.deepEqual(data.tables.crops, exported.tables.crops);
+  assert.equal(data.tables.companion_rules.length, 1);
+  assert.deepEqual(data.tables.companion_rules, exported.tables.companion_rules);
   assert.deepEqual(data.tables.rotation_rules, exported.tables.rotation_rules);
   assert.deepEqual(data.tables.catalogue_translations, exported.tables.catalogue_translations);
   assert.deepEqual(halfFilled, []);
@@ -129,8 +141,38 @@ test('half-filled pairs are listed to fix by hand', async () => {
   ]);
 });
 
-test('only a format 2 catalogue export is converted', async () => {
+test('only a catalogue export of format 2 or 3 is converted', async () => {
   const exported = (await row(source, 'select public.export_catalogue() as data')).data;
-  await assert.rejects(convert({ ...beforeRename(exported), formatVersion: 3 }), /format 2/);
-  await assert.rejects(convert({ format: 'myco-garden', formatVersion: 2, tables: {} }), /format 2/);
+  await assert.rejects(convert({ ...beforeRename(exported), formatVersion: 1 }), /format 2 or 3/);
+  await assert.rejects(convert({ format: 'myco-garden', formatVersion: 2, tables: {} }), /format 2 or 3/);
+});
+
+test('a companion rule names its crop first, whatever the format it comes from', async () => {
+  const sides = { family_a_id: null, cultivar_a_id: null, family_b_id: null, cultivar_b_id: null };
+  const pairs = [
+    { id: 'family-crop', ...sides, family_a_id: 'f', crop_a_id: null, crop_b_id: 'c' },
+    { id: 'cultivar-crop', ...sides, cultivar_a_id: 'v', crop_a_id: null, crop_b_id: 'c' },
+    { id: 'cultivar-family', ...sides, cultivar_a_id: 'v', family_b_id: 'f', crop_a_id: null, crop_b_id: null },
+    { id: 'crop-crop', ...sides, crop_a_id: 'c', crop_b_id: 'd' },
+  ];
+  const oldNames = ({ crop_a_id: a, crop_b_id: b, ...rest }) => ({
+    ...rest,
+    plant_type_a_id: a,
+    plant_type_b_id: b,
+  });
+  const file = (formatVersion, rows) => ({
+    format: 'myco-catalogue',
+    formatVersion,
+    tables: { companion_rules: rows },
+  });
+  for (const old of [file(2, pairs.map(oldNames)), file(3, pairs)]) {
+    const { data } = await convert(old);
+    assert.equal(data.formatVersion, 1);
+    assert.deepEqual(data.tables.companion_rules, [
+      { id: 'family-crop', ...sides, crop_a_id: 'c', family_b_id: 'f', crop_b_id: null },
+      { id: 'cultivar-crop', ...sides, crop_a_id: 'c', cultivar_b_id: 'v', crop_b_id: null },
+      pairs[2],
+      pairs[3],
+    ]);
+  }
 });

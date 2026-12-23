@@ -3,7 +3,7 @@
  * it shows over the list. See docs/saved-gardens.md, "Garden Notes".
  */
 
-import type { Note, NoteCategory, NoteTarget, NoteTargetKind } from '@/domain/notes/noteModel';
+import type { Note, NoteCategory, NoteTarget, NoteTargetKind } from '@/domain/notes/notes';
 
 /** The category filter of the notes list: a category, notes without one, or all. */
 export type CategoryFilter = NoteCategory | 'uncategorized' | '';
@@ -15,7 +15,7 @@ export type NoteFilters = { location?: NoteTarget; kind: NoteTargetKind | ''; ca
 export type NoteListFilters = { target?: NoteTarget; kind: NoteTargetKind | ''; category: CategoryFilter };
 
 /** The screen shown over the notes list: a new note, or one note to edit or delete. */
-export type Screen = { kind: 'new'; direct?: boolean } | { kind: 'edit' | 'delete'; note: Note };
+export type NoteScreen = { kind: 'new'; direct?: boolean } | { kind: 'edit' | 'delete'; note: Note };
 
 /** The reads of the notes the screen asked for: a refresh, or one after a save or a delete. */
 export type NotesListRead = {
@@ -50,7 +50,7 @@ export type NotesOpening = {
 
 /** How the notes screen is shown. */
 export type NotesDisplay = {
-  readonly phone?: boolean;
+  readonly phoneLayout?: boolean;
   /** Sits inside the phone's notes tab, under the workspace header. */
   readonly embedded?: boolean;
   /** The screen can be seen, so it takes the focus and the Back button. */

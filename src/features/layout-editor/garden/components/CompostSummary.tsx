@@ -3,7 +3,7 @@ import { capacityLitres, COVERAGE_CAPACITY_FRACTION, DEFAULT_COMPOST_DEPTH_CM } 
 import { CompostWeightBasis } from '@/features/composters/components/CompostWeightBasis';
 import { createCompostQuantityFormatter } from '@/features/composters/utils/compostQuantity';
 import { useI18n } from '@/shared/i18n/I18nProvider';
-import { recapBox } from '@/shared/ui/classNames';
+import { summaryBox } from '@/shared/ui/classNames';
 import { Hint } from '@/shared/ui/Hint';
 import { CM3_PER_LITRE } from '@/shared/units/volume';
 
@@ -14,14 +14,14 @@ export function CompostSummary({ occupiedAreaCm2, composters }: Props) {
   const { t, locale } = useI18n();
   const neededLitres = (occupiedAreaCm2 * DEFAULT_COMPOST_DEPTH_CM) / CM3_PER_LITRE;
   const estimatedLitres =
-    (composters ?? []).reduce((total, bin) => total + capacityLitres(bin), 0) * COVERAGE_CAPACITY_FRACTION;
+    (composters ?? []).reduce((total, composter) => total + capacityLitres(composter), 0) * COVERAGE_CAPACITY_FRACTION;
   const shortfallLitres = neededLitres - estimatedLitres;
   const additionalLitres = shortfallLitres > Number.EPSILON * neededLitres ? shortfallLitres : 0;
   const formatQuantity = createCompostQuantityFormatter(locale);
   return (
     <section aria-label={t('composter.summary')} className="space-y-2">
       <h3 className="font-semibold">{t('composter.summary')}</h3>
-      <dl className={recapBox}>
+      <dl className={summaryBox}>
         <div className="flex justify-between gap-3">
           <dt>{t('composter.summaryRequired', { depth: DEFAULT_COMPOST_DEPTH_CM.toLocaleString(locale) })}</dt>
           <dd className="shrink-0 text-right tabular-nums">{formatQuantity(neededLitres)}</dd>

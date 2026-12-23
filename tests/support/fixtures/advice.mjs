@@ -1,6 +1,6 @@
 /*
  * Catalogue, calendar and garden-history rows for the advice tests: crops and
- * their snapshots, beds and plans, layout events, calendar entries and windows,
+ * their snapshots, beds and plans, layout records, calendar entries and windows,
  * reference data, suggestion input and rotation rules. Plain data, shared by the
  * two advice test files.
  */
@@ -16,7 +16,7 @@ export const crop = (id = 'crop', familyId = 'family') => ({
   borderDistanceCm: 15,
 });
 
-export const plant = (id = 'crop', familyId = 'family') => ({
+export const cropSnapshot = (id = 'crop', familyId = 'family') => ({
   id,
   familyId,
   name: id,
@@ -30,8 +30,8 @@ export const plant = (id = 'crop', familyId = 'family') => ({
 
 export const bounds = { xCm: 0, yCm: 0, widthCm: 100, lengthCm: 100 };
 
-/** A row of one crop; `plant` is shorthand for the crop of its pattern. */
-export const area = ({ crop = plant(), ...values } = {}) => ({
+/** A row of one crop; `crop` is shorthand for the crop of its pattern. */
+export const area = ({ crop = cropSnapshot(), ...values } = {}) => ({
   ...bounds,
   id: 'area',
   name: '',
@@ -48,13 +48,13 @@ export const area = ({ crop = plant(), ...values } = {}) => ({
 export const plan = (...areas) => ({ version: 6, respectAreaSpacing: false, areas });
 export const bed = (values = {}) => ({ ...bounds, id: 'bed', name: 'Bed', areaPlan: plan(area()), ...values });
 
-export const event = (id, date, beds, values = {}) => ({
+export const record = (id, date, beds, values = {}) => ({
   id,
   date,
   order: Number(id),
   status: 'completed',
   kind: 'layout',
-  document: { name: 'Garden', dimensions: { widthCm: 1000, lengthCm: 1000 }, beds },
+  scene: { name: 'Garden', dimensions: { widthCm: 1000, lengthCm: 1000 }, beds },
   ...values,
 });
 
@@ -79,17 +79,17 @@ export const window = (values = {}) => ({
   ...values,
 });
 
-/** The plant catalogue the reference data carries: crops and varieties with the app's names. */
+/** The plant catalogue the reference data carries: crops and cultivars with the app's names. */
 export const plantCatalogue = (values = {}) => ({
   families: [],
-  plants: [],
+  crops: [],
   cultivars: [],
   rules: [],
   ...values,
 });
 
 export const references = (values = {}) => ({
-  plants: plantCatalogue(),
+  plantCatalogue: plantCatalogue(),
   plant_guidance: [],
   plant_depths: [],
   rotation_rules: [],
@@ -111,7 +111,7 @@ export const input = (values = {}) => ({
   location: { countryCode: 'IT', regionCode: 'IT-25', displayName: 'Lombardia' },
   catalogue: {
     families: [{ ...crop('family'), id: 'family' }],
-    plants: [crop()],
+    crops: [crop()],
     cultivars: [],
     rules: [],
   },

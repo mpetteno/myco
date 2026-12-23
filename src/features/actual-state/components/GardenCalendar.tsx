@@ -1,18 +1,18 @@
 import { useEffect, useMemo, useRef } from 'react';
 import type { ReactNode } from 'react';
 
-import type { WorkEntry } from '@/domain/activities/workModel';
-import { compareEvents } from '@/domain/records/gardenHistory';
+import type { CalendarEntry } from '@/domain/calendar/calendarEntries';
+import { compareRecords } from '@/domain/records/records';
 import { useCalendarFilters } from '@/features/actual-state/hooks/useCalendarFilters';
 import type { CalendarFilterValues } from '@/features/actual-state/hooks/useCalendarFilters';
 import type {
   CalendarNavigation,
   CalendarPanel,
-  CalendarSource,
-  CalendarStatus,
+  CalendarPanelSource,
+  CalendarPanelState,
   HistoryStart,
 } from '@/features/actual-state/types/gardenCalendar';
-import { inspectionDocument } from '@/features/actual-state/utils/gardenInspection';
+import { shownScene } from '@/features/actual-state/utils/shownState';
 import { HarvestAgenda } from '@/features/calendar/components/HarvestAgenda';
 import { useHarvestCalendar } from '@/features/calendar/hooks/useHarvestCalendar';
 import { useSignedInUser } from '@/shared/account/SessionProvider';
@@ -32,8 +32,8 @@ export const calendarPanelId = 'timeline-calendar';
 export const calendarButtonId = 'garden-calendar-button';
 
 type Props = {
-  source: CalendarSource;
-  status: CalendarStatus;
+  source: CalendarPanelSource;
+  status: CalendarPanelState;
   navigation: CalendarNavigation;
   panel: CalendarPanel;
   /** The actions on the record or activity shown. */
@@ -45,28 +45,28 @@ type Props = {
 export function GardenCalendar({ source, status, navigation, panel, selectionActions, form }: Props) {
   const { t, locale } = useI18n();
   const filters = useCalendarFilters();
-  const { inspection, entries, events, garden, bedId } = source;
+  const { shownState, entries, records, garden, bedId } = source;
   const userId = useSignedInUser().id;
   const { visible, busy, refreshing, historyReady } = status;
   const content = useRef<HTMLDivElement>(null);
   const hasForm = !!form;
   const today = useToday();
-  const day = inspection.date;
+  const day = shownState.date;
   const gardens = [garden];
   const harvestBedId = bedId ?? filters.filters.bed;
   const harvest = useHarvestCalendar({
     userId,
     visible: visible && !hasForm && !refreshing,
     gardens,
-    events,
+    records,
     month: monthOf(day),
     day,
     today,
-    showMonth: false,
+    span: 'day',
     bedKey: harvestBedId ? `${garden.id}:${harvestBedId}` : undefined,
   });
   // Kept by hand: it sorts every record of the garden, and compiled without it the list is sorted again on every render.
-  const records = useMemo(() => calendarRecords(events, bedId), [events, bedId]);
+  const steppedRecords = useMemo(() => calendarRecords(records, bedId), [records, bedId]);
   useEffect(() => {
     if (hasForm) scrollPanelTop(content.current);
   }, [hasForm]);
@@ -79,22 +79,24 @@ export function GardenCalendar({ source, status, navigation, panel, selectionAct
   const historyStart = firstActivity ? historyMarker(firstActivity.date, t, locale) : undefined;
   const filtered = filterEntries(scoped, filters.filters, bedId);
   const daily = filtered.filter((entry) => entry.date === day);
-  const record = inspection.kind === 'recorded' ? inspection.event : undefined;
-  const previous = records.filter((event) => (record ? compareEvents(event, record) < 0 : event.date <= day)).at(-1);
-  const next = records.find((event) => (record ? compareEvents(event, record) > 0 : event.date > day));
-  const task = inspection.kind === 'empty' ? undefined : inspection.task;
+  const record = shownState.kind === 'recorded' ? shownState.record : undefined;
+  const previous = steppedRecords
+    .filter((item) => (record ? compareRecords(item, record) < 0 : item.date <= day))
+    .at(-1);
+  const next = steppedRecords.find((item) => (record ? compareRecords(item, record) > 0 : item.date > day));
+  const activity = shownState.kind === 'empty' ? undefined : shownState.activity;
   const selectedEntry = daily.find((entry) =>
-    record ? entry.event?.id === record.id : task && entry.task?.id === task.id,
+    record ? entry.record?.id === record.id : activity && entry.activity?.id === activity.id,
   );
-  const selectionTitle = selectedEntry?.title ?? record?.title ?? task?.title ?? '';
-  const layout = inspectionDocument(inspection);
+  const selectionTitle = selectedEntry?.title ?? record?.title ?? activity?.title ?? '';
+  const layout = shownScene(shownState);
   const showActions =
-    selectionActions && (record || (inspection.kind === 'planned' && (task?.status === 'planned' || layout)));
+    selectionActions && (record || (shownState.kind === 'planned' && (activity?.status === 'planned' || layout)));
 
   return (
     <EditorSidebar
       id={calendarPanelId}
-      title={t('timeline.calendar')}
+      title={t('calendar.title')}
       focusTarget={calendarButtonId}
       onClose={panel.onClose}
       header={
@@ -112,7 +114,7 @@ export function GardenCalendar({ source, status, navigation, panel, selectionAct
         {form ?? (
           <>
             <CalendarVersionCard
-              inspection={inspection}
+              shownState={shownState}
               title={selectionTitle}
               history={{ first: firstActivity, start: historyStart }}
               status={status}
@@ -153,16 +155,16 @@ export function GardenCalendar({ source, status, navigation, panel, selectionAct
 }
 
 // The garden's records that the calendar steps through, of the bed when it shows one, in their order.
-function calendarRecords(events: CalendarSource['events'], bedId: CalendarSource['bedId']) {
-  return events
+function calendarRecords(records: CalendarPanelSource['records'], bedId: CalendarPanelSource['bedId']) {
+  return records
     .filter(
-      (event) =>
-        !event.deleted &&
-        !event.layoutOnly &&
-        event.status !== 'planned' &&
-        (!bedId || !event.bedId || event.bedId === bedId),
+      (record) =>
+        !record.deleted &&
+        !record.layoutOnly &&
+        record.status !== 'planned' &&
+        (!bedId || !record.bedId || record.bedId === bedId),
     )
-    .sort(compareEvents);
+    .sort(compareRecords);
 }
 
 // The mark on the day of the first recorded activity.
@@ -172,10 +174,10 @@ function historyMarker(date: string, t: Translator, locale: string): HistoryStar
 
 // A bed filter does nothing when the calendar is already limited to one bed.
 function filterEntries(
-  entries: readonly WorkEntry[],
+  entries: readonly CalendarEntry[],
   { status, activity, bed }: CalendarFilterValues,
   bedId: string | undefined,
-): readonly WorkEntry[] {
+): readonly CalendarEntry[] {
   return entries.filter(
     (entry) =>
       (!status || entry.status === status) &&

@@ -1,14 +1,14 @@
 import { MAX_AREAS } from '@/domain/layout/areaPlan';
 import { CanvasControl } from '@/features/canvas/components/CanvasControl';
 import { CanvasNavigation } from '@/features/canvas/components/CanvasNavigation';
-import type { CanvasCamera } from '@/features/canvas/hooks/useCanvasCamera';
+import type { CameraControls } from '@/features/canvas/hooks/useCameraControls';
 import type { BedPlanView } from '@/features/layout-editor/bed/hooks/useBedEditor';
 import type { BedCanvasTools } from '@/features/layout-editor/bed/hooks/useBedPage';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { useScopedId } from '@/shared/ui/FieldScope';
 
 type Props = {
-  camera: CanvasCamera;
+  camera: CameraControls;
   /** The plan: its selected area, which Focus centres on and Resize resizes, and whether more fit. */
   plan: BedPlanView;
   tools: BedCanvasTools;
@@ -27,7 +27,7 @@ export function BedCanvasToolbar({ camera, plan, tools, leaving, onAdd, onResize
   const { resizing } = plan;
   return (
     <CanvasNavigation
-      scope="Bed"
+      scope="bed"
       camera={camera}
       focusId={focusId}
       disabled={leaving}

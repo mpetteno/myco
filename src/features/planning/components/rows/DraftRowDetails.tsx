@@ -1,28 +1,28 @@
+import type { DraftActivity } from '@/domain/activities/draftActivities';
+import { rowProposal } from '@/domain/activities/draftActivities';
 import { greenManureCutWork } from '@/domain/activities/greenManurePlan';
-import type { PlannerRow } from '@/domain/activities/plannerRows';
-import { rowActivity } from '@/domain/activities/plannerRows';
 import { retainAmendmentTodos } from '@/domain/activities/preparationAmendments';
 import { MAX_NOTES_LENGTH, MAX_TITLE_LENGTH } from '@/domain/fieldLimits';
-import { isSeedbedPlanType } from '@/domain/seedbed/recordedSeedbed';
-import { TaskWorkFields } from '@/features/planning/components/work/TaskWorkFields';
+import { isSeedbedActivityType } from '@/domain/seedbed/recordedSeedbed';
+import { ActivityWorkFields } from '@/features/planning/components/work/ActivityWorkFields';
 import { usePlannerActions, usePlannerView } from '@/features/planning/hooks/plannerContext';
-import { SeedbedPlanPreview } from '@/features/seedbed/components/SeedbedPlanPreview';
+import { SeedbedLinesPreview } from '@/features/seedbed/components/SeedbedLinesPreview';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { plainInput } from '@/shared/ui/classNames';
 
 /** The folded details of a draft activity: title, notes and the work to do. */
-export function DraftRowDetails({ row }: { row: PlannerRow }) {
+export function DraftRowDetails({ row }: { row: DraftActivity }) {
   const { t } = useI18n();
-  const { pending, workFor } = usePlannerView();
+  const { busy, workFor } = usePlannerView();
   const { changeRow } = usePlannerActions();
-  const seedbed = isSeedbedPlanType(row.activityType) ? row.activityType : undefined;
-  const activity = rowActivity(row);
+  const seedbed = isSeedbedActivityType(row.activityType) ? row.activityType : undefined;
+  const activity = rowProposal(row);
   return (
     <details className="text-sm">
-      <summary className="min-h-11 cursor-pointer content-center">{t('timeline.activityDetails')}</summary>
+      <summary className="min-h-11 cursor-pointer content-center">{t('planning.activityDetails')}</summary>
       <div className="space-y-3">
         <label className="block">
-          {t('timeline.title')}
+          {t('activity.title')}
           <input
             required
             maxLength={MAX_TITLE_LENGTH}
@@ -32,7 +32,7 @@ export function DraftRowDetails({ row }: { row: PlannerRow }) {
           />
         </label>
         <label className="block">
-          {t('timeline.notes')}
+          {t('activity.notes')}
           <textarea
             rows={2}
             maxLength={MAX_NOTES_LENGTH}
@@ -42,11 +42,11 @@ export function DraftRowDetails({ row }: { row: PlannerRow }) {
           />
         </label>
         {seedbed ? (
-          <SeedbedPlanPreview type={seedbed} lines={row.seedbedPlan ?? []} />
+          <SeedbedLinesPreview type={seedbed} lines={row.seedbedLines ?? []} />
         ) : (
-          <TaskWorkFields
+          <ActivityWorkFields
             work={{ workRecap: row.workRecap ?? '', workItems: row.workItems ?? [] }}
-            pending={pending}
+            busy={busy}
             recapId={`activity-recap-${row.id}`}
             onChange={(work) => changeRow(row.id, work)}
             onGenerate={() => {

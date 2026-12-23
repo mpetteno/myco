@@ -31,7 +31,7 @@ test('the seedbed is read page after page from the last event order seen', async
   assert.equal(events.length, pageSize + 1);
   assert.equal(requests[0].url.searchParams.get('event_order'), 'gt.0');
   assert.equal(requests[1].url.searchParams.get('event_order'), `gt.${pageSize}`);
-  assert.equal(events[0].layoutEventId, undefined);
+  assert.equal(events[0].layoutRecordId, undefined);
 });
 
 test('an adjustment that overdraws the seedbed shows the balance message', async () => {

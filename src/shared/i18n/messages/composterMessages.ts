@@ -1,6 +1,5 @@
 /*
- * Messages about composters: their form, capacity and fill readings, and the compost the beds
- * need. Each key has English and Italian.
+ * Messages of composters: their form, capacity and fill readings, and the compost the beds need.
  */
 
 export const composterMessages = {
@@ -66,6 +65,9 @@ export const composterMessages = {
   'composter.saved': 'Fill level saved.',
   'composter.loadFailed': 'Could not load fill readings. Try again.',
   'composter.saveFailed': 'Could not save the fill level. Try again.',
+  'composter.invalidCollection': 'Check the garden composters.',
+  'composter.invalidDetails': 'Check the composter dimensions and details.',
+  'composter.overlapsObject': 'The composter overlaps another garden object.',
 } as const;
 
 export const italianComposterMessages: Record<keyof typeof composterMessages, string> = {
@@ -124,7 +126,7 @@ export const italianComposterMessages: Record<keyof typeof composterMessages, st
   'composter.focus': 'Centra sulla compostiera',
   'composter.filled': 'Livello di riempimento',
   'composter.saveReading': 'Salva livello di riempimento',
-  'composter.history': 'Storico del riempimento',
+  'composter.history': 'Cronologia del riempimento',
   'composter.noReadings': 'Nessun livello di riempimento registrato.',
   'composter.noReading': 'Nessuna lettura',
   'composter.loadMore': 'Carica registrazioni precedenti',
@@ -132,4 +134,7 @@ export const italianComposterMessages: Record<keyof typeof composterMessages, st
   'composter.saved': 'Livello di riempimento salvato.',
   'composter.loadFailed': 'Impossibile caricare i livelli di riempimento. Riprova.',
   'composter.saveFailed': 'Impossibile salvare il livello di riempimento. Riprova.',
+  'composter.invalidCollection': 'Controlla le compostiere dell’orto.',
+  'composter.invalidDetails': 'Controlla le dimensioni e i dati della compostiera.',
+  'composter.overlapsObject': 'La compostiera si sovrappone a un altro elemento dell’orto.',
 };

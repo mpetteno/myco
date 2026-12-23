@@ -1,12 +1,12 @@
 /*
  * What a month grid shares with the parts placed inside it: the month shown and how the whole
- * grid behaves. WorkMonthGrid provides it; its header and its days read it, so a screen says
+ * grid behaves. MonthGrid provides it; its header and its days read it, so a screen says
  * each value once, on the grid.
  */
 
 import { createContext, useContext } from 'react';
 
-export type MonthGrid = {
+export type MonthGridDisplay = {
   readonly month: string;
   /** Days before it cannot be chosen, nor months before its month. */
   readonly minDay: string | undefined;
@@ -15,9 +15,9 @@ export type MonthGrid = {
   readonly compact: boolean;
 };
 
-export const MonthGridContext = createContext<MonthGrid | null>(null);
+export const MonthGridContext = createContext<MonthGridDisplay | null>(null);
 
-export function useMonthGrid(): MonthGrid {
+export function useMonthGrid(): MonthGridDisplay {
   const grid = useContext(MonthGridContext);
   if (!grid) throw new Error('useMonthGrid: no month grid around this part');
   return grid;

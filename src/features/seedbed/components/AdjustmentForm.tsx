@@ -42,8 +42,8 @@ export function AdjustmentForm({
   const [count, setCount] = useState('');
   const [notes, setNotes] = useState('');
   const { error, saving, save } = useAdjustmentSave(onSave, onClose);
-  const plants = remainingInSeedbed(events, date);
-  const selected = plants.find((plant) => plant.key === cropKey);
+  const crops = remainingInSeedbed(events, date);
+  const selected = crops.find((crop) => crop.key === cropKey);
   const dirty = cropKey !== '' || count !== '' || notes !== '' || kind !== 'seedbed_loss' || date !== startDay;
 
   async function submit(event?: FormEvent<HTMLFormElement>) {
@@ -57,7 +57,7 @@ export function AdjustmentForm({
         <fieldset disabled={saving} className="space-y-3">
           <TextField
             id="seedbed-change-date"
-            label={t('timeline.date')}
+            label={t('common.date')}
             type="date"
             required
             max={today}
@@ -66,12 +66,12 @@ export function AdjustmentForm({
           />
           <SelectField
             id="seedbed-change-kind"
-            label={t('timeline.type')}
+            label={t('activity.typeLabel')}
             value={kind}
             onChange={(event) => setKind(event.target.value === 'seedbed_discard' ? 'seedbed_discard' : 'seedbed_loss')}
           >
-            <option value="seedbed_loss">{t('timeline.seedbed_loss')}</option>
-            <option value="seedbed_discard">{t('timeline.seedbed_discard')}</option>
+            <option value="seedbed_loss">{t('activity.type.seedbed_loss')}</option>
+            <option value="seedbed_discard">{t('activity.type.seedbed_discard')}</option>
           </SelectField>
           <SelectField
             id="seedbed-change-crop"
@@ -83,9 +83,9 @@ export function AdjustmentForm({
             <option value="" disabled>
               {t('catalogue.choosePlant')}
             </option>
-            {plants.map((plant) => (
-              <option key={plant.key} value={plant.key}>
-                {display.plant(plant.crop)}
+            {crops.map((crop) => (
+              <option key={crop.key} value={crop.key}>
+                {display.crop(crop.crop)}
               </option>
             ))}
           </SelectField>
@@ -104,7 +104,7 @@ export function AdjustmentForm({
           />
           <TextAreaField
             id="seedbed-change-notes"
-            label={t('timeline.notes')}
+            label={t('activity.notes')}
             maxLength={MAX_NOTES_LENGTH}
             value={notes}
             onChange={(event) => setNotes(event.target.value)}
@@ -112,7 +112,7 @@ export function AdjustmentForm({
         </fieldset>
         {error && <ErrorText role="alert">{error}</ErrorText>}
         <div data-phone-form-actions>
-          <Button type="submit" disabled={saving || !plants.length}>
+          <Button type="submit" disabled={saving || !crops.length}>
             {t('catalogue.save')}
           </Button>
         </div>

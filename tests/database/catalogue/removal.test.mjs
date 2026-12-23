@@ -63,7 +63,7 @@ const setup = databaseCopies(async () => {
 // A garden whose draft and record both hold snapshots of the crop, cultivar and material.
 async function documents(fixture, areas) {
   const { db, crop, cultivar, material, family } = fixture;
-  const plant = {
+  const snapshot = {
     id: crop.id,
     name: 'Tomato',
     familyId: family,
@@ -86,7 +86,7 @@ async function documents(fixture, areas) {
         areaPlan: {
           version: 6,
           respectAreaSpacing: false,
-          areas: areas?.(plant) ?? [
+          areas: areas?.(snapshot) ?? [
             {
               id: 'area-a',
               name: '',
@@ -99,7 +99,7 @@ async function documents(fixture, areas) {
               rowDirection: 'length',
               rowCount: 2,
               rowSpacingCm: 80,
-              pattern: { kind: 'single', crop: plant, plantSpacingCm: 50 },
+              pattern: { kind: 'single', crop: snapshot, plantSpacingCm: 50 },
               mulch: [
                 {
                   id: 'layer',
@@ -146,7 +146,7 @@ async function documents(fixture, areas) {
     null,
   ]);
   await db.as();
-  return { document, draft, crop: plant };
+  return { document, draft, crop: snapshot };
 }
 
 async function snapshots(db) {
@@ -344,7 +344,7 @@ test('crop removal cleans owned guidance and relationships and never changes sav
     await db.query('insert into public.calendar_windows(calendar_entry_id,start_month,end_month) values($1,5,8)', [
       entry.id,
     ]);
-    await db.query("insert into public.companion_rules(family_a_id,crop_b_id,relationship) values($1,$2,'companion')", [
+    await db.query("insert into public.companion_rules(crop_a_id,family_b_id,relationship) values($2,$1,'companion')", [
       family,
       crop.id,
     ]);
@@ -393,7 +393,7 @@ test('a crop or cultivar takes the rows that describe it along, and removing suc
     await rejectsWith(db.query('delete from public.crops where id=$1', [crop.id]), '23503');
     await db.query('delete from public.plant_cultivars where id=$1', [cultivar.id]);
     await db.query("insert into public.plant_depths(crop_id,planting_method,depth_cm) values($1,'seed',2)", [crop.id]);
-    await db.query("insert into public.companion_rules(family_a_id,crop_b_id,relationship) values($1,$2,'companion')", [
+    await db.query("insert into public.companion_rules(crop_a_id,family_b_id,relationship) values($2,$1,'companion')", [
       family,
       crop.id,
     ]);
@@ -427,7 +427,7 @@ test('seed mixtures remove components atomically while saved mixture snapshots a
       [mix.id, crop.id, cultivar.id],
     );
     await db.exec('commit;');
-    await documents(fixture, (plant) => [
+    await documents(fixture, (crop) => [
       {
         id: 'cover',
         name: '',
@@ -447,7 +447,7 @@ test('seed mixtures remove components atomically while saved mixture snapshots a
             name: mix.name,
             notes: '',
             version: Number(mix.version),
-            components: [{ crop: plant, percentage: 100 }],
+            components: [{ crop, percentage: 100 }],
           },
         },
       },

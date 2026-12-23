@@ -153,7 +153,7 @@ test('garden crop ideas carry the chosen area and date into Bed Advice', async (
     garden: doc,
     drafts: [draft('draft-a', 'Spring', doc)],
     references: adviceReferences(),
-    catalogue: { families: [family], plants: [crop], cultivars: [], rules: [] },
+    catalogue: { families: [family], crops: [crop], cultivars: [], rules: [] },
   });
   await editDraft();
   await click('Advice');
@@ -233,10 +233,10 @@ async function openMixedIdeas(values = {}) {
 test("the garden's crop ideas keep the component chosen while the date changes", async () => {
   const mixed = await openMixedIdeas();
   const picker = () => document.getElementById('advice-component');
-  await change(picker(), mixed.pattern.entries[1].id);
-  assert.equal(picker().value, mixed.pattern.entries[1].id);
+  await change(picker(), mixed.pattern.components[1].id);
+  assert.equal(picker().value, mixed.pattern.components[1].id);
   await change(document.getElementById('advice-date'), '2027-03-01');
-  assert.equal(picker().value, mixed.pattern.entries[1].id);
+  assert.equal(picker().value, mixed.pattern.components[1].id);
 });
 
 test("Retry in the garden's crop ideas reads the seed mixtures again after they failed", async () => {
@@ -300,7 +300,7 @@ test('after a save conflict, Upcoming work points to the reload the banner offer
 
 test('garden crop ideas show the region note, a mixed area’s pattern note and the ground with no recorded crop', async () => {
   const mixed = patternArea('alternating', { id: 'mixed', lengthCm: 100 });
-  mixed.pattern.entries[1].plantSpacingCm = 0;
+  mixed.pattern.components[1].plantSpacingCm = 0;
   const single = patternArea('single', { id: 'single', yCm: 100, lengthCm: 100 });
   const bed = { ...garden.beds[0], lengthCm: 200, areaPlan: patternPlan(mixed, single) };
   const doc = { ...garden, beds: [bed] };

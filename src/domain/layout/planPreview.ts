@@ -1,6 +1,6 @@
 /*
  * The plants of a plan as every screen and summary reads them: for each row area, its points,
- * row guides, crop regions, spacing warnings and counts, drawn by patternGeometry.ts. Only the
+ * row guides, crop regions, spacing warnings and counts, drawn by planPreviewRows.ts. Only the
  * rows are looked at, so a problem in another area or in the plan's own fields hides no plant;
  * whether a plan can be saved is validateAreaPlan's question. A preview is kept for the plan
  * object and bed size it was made for, as a plan is never changed in place. See docs/areas.md.
@@ -10,10 +10,12 @@ import type { Message } from '@/shared/i18n/i18n';
 import type { Mutable } from '@/shared/types/mutable';
 
 import { AREA_PLAN_FORMAT, plannedLayout, rowAreas } from './areaPlan';
-import type { BedAreaPlan, PatternRowArea } from './areaPlan';
+import type { AreaPlan, PatternRowArea } from './areaPlan';
 import { checkAreaPlan } from './areaPlanValidation';
-import type { GardenDimensions } from './garden';
-import { drawPatternRows } from './patternGeometry';
+import type { CropSnapshot } from './cropSnapshot';
+import { cropSelectionKey } from './cropSnapshot';
+import type { SizeCm } from './garden';
+import { drawPatternRows } from './planPreviewRows';
 import type {
   CropCount,
   PatternGuide,
@@ -21,9 +23,7 @@ import type {
   PatternRegion,
   PatternRows,
   PatternWarning,
-} from './patternGeometry';
-import type { PlantSnapshot } from './plantingPlan';
-import { plantSelectionKey } from './plantingPlan';
+} from './planPreviewRows';
 
 /** A row guide as drawn: warned when a spacing beside its row is below what its crops advise. */
 export type PlantRowGuide = PatternGuide & { readonly warning: boolean };
@@ -50,7 +50,7 @@ export type PlanPreview = {
   readonly rowGuides: readonly PlantRowGuide[];
 };
 
-/** The plants of one crop and the areas holding it, as the recaps total them. */
+/** The plants of one crop and the areas holding it, as the summaries total them. */
 export type PlantTotal = {
   readonly id: string;
   readonly name: string;
@@ -61,7 +61,7 @@ export type PlantTotal = {
 // The previews of one plan object for the last bed size asked: as shown and as planned.
 type Kept = { readonly widthCm: number; readonly lengthCm: number; shown?: PlanPreview; planned?: PlanPreview };
 
-const kept = new WeakMap<BedAreaPlan, Kept>();
+const kept = new WeakMap<AreaPlan, Kept>();
 
 const NO_PLANTS: PlanPreview = { error: null, areas: new Map(), points: [], rowGuides: [] };
 
@@ -71,8 +71,8 @@ const NO_PLANTS: PlanPreview = { error: null, areas: new Map(), points: [], rowG
  * object and bed size give the same preview back.
  */
 export function previewPlan(
-  plan: BedAreaPlan | null | undefined,
-  bed: GardenDimensions,
+  plan: AreaPlan | null | undefined,
+  bed: SizeCm,
   { planned = false }: { planned?: boolean } = {},
 ): PlanPreview {
   if (!plan) return NO_PLANTS;
@@ -87,12 +87,12 @@ export function previewPlan(
 }
 
 /** The plants and areas of each crop of a preview, in the plan's order; an area counts once for a crop it holds twice. */
-export function plantTotalsByType(preview: PlanPreview, label: (crop: PlantSnapshot) => string): PlantTotal[] {
+export function plantTotalsByCrop(preview: PlanPreview, label: (crop: CropSnapshot) => string): PlantTotal[] {
   const totals = new Map<string, Mutable<PlantTotal>>();
   for (const area of preview.areas.values()) {
     const held = new Set<string>();
     for (const { crop, plants } of area.components) {
-      const id = plantSelectionKey(crop),
+      const id = cropSelectionKey(crop),
         total = totals.get(id) ?? { id, name: label(crop), plants: 0, areas: 0 };
       total.plants += plants;
       if (!held.has(id)) total.areas++;
@@ -104,7 +104,7 @@ export function plantTotalsByType(preview: PlanPreview, label: (crop: PlantSnaps
 }
 
 // The row areas alone, as a plan of their own, checked, drawn and split by area.
-function rowsPreview(rows: readonly PatternRowArea[], bed: GardenDimensions): PlanPreview {
+function rowsPreview(rows: readonly PatternRowArea[], bed: SizeCm): PlanPreview {
   if (!rows.length) return NO_PLANTS;
   const checked = checkAreaPlan(
     {

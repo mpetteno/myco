@@ -56,7 +56,7 @@ begin
   if to_regclass('myco_meta.schema_migrations') is not null then
     execute 'select max(version) from myco_meta.schema_migrations' into schema_version;
   end if;
-  return jsonb_build_object('format', 'myco-catalogue', 'formatVersion', 3, 'exportedAt', now(),
+  return jsonb_build_object('format', 'myco-catalogue', 'formatVersion', 1, 'exportedAt', now(),
     'schemaVersion', schema_version, 'tables', tables);
 end;
 $$;
@@ -97,7 +97,7 @@ begin
     raise exception 'Catalogue import is disabled in this environment' using errcode = '55000';
   end if;
   if jsonb_typeof(p_data) is distinct from 'object' or p_data->>'format' is distinct from 'myco-catalogue'
-    or p_data->'formatVersion' is distinct from '3'::jsonb
+    or p_data->'formatVersion' is distinct from '1'::jsonb
     or jsonb_typeof(p_data->'tables') is distinct from 'object' then
     raise exception 'This file is not a Myco catalogue export' using errcode = '22023';
   end if;

@@ -9,22 +9,23 @@
  * that wrote the row, with the same content (`replayed`).
  */
 
-import type { GardenDraft, PlannedTask } from '@/domain/activities/gardenTimeline';
-import type { Catalogue } from '@/domain/catalogue/catalogue';
-import type { TranslationData } from '@/domain/catalogue/catalogueTranslation';
+import type { Activity } from '@/domain/activities/activities';
+import type { GardenDraft } from '@/domain/activities/drafts';
+import type { PlantCatalogue } from '@/domain/catalogue/catalogue';
+import type { CatalogueTranslations } from '@/domain/catalogue/catalogueTranslation';
 import type { MulchCatalogue } from '@/domain/catalogue/mulchCatalogue';
-import type { GroundCatalogue } from '@/domain/catalogue/productCatalogue';
-import type { ReferenceData } from '@/domain/catalogue/referenceModel';
+import type { ProductCatalogue } from '@/domain/catalogue/productCatalogue';
+import type { ReferenceTables } from '@/domain/catalogue/referenceTables';
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
-import type { Note } from '@/domain/notes/noteModel';
-import type { GardenEventSnapshot } from '@/domain/records/gardenHistory';
+import type { Note } from '@/domain/notes/notes';
+import type { RecordWithScene } from '@/domain/records/records';
 import type { SeedbedEvent } from '@/domain/seedbed/recordedSeedbed';
-import type { Subscription } from '@/features/calendar/types/calendarFeed';
+import type { FeedSubscription } from '@/features/calendar/types/calendarFeed';
 import type * as SeedMixtures from '@/features/catalogue/seed-mixtures/api/seedMixtureRepository';
-import type { FillReading } from '@/features/composters/types/fillReadings';
+import type { ComposterReading } from '@/features/composters/types/composterReadings';
 import type * as Gardens from '@/features/gardens/api/gardenRepository';
 import type * as Activities from '@/features/records/api/activityRepository';
-import type { DraftActivities } from '@/features/records/api/draftRepository';
+import type { SavedDraftActivities } from '@/features/records/api/draftRepository';
 import type { Mutable } from '@/shared/types/mutable';
 
 /** Awaited before a stand-in answers; a gate that throws makes the request fail. */
@@ -44,14 +45,14 @@ export type LosableRequest =
 export type FixtureGarden = Awaited<ReturnType<typeof Gardens.loadGarden>>;
 
 /** A record, with the fields the database keeps about the draft it came from. */
-export type FixtureEvent = Mutable<GardenEventSnapshot> & {
+export type FixtureRecord = Mutable<RecordWithScene> & {
   deleted?: boolean;
   sourceVersion?: number;
   sourceDraftId?: string;
   sourceDraftVersion?: number;
 };
 
-export type FixtureTask = Mutable<PlannedTask>;
+export type FixtureActivity = Mutable<Activity>;
 
 /** A catalogue write: the table, or `crop_editor`, and what was sent. */
 export type FixtureWrite = { readonly table: string } & Record<string, unknown>;
@@ -76,36 +77,36 @@ export type StandInFixture = {
   /** The regions `loadCoveredRegions` leaves out: none, so every supported region is covered. */
   uncoveredRegions?: string[];
 
-  // The catalogue (catalogueRepository, referenceRepository, groundRepository,
+  // The catalogue (catalogueRepository, referenceRepository, productRepository,
   // mulchCatalogueRepository, seedMixtureRepository, translationRepository,
   // catalogueRemovalRepository, cropEditorRepository, cataloguePhotoRepository). Each catalogue
   // is written as a screen reads it.
   /** The person administers the catalogue; false when left out. */
   catalogueAdmin?: boolean;
-  catalogue?: Catalogue;
+  catalogue?: PlantCatalogue;
   catalogueLoadError?: boolean;
   /** Holds each read of the plant catalogue until it resolves. */
   catalogueLoadWait?: Gate;
   /** The reference tables; the plant catalogue they describe is `catalogue`. */
-  references?: Omit<ReferenceData, 'plants'>;
-  /** Answers `loadReferenceData` instead of `references`. */
+  references?: ReferenceTables;
+  /** Answers `loadReferenceTables` instead of `references`. */
   referenceLoad?: () => unknown;
   referenceLoadError?: boolean;
   /** `isCatalogueAdmin` fails as with no connection. */
   adminCheckError?: boolean;
   /** Holds each read of the administrator flag until it resolves. */
   adminCheckWait?: Gate;
-  groundCatalogue?: GroundCatalogue;
-  groundLoadError?: boolean;
+  productCatalogue?: ProductCatalogue;
+  productLoadError?: boolean;
   /** Holds each read of the product catalogue until it resolves. */
-  groundLoadWait?: Gate;
+  productLoadWait?: Gate;
   /** The saved materials and the categories; the living mulch choices come from `catalogue`. */
   mulchCatalogue?: MulchCatalogue;
   mulchLoadError?: boolean;
   seedMixtures?: Awaited<ReturnType<typeof SeedMixtures.loadSeedMixtures>>;
   mixtureLoadError?: boolean;
   /** The entries and their translations; none when left out. */
-  translations?: TranslationData;
+  translations?: CatalogueTranslations;
   /** The name of every catalogue read a stand-in answered, in order: `plants`, `reference`, … */
   reads?: string[];
   /** Catalogue writes are allowed only when this list exists; each one is added to it. */
@@ -135,8 +136,8 @@ export type StandInFixture = {
   draftSave?: Gate;
   draftWrites?: Record<string, unknown>[];
   /** The planner's rows of each draft, by draft id. */
-  draftActivities?: Record<string, DraftActivities>;
-  tasks?: FixtureTask[];
+  draftActivities?: Record<string, SavedDraftActivities>;
+  activities?: FixtureActivity[];
   timelineLoad?: Gate;
   /** The reads of the work (`loadGardensWork`), counted by the stand-in. */
   workReads?: number;
@@ -160,13 +161,13 @@ export type StandInFixture = {
   completionWrites?: Record<string, unknown>[];
   /** The activity each recording request scheduled, kept as the database keeps its receipt. */
   recordReceipts?: Record<string, string>;
-  historyEvents?: FixtureEvent[];
+  records?: FixtureRecord[];
   historyLoad?: (id: string) => unknown;
   suggestionHistoryLoad?: () => unknown;
   suggestionReads?: number;
   /** The reads of one record (`loadRecord`), counted by the stand-in. */
   recordReads?: number;
-  historyEdits?: Record<string, unknown>[];
+  recordEdits?: Record<string, unknown>[];
   historyDeletes?: Record<string, unknown>[];
   historyDelete?: Gate;
   outcomeSave?: Gate;
@@ -176,7 +177,7 @@ export type StandInFixture = {
   seedbedReads?: number;
   adjustmentSave?: Gate;
   composterSave?: Gate;
-  fillReadings?: (FillReading & { gardenId: string; binId: string })[];
+  fillReadings?: (ComposterReading & { gardenId: string; composterId: string })[];
   /** How many times a composter's fill readings were read. */
   fillReads?: number;
   /** How many fill readings a page holds; 20 unless given. */
@@ -196,7 +197,7 @@ export type StandInFixture = {
 
   // The calendar subscription (calendarSyncRepository).
   /** The garden's feed: what a load answers, replaced by what each change answers. Null when there is none. */
-  calendarSubscription?: Subscription | null;
+  calendarSubscription?: FeedSubscription | null;
   /** Every request sent to the calendar-sync function. */
   calendarSyncRequests?: Record<string, unknown>[];
   calendarSyncGate?: Gate;

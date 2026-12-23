@@ -11,19 +11,19 @@ import type {
   DateRange,
   PlantingActivity,
   ReadinessConstraint,
-  TimingPlant,
+  TimingCrop,
 } from '@/domain/advice/activityTiming';
-import { areaPlants } from '@/domain/advice/groundHistory';
-import type { ReferenceData } from '@/domain/catalogue/referenceModel';
+import { areaCrops } from '@/domain/advice/groundHistory';
+import type { ReferenceTablesWithCrops } from '@/domain/catalogue/referenceTables';
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
 import { areaPlanFromBed } from '@/domain/layout/areaPlan';
-import { plantSelectionKey } from '@/domain/layout/plantingPlan';
+import { cropSelectionKey } from '@/domain/layout/cropSnapshot';
 import { remainingInSeedbed } from '@/domain/seedbed/recordedSeedbed';
 import type { SeedbedEvent } from '@/domain/seedbed/recordedSeedbed';
 import { addDays } from '@/shared/units/days';
 
+import type { ActivityReview, ActivityProposal } from './activityProposals';
 import { isPreparationActivity } from './activityTitle';
-import type { ActivityReview, Suggestion } from './draftActivityPlan';
 
 // The ground is prepared ten to fifteen days before planting.
 const PREPARATION_SHORTEST_LEAD_DAYS = 10;
@@ -39,36 +39,39 @@ export type TimingOptions = {
   readonly allowedMonths?: readonly number[];
 };
 
-export function plantingActivity(row: Suggestion): PlantingActivity | undefined {
-  if (row.type === 'seedbed_sowing' || row.type === 'transplant') return row.type;
-  if (row.type === 'planting' && !row.changes?.some((change) => change.facet === 'crop' && change.after === null))
+export function plantingActivity(proposal: ActivityProposal): PlantingActivity | undefined {
+  if (proposal.type === 'seedbed_sowing' || proposal.type === 'transplant') return proposal.type;
+  if (
+    proposal.type === 'planting' &&
+    !proposal.changes?.some((change) => change.facet === 'crop' && change.after === null)
+  )
     return 'direct_sowing';
 }
 
-export function activityPlants(garden: GardenDocument, row: Suggestion): TimingPlant[] {
-  if (row.type === 'seedbed_sowing' || row.type === 'transplant')
-    return row.seedbedPlan?.map((line) => line.crop) ?? [];
-  if (row.type !== 'planting') return [];
+export function activityCrops(garden: GardenDocument, proposal: ActivityProposal): TimingCrop[] {
+  if (proposal.type === 'seedbed_sowing' || proposal.type === 'transplant')
+    return proposal.seedbedLines?.map((line) => line.crop) ?? [];
+  if (proposal.type !== 'planting') return [];
   return garden.beds
-    .filter((bed) => !row.bedId || row.bedId === bed.id)
+    .filter((bed) => !proposal.bedId || proposal.bedId === bed.id)
     .flatMap((bed) =>
       areaPlanFromBed(bed)
-        .areas.filter((area) => !row.areaId || row.areaId === area.id)
-        .flatMap(areaPlants),
+        .areas.filter((area) => !proposal.areaId || proposal.areaId === area.id)
+        .flatMap(areaCrops),
     );
 }
 
 export function draftActivityTiming(
   garden: GardenDocument,
-  row: Suggestion,
-  references: ReferenceData | null,
+  proposal: ActivityProposal,
+  references: ReferenceTablesWithCrops | null,
   { from, readiness, allowedMonths }: TimingOptions,
 ): ActivityTiming | undefined {
-  const activity = plantingActivity(row);
+  const activity = plantingActivity(proposal);
   return activity
     ? recommendActivityTiming(
         { references, location: garden.location },
-        { plants: activityPlants(garden, row), activity, from, readiness, allowedMonths },
+        { crops: activityCrops(garden, proposal), activity, from, readiness, allowedMonths },
       )
     : undefined;
 }
@@ -78,21 +81,21 @@ export function windowTiming(window: DateRange, preferred = suggestedDay(window)
 }
 
 export function preparationTiming(
-  row: Suggestion,
-  outdoor: readonly { activity: Suggestion; date: string }[],
+  proposal: ActivityProposal,
+  outdoor: readonly { activity: ActivityProposal; date: string }[],
   today: string,
 ): ActivityTiming | undefined {
-  if (!isPreparationActivity(row.type)) return undefined;
-  const scopes = (row.changes ?? [])
+  if (!isPreparationActivity(proposal.type)) return undefined;
+  const scopes = (proposal.changes ?? [])
     .filter(
       (change) =>
         change.facet === 'area' || change.facet === 'prepare-area' || (change.facet === 'bed' && change.before == null),
     )
     .map((change) => ({ bedId: change.bed, areaId: change.area }));
-  if (!scopes.length && row.bedId && !row.changes?.length)
+  if (!scopes.length && proposal.bedId && !proposal.changes?.length)
     scopes.push({
-      bedId: row.bedId,
-      areaId: row.areaId ?? null,
+      bedId: proposal.bedId,
+      areaId: proposal.areaId ?? null,
     });
   const matching = outdoor.filter(({ activity }) =>
     scopes.some(
@@ -111,11 +114,11 @@ export function preparationTiming(
 
 export function seedbedTiming(
   garden: GardenDocument,
-  row: Suggestion,
-  references: ReferenceData | null,
-  { from: today, readiness }: Omit<TimingOptions, 'allowedMonths'>,
+  proposal: ActivityProposal,
+  references: ReferenceTablesWithCrops | null,
+  { from, readiness }: Omit<TimingOptions, 'allowedMonths'>,
 ): ActivityTiming | undefined {
-  const timing = draftActivityTiming(garden, row, references, { from: today, readiness });
+  const timing = draftActivityTiming(garden, proposal, references, { from, readiness });
   if (
     !timing ||
     !readiness ||
@@ -129,40 +132,40 @@ export function seedbedTiming(
     .sort()
     .at(-1);
   const end = readiness.windows.map((window) => window.end).sort()[0];
-  if (!start || !end || end < today || end < start) return { ...timing, issue: 'noReadinessOverlap' as const };
+  if (!start || !end || end < from || end < start) return { ...timing, issue: 'noReadinessOverlap' as const };
   return {
     ...timing,
-    ...windowTiming({ start: start < today ? today : start, end }),
+    ...windowTiming({ start: start < from ? from : start, end }),
     crops: timing.crops,
     issue: undefined,
   };
 }
 
-export function needsGroundPreparation(review: ActivityReview, row: Suggestion): boolean {
-  if (row.type !== 'planting' && row.type !== 'transplant') return false;
+export function needsGroundPreparation(review: ActivityReview, proposal: ActivityProposal): boolean {
+  if (proposal.type !== 'planting' && proposal.type !== 'transplant') return false;
   return [...review.proposals, ...review.related.filter((activity) => activity.status === 'planned')].some(
     (activity) =>
       activity.type === 'layout' &&
       activity.changes?.some(
         (change) =>
           change.facet === 'garden' ||
-          (change.bed === row.bedId && (!change.area || !row.areaId || change.area === row.areaId)),
+          (change.bed === proposal.bedId && (!change.area || !proposal.areaId || change.area === proposal.areaId)),
       ),
   );
 }
 
 export function seedbedShortages(
-  row: Suggestion,
+  proposal: ActivityProposal,
   events: readonly SeedbedEvent[] | undefined,
   today: string,
-): { crop: TimingPlant; needed: number; available: number }[] {
-  if (row.type !== 'transplant' || !events || !row.seedbedPlan?.length) return [];
+): { crop: TimingCrop; needed: number; available: number }[] {
+  if (proposal.type !== 'transplant' || !events || !proposal.seedbedLines?.length) return [];
   const balance = new Map(remainingInSeedbed(events, today).map((entry) => [entry.key, entry.count]));
-  const needed = new Map<string, { crop: TimingPlant; needed: number }>();
-  for (const { crop: plant, planned } of row.seedbedPlan) {
-    const key = plantSelectionKey(plant);
+  const needed = new Map<string, { crop: TimingCrop; needed: number }>();
+  for (const { crop, planned } of proposal.seedbedLines) {
+    const key = cropSelectionKey(crop);
     const previous = needed.get(key);
-    needed.set(key, { crop: plant, needed: planned + (previous?.needed ?? 0) });
+    needed.set(key, { crop, needed: planned + (previous?.needed ?? 0) });
   }
   return [...needed].flatMap(([key, crop]) => {
     const available = balance.get(key) ?? 0;

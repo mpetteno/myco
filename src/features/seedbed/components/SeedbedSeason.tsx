@@ -1,13 +1,13 @@
 import type { PlantingSeason } from '@/domain/catalogue/plantingCalendar';
 import { regionalCalendar, seedbedWindow } from '@/domain/catalogue/plantingCalendar';
-import type { ReferenceData } from '@/domain/catalogue/referenceModel';
+import type { ReferenceTablesWithCrops } from '@/domain/catalogue/referenceTables';
 import type { GardenLocation } from '@/domain/gardens/gardenLocation';
-import type { SeedbedPlant } from '@/domain/seedbed/seedbed';
+import type { SeedbedCrop } from '@/domain/seedbed/seedbed';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import type { TranslationKey } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { DateField } from '@/shared/ui/DateField';
-import { dayKey, monthNumberOf } from '@/shared/units/days';
+import { localDay, monthNumberOf } from '@/shared/units/days';
 
 const seasonMessages = {
   now: 'seedbed.inSeason',
@@ -17,19 +17,19 @@ const seasonMessages = {
 } as const satisfies Record<PlantingSeason, TranslationKey>;
 
 type Props = {
-  references: ReferenceData;
+  references: ReferenceTablesWithCrops;
   location?: GardenLocation;
-  crop: SeedbedPlant;
+  crop: SeedbedCrop;
   date: string;
   onDate: (date: string) => void;
 };
 
 /** Whether a crop is in its seedbed sowing window on a chosen day, with the calendar's notes. */
-export function SeedbedSeason({ references, location, crop: plant, date, onDate }: Props) {
+export function SeedbedSeason({ references, location, crop, date, onDate }: Props) {
   const { t } = useI18n();
   const display = useCatalogueText();
   const profile = regionalCalendar(references, location);
-  const { season, active } = seedbedWindow(references, location, plant, monthNumberOf(date));
+  const { season, active } = seedbedWindow(references, location, crop, monthNumberOf(date));
   if (!profile) return <p>{t('suggestions.calendarMissing')}</p>;
   return (
     <>
@@ -38,7 +38,7 @@ export function SeedbedSeason({ references, location, crop: plant, date, onDate 
         label={t('suggestions.date')}
         value={date}
         onDay={onDate}
-        onToday={() => onDate(dayKey())}
+        onToday={() => onDate(localDay())}
       />
       <p>{t(seasonMessages[season])}</p>
       {active.map((entry) => {

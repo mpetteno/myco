@@ -71,7 +71,7 @@ test('a change it takes is saved and shown, and Undo and Redo are saved too', as
     sent.map((document) => document.name),
     ['Allotment', 'Herb garden', 'Allotment'],
   );
-  assert.equal(made.getCurrent().version, 4);
+  assert.equal(made.lastSavedGarden().version, 4);
 });
 
 test('a refused change, or one that changes nothing, sends nothing and keeps the history', async () => {
@@ -145,7 +145,7 @@ test('discard drops what a failed save left, and adopt takes a garden saved else
   await made.flush();
   assert.equal(sent.length, 1);
   made.adopt({ ...saved, version: 7 });
-  assert.equal(made.getCurrent().version, 7);
+  assert.equal(made.lastSavedGarden().version, 7);
 });
 
 test('the owner hears each status of the save as it changes, and nothing while it stays', async () => {

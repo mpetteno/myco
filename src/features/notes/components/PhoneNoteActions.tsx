@@ -1,4 +1,4 @@
-import type { NoteTarget } from '@/domain/notes/noteModel';
+import type { NoteTarget } from '@/domain/notes/notes';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 

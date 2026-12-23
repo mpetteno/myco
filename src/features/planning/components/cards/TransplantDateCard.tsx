@@ -44,7 +44,7 @@ export function TransplantDateCard({
     <div className="space-y-3">
       {timing && <ActivityWindow timing={timing} details />}
       <TransplantDayCalendar calendar={calendar} disabled={disabled} />
-      {!day && <p className="text-sm">{t('timeline.chooseTransplantDay')}</p>}
+      {!day && <p className="text-sm">{t('planning.chooseTransplantDay')}</p>}
       {day && (
         <section aria-label={formatDay(day, locale)} className="space-y-3">
           <h5 className="font-semibold">{formatDay(day, locale)}</h5>

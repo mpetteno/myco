@@ -3,14 +3,14 @@
  * plants. See docs/catalogues.md, "Crops, cultivars and reference guidance".
  */
 
-import type { ReferenceData } from '@/domain/catalogue/referenceModel';
+import type { ReferenceTablesWithCrops } from '@/domain/catalogue/referenceTables';
 import { referenceRead } from '@/features/catalogue/api/queries';
 import { useCatalogueSection } from '@/features/catalogue/hooks/useCatalogueSection';
 import type { CatalogueSectionLoad } from '@/features/catalogue/hooks/useCatalogueSection';
-import { useWithPlants } from '@/features/catalogue/hooks/useWithPlants';
+import { useWithPlantCatalogue } from '@/features/catalogue/hooks/useWithPlantCatalogue';
 
 /** The reference catalogue; `onReset` runs before each reload the section asks for. */
-export function useReferenceCatalogue(onReset: () => void): CatalogueSectionLoad<ReferenceData> {
-  const read = useWithPlants(referenceRead);
+export function useReferenceCatalogue(onReset: () => void): CatalogueSectionLoad<ReferenceTablesWithCrops> {
+  const read = useWithPlantCatalogue(referenceRead);
   return useCatalogueSection(read, onReset);
 }

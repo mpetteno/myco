@@ -2,7 +2,7 @@ import type { PlanArea } from '@/domain/layout/areaPlan';
 import { formatMulchEstimate, totalMulchEstimates } from '@/domain/layout/mulchEstimate';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import { useI18n } from '@/shared/i18n/I18nProvider';
-import { mutedText, recapBox } from '@/shared/ui/classNames';
+import { mutedText, summaryBox } from '@/shared/ui/classNames';
 import { Hint } from '@/shared/ui/Hint';
 import { formatArea } from '@/shared/units/area';
 
@@ -26,26 +26,26 @@ export function MulchEstimateSummary({
       <h3 className="font-semibold">{t('mulch.quantities')}</h3>
       {totals.length > 0 && (
         <>
-          <dl className={recapBox}>
+          <dl className={summaryBox}>
             {totals.map((total) => {
-              const { key, name, missingDepth, missingWeight } = total;
+              const { key, name, layersWithoutDepth, layersWithoutWeight } = total;
               const amount = formatMulchEstimate(total, locale);
               return (
                 <div key={key} className="flex flex-wrap justify-between gap-x-3">
                   <dt className="min-w-0 break-words">{name}</dt>
                   <dd className="tabular-nums">
-                    {amount && (missingDepth ? t('mulch.partialEstimate', { quantity: amount }) : amount)}
-                    {missingDepth > 0 && (
+                    {amount && (layersWithoutDepth ? t('mulch.partialEstimate', { quantity: amount }) : amount)}
+                    {layersWithoutDepth > 0 && (
                       <span className={`block text-xs ${mutedText}`}>
-                        {t(missingDepth === 1 ? 'mulch.missingDepthOne' : 'mulch.missingDepthMany', {
-                          count: missingDepth.toLocaleString(locale),
+                        {t(layersWithoutDepth === 1 ? 'mulch.missingDepthOne' : 'mulch.missingDepthMany', {
+                          count: layersWithoutDepth.toLocaleString(locale),
                         })}
                       </span>
                     )}
-                    {missingWeight > 0 && (
+                    {layersWithoutWeight > 0 && (
                       <span className={`block text-xs ${mutedText}`}>
-                        {t(missingWeight === 1 ? 'mulch.missingWeightOne' : 'mulch.missingWeightMany', {
-                          count: missingWeight.toLocaleString(locale),
+                        {t(layersWithoutWeight === 1 ? 'mulch.missingWeightOne' : 'mulch.missingWeightMany', {
+                          count: layersWithoutWeight.toLocaleString(locale),
                         })}
                       </span>
                     )}
@@ -59,7 +59,7 @@ export function MulchEstimateSummary({
       )}
       {showLayers && (
         <div className="space-y-3">
-          <h4 className="font-medium">{t('workspace.mulchOrder')}</h4>
+          <h4 className="font-medium">{t('mulch.layerOrder')}</h4>
           {areas.map((area) => (
             <div key={area.id}>
               <p className="font-medium break-words">

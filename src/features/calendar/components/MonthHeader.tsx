@@ -43,7 +43,7 @@ export function MonthHeader({ previousLabel, nextLabel, onPrevious, onNext, onTo
           disabled={disabled}
           onClick={onToday}
         >
-          {t('timeline.today')}
+          {t('common.today')}
         </button>
       )}
     </div>

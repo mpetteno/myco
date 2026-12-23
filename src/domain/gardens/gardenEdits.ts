@@ -10,14 +10,14 @@ import { MAX_NAME_LENGTH } from '@/domain/fieldLimits';
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
 import { validateAreaPlan } from '@/domain/layout/areaPlanValidation';
 import { findFreePosition } from '@/domain/layout/bed';
-import type { Bed, BedBounds, BedCopy, BedDetails, BedPlanSave, LayoutFootprint } from '@/domain/layout/bed';
-import { getBedMovePosition } from '@/domain/layout/bedMovement';
-import type { BedPosition } from '@/domain/layout/bedMovement';
-import { getPastedBed } from '@/domain/layout/bedOperations';
-import { canResizeBed } from '@/domain/layout/bedResize';
-import { composterBounds, getComposterMovePosition, saveComposterInLayout } from '@/domain/layout/composter';
+import type { Bed, BedCopy, BedDetails, BedPlanSave, LayoutFootprint } from '@/domain/layout/bed';
+import { pastedBed } from '@/domain/layout/bedClipboard';
+import { bedMovePosition } from '@/domain/layout/bedMovement';
+import { fitsWhereItStands } from '@/domain/layout/bedResize';
+import { composterBounds, composterMovePosition, saveComposterInLayout } from '@/domain/layout/composter';
 import type { ComposterDetails } from '@/domain/layout/composter';
-import type { GardenDimensions } from '@/domain/layout/garden';
+import type { SizeCm } from '@/domain/layout/garden';
+import type { RectCm, PointCm } from '@/domain/layout/geometry';
 import { contains, overlaps } from '@/domain/layout/geometry';
 import { resizeBedContents } from '@/domain/layout/resizeBedContents';
 import { withoutStaleLinks } from '@/domain/seedbed/seedbed';
@@ -25,14 +25,14 @@ import type { Message, Translator } from '@/shared/i18n/i18n';
 
 /** One change to a garden document. */
 export type GardenChange =
-  | { readonly kind: 'dimensions'; readonly dimensions: GardenDimensions }
+  | { readonly kind: 'dimensions'; readonly dimensions: SizeCm }
   // Without `bedId`, or with one no bed has, a new bed in a free place.
   | { readonly kind: 'bed-saved'; readonly details: BedDetails; readonly bedId?: string }
   // A drag: the bed goes as close to the proposed place as it may.
-  | { readonly kind: 'bed-moved'; readonly bedId: string; readonly proposed: BedPosition }
+  | { readonly kind: 'bed-moved'; readonly bedId: string; readonly proposed: PointCm }
   // A place typed in: the bed goes exactly there, or nowhere.
-  | { readonly kind: 'bed-positioned'; readonly bedId: string; readonly position: BedPosition }
-  | { readonly kind: 'bed-resized'; readonly bedId: string; readonly bounds: BedBounds }
+  | { readonly kind: 'bed-positioned'; readonly bedId: string; readonly position: PointCm }
+  | { readonly kind: 'bed-resized'; readonly bedId: string; readonly bounds: RectCm }
   | { readonly kind: 'bed-pasted'; readonly copied: BedCopy }
   | { readonly kind: 'bed-deleted'; readonly bedId: string }
   | { readonly kind: 'renamed'; readonly name: string }
@@ -41,11 +41,11 @@ export type GardenChange =
       readonly kind: 'bed-planned';
       readonly bedId: string;
       readonly plans: BedPlanSave;
-      readonly size?: GardenDimensions;
+      readonly size?: SizeCm;
     }
   // Without `id`, a new composter in a free place.
   | { readonly kind: 'composter-saved'; readonly details: ComposterDetails; readonly id?: string }
-  | { readonly kind: 'composter-moved'; readonly id: string; readonly proposed: BedPosition }
+  | { readonly kind: 'composter-moved'; readonly id: string; readonly proposed: PointCm }
   | { readonly kind: 'composter-deleted'; readonly id: string };
 
 /** The document a change gives, with the id of what it added; or why it is refused. */
@@ -93,7 +93,9 @@ export function editGarden(
     case 'composter-moved':
       return withComposterMoved(document, change.id, change.proposed);
     case 'composter-deleted':
-      return { document: { ...document, composters: document.composters?.filter((bin) => bin.id !== change.id) } };
+      return {
+        document: { ...document, composters: document.composters?.filter((composter) => composter.id !== change.id) },
+      };
   }
 }
 
@@ -109,7 +111,7 @@ function withBeds(document: GardenDocument, beds: readonly Bed[]): GardenEditRes
   return { document: withoutStaleLinks({ ...document, beds }) };
 }
 
-function withDimensions(document: GardenDocument, dimensions: GardenDimensions): GardenEditResult {
+function withDimensions(document: GardenDocument, dimensions: SizeCm): GardenEditResult {
   if (document.beds.some((bed) => !contains(dimensions, bed))) return { error: { key: 'editor.outsideGarden' } };
   return { document: { ...document, dimensions } };
 }
@@ -141,10 +143,10 @@ function withBedSaved(
   );
 }
 
-function withBedPositioned(document: GardenDocument, bedId: string, position: BedPosition): GardenEditResult {
+function withBedPositioned(document: GardenDocument, bedId: string, position: PointCm): GardenEditResult {
   const bed = document.beds.find((item) => item.id === bedId);
   if (!bed) return { error: { key: 'editor.selectBedFirst' } };
-  const next = getBedMovePosition(bed, position, document.dimensions, obstacles(document));
+  const next = bedMovePosition(bed, position, document.dimensions, obstacles(document));
   if (!next || next.xCm !== position.xCm || next.yCm !== position.yCm)
     return { error: { key: 'editor.positionBlocked' } };
   return withBeds(
@@ -155,7 +157,7 @@ function withBedPositioned(document: GardenDocument, bedId: string, position: Be
 
 function withBedPasted(document: GardenDocument, copied: BedCopy, { t, newId }: GardenEditContext): GardenEditResult {
   const id = newId();
-  const pasted = getPastedBed(copied, document.dimensions, document.beds, { id, obstacles: obstacles(document), t });
+  const pasted = pastedBed(copied, document.dimensions, document.beds, { id, obstacles: obstacles(document), t });
   if (!pasted) return { error: { key: 'editor.noBedSpace' } };
   return { ...withBeds(document, [...document.beds, pasted]), id };
 }
@@ -187,18 +189,18 @@ function withComposterSaved(
   id: string | undefined,
   { newId }: GardenEditContext,
 ): GardenEditResult {
-  const binId = id ?? newId();
-  const result = saveComposterInLayout(document, details, { id: binId, editing: id !== undefined });
+  const composterId = id ?? newId();
+  const result = saveComposterInLayout(document, details, { id: composterId, editing: id !== undefined });
   if (result.error !== undefined) return { error: result.error };
-  return { document: { ...document, composters: result.composters }, id: id ? undefined : binId };
+  return { document: { ...document, composters: result.composters }, id: id ? undefined : composterId };
 }
 
-function withComposterMoved(document: GardenDocument, id: string, proposed: BedPosition): GardenEditResult {
+function withComposterMoved(document: GardenDocument, id: string, proposed: PointCm): GardenEditResult {
   const { composters = [] } = document;
-  const bin = composters.find((item) => item.id === id);
-  if (!bin) return { document };
-  const position = getComposterMovePosition(composterBounds(bin), proposed, obstacles(document));
-  if (!position || (position.xCm === bin.xCm && position.yCm === bin.yCm)) return { document };
+  const composter = composters.find((item) => item.id === id);
+  if (!composter) return { document };
+  const position = composterMovePosition(composterBounds(composter), proposed, obstacles(document));
+  if (!position || (position.xCm === composter.xCm && position.yCm === composter.yCm)) return { document };
   return {
     document: { ...document, composters: composters.map((item) => (item.id === id ? { ...item, ...position } : item)) },
   };
@@ -206,24 +208,24 @@ function withComposterMoved(document: GardenDocument, id: string, proposed: BedP
 
 // The beds with one moved as close to the proposed position as it may go; a bed that may not
 // move is the same bed, so the document stays the same.
-function movedBeds(document: GardenDocument, bedId: string, proposed: BedPosition): Bed[] {
+function movedBeds(document: GardenDocument, bedId: string, proposed: PointCm): Bed[] {
   const occupied = obstacles(document);
   return document.beds.map((bed) => {
     if (bed.id !== bedId) return bed;
-    const position = getBedMovePosition(bed, proposed, document.dimensions, occupied);
+    const position = bedMovePosition(bed, proposed, document.dimensions, occupied);
     if (!position || (position.xCm === bed.xCm && position.yCm === bed.yCm)) return bed;
     return { ...bed, ...position };
   });
 }
 
 // The beds with one resized to the bounds, or left as it was if its contents or neighbours forbid it.
-function resizedBeds(document: GardenDocument, bedId: string, bounds: BedBounds): Bed[] {
+function resizedBeds(document: GardenDocument, bedId: string, bounds: RectCm): Bed[] {
   const occupied = obstacles(document);
   return document.beds.map((bed) => {
     if (bed.id !== bedId) return bed;
     const { xCm, yCm, widthCm, lengthCm } = bounds;
     const resized = resizeBedContents(bed, { xCm, yCm, widthCm, lengthCm });
-    return !resized.error && canResizeBed(resized.bed, document.dimensions, occupied) ? resized.bed : bed;
+    return !resized.error && fitsWhereItStands(resized.bed, document.dimensions, occupied) ? resized.bed : bed;
   });
 }
 

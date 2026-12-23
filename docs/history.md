@@ -35,8 +35,8 @@ One calendar combines planned and completed activities. Select an activity to
 inspect its exact snapshot; multiple same-day records remain individually
 selectable. A planned version is labelled with its date, title, status and scope.
 **Today** returns to actual state as of today. Month navigation clamps the day to
-the last day of the target month. Completed tasks linked to history appear once;
-a removed linked record is explained without making the task incomplete.
+the last day of the target month. Completed activities linked to history appear once;
+a removed linked record is explained without making the activity incomplete.
 
 Choose **Inspect bed**
 after selecting a bed, then select an area on the drawing to open **Area details**
@@ -48,7 +48,7 @@ area highlighted. **Summary** and **Bed summary** open beside the canvas on desk
 and below it on phones, in both **Actual state** and **Drafts**. In **Actual state**,
 open **Calendar** or **Summary** to switch between their panels. Selection, pan/zoom,
 area focus, mulch display and summaries do not create saves or Undo entries.
-Double-click a bed to inspect it. **Open full calendar** opens Work and
+Double-click a bed to inspect it. **Open full calendar** opens Activities and
 Seasonal guidance with a Back action to the same editor and panel.
 Use the action controls on today's recorded map to add observations, manage
 composters or [record plant outcomes](activities.md#record-pickings-harvests-and-plant-losses).
@@ -57,16 +57,16 @@ composters or [record plant outcomes](activities.md#record-pickings-harvests-and
 
 Switch to **Drafts**, select a named draft, then choose **Go to draft**. The
 Created by filter starts with your drafts and preselects the most recently
-created one. The picker lists drafts newest first and shows each draft’s creator
+created one. The list shows the newest first, each with its creator
 and creation date. You can
 filter by another creator or show everyone. Each creator shows by their account
 email, from `list_garden_draft_creators`, which answers only for members of the
 garden and lists only its current members: a draft by someone who has left shows
 **Former member**. Authorship is the creator ID stored on the draft, so the
-picker still groups a creator's drafts by that ID when their label is
-unavailable; when the labels request fails, the picker says the names could not
-be loaded. Click the active draft name to reopen the picker for switching drafts, creating, duplicating, renaming, deleting,
-recording without scheduling, and following related activities. Returning to Drafts from Actual state opens the picker. Choosing the same draft restores its mounted editor, retaining selection, incomplete fields and Undo/Redo. Hidden
+list of drafts still groups a creator's drafts by that ID when their label is
+unavailable; when the labels request fails, the list of drafts says the names could not
+be loaded. Click the active draft name to reopen the list of drafts for switching drafts, creating, duplicating, renaming, deleting,
+recording without scheduling, and following related activities. Returning to Drafts from Actual state opens the list of drafts. Choosing the same draft restores its mounted editor, retaining selection, incomplete fields and Undo/Redo. Hidden
 editors do not respond to editing shortcuts.
 
 Select **Plan draft** in the garden or bed editor header to open the planning
@@ -83,11 +83,11 @@ inspect an activity's frozen arrangement.
 
 Use **Actual state / Drafts** in the bed header to switch between the recorded
 bed and its draft. If you haven't opened a matching draft yet, choose one from
-the picker to open its version of the bed.
+the list of drafts to open its version of the bed.
 
 New draft starts from today's latest completed state, or an empty layout with
 the garden's initial dimensions when no history exists. **New draft from this
-version** explicitly copies the inspected historical or planned arrangement.
+version** explicitly copies the historical or planned arrangement shown.
 **Duplicate draft** copies the active saved draft. Copies retain canonical
 bed/crop IDs, measurements, planting patterns, catalogue snapshots, mulch and seedbed sowings.
 Valid draft changes autosave quietly to `garden_drafts` through
@@ -101,9 +101,9 @@ change each activity will apply. Until then, **Save draft changes** saves the
 unscheduled work review with the draft. Later edits or deletion of the draft
 leave scheduled snapshots intact. See [What Myco calculates and saves](data-lifecycle.md).
 
-Use **Close draft** in the picker once the draft has completed work and no
+Use **Close draft** in the list of drafts once the draft has completed work and no
 pending scheduled activities. Use **Closed drafts → Reopen draft** to resume
-work. The picker also links to the draft's scheduled and recorded activities.
+work. The list of drafts also links to the draft's scheduled and recorded activities.
 
 Actual state/Drafts browsing preserves invalid and unapplied fields. Changing draft or
 garden, creating a copy, planning, entering correction and leaving the workspace
@@ -124,7 +124,7 @@ Care and general harvest are logged in Calendar. For a picking, final harvest
 or loss at specific positions, use the
 [plant outcome controls](activities.md#record-pickings-harvests-and-plant-losses).
 
-Use **Record this draft without scheduling** in the draft picker to record the
+Use **Record this draft without scheduling** in the list of drafts to record the
 saved draft as a whole garden or a selected bed. Choose today or an earlier
 date; the database enforces the same limit. The record keeps source draft provenance. Whole-garden
 recording empties the planner's saved rows for that draft.
@@ -154,7 +154,7 @@ value. A seedbed crop is checked as in a plant snapshot: its name and ids stop a
 crop from the draft drops the links to it, also when Undo of a planned activity
 removes them; the database refuses a draft with a link to a crop that is no
 longer in that row area. Regional sowing suggestions are calculated for the
-selected date. The Actual state balance is calculated from recorded events.
+selected date. The Actual state balance is calculated from its recorded events.
 Use **Plan draft** in the header to schedule seedbed sowing with
 the draft's reviewed quantities. **Record done** confirms how many seeds you
 actually sowed and adds those quantities to **Actual state → Seedbed**.
@@ -192,8 +192,8 @@ source, preserving scheduled/recorded snapshots.
 
 Failed writes retain fields and reuse request identities on retry. Concurrent
 changes require an explicit reload/review rather than overwriting another editor.
-Close a failed activity form and refresh its inspected version before reviewing
-a changed task again. Refresh failure after a committed action does not repeat it.
+Close a failed activity form and refresh the version shown before reviewing
+a changed activity again. Refresh failure after a committed action does not repeat it.
 
 ## Editor state and panels
 
@@ -206,4 +206,4 @@ and focus-target IDs, including while a correction opens a second editor.
 
 In Drafts, **Garden settings → Garden size** changes the current draft's
 dimensions. The same menu provides garden name, location and sharing. Manage
-draft names in the draft picker.
+draft names in the list of drafts.

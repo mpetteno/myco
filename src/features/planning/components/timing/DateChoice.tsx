@@ -32,7 +32,7 @@ export function DateChoice({ suggestedDay, date, onSuggested, onClear }: Props) 
         <div className="flex flex-wrap items-center gap-x-3">
           <p className="text-sm font-medium">{t('planning.selectedDate', { date: formatDay(date, locale) })}</p>
           <button type="button" className="min-h-11 cursor-pointer text-sm underline" onClick={onClear}>
-            {t('timeline.clearDate')}
+            {t('planning.clearDate')}
           </button>
         </div>
       )}

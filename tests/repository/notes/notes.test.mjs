@@ -62,7 +62,7 @@ test('a page of exactly 20 notes is the last one', async () => {
 
 test('the second page starts after the last note shown', async () => {
   const { requests } = fakeSupabase([{ data: page(3) }]);
-  const before = { id: 'note-04', date: '2026-05-01', createdAt: '2026-05-01T08:04:00Z' };
+  const before = { id: 'note-04', observedOn: '2026-05-01', createdAt: '2026-05-01T08:04:00Z' };
   const { hasMore } = await repository.listNotes('garden-1', {}, before);
   assert.equal(hasMore, false);
   assert.equal(

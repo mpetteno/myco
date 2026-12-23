@@ -1,5 +1,5 @@
 import type { ActivityTiming } from '@/domain/advice/activityTiming';
-import { plantSelectionKey } from '@/domain/layout/plantingPlan';
+import { cropSelectionKey } from '@/domain/layout/cropSnapshot';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import type { TranslationKey } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
@@ -27,9 +27,9 @@ export function ActivityWindow({ timing, details = false }: { timing: ActivityTi
       <ActivityWindow timing={timing} />
       {timing.crops.length > 1 && (
         <ul className="space-y-1">
-          {timing.crops.map(({ crop: plant, status, windows }) => (
-            <li key={plantSelectionKey(plant)}>
-              {display.plant(plant)} ·{' '}
+          {timing.crops.map(({ crop, status, windows }) => (
+            <li key={cropSelectionKey(crop)}>
+              {display.crop(crop)} ·{' '}
               {windows.length
                 ? windows.map((range) => formatDayRange(range.start, range.end, locale)).join(' · ')
                 : t(emptyCropWindowKeys[status])}

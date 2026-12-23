@@ -6,7 +6,7 @@ import type {
   BedPageActions,
   BedPageFrame,
   BedPageGarden,
-  BedPageSession,
+  BedPageHost,
 } from '@/features/layout-editor/bed/types/bedPage';
 import type { GardenEditorModel } from '@/features/layout-editor/garden/types/gardenEditor';
 
@@ -14,20 +14,20 @@ type Props = { editor: GardenEditorModel; bed: Bed; feedback: ReactNode };
 
 /** The garden editor with one bed open in the bed editor. */
 export function GardenBedEditor({ editor, bed, feedback }: Props) {
-  const { session, draft, correction, persistence, layout, view, send, handlers, garden: saved, active } = editor;
+  const { host, draft, correction, persistence, layout, view, send, viewActions, garden: saved, active } = editor;
   const draftHistory = draft?.draftHistory;
   const fromRecap = draft?.phoneBedOrigin === bed.id;
   const garden: BedPageGarden = {
     gardenId: saved.id,
-    getCurrent: editor.savedGarden,
+    lastSavedGarden: editor.savedGarden,
     status: persistence.status,
     locked: persistence.locked,
     canEdit: persistence.canEdit,
     areaClipboard: editor.areaClipboard,
   };
-  const workspace: BedPageSession = {
+  const workspace: BedPageHost = {
     active,
-    initialAdvice: view.bedAdvice,
+    adviceOrigin: view.adviceOrigin,
     planning: editor.advicePlanning,
     draftHistory: draftHistory && {
       open: view.historyOpen,
@@ -35,18 +35,18 @@ export function GardenBedEditor({ editor, bed, feedback }: Props) {
       onToggle: () => send({ type: 'historyToggled' }),
       onClose: () => send({ type: 'historyClosed' }),
     },
-    workflowBusy: session.busy,
+    workflowBusy: host.busy,
     workflowActions: correction ? (
       <>
         {correction.primaryAction}
         {correction.secondaryAction}
       </>
     ) : undefined,
-    historyRevision: draft?.historyRevision,
-    historyDraft: !!correction,
+    recordsRevision: draft?.recordsRevision,
+    correctingRecord: !!correction,
     returnToBedRecap: fromRecap,
   };
-  const frame: BedPageFrame = { feedback, renderHeader: session.renderHeader, handle: editor.bedPage };
+  const frame: BedPageFrame = { feedback, renderHeader: host.renderHeader, handle: editor.bedPage };
   const actions: BedPageActions = {
     onSaveDetails: (details) => layout.saveBed(details, bed.id),
     onSavePlan: (plans, size) => layout.saveBedPlan(bed.id, plans, size),
@@ -56,9 +56,9 @@ export function GardenBedEditor({ editor, bed, feedback }: Props) {
       send({ type: 'bedClosed' });
       if (fromRecap) draft?.onReturnToBedRecap?.();
     },
-    onDelete: () => handlers.removeBed(bed.id),
+    onDelete: () => viewActions.removeBed(bed.id),
     onCopy: editor.clipboard.copy,
     copyMessage: editor.clipboard.feedback.text,
   };
-  return <BedPage key={bed.id} bed={bed} garden={garden} session={workspace} frame={frame} actions={actions} />;
+  return <BedPage key={bed.id} bed={bed} garden={garden} host={workspace} frame={frame} actions={actions} />;
 }

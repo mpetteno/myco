@@ -10,9 +10,9 @@ import { TextField } from '@/shared/ui/TextField';
 
 import { GuideTopicList } from './GuideTopicList';
 
-type Props = { search: GuideSearch; phone: boolean };
+type Props = { search: GuideSearch; phoneLayout: boolean };
 
-export function GuideIndex({ search, phone }: Props) {
+export function GuideIndex({ search, phoneLayout }: Props) {
   const { t } = useI18n();
   const searchField = useRef<HTMLInputElement>(null);
   const { query, indexOpen, updateSearch } = search;
@@ -22,7 +22,7 @@ export function GuideIndex({ search, phone }: Props) {
       className="flex max-h-[50%] min-h-0 min-w-0 shrink-0 flex-col border-b border-stone-200 bg-white md:max-h-none md:border-r md:border-b-0 dark:border-stone-800 dark:bg-stone-900"
     >
       <div className="shrink-0 space-y-2 px-4 py-3 md:px-5 md:pt-6">
-        {!phone && <h2 className="hidden text-base font-semibold md:block">{t('guide.index')}</h2>}
+        {!phoneLayout && <h2 className="hidden text-base font-semibold md:block">{t('guide.index')}</h2>}
         <div className="flex items-end gap-2">
           <div className="min-w-0 flex-1">
             <TextField
@@ -34,9 +34,9 @@ export function GuideIndex({ search, phone }: Props) {
               onChange={(event) => updateSearch(event.target.value)}
             />
           </div>
-          {!phone && <GuideIndexToggle search={search} />}
+          {!phoneLayout && <GuideIndexToggle search={search} />}
         </div>
-        {phone && (
+        {phoneLayout && (
           <Button variant="secondary" width="auto" aria-haspopup="dialog" onClick={search.openIndex}>
             {t('guide.index')}
           </Button>
@@ -54,7 +54,7 @@ export function GuideIndex({ search, phone }: Props) {
         )}
         <StatusText>{search.terms.length > 0 && matchStatus(search.topics.length, t)}</StatusText>
       </div>
-      {!phone && (
+      {!phoneLayout && (
         <div
           id="guide-topic-list"
           className={`${indexOpen ? 'block' : 'hidden'} min-h-0 overflow-y-auto overscroll-contain px-3 pb-3 md:block md:px-4 md:pb-5`}

@@ -5,10 +5,10 @@
  */
 
 import { effectiveGuidance } from '@/domain/catalogue/cropGuidance';
-import type { ReferenceData } from '@/domain/catalogue/referenceModel';
 import type { FeedLevel } from '@/domain/catalogue/referenceOptions';
+import type { ReferenceTablesWithCrops } from '@/domain/catalogue/referenceTables';
 
-declare const data: ReferenceData;
+declare const data: ReferenceTablesWithCrops;
 
 const care = effectiveGuidance(data, 'crop', 'variety');
 

@@ -17,7 +17,7 @@ export function PhoneRetry({ message, disabled = false, onRetry }: Props) {
         {t(message)}
       </p>
       <Button variant="secondary" disabled={disabled} onClick={onRetry}>
-        {t('translation.retry')}
+        {t('common.retry')}
       </Button>
     </div>
   );

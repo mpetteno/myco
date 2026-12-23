@@ -17,7 +17,7 @@ type Props = {
 
 /** The side panel of a bed's tools or summary, or of the garden's summary. Closed on a wide screen it stays in place, hidden, and keeps what was typed in it. */
 export function InspectorPanel({ title, subtitle, open, focusTarget, onClose, children, phoneBackLabel }: Props) {
-  const phone = usePhoneLayout();
+  const phoneLayout = usePhoneLayout();
   const panel = (
     <EditorSidebar
       id="bed-inspector"
@@ -31,7 +31,7 @@ export function InspectorPanel({ title, subtitle, open, focusTarget, onClose, ch
     </EditorSidebar>
   );
   // A phone shows the panel as a page, so a closed one is not there.
-  if (phone) return open ? panel : null;
+  if (phoneLayout) return open ? panel : null;
   return (
     <div hidden={open === false} className={wideDisplay(open)}>
       {panel}

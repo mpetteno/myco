@@ -1,5 +1,5 @@
 import { areaKey } from '@/domain/layout/areaPlan';
-import { plantSelectionKey } from '@/domain/layout/plantingPlan';
+import { cropSelectionKey } from '@/domain/layout/cropSnapshot';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import type { GroundSummary } from '@/features/drafts/types/historyPanel';
 import { useI18n } from '@/shared/i18n/I18nProvider';
@@ -17,7 +17,7 @@ export function GroundDetails({
 }) {
   const { t, locale } = useI18n();
   const display = useCatalogueText();
-  const cropNames = details.current.map(({ crop }) => display.plant(crop)).join(', ');
+  const cropNames = details.current.map(({ crop }) => display.crop(crop)).join(', ');
   return (
     <dl className="space-y-3">
       {!hideCurrent && (
@@ -32,12 +32,12 @@ export function GroundDetails({
           <dd>
             {details.previous.length ? (
               <ul className="space-y-2">
-                {details.previous.map(({ crop: plant, lastDate }) => (
-                  <li key={plantSelectionKey(plant)}>
+                {details.previous.map(({ crop, lastDate }) => (
+                  <li key={cropSelectionKey(crop)}>
                     <div>
-                      {display.plant(plant)}
-                      {plant.familyName && (
-                        <> · {display.field('plant_families', { id: plant.familyId }, 'name', plant.familyName)}</>
+                      {display.crop(crop)}
+                      {crop.familyName && (
+                        <> · {display.field('plant_families', { id: crop.familyId }, 'name', crop.familyName)}</>
                       )}
                     </div>
                     <div className={`text-xs ${mutedText}`}>

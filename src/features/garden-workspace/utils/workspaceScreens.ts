@@ -10,9 +10,9 @@ import type { HeaderPage } from '@/features/garden-workspace/types/workspaceHead
 import type {
   ActionFormScreen,
   FullCalendarScreen,
-  InspectionCommands,
+  WorkspaceActualStateCommands,
   PageScreen,
-  InspectionData,
+  WorkspaceActualStateData,
   PhoneRecapScreen,
   ScreenShown,
   ScreenValues,
@@ -25,11 +25,11 @@ import {
 } from '@/features/garden-workspace/utils/draftScreens';
 import { readEntry } from '@/features/garden-workspace/utils/workspaceReads';
 import type { NotesGarden } from '@/features/notes/types/gardenNotes';
-import { dayKey } from '@/shared/units/days';
+import { localDay } from '@/shared/units/days';
 
 /** What shows, with the two facts around it that every screen reads. */
 export function screenShown(parts: WorkspaceParts): ScreenShown {
-  return { ...parts.shown, phone: parts.phone, active: parts.props.active !== false };
+  return { ...parts.shown, phoneLayout: parts.phoneLayout, active: parts.props.active !== false };
 }
 
 /** What the workspace page draws itself, around its screens. */
@@ -39,14 +39,14 @@ export function pageScreen(parts: WorkspaceParts, shown: ScreenShown): PageScree
     model: parts.model,
     shown,
     data: {
-      garden: parts.metadata,
+      garden: parts.garden,
       draft: parts.draft,
       correction: parts.correction,
       notes: parts.notes,
       notesGarden: notesGarden(parts, shown),
       phoneVisited: parts.phoneVisited,
-      fullOpen: parts.fullOpen,
-      fullVisit: parts.fullVisit,
+      fullCalendarOpen: parts.fullCalendarOpen,
+      fullCalendarVisited: parts.fullCalendarVisited,
     },
     commands: {
       discard: () => {
@@ -64,41 +64,41 @@ export function pageScreen(parts: WorkspaceParts, shown: ScreenShown): PageScree
 
 /** The page the headers read: where the workspace stands, the ways out of it and its notices. */
 export function headerPage(parts: WorkspaceParts, shown: ScreenShown): HeaderPage {
-  const { send, request } = parts;
+  const { send, whenLeaveAllowed } = parts;
   return {
     data: {
-      phone: shown.phone,
+      phoneLayout: shown.phoneLayout,
       today: parts.today,
       page: parts.page,
       gardenView: parts.gardenView,
-      gardenName: parts.metadata.name,
-      inspection: parts.inspection,
-      phoneInspection: parts.phoneInspection,
+      gardenName: parts.garden.name,
+      shownState: parts.shownState,
+      phoneFocus: parts.phoneFocus,
       phoneBedEdit: parts.phoneBedEdit,
       draft: parts.draft,
       correction: parts.correction,
       acting: !!parts.action,
-      chooserOpen: parts.chooserOpen,
-      choosingDraft: shown.choosingDraft,
+      draftListOpen: parts.draftListOpen,
+      draftListShown: shown.draftListShown,
       busy: parts.busy,
       reading: parts.dayRead.reading,
       workLoaded: parts.workLoaded,
       workError: parts.workError,
     },
     commands: {
-      request,
+      whenLeaveAllowed,
       chooseGardens: parts.chooseGardens,
       changePage: parts.changePage,
       changeGardenView: parts.changeGardenView,
       backFromPhoneDraft: parts.backFromPhoneDraft,
-      beginPlan: (bedId) => parts.beginDraft('plan', { bedId }),
-      openDraftPicker: (bedId) => send({ type: 'pickerOpened', bedId }),
+      beginPlan: (bedId) => parts.openDraftDialog('plan', { bedId }),
+      openDraftList: (bedId) => send({ type: 'draftListOpened', bedId }),
       openDraftActions: () => send({ type: 'draftActionsOpened' }),
-      closePhoneInspection: () => request(() => send({ type: 'phoneInspectionClosed' })),
+      closePhoneFocus: () => whenLeaveAllowed(() => send({ type: 'phoneFocusClosed' })),
       openNotes: parts.openNotes,
     },
     notices: {
-      error: parts.feedbackMessage || undefined,
+      error: parts.bannerError,
       refreshing: parts.refreshing,
       retry: () => {
         parts.clearError();
@@ -112,26 +112,26 @@ export function headerPage(parts: WorkspaceParts, shown: ScreenShown): HeaderPag
 
 /** The values of the screens of the workspace. */
 export function screenValues(parts: WorkspaceParts, shown: ScreenShown): ScreenValues {
-  const { metadata, busy, action, seedbedEvents, handleSelection } = parts;
+  const { garden, busy, action, seedbedEvents, handleSelection } = parts;
   return {
-    inspection: { model: parts.model, shown, data: inspectionData(parts), commands: inspectionCommands(parts) },
+    actualState: { model: parts.model, shown, data: actualStateData(parts), commands: actualStateCommands(parts) },
     phoneRecap: phoneRecap(parts, shown),
-    fullSelection: {
-      data: { gardenId: metadata.id, busy, recordPending: busy || !!action, seedbedEvents },
-      commands: { act: (kind, selection, garden) => handleSelection(kind, selection, 'full', garden) },
+    fullCalendarSelection: {
+      data: { gardenId: garden.id, busy, recordPending: busy || !!action, seedbedEvents },
+      commands: { act: (kind, selection, garden) => handleSelection(kind, selection, 'fullCalendar', garden) },
     },
     drafts: draftsScreen(parts, shown),
     draftEditor: draftEditorScreen(parts, shown),
     correctionEditor: correctionEditorScreen(parts, shown),
     draftActions: draftActionsScreen(parts),
     fullCalendar: fullCalendar(parts, shown),
-    standalonePlanner: {
+    draftPlanVisible: {
       shown,
       data: { busy },
       commands: {
-        close: () => parts.request(() => parts.send({ type: 'dialogClosed' })),
+        close: () => parts.whenLeaveAllowed(() => parts.send({ type: 'dialogClosed' })),
       },
-      heading: parts.plannerHeading,
+      heading: parts.draftPlanHeading,
     },
     actionForm: actionForm(parts, shown),
   };
@@ -141,55 +141,55 @@ export function screenValues(parts: WorkspaceParts, shown: ScreenShown): ScreenV
 // read are offered to be read again.
 function notesGarden(parts: WorkspaceParts, shown: ScreenShown): NotesGarden {
   return {
-    id: parts.metadata.id,
-    name: parts.metadata.name,
+    id: parts.garden.id,
+    name: parts.garden.name,
     targets: parts.targets,
-    locationsUnavailable: shown.phone && parts.locationsUnavailable,
+    locationsUnavailable: shown.phoneLayout && parts.locationsUnavailable,
     onRetryLocations: parts.refreshPhone,
   };
 }
 
-function inspectionData(parts: WorkspaceParts): InspectionData {
+function actualStateData(parts: WorkspaceParts): WorkspaceActualStateData {
   const { workLoaded, workError, seedbedError } = parts;
   return {
-    garden: parts.metadata,
+    garden: parts.garden,
     entries: parts.entries,
-    events: parts.events,
+    records: parts.records,
     seedbedEvents: parts.seedbedEvents,
     seedbedError,
-    currentEvent: parts.currentEvent,
-    currentInspection: parts.currentInspection,
+    currentRecord: parts.currentRecord,
+    latestRecordShown: parts.latestRecordShown,
     workLoaded,
     workError,
     busy: parts.busy,
     reading: parts.dayRead.reading,
     refreshing: parts.refreshing,
-    statistics: { value: parts.inspectedStatistics, loaded: workLoaded, incomplete: seedbedError || workError },
+    statistics: { value: parts.shownStatistics, loaded: workLoaded, incomplete: seedbedError || workError },
   };
 }
 
-function inspectionCommands(parts: WorkspaceParts): InspectionCommands {
-  const { send, inspectionBed, handleSelection, returnToCalendarDay, refresh } = parts;
+function actualStateCommands(parts: WorkspaceParts): WorkspaceActualStateCommands {
+  const { send, focusedBed, handleSelection, returnToCalendarDay, refresh } = parts;
   return {
     settings: parts.settings,
     focusBed: (bed) => send({ type: 'bedFocused', bed }),
     openDrafts: () => parts.changePage('drafts'),
     act: (kind, selection) => {
-      if (kind === 'revise') send({ type: 'inspectionCalendarOpened' });
-      handleSelection(kind, selection, 'inspection');
+      if (kind === 'revise') send({ type: 'actualStateCalendarOpened' });
+      handleSelection(kind, selection, 'actualState');
     },
-    toggleCalendar: parts.toggleInspectionCalendar,
-    closeCalendar: parts.closeInspectionCalendar,
+    toggleCalendar: parts.toggleActualStateCalendar,
+    closeCalendar: parts.closeActualStateCalendar,
     openFullCalendar: parts.openFullCalendar,
     showDate: (date) => parts.showDate(date),
-    showToday: () => returnToCalendarDay(dayKey()),
+    showToday: () => returnToCalendarDay(localDay()),
     returnToCalendarDay,
     showCalendarRecord: parts.showCalendarRecord,
     openEntry: (entry) =>
       parts.openActivity(
         () => readEntry(entry),
-        entry.task?.activityType,
-        !entry.bedId || entry.bedId === inspectionBed?.id ? inspectionBed : undefined,
+        entry.activity?.activityType,
+        !entry.bedId || entry.bedId === focusedBed?.id ? focusedBed : undefined,
         { fromCalendar: true },
       ),
     refreshDay: () => void refresh(),
@@ -199,24 +199,24 @@ function inspectionCommands(parts: WorkspaceParts): InspectionCommands {
     savePlantOutcome: parts.savePlantOutcome,
     saveComposters: parts.saveComposters,
     openNotes: parts.openNotes,
-    closeDirectComposter: () => send({ type: 'phoneInspectionClosed' }),
+    closeDirectComposter: () => send({ type: 'phoneFocusClosed' }),
   };
 }
 
 function phoneRecap(parts: WorkspaceParts, shown: ScreenShown): PhoneRecapScreen {
-  const { actualRecord, currentRecap, currentEvent, workLoaded, workError, actualReadError } = parts;
+  const { actualRecord, currentRecap, currentRecord, workLoaded, workError, actualReadError } = parts;
   return {
     shown,
     data: {
       place: {
         garden: parts.actualGarden,
-        name: parts.metadata.name,
+        name: parts.garden.name,
         recordedDate: currentRecap || workError ? actualRecord?.date : undefined,
         settings: parts.settings,
         notes: notesGarden(parts, shown),
       },
       status: {
-        recapLoading: !workLoaded || (!!currentEvent && !currentRecap && !actualReadError && !workError),
+        recapLoading: !workLoaded || (!!currentRecord && !currentRecap && !actualReadError && !workError),
         recapError: actualReadError,
         workLoaded,
         workError,
@@ -243,24 +243,24 @@ function phoneRecap(parts: WorkspaceParts, shown: ScreenShown): PhoneRecapScreen
 }
 
 function fullCalendar(parts: WorkspaceParts, shown: ScreenShown): FullCalendarScreen {
-  const { send, fullSelection } = parts;
+  const { send, fullCalendarSelection } = parts;
   return {
     shown,
     data: {
-      open: parts.fullOpen,
+      open: parts.fullCalendarOpen,
       garden: parts.actualGarden,
-      gardenName: parts.metadata.name,
+      gardenName: parts.garden.name,
       backLabel: parts.props.fullCalendar.backLabel,
-      initialDay: parts.inspection.date,
-      selection: fullSelection,
+      initialDay: parts.shownState.date,
+      selection: fullCalendarSelection,
     },
     commands: {
       close: parts.closeFullCalendar,
-      openEntry: parts.openFullEntry,
-      plan: parts.planFromFull,
+      openEntry: parts.openFullCalendarEntry,
+      plan: parts.planFromFullCalendar,
       back: () => {
-        if (shown.inline === 'full') parts.request(() => send({ type: 'dialogClosed' }));
-        else parts.fullSelectionClosed();
+        if (shown.inlineDialogSurface === 'fullCalendar') parts.whenLeaveAllowed(() => send({ type: 'dialogClosed' }));
+        else parts.fullCalendarSelectionClosed();
       },
     },
   };
@@ -269,7 +269,7 @@ function fullCalendar(parts: WorkspaceParts, shown: ScreenShown): FullCalendarSc
 function actionForm(parts: WorkspaceParts, shown: ScreenShown): ActionFormScreen {
   const { action, send } = parts;
   // A change saved from the full calendar may be another garden's: the calendar reads it again.
-  const fromFull = action?.surface === 'full';
+  const fromFull = action?.surface === 'fullCalendar';
   return {
     model: parts.model,
     shown,
@@ -278,15 +278,15 @@ function actionForm(parts: WorkspaceParts, shown: ScreenShown): ActionFormScreen
       close: () => send({ type: 'dialogClosed' }),
       draftChanged: (value) => parts.adoptDraft(value, action?.bedId ?? parts.bedToOpen?.id),
       unplanned: (id) => {
-        parts.taskRemoved(id);
+        parts.activityRemoved(id);
         if (fromFull) parts.otherWorkChanged();
       },
       planSaved: (scheduled, close) => {
-        parts.tasksSaved(scheduled);
+        parts.activitiesSaved(scheduled);
         if (fromFull) parts.otherWorkChanged();
         if (close) send({ type: 'dialogClosed' });
         // Work recorded from the plan changes what Actual state shows, so its view is read again.
-        void parts.refresh(scheduled.some((task) => task.status === 'completed') ? 'readDayAgain' : 'keepDay');
+        void parts.refresh(scheduled.some((activity) => activity.status === 'completed') ? 'readDayAgain' : 'keepDay');
       },
       submit: parts.submit,
     },

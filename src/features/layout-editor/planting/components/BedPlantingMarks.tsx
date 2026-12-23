@@ -3,7 +3,7 @@ import type { Bed } from '@/domain/layout/bed';
 import { previewPlan } from '@/domain/layout/planPreview';
 import { AreaSurfaceMarks } from '@/features/layout-editor/area/components/AreaSurfaceMarks';
 import { MulchMarks } from '@/features/layout-editor/mulch/components/MulchMarks';
-import { useCropColor } from '@/features/layout-editor/planting/hooks/CropColorContext';
+import { useCropColor } from '@/features/layout-editor/planting/hooks/CropColorIndexContext';
 
 import { BedAreaBoundaryMarks } from './BedAreaBoundaryMarks';
 import { PlantingMarks } from './PlantingMarks';

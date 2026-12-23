@@ -16,7 +16,7 @@ import {
   visible,
 } from '../../support/ui/workspace.mjs';
 
-const bin = { id: crypto.randomUUID(), name: 'Bin', shape: 'cube', sideCm: 50, xCm: 450, yCm: 450 };
+const composter = { id: crypto.randomUUID(), name: 'Bin', shape: 'cube', sideCm: 50, xCm: 450, yCm: 450 };
 const composterForm = () => visible('aside form').find((form) => form.querySelector('#composter-name'));
 
 const alerts = () =>
@@ -25,21 +25,21 @@ const alerts = () =>
     .join(' ');
 
 async function openBin() {
-  await open({ historyEvents: [record('current', day(), { ...garden, composters: [bin] })] });
-  await act(async () => canvasProps('garden').selection.onSelect(bin.id, { activate: true }));
+  await open({ records: [record('current', day(), { ...garden, composters: [composter] })] });
+  await act(async () => canvasProps('garden').selection.onSelect(composter.id, { openDetails: true }));
 }
 
 test('a composter that fails to save keeps the form as typed and says why', async () => {
   await open();
-  await switchPage('inspect');
+  await switchPage('actualState');
   await click('Add composter');
   await change(document.getElementById('composter-side'), '100');
   f().failing('saveComposter');
-  const records = f().historyEvents.length;
+  const records = f().records.length;
   await act(async () => composterForm().requestSubmit());
   assert.match(alerts(), /Could not connect\. Check your connection and try again\./);
   assert.equal(document.getElementById('composter-side').value, '100');
-  assert.equal(f().historyEvents.length, records);
+  assert.equal(f().records.length, records);
 });
 
 test('a fill level that fails to save stays chosen and says it was not saved', async () => {
@@ -85,7 +85,7 @@ test('a fill level whose answer was lost shows as saved once its form is opened 
   await click('Save fill level');
   assert.match(alerts(), /Could not connect\. Check your connection and try again\./);
   await click('Hide controls');
-  await act(async () => canvasProps('garden').selection.onSelect(bin.id, { activate: true }));
+  await act(async () => canvasProps('garden').selection.onSelect(composter.id, { openDetails: true }));
   assert.equal(document.getElementById('composter-fill-level').value, '60');
   assert.equal(button('Save fill level').disabled, true, 'the saved level is the latest reading');
   assert.equal(f().fillReadings.length, 1);
@@ -116,7 +116,7 @@ test('a retried fill level answered after the store read the readings again show
 const readings = [1, 2, 3].map((order) => ({
   id: `reading-${order}`,
   gardenId: garden.id,
-  binId: bin.id,
+  composterId: composter.id,
   percent: order * 20,
   recordedAt: `2026-03-0${order}T08:00:00.000Z`,
   order,
@@ -124,11 +124,11 @@ const readings = [1, 2, 3].map((order) => ({
 
 test('Load older readings adds the readings before the oldest one shown', async () => {
   await open({
-    historyEvents: [record('current', day(), { ...garden, composters: [bin] })],
+    records: [record('current', day(), { ...garden, composters: [composter] })],
     fillReadings: structuredClone(readings),
     fillPageSize: 2,
   });
-  await act(async () => canvasProps('garden').selection.onSelect(bin.id, { activate: true }));
+  await act(async () => canvasProps('garden').selection.onSelect(composter.id, { openDetails: true }));
   assert.deepEqual(levels(), ['60%', '40%']);
   await click('Load older readings');
   assert.deepEqual(levels(), ['60%', '40%', '20%']);
@@ -137,11 +137,11 @@ test('Load older readings adds the readings before the oldest one shown', async 
 
 test('a refresh after a conflict reads the latest readings again and drops the older ones shown', async () => {
   await open({
-    historyEvents: [record('current', day(), { ...garden, composters: [bin] })],
+    records: [record('current', day(), { ...garden, composters: [composter] })],
     fillReadings: structuredClone(readings),
     fillPageSize: 2,
   });
-  await act(async () => canvasProps('garden').selection.onSelect(bin.id, { activate: true }));
+  await act(async () => canvasProps('garden').selection.onSelect(composter.id, { openDetails: true }));
   await click('Load older readings');
   // Someone else records a level meanwhile.
   f().fillReadings.unshift({

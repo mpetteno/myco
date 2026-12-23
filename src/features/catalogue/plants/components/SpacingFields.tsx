@@ -3,19 +3,26 @@ import { Hint } from '@/shared/ui/Hint';
 import { NumberField } from '@/shared/ui/NumberField';
 
 type SpacingFieldsProps = {
-  plant: string;
-  row: string;
-  onPlant: (value: string) => void;
-  onRow: (value: string) => void;
+  plantSpacingCm: string;
+  rowSpacingCm: string;
+  onPlantSpacing: (value: string) => void;
+  onRowSpacing: (value: string) => void;
   disabled: boolean;
   inherits: boolean;
 };
 
-export function SpacingFields({ plant, row, onPlant, onRow, disabled, inherits }: SpacingFieldsProps) {
+export function SpacingFields({
+  plantSpacingCm: plant,
+  rowSpacingCm: row,
+  onPlantSpacing: onPlant,
+  onRowSpacing: onRow,
+  disabled,
+  inherits,
+}: SpacingFieldsProps) {
   const { t } = useI18n();
   return (
     <fieldset disabled={disabled} className="space-y-3">
-      <legend className="mb-2 text-sm font-medium">{t('translation.spacing')}</legend>
+      <legend className="mb-2 text-sm font-medium">{t('catalogue.recommendedSpacing')}</legend>
       <NumberField
         id="catalogue-plant-spacing"
         label={t('editor.betweenPlants')}
@@ -32,7 +39,7 @@ export function SpacingFields({ plant, row, onPlant, onRow, disabled, inherits }
         value={row}
         onChange={(event) => onRow(event.target.value)}
       />
-      <Hint>{inherits ? t('translation.familySpacingHelp') : t('translation.defaultSpacingHelp')}</Hint>
+      <Hint>{inherits ? t('catalogue.familySpacingHelp') : t('catalogue.defaultSpacingHelp')}</Hint>
     </fieldset>
   );
 }

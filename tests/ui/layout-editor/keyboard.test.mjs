@@ -18,7 +18,7 @@ import {
   root,
   setRoot,
   layoutEditorFixture,
-  WorkspaceNavigation,
+  WorkspaceNavigationProvider,
 } from '../../support/ui/layout-editor.mjs';
 import { inWorkspace } from '../../support/ui/navigation.mjs';
 
@@ -39,13 +39,13 @@ async function open(beds = [bed], options = {}) {
   globalThis.__fixture = layoutEditorFixture({
     saves: [],
     save: async () => {},
-    historyEvents: [],
+    records: [],
     historyDocument: document,
     seedMixtures: [],
     mulchCatalogue: { types: [straw, chips] },
     catalogue: {
       families: [{ id: 'family-a', name: 'Family A', notes: '', version: 1, plantSpacingCm: 30, rowSpacingCm: 40 }],
-      plants: [
+      crops: [
         {
           id: 'type-a',
           familyId: 'family-a',
@@ -64,10 +64,10 @@ async function open(beds = [bed], options = {}) {
   await act(async () =>
     root.render(
       inWorkspace(
-        { WorkspaceNavigation },
+        { WorkspaceNavigationProvider },
         createElement(GardenPage, {
           garden: { ...document, id: 'garden-a', ownerId: 'owner-a', version: 1, updatedAt: '2026-01-01' },
-          actions: {
+          screenCallbacks: {
             onSaved() {},
             onReload: async () => {},
             onDiscardChanges() {},
@@ -146,7 +146,7 @@ test('areas copy their planting snapshots and ordered mulch independently, and u
   await key('z', { ctrlKey: true, shiftKey: true });
   assert.deepEqual(canvasProps().plan.areas[1], pasted);
   assert.deepEqual(globalThis.__fixture.saves.at(-1).beds[0].areaPlan, canvasProps().plan);
-  assert.equal(globalThis.__fixture.historyEvents.length, 0);
+  assert.equal(globalThis.__fixture.records.length, 0);
 });
 
 test('focused areas support copy/paste and the same undo/redo history as the bed editor', async () => {
@@ -334,10 +334,10 @@ test('mixed areas copy component and mulch snapshots independently and Undo/Redo
   assert.equal(pasted.yCm, 80);
   assert.notEqual(pasted.id, area.id);
   assert.notEqual(pasted.mulch[0].id, area.mulch[0].id);
-  assert.ok(pasted.pattern.entries.every((entry, index) => entry.id !== area.pattern.entries[index].id));
+  assert.ok(pasted.pattern.components.every((entry, index) => entry.id !== area.pattern.components[index].id));
   assert.deepEqual(
-    pasted.pattern.entries.map((entry) => entry.crop),
-    area.pattern.entries.map((entry) => entry.crop),
+    pasted.pattern.components.map((entry) => entry.crop),
+    area.pattern.components.map((entry) => entry.crop),
   );
   await key('z');
   assert.equal(canvasProps().plan.areas.length, 1);
@@ -371,7 +371,7 @@ test('pasting mixed rows into another bed keeps its single-crop row, and Undo an
   assert.equal(plan.areas[0].pattern.kind, 'single');
   assert.equal(plan.areas[1].pattern.kind, 'alternating');
   assert.equal(copied.yCm, 80);
-  assert.notEqual(copied.pattern.entries[0].id, area.pattern.entries[0].id);
+  assert.notEqual(copied.pattern.components[0].id, area.pattern.components[0].id);
   await key('z');
   assert.equal(canvasProps().plan.version, 6);
   assert.equal(canvasProps().plan.areas.length, 1);
@@ -393,7 +393,7 @@ test('mixed split restarts the pattern with fresh IDs and rejects a further spli
     second = plan.areas[1];
   assert.equal(plan.areas.length, 2);
   assert.equal(second.widthCm, 50);
-  assert.ok(second.pattern.entries.every((entry, index) => entry.id !== area.pattern.entries[index].id));
+  assert.ok(second.pattern.components.every((entry, index) => entry.id !== area.pattern.components[index].id));
   const before = globalThis.__fixture.saves.length;
   await click('Split selected area');
   assert.equal(globalThis.__fixture.saves.length, before);

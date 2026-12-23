@@ -33,7 +33,7 @@ focus. Its Undo is the editor's Undo: it brings the bed back, selects it and
 puts the focus on the drawing. The message goes with the next change to the
 garden, when its Undo would no longer mean the bed.
 
-## Using the planner
+## Using the bed editor
 
 For alternating crops by whole row or plant by plant within each row, use the
 Pattern selector in Plant rows. Use separate areas for spatial crop blocks. See [mixed crop planting](mixed-crop-planting.md)
@@ -94,7 +94,7 @@ top-left corner. **Plant clearances** separately edits four minimum gaps from
 that rectangle to plant centres. Top/Right/Bottom/Left follow the original bed
 axes through view rotation and changes in row direction. Inputs use 5 cm steps
 and cannot be below the saved crop minimum. Reset restores that saved default.
-Actual gaps appear beside the inputs and in the recap; balanced placement can
+Actual gaps appear beside the inputs and in the summary; balanced placement can
 leave larger gaps. Overrides stay in cm when areas or beds resize.
 
 For example, two lengthwise rows in a 100 cm wide area with a 40 cm target row
@@ -139,13 +139,13 @@ Switching controls keeps the draft. Shared references are managed separately on
 also appear in the main garden drawing. Garden copy/delete keyboard shortcuts
 are inactive inside the bed editor to protect the bed while working with areas.
 
-## Garden recap
+## Garden summary
 
 The garden toolbar also has **Summary**. It groups plants by their saved type ID
 across every displayed bed, using the same geometry, spacing overrides and
 per-area border clearances as the drawing. It shows the total bed footprint in m²,
 including beds with no planting plan. When a record is displayed, totals follow
-its saved scene. Opening the recap never saves an edit or creates a record. A
+its saved scene. Opening the summary never saves an edit or creates a record. A
 malformed planting plan leaves the footprint available but
 explains why complete plant totals are unavailable.
 

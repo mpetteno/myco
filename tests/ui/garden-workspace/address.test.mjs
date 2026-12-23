@@ -253,7 +253,7 @@ test('the address of the drafts opens the list of drafts, and /seedbed the seedb
   await act(async () => root.unmount());
   startAt('/g/garden-a/seedbed');
   await open();
-  assert.equal(selectedPage(), 'inspect');
+  assert.equal(selectedPage(), 'actualState');
   assert.equal(selectedGardenView(), 'Seedbed');
   assert.equal(path(), '/g/garden-a/seedbed');
 });
@@ -271,7 +271,7 @@ test('the address follows the page, the draft and the seedbed view, in the same 
   assert.equal(path(), '/g/garden-a/drafts/draft-a');
   await click('Choose draft');
   assert.equal(path(), '/g/garden-a/drafts', 'the list of drafts is open again');
-  await switchPage('inspect');
+  await switchPage('actualState');
   assert.equal(path(), '/g/garden-a');
   assert.equal(window.history.length, entries);
 });
@@ -380,7 +380,7 @@ test('the Undo message of a removed bed goes when the editor is left for another
   await goTo('Gardens');
   await click('Undo');
   await removeBed();
-  await switchPage('inspect');
+  await switchPage('actualState');
   assert.equal(undoToast(), null);
 });
 
@@ -468,7 +468,7 @@ test("under the catalogue's address the garden starts on its first page, whateve
   await open();
   await click('Back to garden');
   assert.equal(screen(), 'gardens');
-  assert.equal(selectedPage(), 'inspect');
+  assert.equal(selectedPage(), 'actualState');
   assert.equal(path(), '/g/garden-a');
 });
 

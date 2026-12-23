@@ -26,11 +26,12 @@ const forbidden = {
 // the areas form layers, as docs/architecture.md, "Layers", lists them.
 const areaImports = {
   'actual-state': {
-    calendar: "Its calendar and harvest views draw the month grid and the harvest agenda, and a task's work preview.",
+    calendar:
+      "Its calendar and harvest views draw the month grid and the harvest agenda, and an activity's work preview.",
     canvas: 'Its garden and bed drawings move with the camera.',
     catalogue: "It names crops in the person's language.",
     composters: "It shows a composter's details, fill and form, and the work recorded on it.",
-    'layout-editor': "It draws the garden and a bed's areas, with the garden's settings, recap and summary.",
+    'layout-editor': "It draws the garden and a bed's areas, with the garden's settings and summary.",
     notes: "Its composter and seedbed screens draw the phone's note actions.",
     planning: "It records work with the planner's work fields, transplant positions and green manure advice.",
     seedbed: "It shows, records and completes the seedbed's sowings.",
@@ -60,15 +61,15 @@ const areaImports = {
     seedbed: "A draft's history shows a seedbed event.",
   },
   'garden-workspace': {
-    'actual-state': 'The workspace shows Actual state, its timeline and its details.',
-    calendar: "It opens the full calendar and previews a task's work on a phone.",
+    'actual-state': 'The workspace shows Actual state, its change dialogs and its details.',
+    calendar: "It opens the full calendar and previews an activity's work on a phone.",
     catalogue: "It names crops in the person's language.",
     composters: "It saves the composters as the day's record and words the activity that records the change.",
-    drafts: 'It shows the draft picker, its actions, its page and its history.',
+    drafts: 'It shows the list of drafts, its actions, its page and its history.',
     gardens: 'The full calendar opens an entry of another garden by reading that garden.',
-    'layout-editor': 'It shows the garden editor, its recap and its settings.',
+    'layout-editor': 'It shows the garden editor, its summary and its settings.',
     notes: "It shows the garden's notes.",
-    planning: "It shows the planner and a task's green manure advice.",
+    planning: "It shows the planner and an activity's green manure advice.",
     records: 'It reads and saves drafts, records and activities.',
     seedbed: "It reads the seedbed's events, saves a loss or a discard, and previews a sowing plan on a phone.",
   },
@@ -81,13 +82,13 @@ const areaImports = {
   },
   planning: {
     calendar: "The planner's calendar draws the month grid.",
-    catalogue: "It names crops in the person's language and reads the crops' references and the ground products.",
+    catalogue: "It names crops in the person's language and reads the crops' references and the products.",
     records: 'It reads and saves drafts and activities.',
     seedbed: 'It opens the seedbed and previews its plan from a sowing.',
   },
   seedbed: {
     catalogue: 'It picks crops from the catalogue and names them.',
-    records: "It reads and saves the seedbed's tasks and timeline.",
+    records: "It reads and saves the seedbed's activities and records.",
   },
 };
 
@@ -96,7 +97,7 @@ const outsideDomain = /^(react|react-dom|react-konva|konva|@supabase)(\/|$)|\/su
 
 // A read of the clock: the time now (`new Date()`, `Date()`, `Date.now` called or passed on,
 // `performance.now`), or today's day.
-const clockRead = /(?<![\w.$])Date\(\s*\)|\bDate\.now\b|\bperformance\.now\b|\bdayKey\(\s*\)/;
+const clockRead = /(?<![\w.$])Date\(\s*\)|\bDate\.now\b|\bperformance\.now\b|\blocalDay\(\s*\)/;
 
 // The code of a file without its comments, which may name what the code does not do.
 const withoutComments = (source) => source.replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, '');
@@ -230,7 +231,7 @@ test('the check catches alias, relative, type-only and dynamic imports that poin
     'src/shared/ui/Sheet.tsx': "import { Page } from '@/features/x/Page';",
     'src/shared/i18n/en.ts': "import type { Model } from '../../features/x/model';",
     'src/shared/navigation/Menu.tsx': "const App = await import('@/app/App');",
-    'src/features/x/Workspace.tsx': "import { WorkspaceShell } from '@/app/shell/WorkspaceShell';",
+    'src/features/x/Workspace.tsx': "import { AppProviders } from '@/app/shell/AppProviders';",
     'src/domain/layout/bed.ts': "import type { Form } from '@/features/x/Form';",
     'src/shared/units/area.ts': "import { GRID_SIZE_CM } from '@/domain/layout/garden';",
     'src/domain/layout/garden.ts': "import { english } from '@/shared/i18n/i18n';\nimport { bed } from './bed';",
@@ -246,7 +247,7 @@ test('the check catches alias, relative, type-only and dynamic imports that poin
       'src/shared/ui/Sheet.tsx imports @/features/x/Page',
       'src/shared/i18n/en.ts imports ../../features/x/model',
       'src/shared/navigation/Menu.tsx imports @/app/App',
-      'src/features/x/Workspace.tsx imports @/app/shell/WorkspaceShell',
+      'src/features/x/Workspace.tsx imports @/app/shell/AppProviders',
       'src/domain/layout/bed.ts imports @/features/x/Form',
       'src/shared/units/area.ts imports @/domain/layout/garden',
     ],
@@ -290,12 +291,12 @@ test('the clock check catches the time now and today, not a date that is given o
   const files = {
     'src/domain/a.ts': 'const at = new Date();',
     'src/domain/b.ts': 'const stamp = Date.now();',
-    'src/domain/c.ts': 'export function f(today = dayKey()) {}',
-    'src/domain/d.ts': 'const day = dayKey(new Date(at)); const parsed = new Date(text);',
+    'src/domain/c.ts': 'export function f(today = localDay()) {}',
+    'src/domain/d.ts': 'const day = localDay(new Date(at)); const parsed = new Date(text);',
     'src/domain/e.ts': 'export function f(now: () => number = Date.now) {}',
     'src/domain/f.ts': 'const started = performance.now();',
     'src/domain/g.ts': 'const text = Date();',
-    'src/domain/h.ts': '// The caller gives the day rather than reading dayKey() here.\n/* not new Date() */',
+    'src/domain/h.ts': '// The caller gives the day rather than reading localDay() here.\n/* not new Date() */',
   };
   assert.deepEqual(
     clockReads(Object.keys(files), (path) => files[path]),
@@ -364,7 +365,10 @@ test('the seedbed, the calendar and the planner no longer import the areas moves
     !edges.seedbed.includes('layout-editor'),
     'The seedbed takes the crop fields from the catalogue (move M7).',
   );
-  assert.ok(!edges.calendar.includes('planning'), "The calendar draws a task's work preview of its own (move M8).");
+  assert.ok(
+    !edges.calendar.includes('planning'),
+    "The calendar draws an activity's work preview of its own (move M8).",
+  );
   assert.ok(!edges.planning.includes('advice'), 'The planner reads its references with a hook of its own (move M9).');
 });
 

@@ -6,18 +6,18 @@
 
 import { useQuery } from '@tanstack/react-query';
 
-import type { Catalogue } from '@/domain/catalogue/catalogue';
+import type { PlantCatalogue } from '@/domain/catalogue/catalogue';
 import type { ManualSowing } from '@/domain/seedbed/seedbed';
-import { plantsQuery } from '@/features/catalogue/api/queries';
+import { plantCatalogueQuery } from '@/features/catalogue/api/queries';
 
 /** The catalogue as read and a way to read it again. */
 export type SowingCatalogue = {
   /** Undefined while reading, null after a failed read. */
-  readonly catalogue: Catalogue | null | undefined;
+  readonly catalogue: PlantCatalogue | null | undefined;
   readonly retry: () => void;
 };
 
 export function useSowingCatalogue(group: ManualSowing | undefined): SowingCatalogue {
-  const { data, isError, isFetching, refetch } = useQuery({ ...plantsQuery, enabled: !group });
+  const { data, isError, isFetching, refetch } = useQuery({ ...plantCatalogueQuery, enabled: !group });
   return { catalogue: data ?? (isError && !isFetching ? null : undefined), retry: () => void refetch() };
 }

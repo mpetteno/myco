@@ -132,13 +132,13 @@ test('only catalogue admins write mixtures; readers browse and use them, and ano
 
 test('client and database agree on area validation for all methods, snapshots, mulch and malformed input', async () => {
   await db.as();
-  const plant = rows().pattern.crop;
+  const crop = rows().pattern.crop;
   const cases = [
     { ...areaPlan(rows()), respectAreaSpacing: true },
     areaPlan(broadcast({ purpose: 'crop' })),
-    areaPlan(broadcast({ purpose: 'crop', sowing: { kind: 'crop', crop: plant }, densityUnit: 'seeds_m2' })),
-    areaPlan(broadcast({ sowing: { kind: 'crop', crop: plant } })),
-    areaPlan(broadcast({ purpose: 'crop', sowing: { kind: 'crop', crop: plant } })),
+    areaPlan(broadcast({ purpose: 'crop', sowing: { kind: 'crop', crop }, densityUnit: 'seeds_m2' })),
+    areaPlan(broadcast({ sowing: { kind: 'crop', crop } })),
+    areaPlan(broadcast({ purpose: 'crop', sowing: { kind: 'crop', crop } })),
     areaPlan(),
     areaPlan(rows()),
     areaPlan(broadcast()),

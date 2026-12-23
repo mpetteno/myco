@@ -6,7 +6,7 @@ export function MonthLegend({ harvest = false }: { harvest?: boolean }) {
   const { t } = useI18n();
   return (
     <>
-      <Hint>{t('timeline.legend')}</Hint>
+      <Hint>{t('calendar.legend')}</Hint>
       {harvest && (
         <Hint>
           <span className="text-violet-700 dark:text-violet-300" aria-hidden="true">

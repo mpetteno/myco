@@ -17,7 +17,7 @@ type Props = {
   className?: string;
   /**
    * The screen's name (`data-workspace-screen`): the menu gives the focus to the heading of the
-   * screen it opened by it (`WorkspaceNavigation.tsx`), and tests find the screen by it.
+   * screen it opened by it (`WorkspaceNavigationProvider.tsx`), and tests find the screen by it.
    */
   screen?: string;
   children: ReactNode;

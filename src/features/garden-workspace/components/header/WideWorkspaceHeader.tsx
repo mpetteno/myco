@@ -2,7 +2,7 @@ import type { RefObject } from 'react';
 
 import type { HeaderParts, WorkspaceHeaderView } from '@/features/garden-workspace/types/workspaceHeader';
 import { HeaderMenu } from '@/shared/navigation/HeaderMenu';
-import { WorkspaceNav } from '@/shared/navigation/WorkspaceNav';
+import { WorkspaceMenu } from '@/shared/navigation/WorkspaceMenu';
 import { ThemeToggle } from '@/shared/theme/ThemeToggle';
 import { BackButton } from '@/shared/ui/BackButton';
 import { PageHeader } from '@/shared/ui/PageHeader';
@@ -22,7 +22,7 @@ type Props = {
  * correction, on a narrow window the screen's actions and the theme chip move into the menu.
  */
 export function WideWorkspaceHeader({ view, parts, headingRef }: Props) {
-  const { busy, correction, stateBesideTitle, controls } = view;
+  const { busy, isCorrection: correction, stateBesideTitle, controls } = view;
   const { stateSelector, viewSelector, planAction, draftButtons, notesAction, actions } = parts;
   const headerActions = (
     <>
@@ -33,7 +33,7 @@ export function WideWorkspaceHeader({ view, parts, headingRef }: Props) {
   const compactActions = (
     <>
       <div className="hidden items-center gap-2 md:flex">{headerActions}</div>
-      <WorkspaceNav compactActions={headerActions} calendarDisabled={busy} />
+      <WorkspaceMenu compactActions={headerActions} calendarDisabled={busy} />
     </>
   );
   const tools = (
@@ -46,7 +46,7 @@ export function WideWorkspaceHeader({ view, parts, headingRef }: Props) {
     </>
   );
 
-  if (view.bed)
+  if (view.isBed)
     return (
       <PageHeader
         stackActions={controls.onChooseDraft ? 'xl' : 'sm'}
@@ -94,7 +94,7 @@ export function WideWorkspaceHeader({ view, parts, headingRef }: Props) {
   );
 }
 
-// How the action row sits: wrapped under the title with the draft picker, beside it otherwise.
+// How the action row sits: wrapped under the title with the list of drafts, beside it otherwise.
 function actionsClass({ controls }: WorkspaceHeaderView): string {
   if (controls.onChooseDraft) return 'col-span-2 min-w-0 flex-wrap justify-end xl:col-span-1';
   if (controls.onPlan || controls.onNotes) return 'col-span-2 sm:col-span-1';

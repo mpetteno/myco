@@ -240,9 +240,9 @@ create table public.companion_rules (
   relationship text not null check (relationship in ('companion', 'caution')),
   notes private.notes_text not null default '',
   first_key text generated always as (coalesce(
-    'family:' || family_a_id::text, 'plant:' || crop_a_id::text, 'cultivar:' || cultivar_a_id::text)) stored,
+    'family:' || family_a_id::text, 'crop:' || crop_a_id::text, 'cultivar:' || cultivar_a_id::text)) stored,
   second_key text generated always as (coalesce(
-    'family:' || family_b_id::text, 'plant:' || crop_b_id::text, 'cultivar:' || cultivar_b_id::text)) stored,
+    'family:' || family_b_id::text, 'crop:' || crop_b_id::text, 'cultivar:' || cultivar_b_id::text)) stored,
   version bigint not null default 1 check (version > 0),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),

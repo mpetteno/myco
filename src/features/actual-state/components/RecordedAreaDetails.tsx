@@ -1,11 +1,11 @@
 import type { SeedMixtureSnapshot } from '@/domain/catalogue/seedMixture';
 import { sowingQuantity } from '@/domain/layout/areaPlan';
 import type { PlanArea } from '@/domain/layout/areaPlan';
+import { cropSelectionKey } from '@/domain/layout/cropSnapshot';
 import type { AreaPreview } from '@/domain/layout/planPreview';
-import { plantSelectionKey } from '@/domain/layout/plantingPlan';
 import { plantedPatternComponents, inRowSequenceLabels } from '@/domain/layout/rowPattern';
 import type { RowPattern } from '@/domain/layout/rowPattern';
-import type { SeedbedChange } from '@/domain/seedbed/recordedSeedbed';
+import type { SeedbedCropTotals } from '@/domain/seedbed/recordedSeedbed';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import { MulchLayerAmount } from '@/features/layout-editor/mulch/components/MulchLayerAmount';
 import { useI18n } from '@/shared/i18n/I18nProvider';
@@ -34,7 +34,7 @@ export function RecordedAreaDetails({
 }: {
   area: PlanArea;
   counts?: AreaPreview;
-  transplants?: readonly SeedbedChange[];
+  transplants?: readonly SeedbedCropTotals[];
   showName?: boolean;
 }) {
   const { t, locale } = useI18n();
@@ -96,11 +96,10 @@ export function RecordedAreaDetails({
                 <dt>{t('seedbed.actualTransplanted')}</dt>
                 <dd>
                   <ul>
-                    {keyedByText(transplants, (change) => plantSelectionKey(change.crop)).map(
+                    {keyedByText(transplants, (change) => cropSelectionKey(change.crop)).map(
                       ({ key, item: change }) => (
                         <li key={key}>
-                          {display.plant(change.crop)} ·{' '}
-                          {t('seedbed.transplantedCount', { count: change.transplanted })}
+                          {display.crop(change.crop)} · {t('seedbed.transplantedCount', { count: change.transplanted })}
                         </li>
                       ),
                     )}
@@ -136,7 +135,7 @@ export function RecordedAreaDetails({
               'occupiedPlantPositions' in area ? area.occupiedPlantPositions : undefined,
             ).map((item) => (
               <li key={item.id} className="flex items-start justify-between gap-2">
-                <span className="min-w-0 break-words">{display.plant(item.crop)}</span>
+                <span className="min-w-0 break-words">{display.crop(item.crop)}</span>
                 <span className="shrink-0">{format(item.plantSpacingCm)} cm</span>
               </li>
             ))}
@@ -159,8 +158,8 @@ function MixtureComposition({ mixture, format }: { mixture: SeedMixtureSnapshot;
       <h4 className="font-semibold">{t('workspace.mixtureComposition')}</h4>
       <ul className="mt-1 space-y-1">
         {mixture.components.map((item) => (
-          <li key={plantSelectionKey(item.crop)} className="flex justify-between gap-2">
-            <span className="min-w-0 break-words">{display.plant(item.crop)}</span>
+          <li key={cropSelectionKey(item.crop)} className="flex justify-between gap-2">
+            <span className="min-w-0 break-words">{display.crop(item.crop)}</span>
             <span>{format(item.percentage)}%</span>
           </li>
         ))}
@@ -174,7 +173,7 @@ function MulchOrder({ area }: { area: PlanArea }) {
   const display = useCatalogueText();
   return (
     <section>
-      <h4 className="font-semibold">{t('workspace.mulchOrder')}</h4>
+      <h4 className="font-semibold">{t('mulch.layerOrder')}</h4>
       <ol className="mt-1 list-decimal space-y-1 pl-5">
         {area.mulch.map((layer) => (
           <li className="break-words" key={layer.id}>

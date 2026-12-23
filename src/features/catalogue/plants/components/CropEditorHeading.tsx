@@ -2,22 +2,22 @@ import type { RefObject } from 'react';
 
 import { CatalogueBack } from '@/features/catalogue/components/CatalogueBack';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
-import type { CropEditorView } from '@/features/catalogue/plants/types/cropEditorScope';
+import type { CropEditorView } from '@/features/catalogue/plants/types/cropEditorView';
 import { formText } from '@/features/catalogue/plants/utils/cropEditor';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { faintText } from '@/shared/ui/classNames';
 
 type Props = {
-  editor: CropEditorView;
+  view: CropEditorView;
   name: string;
   headingRef: RefObject<HTMLHeadingElement | null>;
   onBack: () => void;
 };
 
-export function CropEditorHeading({ editor, name, headingRef, onBack }: Props) {
+export function CropEditorHeading({ view, name, headingRef, onBack }: Props) {
   const { t } = useI18n();
   const display = useCatalogueText();
-  const { cultivarId, crop, family, owner, admin, pending } = editor;
+  const { cultivarId, crop, family, owner, admin, pending } = view;
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-3">

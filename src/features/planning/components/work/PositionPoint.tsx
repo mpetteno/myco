@@ -1,5 +1,5 @@
-import type { BedBounds } from '@/domain/layout/bed';
-import type { PatternPoint } from '@/domain/layout/patternGeometry';
+import type { RectCm } from '@/domain/layout/geometry';
+import type { PatternPoint } from '@/domain/layout/planPreviewRows';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import { positionMarks } from '@/features/planning/utils/positionMarks';
 import type { PositionState } from '@/features/planning/utils/positionMarks';
@@ -11,7 +11,7 @@ export type PickerPoint = Pick<PatternPoint, 'positionId' | 'crop' | 'xCm' | 'yC
 
 type Props = {
   point: PickerPoint;
-  area: BedBounds;
+  area: RectCm;
   state: PositionState;
   pressed: boolean;
   /** Set when the position can be picked; `extend` is a shift-click. */
@@ -24,8 +24,8 @@ export function PositionPoint({ point, area, state, pressed, onSelect }: Props) 
   const display = useCatalogueText();
   const id = point.positionId;
   const mark = positionMarks[state];
-  const name = t('timeline.positionLabel', {
-    plant: display.plant(point.crop),
+  const name = t('planning.positionLabel', {
+    crop: display.crop(point.crop),
     row: (point.rowIndex + 1).toString(),
     x: point.xCm - area.xCm,
     y: point.yCm - area.yCm,

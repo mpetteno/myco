@@ -46,7 +46,7 @@ export function BedPageNotices({ feedback, message, leave, catalogues, plan }: P
           </div>
         </section>
       )}
-      {(catalogues.error || plan.error || plan.validation) && (
+      {(catalogues.error || plan.error || plan.validationError) && (
         <div
           role="alert"
           className="shrink-0 space-y-1 border-b border-red-200 bg-red-50 px-4 py-2 text-sm text-red-800 dark:border-red-900 dark:bg-red-950 dark:text-red-200"
@@ -67,7 +67,7 @@ export function BedPageNotices({ feedback, message, leave, catalogues, plan }: P
             </p>
           )}
           {plan.error && <p>{plan.error}</p>}
-          {plan.validation && plan.validation !== plan.error && <p>{plan.validation}</p>}
+          {plan.validationError && plan.validationError !== plan.error && <p>{plan.validationError}</p>}
         </div>
       )}
     </div>

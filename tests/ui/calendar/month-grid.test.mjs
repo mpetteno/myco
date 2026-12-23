@@ -20,7 +20,7 @@ const grid = ({ day = '2026-03-04' } = {}) =>
     m.I18nProvider,
     { locale: 'en' },
     h(
-      m.WorkMonthGrid,
+      m.MonthGrid,
       { month: '2026-03' },
       h(m.MonthSteps, { onMonth() {}, onToday() {} }),
       h(m.MonthDays, { day, onDay() {} }),
@@ -55,12 +55,7 @@ const parts = (frame, header, days = {}) =>
   h(
     m.I18nProvider,
     { locale: 'en' },
-    h(
-      m.WorkMonthGrid,
-      { month: '2026-03', ...frame },
-      header,
-      h(m.MonthDays, { day: '2026-03-04', onDay() {}, ...days }),
-    ),
+    h(m.MonthGrid, { month: '2026-03', ...frame }, header, h(m.MonthDays, { day: '2026-03-04', onDay() {}, ...days })),
   );
 
 const labelled = (label) =>
@@ -171,7 +166,7 @@ test('the legend under the grid is what the screen places there', async () => {
     h(
       m.I18nProvider,
       { locale: 'en' },
-      h(m.WorkMonthGrid, { month: '2026-03' }, h(m.MonthDays, { day: '2026-03-04', onDay() {} }), legend),
+      h(m.MonthGrid, { month: '2026-03' }, h(m.MonthDays, { day: '2026-03-04', onDay() {} }), legend),
     );
   await render(grid(h(m.MonthLegend)));
   assert.match(section().textContent, /Amber: planned/);

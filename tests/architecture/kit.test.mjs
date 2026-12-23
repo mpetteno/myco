@@ -23,9 +23,9 @@ const rawButtons = [
   'src/features/calendar/components/MonthHeader.tsx',
   'src/features/calendar/components/WorkAgenda.tsx',
   'src/features/canvas/components/CanvasControl.tsx',
-  'src/features/catalogue/growing-calendar/components/CalendarOwnerCard.tsx',
   'src/features/catalogue/localization/components/CatalogueLanguageButton.tsx',
   'src/features/catalogue/plants/components/CropSearchField.tsx',
+  'src/features/catalogue/seasonal-guidance/components/CalendarOwnerCard.tsx',
   'src/features/garden-workspace/components/header/WorkspaceDraftButtons.tsx',
   'src/features/garden-workspace/components/header/WorkspaceNotesButton.tsx',
   'src/features/garden-workspace/components/header/WorkspacePlanButton.tsx',
@@ -37,14 +37,14 @@ const rawButtons = [
   'src/features/layout-editor/garden/components/GardenEditorCanvas.tsx',
   'src/features/planning/components/cards/SowingDateCard.tsx',
   'src/features/planning/components/timing/DateChoice.tsx',
+  'src/features/planning/components/work/ActivityWorkFields.tsx',
   'src/features/planning/components/work/PositionPoint.tsx',
-  'src/features/planning/components/work/TaskWorkFields.tsx',
 ];
 
 // The files that keep a `<button>` of their own for good, each with its reason. The check of
 // the buttons leaves them alone, and tells one that draws no button any more to leave.
 const ownButtons = {
-  'src/shared/navigation/WorkspaceNav.tsx':
+  'src/shared/navigation/WorkspaceMenu.tsx':
     'The menu button: dots or a word by the width, tied to the menu it opens, with a ref the menu returns focus to.',
   'src/shared/theme/ThemeToggle.tsx':
     'The theme chip: a round chip with its own border and fill, drawn before a garden is open.',
@@ -53,19 +53,19 @@ const ownButtons = {
 // The files that draw a `<details>` of their own.
 const rawDisclosures = [
   'src/features/actual-state/components/PlantStatistics.tsx',
-  'src/features/calendar/components/TaskWorkPreview.tsx',
-  'src/features/catalogue/growing-calendar/components/CalendarProfileSummary.tsx',
-  'src/features/catalogue/growing-calendar/components/GrowingCalendar.tsx',
+  'src/features/calendar/components/ActivityWorkPreview.tsx',
   'src/features/catalogue/plants/components/PlantDetailLinks.tsx',
+  'src/features/catalogue/seasonal-guidance/components/CalendarProfileSummary.tsx',
+  'src/features/catalogue/seasonal-guidance/components/SeasonalGuidance.tsx',
   'src/features/garden-workspace/components/phone/PhoneBedAreas.tsx',
-  'src/features/garden-workspace/components/phone/PhoneFullSelection.tsx',
+  'src/features/garden-workspace/components/phone/PhoneCalendarSelection.tsx',
   'src/features/layout-editor/area/components/AreaMulchLayers.tsx',
   'src/features/layout-editor/bed/components/inspector/BedAreaControls.tsx',
-  'src/features/layout-editor/garden/components/GardenRecap.tsx',
+  'src/features/layout-editor/garden/components/GardenSummary.tsx',
   'src/features/layout-editor/planting/components/PlantClearanceFields.tsx',
   'src/features/planning/components/DraftActivityDisclosure.tsx',
   'src/features/planning/components/DraftActivityGroups.tsx',
-  'src/features/planning/components/ReviewSchedule.tsx',
+  'src/features/planning/components/DraftPlanEditor.tsx',
   'src/features/planning/components/cards/TransplantBatchForm.tsx',
   'src/features/planning/components/rows/DraftRowDetails.tsx',
   'src/features/planning/components/rows/PreparationAmendments.tsx',
@@ -75,17 +75,17 @@ const rawDisclosures = [
 // The files outside the kit with a status or alert role on an element of their own (`<p>`, `<div>`, `<span>`…).
 const rawStatusLines = [
   'src/features/actual-state/components/ComposterEditor.tsx',
-  'src/features/actual-state/components/InspectedBed.tsx',
-  'src/features/actual-state/components/MissingInspection.tsx',
+  'src/features/actual-state/components/MissingScene.tsx',
   'src/features/actual-state/components/OutcomePlantTools.tsx',
   'src/features/actual-state/components/PlantStatistics.tsx',
   'src/features/actual-state/components/SeedbedRecordPreview.tsx',
+  'src/features/actual-state/components/ShownBed.tsx',
   'src/features/advice/components/UpcomingWork.tsx',
   'src/features/calendar/components/CalendarSync.tsx',
   'src/features/catalogue/mulch-materials/components/MulchTypeForm.tsx',
   'src/features/catalogue/plants/components/CropEditorFooter.tsx',
   'src/features/catalogue/plants/components/PlantEntryForm.tsx',
-  'src/features/catalogue/products/components/GroundCatalogueForm.tsx',
+  'src/features/catalogue/products/components/ProductCatalogueForm.tsx',
   'src/features/catalogue/reference/components/ReferenceForm.tsx',
   'src/features/catalogue/seed-mixtures/components/MixtureComponentFields.tsx',
   'src/features/catalogue/seed-mixtures/components/SeedMixtureForm.tsx',
@@ -99,16 +99,16 @@ const rawStatusLines = [
   'src/features/gardens/components/GardenSaveFeedback.tsx',
   'src/features/layout-editor/bed/components/BedEditorHeader.tsx',
   'src/features/layout-editor/bed/components/BedPageNotices.tsx',
-  'src/features/layout-editor/bed/components/BedTouchActions.tsx',
   'src/features/layout-editor/bed/components/inspector/BedEditorInspector.tsx',
-  'src/features/layout-editor/bed/components/inspector/BedRecap.tsx',
+  'src/features/layout-editor/bed/components/inspector/BedSummary.tsx',
+  'src/features/layout-editor/garden/components/BedTouchActions.tsx',
   'src/features/layout-editor/garden/components/GardenDimensionsForm.tsx',
   'src/features/layout-editor/garden/components/GardenEditorCanvas.tsx',
-  'src/features/layout-editor/garden/components/GardenRecap.tsx',
+  'src/features/layout-editor/garden/components/GardenSummary.tsx',
   'src/features/layout-editor/planting/components/PlantingSummary.tsx',
-  'src/features/planning/components/DraftActivityPlanner.tsx',
+  'src/features/planning/components/DraftPlanPage.tsx',
+  'src/features/planning/components/DraftPlanStatus.tsx',
   'src/features/planning/components/PlanActivityList.tsx',
-  'src/features/planning/components/PlanDraftStatus.tsx',
   'src/features/planning/components/RecordedPlan.tsx',
   'src/features/planning/components/cards/TransplantDaySowing.tsx',
   'src/features/planning/components/rows/AmendmentEntry.tsx',
@@ -298,12 +298,12 @@ test('the checks find a status or alert on any element, and a guard set back in 
 
 test('a named exception keeps its own button, and a file that is not named is still caught', () => {
   const files = {
-    'src/shared/navigation/WorkspaceNav.tsx': 'export function WorkspaceNav() {\n  return <button />;\n}',
     'src/shared/navigation/WorkspaceMenu.tsx': 'export function WorkspaceMenu() {\n  return <button />;\n}',
+    'src/shared/navigation/WorkspaceTabs.tsx': 'export function WorkspaceTabs() {\n  return <button />;\n}',
   };
-  const exceptions = { 'src/shared/navigation/WorkspaceNav.tsx': 'The menu button.' };
+  const exceptions = { 'src/shared/navigation/WorkspaceMenu.tsx': 'The menu button.' };
   const { rawButtons: buttons } = handMade(Object.keys(files), (path) => files[path], exceptions);
-  assert.deepEqual(buttons, ['src/shared/navigation/WorkspaceMenu.tsx']);
+  assert.deepEqual(buttons, ['src/shared/navigation/WorkspaceTabs.tsx']);
 });
 
 test('every named exception says why, and still draws a button of its own', () => {

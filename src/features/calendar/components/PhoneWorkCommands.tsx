@@ -26,7 +26,7 @@ export function PhoneWorkCommands({ filters, fields, toolsOpen, onTools, plannin
       <section aria-label={t('calendar.commands')} className="space-y-3">
         <div className="flex items-center gap-2">
           <Button type="button" variant="secondary" width="auto" aria-haspopup="dialog" onClick={filters.startDraft}>
-            {filters.count ? t('phone.activeFilters', { count: filters.count }) : t('workspace.filters')}
+            {filters.count ? t('filters.active', { count: filters.count }) : t('filters.title')}
           </Button>
           <Button type="button" variant="secondary" width="auto" aria-haspopup="dialog" onClick={() => onTools(true)}>
             {t('phone.tools')}

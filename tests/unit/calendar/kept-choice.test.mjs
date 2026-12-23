@@ -12,6 +12,6 @@ import { keptOn } from '../../support/kept-on.mjs';
 
 test('the full calendar keeps the gardens it covers while the list and the filters stay the same', () => {
   assert.deepEqual(keptOn('src/features/calendar/hooks/useWorkCalendar.ts', 'gardenChoice'), [
-    ['data', 'filters.scope', 'filters.selected', 'garden'],
+    ['data', 'filters.scope', 'filters.selectedGardenIds', 'garden'],
   ]);
 });

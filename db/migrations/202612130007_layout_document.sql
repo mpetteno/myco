@@ -159,11 +159,11 @@ begin
 end;
 $$;
 
--- The plants of a rows area, one entry per crop of its pattern.
-create function private.pattern_entries(area jsonb) returns jsonb
+-- The plants of a rows area, one component per crop of its pattern.
+create function private.pattern_components(area jsonb) returns jsonb
 language sql immutable set search_path = '' as $$
   select case when area#>>'{pattern,kind}' = 'single' then jsonb_build_array(area->'pattern')
-    else coalesce(area#>'{pattern,entries}', '[]'::jsonb) end
+    else coalesce(area#>'{pattern,components}', '[]'::jsonb) end
 $$;
 
 -- How the plants of a rows area lie: the span its rows cross, the number of
@@ -180,7 +180,7 @@ declare
 begin
   select max(coalesce((e#>>'{crop,borderDistanceCm}')::numeric, 15)),
     array_agg(ceil((e->>'plantSpacingCm')::numeric / 5) * 5 order by ord)
-    into minimum, steps from jsonb_array_elements(private.pattern_entries(area)) with ordinality as x(e, ord);
+    into minimum, steps from jsonb_array_elements(private.pattern_components(area)) with ordinality as x(e, ord);
   along_span := (area->>case when across_width then 'widthCm' else 'lengthCm' end)::numeric
     - coalesce((area#>>array['clearancesCm', case when across_width then 'left' else 'top' end])::numeric, minimum)
     - coalesce((area#>>array['clearancesCm', case when across_width then 'right' else 'bottom' end])::numeric, minimum);
@@ -203,7 +203,7 @@ end; $$;
 create function private.pattern_row_candidates(area jsonb) returns numeric
 language plpgsql immutable set search_path = '' as $$
 declare
-  pattern jsonb; entries jsonb; entry jsonb; plant jsonb; clearance jsonb;
+  pattern jsonb; components jsonb; component jsonb; plant jsonb; clearance jsonb;
   field text; side text; kind text; value numeric; minimum numeric := 15;
   ids text[] := array[]::text[]; n integer; i integer;
   layout record; row_count numeric; chosen_rows numeric; count numeric; candidates numeric := 0;
@@ -213,30 +213,30 @@ begin
   if jsonb_typeof(pattern) is distinct from 'object' or coalesce(kind,'') not in ('single','alternating','in-row') then return -1; end if;
   if kind='single' then
     if exists(select 1 from jsonb_object_keys(pattern) k where k not in ('kind','crop','plantSpacingCm')) then return -1; end if;
-    entries := jsonb_build_array(pattern);
+    components := jsonb_build_array(pattern);
   else
     if kind='in-row' and (jsonb_typeof(pattern->'sequence') is distinct from 'string' or coalesce(pattern->>'sequence','') not in ('repeat','shifted','mirrored')) then return -1; end if;
-    if exists(select 1 from jsonb_object_keys(pattern) k where k not in ('kind','entries') and not (kind='in-row' and k='sequence'))
-      or jsonb_typeof(pattern->'entries') is distinct from 'array' then return -1; end if;
-    entries := pattern->'entries';
-    if jsonb_array_length(entries) not between 2 and 8 then return -1; end if;
+    if exists(select 1 from jsonb_object_keys(pattern) k where k not in ('kind','components') and not (kind='in-row' and k='sequence'))
+      or jsonb_typeof(pattern->'components') is distinct from 'array' then return -1; end if;
+    components := pattern->'components';
+    if jsonb_array_length(components) not between 2 and 8 then return -1; end if;
   end if;
-  n := jsonb_array_length(entries); minimum := 0;
-  for entry in select jsonb_array_elements(entries) loop
-    if jsonb_typeof(entry) is distinct from 'object' then return -1; end if;
+  n := jsonb_array_length(components); minimum := 0;
+  for component in select jsonb_array_elements(components) loop
+    if jsonb_typeof(component) is distinct from 'object' then return -1; end if;
     if kind<>'single' then
-      if exists(select 1 from jsonb_object_keys(entry) k where k not in ('id','crop','plantSpacingCm'))
-        or jsonb_typeof(entry->'id') is distinct from 'string'
-        or length(btrim(entry->>'id'))<1 or length(entry->>'id')>128 or entry->>'id'=any(ids) then return -1; end if;
-      ids := array_append(ids,entry->>'id');
+      if exists(select 1 from jsonb_object_keys(component) k where k not in ('id','crop','plantSpacingCm'))
+        or jsonb_typeof(component->'id') is distinct from 'string'
+        or length(btrim(component->>'id'))<1 or length(component->>'id')>128 or component->>'id'=any(ids) then return -1; end if;
+      ids := array_append(ids,component->>'id');
     end if;
-    plant := entry->'crop';
-    if not private.valid_plant_snapshot(plant) or jsonb_typeof(entry->'plantSpacingCm') is distinct from 'number' then return -1; end if;
-    value := (entry->>'plantSpacingCm')::numeric;
+    plant := component->'crop';
+    if not private.valid_plant_snapshot(plant) or jsonb_typeof(component->'plantSpacingCm') is distinct from 'number' then return -1; end if;
+    value := (component->>'plantSpacingCm')::numeric;
     if value<=0 or value>(private.max_safe_integer() - 5) then return -1; end if;
     minimum := greatest(minimum,coalesce((plant->>'borderDistanceCm')::numeric,15));
   end loop;
-  if kind<>'single' and (select count(distinct jsonb_build_array(e->'crop'->'id',e->'crop'->'cultivarId')) from jsonb_array_elements(entries) e)<2 then return -1; end if;
+  if kind<>'single' and (select count(distinct jsonb_build_array(e->'crop'->'id',e->'crop'->'cultivarId')) from jsonb_array_elements(components) e)<2 then return -1; end if;
   foreach field in array array['xCm','yCm','widthCm','lengthCm'] loop
     if jsonb_typeof(area->field) is distinct from 'number' then return -1; end if;
     value := (area->>field)::numeric;
@@ -352,7 +352,7 @@ begin
             or jsonb_array_length(area->'occupiedPlantPositions') > 20000
             or exists (select 1 from jsonb_array_elements(area->'occupiedPlantPositions') p
               where jsonb_typeof(p) is distinct from 'string' or p #>> '{}' !~ '^[0-9]{1,5}:[0-7]:[0-9]{1,5}$'
-                or split_part(p #>> '{}', ':', 2)::integer >= jsonb_array_length(private.pattern_entries(area)))
+                or split_part(p #>> '{}', ':', 2)::integer >= jsonb_array_length(private.pattern_components(area)))
             or (select count(distinct p) from jsonb_array_elements(area->'occupiedPlantPositions') p)
               <> jsonb_array_length(area->'occupiedPlantPositions') then return false; end if;
         end if;
@@ -567,9 +567,9 @@ begin
     where not exists (
       select 1 from jsonb_array_elements(document->'beds') bed
       cross join lateral jsonb_array_elements(coalesce(bed#>'{areaPlan,areas}', '[]')) area
-      cross join lateral jsonb_array_elements(private.pattern_entries(area)) entry
+      cross join lateral jsonb_array_elements(private.pattern_components(area)) component
       where bed->>'id' = link->>'bedId' and area->>'id' = link->>'areaId' and area->>'kind' = 'rows'
-        and private.seedbed_crop_key(entry->'crop') = link->>'cropKey'));
+        and private.seedbed_crop_key(component->'crop') = link->>'cropKey'));
 -- A malformed document is refused by valid_scene; here it is not current either.
 exception when others then return false;
 end;
@@ -578,8 +578,8 @@ $$;
 -- The seedbed lines frozen into a sowing or transplant activity, checked
 -- against the draft they come from. A sowing's buffer is the draft's manual
 -- seeds for its crop, except in a dated batch, which supplies its own.
-create function private.valid_seedbed_plan(
-  entries jsonb, draft jsonb, activity_type text, scope_bed text, dated_batch boolean
+create function private.valid_seedbed_lines(
+  lines jsonb, draft jsonb, activity_type text, scope_bed text, dated_batch boolean
 ) returns boolean
 language plpgsql immutable set search_path = '' as $$
 declare
@@ -594,9 +594,9 @@ declare
   seen_sources jsonb := '[]';
   identity jsonb;
 begin
-  if jsonb_typeof(entries) is distinct from 'array' then return false; end if;
-  if jsonb_array_length(entries) = 0 then return false; end if;
-  for line in select value from jsonb_array_elements(entries) loop
+  if jsonb_typeof(lines) is distinct from 'array' then return false; end if;
+  if jsonb_array_length(lines) = 0 then return false; end if;
+  for line in select value from jsonb_array_elements(lines) loop
     plant := line->'crop';
     if not private.valid_crop_identity(plant)
       or jsonb_typeof(line->'planned') is distinct from 'number'
@@ -628,9 +628,9 @@ begin
       if not exists (
         select 1 from jsonb_array_elements(draft->'beds') bed
         cross join lateral jsonb_array_elements(bed#>'{areaPlan,areas}') area
-        cross join lateral jsonb_array_elements(private.pattern_entries(area)) entry
+        cross join lateral jsonb_array_elements(private.pattern_components(area)) component
         where bed->>'id'=source->>'bedId' and area->>'id'=source->>'areaId' and area->>'kind'='rows'
-          and private.seedbed_crop_key(entry->'crop')=crop
+          and private.seedbed_crop_key(component->'crop')=crop
       ) then return false; end if;
       source_count := (source->>'count')::numeric;
       if source_count <> trunc(source_count) or source_count not between 1

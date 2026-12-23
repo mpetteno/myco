@@ -5,24 +5,24 @@
  */
 
 import type { GardenLocation } from '@/domain/gardens/gardenLocation';
-import type { PlantSnapshot } from '@/domain/layout/plantingPlan';
+import type { CropSnapshot } from '@/domain/layout/cropSnapshot';
 
 import { monthInWindow } from './calendarMonths';
 import { effectiveCalendar } from './cropGuidance';
-import type { CalendarProfile, CalendarWindow, PlantCalendarEntry, ReferenceData } from './referenceModel';
 import type { CalendarActivity } from './referenceOptions';
+import type { CalendarProfile, CalendarWindow, PlantCalendarEntry, ReferenceTablesWithCrops } from './referenceTables';
 
 /** How a month stands against a crop's calendar: in its months, outside them, without any month in the
  * region, or without calendar entries at all. */
 export type PlantingSeason = 'now' | 'outside' | 'unavailable' | 'unknown';
 
 /** Whether a crop's calendar has months: known with some, unavailable with entries and none, unknown without entries. */
-export type CalendarStatus = 'known' | 'unavailable' | 'unknown';
+export type PlantingCalendarStatus = 'known' | 'unavailable' | 'unknown';
 
 /** A crop's entries for some kinds of work in a regional calendar, and their months. */
 export type CropCalendar = {
   readonly entries: readonly PlantCalendarEntry[];
-  readonly status: CalendarStatus;
+  readonly status: PlantingCalendarStatus;
   /** The month windows of one of its entries. */
   readonly windows: (entry: PlantCalendarEntry) => readonly CalendarWindow[];
   /** Whether the month is in a window of `entry`, or of any of its entries. */
@@ -30,7 +30,10 @@ export type CropCalendar = {
 };
 
 /** The catalogue and the regional calendar profile to read a crop's months from. */
-export type CalendarSource = { readonly references: ReferenceData | null; readonly profileId: string | undefined };
+export type CalendarSource = {
+  readonly references: ReferenceTablesWithCrops | null;
+  readonly profileId: string | undefined;
+};
 
 /** The calendar entries of a crop for some kinds of work, and those open in the month asked about. */
 export type PlantingWindow = {
@@ -40,7 +43,7 @@ export type PlantingWindow = {
 };
 
 export function regionalCalendar(
-  references: ReferenceData | null,
+  references: ReferenceTablesWithCrops | null,
   location?: GardenLocation,
 ): CalendarProfile | undefined {
   const coverage = references?.calendar_coverage.find(
@@ -49,15 +52,15 @@ export function regionalCalendar(
   return references?.calendar_profiles.find((profile) => profile.id === coverage?.calendar_profile_id);
 }
 
-/** A crop's entries for the kinds of work in `activities`, a variety's own in place of its crop's, and their months. */
+/** A crop's entries for the kinds of work in `activities`, a cultivar's own in place of its crop's, and their months. */
 export function cropCalendar(
   { references, profileId }: CalendarSource,
-  plant: Pick<PlantSnapshot, 'id' | 'cultivarId'>,
+  crop: Pick<CropSnapshot, 'id' | 'cultivarId'>,
   activities: readonly CalendarActivity[],
 ): CropCalendar {
   const entries =
     references && profileId
-      ? effectiveCalendar(references, plant.id, profileId, plant.cultivarId).filter((entry) =>
+      ? effectiveCalendar(references, crop.id, profileId, crop.cultivarId).filter((entry) =>
           activities.includes(entry.activity),
         )
       : [];
@@ -76,34 +79,34 @@ export function cropCalendar(
 
 export function plantingWindow(
   source: CalendarSource,
-  plant: Pick<PlantSnapshot, 'id' | 'cultivarId'>,
+  crop: Pick<CropSnapshot, 'id' | 'cultivarId'>,
   month: number,
   activities: readonly CalendarActivity[],
 ): PlantingWindow {
-  const calendar = cropCalendar(source, plant, activities);
+  const calendar = cropCalendar(source, crop, activities);
   const active = calendar.entries.filter((entry) => calendar.contains(month, entry));
   return { entries: calendar.entries, active, season: plantingSeason(calendar.status, active.length) };
 }
 
 export function seedbedWindow(
-  references: ReferenceData | null,
+  references: ReferenceTablesWithCrops | null,
   location: GardenLocation | undefined,
-  plant: Pick<PlantSnapshot, 'id' | 'cultivarId'>,
+  crop: Pick<CropSnapshot, 'id' | 'cultivarId'>,
   month: number,
 ): PlantingWindow {
-  return plantingWindow({ references, profileId: regionalCalendar(references, location)?.id }, plant, month, [
+  return plantingWindow({ references, profileId: regionalCalendar(references, location)?.id }, crop, month, [
     'seedbed_sowing',
   ]);
 }
 
 // Counts of a crop's entries and of their windows in the region.
-function calendarStatus(entries: number, windows: number): CalendarStatus {
+function calendarStatus(entries: number, windows: number): PlantingCalendarStatus {
   if (windows) return 'known';
   return entries ? 'unavailable' : 'unknown';
 }
 
 // How the month stands, from the calendar's status and the count of its entries open in the month.
-function plantingSeason(status: CalendarStatus, active: number): PlantingSeason {
+function plantingSeason(status: PlantingCalendarStatus, active: number): PlantingSeason {
   if (active) return 'now';
   return status === 'known' ? 'outside' : status;
 }

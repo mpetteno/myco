@@ -4,7 +4,7 @@ import { after, test } from 'node:test';
 import { cleanupModules, loadModule } from '../../support/loader.mjs';
 
 const { openedPlan, planReducer } = await loadModule('src/features/planning/utils/planReducer.ts', 'plan-reducer');
-const { activityKey } = await loadModule('src/domain/activities/draftActivityPlan.ts', 'plan-reducer-keys');
+const { activityKey } = await loadModule('src/domain/activities/activityProposals.ts', 'plan-reducer-keys');
 after(cleanupModules);
 
 const link = { bedId: 'bed-a', areaId: 'area-a', cropKey: 'basil' };
@@ -16,7 +16,7 @@ const garden = {
   seedbed: { links: [{ ...link, transplantOnly: true }], manual: [] },
 };
 
-const context = { source: { draftId: 'draft', version: 3, title: 'Spring', garden }, review: {}, proposals: [] };
+const reviewed = { source: { draftId: 'draft', version: 3, title: 'Spring', garden }, review: {}, proposals: [] };
 
 const row = (id, details = {}) => ({
   id,
@@ -31,7 +31,7 @@ const row = (id, details = {}) => ({
 const proposal = (bedId, type = 'other') => ({ type, bedId, changes: [] });
 
 const plan = (details = {}) => ({
-  ...openedPlan({ context, activityFocus: undefined, initialRows: [], overviewDefaults: new Map() }),
+  ...openedPlan({ reviewed, activityFocus: undefined, savedRows: [], hiddenDefaultRows: new Map() }),
   ...details,
 });
 
@@ -40,9 +40,9 @@ const apply = (model, ...events) => events.reduce(planReducer, model);
 const ids = (rows) => rows.map((item) => item.id);
 
 test('a plan opens with its rows as the baseline and nothing to say', () => {
-  const opened = openedPlan({ context, activityFocus: 'key', initialRows: [row('a')], overviewDefaults: new Map() });
-  assert.deepEqual(ids(opened.rows), ['a']);
-  assert.equal(opened.rows, opened.initialRows);
+  const opened = openedPlan({ reviewed, activityFocus: 'key', savedRows: [row('a')], hiddenDefaultRows: new Map() });
+  assert.deepEqual(ids(opened.editedRows), ['a']);
+  assert.equal(opened.editedRows, opened.savedRows);
   assert.equal(opened.saved, false);
   assert.equal(opened.activityFocus, 'key');
   assert.equal(opened.seedbedChanges.size, 0);
@@ -50,17 +50,17 @@ test('a plan opens with its rows as the baseline and nothing to say', () => {
 
 test('a row change clears the notices, and a hidden activity joins the rows and the baseline once', () => {
   const hidden = row('hidden', { title: 'Hidden' });
-  const before = plan({ rows: [row('a')], saved: true, unplannedTitle: 'Old', activityStatus: { key: 'k' } });
+  const before = plan({ editedRows: [row('a')], saved: true, unplannedTitle: 'Old', activityStatus: { key: 'k' } });
   const changed = apply(
     before,
     { type: 'rowChanged', id: 'hidden', change: { plannedDate: '2027-04-01' }, hidden },
     { type: 'rowChanged', id: 'hidden', change: { notes: 'More' }, hidden },
   );
-  assert.deepEqual(ids(changed.rows), ['a', 'hidden']);
-  assert.deepEqual(ids(changed.initialRows), ['hidden']);
-  assert.equal(changed.rows[1].plannedDate, '2027-04-01');
-  assert.equal(changed.rows[1].notes, 'More');
-  assert.equal(changed.initialRows[0].plannedDate, '');
+  assert.deepEqual(ids(changed.editedRows), ['a', 'hidden']);
+  assert.deepEqual(ids(changed.savedRows), ['hidden']);
+  assert.equal(changed.editedRows[1].plannedDate, '2027-04-01');
+  assert.equal(changed.editedRows[1].notes, 'More');
+  assert.equal(changed.savedRows[0].plannedDate, '');
   assert.equal(changed.saved, false);
   assert.equal(changed.unplannedTitle, '');
   assert.equal(changed.activityStatus, undefined);
@@ -76,40 +76,40 @@ test('a change to a green manure cut is copied onto the draft of its sowing', ()
     cutParentId: 'sowing',
     greenManureCut: { profile: 'autumn' },
   });
-  const changed = apply(plan({ rows: [sowing] }), {
+  const changed = apply(plan({ editedRows: [sowing] }), {
     type: 'rowChanged',
     id: 'sowing-cut',
     change: { plannedDate: '2027-09-01', notes: 'Cut low' },
     cut,
   });
-  assert.equal(changed.rows[0].greenManureDraft.cutDate, '2027-09-01');
-  assert.equal(changed.rows[0].greenManureDraft.cutDetails.notes, 'Cut low');
-  assert.equal(changed.rows[0].greenManureDraft.profile, 'autumn');
+  assert.equal(changed.editedRows[0].greenManureDraft.cutDate, '2027-09-01');
+  assert.equal(changed.editedRows[0].greenManureDraft.cutDetails.notes, 'Cut low');
+  assert.equal(changed.editedRows[0].greenManureDraft.profile, 'autumn');
 });
 
 test('a staged removal takes its row out until it is undone; an unknown undo changes nothing', () => {
-  const staged = apply(plan({ rows: [row('a'), row('b')], activityStatus: { key: 'k' } }), {
+  const staged = apply(plan({ editedRows: [row('a'), row('b')], activityStatus: { key: 'k' } }), {
     type: 'removalStaged',
     removal: { row: row('a') },
   });
-  assert.deepEqual(ids(staged.rows), ['b']);
+  assert.deepEqual(ids(staged.editedRows), ['b']);
   assert.equal(staged.stagedRemovals.length, 1);
   assert.equal(staged.activityStatus, undefined);
   assert.equal(planReducer(staged, { type: 'removalUndone', id: 'missing' }), staged);
   const undone = planReducer(staged, { type: 'removalUndone', id: 'a' });
-  assert.deepEqual(ids(undone.rows), ['b', 'a']);
+  assert.deepEqual(ids(undone.editedRows), ['b', 'a']);
   assert.deepEqual(undone.stagedRemovals, []);
 });
 
 test('a transplant day kept in the browser stays off its card once dropped', () => {
   const kept = row('day', { activityType: 'transplant' });
   const dropped = apply(
-    plan({ rows: [kept, row('fresh')], saved: true }),
+    plan({ editedRows: [kept, row('fresh')], saved: true }),
     { type: 'rowDropped', row: kept, stored: true },
     { type: 'rowDropped', row: row('fresh'), stored: false },
   );
-  assert.deepEqual(ids(dropped.rows), []);
-  assert.deepEqual([...dropped.removedLocalBatches], ['manual:day']);
+  assert.deepEqual(ids(dropped.editedRows), []);
+  assert.deepEqual([...dropped.removedStoredRowKeys], ['manual:day']);
   assert.equal(dropped.saved, false);
 });
 
@@ -121,12 +121,12 @@ test('a revealed activity brings its hidden row with the day asked for, and a da
     parent,
     date: '2027-05-02',
   });
-  assert.deepEqual(ids(revealed.rows), ['hidden']);
-  assert.equal(revealed.rows[0].plannedDate, '2027-05-02');
-  assert.deepEqual(ids(revealed.initialRows), ['hidden']);
-  assert.equal(revealed.initialRows[0].plannedDate, '');
+  assert.deepEqual(ids(revealed.editedRows), ['hidden']);
+  assert.equal(revealed.editedRows[0].plannedDate, '2027-05-02');
+  assert.deepEqual(ids(revealed.savedRows), ['hidden']);
+  assert.equal(revealed.savedRows[0].plannedDate, '');
   assert.equal(revealed.saved, false);
-  const shown = apply(plan({ saved: true, rows: [row('a', { plannedDate: '2027-01-01' })] }), {
+  const shown = apply(plan({ saved: true, editedRows: [row('a', { plannedDate: '2027-01-01' })] }), {
     type: 'activityRevealed',
     id: 'a',
   });
@@ -152,24 +152,24 @@ test('the review read after a record keeps each row its proposal, adds new ones 
   const [kept, gone, fresh] = [proposal('bed-a'), proposal('bed-b'), proposal('bed-c')];
   const replacement = { ...kept, changes: [{ facet: 'bed' }] };
   const position = { type: 'transplant', bedId: 'bed-a', transplantCropKey: 'basil' };
-  const batch = row('batch', { suggestion: kept, sowingBatchId: 'batch', seedbedPlan: ['own'] });
+  const batch = row('batch', { proposal: kept, sowingBatchId: 'batch', seedbedLines: ['own'] });
   const read = apply(
     plan({
-      rows: [row('a', { suggestion: kept }), row('b', { suggestion: gone }), batch, row('manual')],
+      editedRows: [row('a', { proposal: kept }), row('b', { proposal: gone }), batch, row('manual')],
       reviewRefreshNeeded: true,
     }),
     {
       type: 'reviewRead',
-      context: { ...context, proposals: [replacement, fresh, position] },
-      reviewed: new Map([[activityKey(kept), replacement]]),
-      added: [row('c', { suggestion: fresh })],
-      positions: [row('p', { suggestion: position }), row('q', { suggestion: replacement })],
+      reviewed: { ...reviewed, proposals: [replacement, fresh, position] },
+      replacements: new Map([[activityKey(kept), replacement]]),
+      added: [row('c', { proposal: fresh })],
+      positions: [row('p', { proposal: position }), row('q', { proposal: replacement })],
     },
   );
-  assert.deepEqual(ids(read.rows), ['a', 'batch', 'manual', 'c', 'p']);
-  assert.equal(read.rows[0].suggestion, replacement);
-  assert.deepEqual(read.rows[1].seedbedPlan, ['own'], 'a sowing batch keeps its seed plan');
-  assert.deepEqual(ids(read.initialRows), ['c', 'p', 'q'], 'the empty baseline plans neither position');
+  assert.deepEqual(ids(read.editedRows), ['a', 'batch', 'manual', 'c', 'p']);
+  assert.equal(read.editedRows[0].proposal, replacement);
+  assert.deepEqual(read.editedRows[1].seedbedLines, ['own'], 'a sowing batch keeps its seed plan');
+  assert.deepEqual(ids(read.savedRows), ['c', 'p', 'q'], 'the empty baseline plans neither position');
   assert.equal(read.reviewRefreshNeeded, false);
 });
 
@@ -178,88 +178,95 @@ test('with a focus, the review read adds no new rows but gives the hidden activi
   const read = apply(
     plan({
       activityFocus: activityKey(kept),
-      rows: [row('a', { suggestion: kept })],
-      overviewDefaults: new Map([[activityKey(kept), row('a-default', { suggestion: kept })]]),
+      editedRows: [row('a', { proposal: kept })],
+      hiddenDefaultRows: new Map([[activityKey(kept), row('a-default', { proposal: kept })]]),
     }),
     {
       type: 'reviewRead',
-      context,
-      reviewed: new Map([[activityKey(kept), kept]]),
-      added: [row('c', { suggestion: fresh })],
+      reviewed,
+      replacements: new Map([[activityKey(kept), kept]]),
+      added: [row('c', { proposal: fresh })],
       positions: [],
     },
   );
-  assert.deepEqual(ids(read.rows), ['a']);
-  assert.deepEqual([...read.overviewDefaults.keys()], [activityKey(kept), activityKey(fresh)]);
+  assert.deepEqual(ids(read.editedRows), ['a']);
+  assert.deepEqual([...read.hiddenDefaultRows.keys()], [activityKey(kept), activityKey(fresh)]);
 });
 
 test('a refresh whose rows could not be kept keeps the removals and does not say saved', () => {
   const started = apply(
     plan({
       stagedRemovals: [{ row: row('x') }],
-      removedLocalBatches: new Set(['manual:x']),
+      removedStoredRowKeys: new Set(['manual:x']),
       invalidRows: new Set(['a']),
     }),
-    { type: 'refreshStarted', refresh: { source: context.source } },
+    { type: 'refreshStarted', refresh: { source: reviewed.source } },
   );
   assert.deepEqual(started.stagedRemovals, []);
-  assert.ok(started.refreshContext);
-  const failed = planReducer(started, { type: 'planRefreshed', context, rows: [row('a')], baseline: [row('base')] });
-  assert.deepEqual(ids(failed.initialRows), ['base']);
+  assert.ok(started.pendingRefresh);
+  const failed = planReducer(started, { type: 'planRefreshed', reviewed, rows: [row('a')], baseline: [row('base')] });
+  assert.deepEqual(ids(failed.savedRows), ['base']);
   assert.equal(failed.saved, false);
-  assert.equal(failed.removedLocalBatches.size, 1);
-  assert.equal(failed.refreshContext, undefined);
+  assert.equal(failed.removedStoredRowKeys.size, 1);
+  assert.equal(failed.pendingRefresh, undefined);
   assert.equal(failed.invalidRows.size, 0);
-  const kept = planReducer(started, { type: 'planRefreshed', context, rows: [row('a')] });
-  assert.deepEqual(ids(kept.initialRows), ['a']);
+  const kept = planReducer(started, { type: 'planRefreshed', reviewed, rows: [row('a')] });
+  assert.deepEqual(ids(kept.savedRows), ['a']);
   assert.equal(kept.saved, true);
-  assert.equal(kept.removedLocalBatches.size, 0);
+  assert.equal(kept.removedStoredRowKeys.size, 0);
 });
 
-test('adopted tasks rebuild the plan, and keep the notice when they give none', () => {
+test('adopted activities rebuild the plan, and keep the notice when they give none', () => {
   const before = plan({
     seedbedChanges: new Map([['k', {}]]),
     activityStatus: { key: 'earlier' },
     saved: true,
     unplannedTitle: 'Old',
   });
-  const adopted = planReducer(before, { type: 'tasksAdopted', context, rows: [row('a')], baseline: [] });
+  const adopted = planReducer(before, { type: 'activitiesAdopted', reviewed, rows: [row('a')], baseline: [] });
   assert.equal(adopted.seedbedChanges.size, 0);
   assert.equal(adopted.activityStatus.key, 'earlier');
   assert.equal(adopted.saved, false);
   assert.equal(adopted.unplannedTitle, '');
-  const told = planReducer(before, { type: 'tasksAdopted', context, rows: [], baseline: [], notice: { key: 'now' } });
+  const told = planReducer(before, {
+    type: 'activitiesAdopted',
+    reviewed,
+    rows: [],
+    baseline: [],
+    notice: { key: 'now' },
+  });
   assert.equal(told.activityStatus.key, 'now');
 });
 
 test('an unplanned activity comes back beside the seedbed changes, in place of the rows it covers', () => {
-  const covered = row('covered', { suggestion: proposal('bed-a') });
+  const covered = row('covered', { proposal: proposal('bed-a') });
   const before = plan({
-    rows: [row('restored'), covered, row('other')],
-    initialRows: [covered, row('other')],
+    editedRows: [row('restored'), covered, row('other')],
+    savedRows: [covered, row('other')],
     seedbedChanges: new Map([['k', {}]]),
   });
   const unplanned = planReducer(before, {
     type: 'activityUnplanned',
-    context,
+    reviewed,
     restored: [row('restored', { plannedDate: '2027-04-01' })],
     positions: [row('p')],
-    dropped: { ids: new Set(['restored']), keys: new Set([`activity:${activityKey(covered.suggestion)}`]) },
+    dropped: { ids: new Set(['restored']), keys: new Set([`activity:${activityKey(covered.proposal)}`]) },
     title: 'Sow basil',
   });
-  assert.deepEqual(ids(unplanned.rows), ['other', 'restored', 'p']);
-  assert.deepEqual(ids(unplanned.initialRows), ['other', 'restored', 'p']);
+  assert.deepEqual(ids(unplanned.editedRows), ['other', 'restored', 'p']);
+  assert.deepEqual(ids(unplanned.savedRows), ['other', 'restored', 'p']);
   assert.equal(unplanned.seedbedChanges.size, 1);
   assert.equal(unplanned.unplannedTitle, 'Sow basil');
 });
 
 test('the draft kept as it was keeps the rows as the baseline and says saved', () => {
-  const kept = planReducer(plan({ stagedRemovals: [{ row: row('x') }], removedLocalBatches: new Set(['x']) }), {
+  const kept = planReducer(plan({ stagedRemovals: [{ row: row('x') }], removedStoredRowKeys: new Set(['x']) }), {
     type: 'draftKept',
     rows: [row('a')],
   });
-  assert.equal(kept.rows, kept.initialRows);
+  assert.deepEqual(ids(kept.editedRows), ['a']);
+  assert.equal(kept.editedRows, kept.savedRows);
   assert.equal(kept.saved, true);
   assert.deepEqual(kept.stagedRemovals, []);
-  assert.equal(kept.removedLocalBatches.size, 0);
+  assert.equal(kept.removedStoredRowKeys.size, 0);
 });

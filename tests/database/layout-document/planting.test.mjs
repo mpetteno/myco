@@ -35,9 +35,9 @@ afterEach(() => db.close());
 after(cleanupModules);
 
 // One crop in rows: the plan a bed gets when a gardener picks a crop for an area.
-const area = ({ crop: plant, plantSpacingCm = 30, ...values } = {}) =>
+const area = ({ crop, plantSpacingCm = 30, ...values } = {}) =>
   patternArea('single', {
-    pattern: { kind: 'single', crop: plant === undefined ? { ...snapshot } : plant, plantSpacingCm },
+    pattern: { kind: 'single', crop: crop === undefined ? { ...snapshot } : crop, plantSpacingCm },
     ...values,
   });
 
@@ -223,7 +223,7 @@ test('rows keep 15 cm minimum borders and match client capacity in both directio
     const rows = value;
     assert.ok(
       model
-        .getAreaMeasurements(rows.areas[0], model.previewPlan(rows, size))
+        .areaMeasurements(rows.areas[0], model.previewPlan(rows, size))
         .filter((item) => item.kind === 'border')
         .every((item) => item.distanceCm >= 15),
     );
@@ -243,7 +243,7 @@ test('client and database agree on per-plant border distances, the 15 cm default
         const rows = value;
         assert.ok(
           model
-            .getAreaMeasurements(rows.areas[0], model.previewPlan(rows, bed))
+            .areaMeasurements(rows.areas[0], model.previewPlan(rows, bed))
             .filter((item) => item.kind === 'border')
             .every((item) => item.distanceCm >= borderDistanceCm),
         );

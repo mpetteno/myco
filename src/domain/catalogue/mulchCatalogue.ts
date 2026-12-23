@@ -1,5 +1,5 @@
 /*
- * Mulch materials and their categories. A living mulch is a crop or variety that allows it,
+ * Mulch materials and their categories. A living mulch is a crop or cultivar that allows it,
  * offered as a material derived from the plant catalogue under an id that starts with "living:".
  * A default depth, in cm, belongs to bulk materials only.
  * See docs/mulch.md, "Categories and living mulch".
@@ -8,11 +8,11 @@
 import { MAX_NAME_LENGTH, MAX_NOTES_LENGTH } from '@/domain/fieldLimits';
 import type { Message } from '@/shared/i18n/i18n';
 
-import type { Catalogue } from './catalogue';
+import type { PlantCatalogue } from './catalogue';
 import { effectiveCrop } from './catalogue';
 
-// A living mulch is named "crop · variety". Too long, the crop keeps up to this many characters
-// of the name, "…" included, unless the variety leaves it more; the variety takes the rest.
+// A living mulch is named "crop · cultivar". Too long, the crop keeps up to this many characters
+// of the name, "…" included, unless the cultivar leaves it more; the cultivar takes the rest.
 const CROP_NAME_SHARE = 48;
 
 const NAME_SEPARATOR = ' · ';
@@ -55,7 +55,7 @@ export type StoredMulch = {
 export type MulchCatalogue = {
   readonly types: readonly MulchType[];
   readonly categories?: readonly MulchCategory[];
-  readonly plants?: Catalogue;
+  readonly plantCatalogue?: PlantCatalogue;
 };
 
 export type MulchCategory = {
@@ -88,11 +88,11 @@ export function snapshotMulchMaterial(material: MulchType): MulchType {
   return structuredClone(material);
 }
 
-export function livingMulchTypes(plants: Catalogue, categories: readonly MulchCategory[]): MulchType[] {
+export function livingMulchTypes(plantCatalogue: PlantCatalogue, categories: readonly MulchCategory[]): MulchType[] {
   const category = categories.find((item) => item.code === 'living');
   if (!category) return [];
   const base = { notes: '', categoryId: category.id, categoryCode: 'living' };
-  const crops: MulchType[] = plants.plants
+  const crops: MulchType[] = plantCatalogue.crops
     .filter((crop) => crop.livingMulchEnabled)
     .map((crop) => ({
       ...base,
@@ -102,8 +102,8 @@ export function livingMulchTypes(plants: Catalogue, categories: readonly MulchCa
       cropId: crop.id,
       cultivarId: null,
     }));
-  const cultivars: MulchType[] = (plants.cultivars ?? []).flatMap((cultivar) => {
-    const crop = plants.plants.find((item) => item.id === cultivar.cropId);
+  const cultivars: MulchType[] = (plantCatalogue.cultivars ?? []).flatMap((cultivar) => {
+    const crop = plantCatalogue.crops.find((item) => item.id === cultivar.cropId);
     if (!crop || !effectiveCrop(crop, cultivar).livingMulchEnabled) return [];
     const name = livingMulchName(crop.name, cultivar.name);
     return [

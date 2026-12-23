@@ -5,7 +5,7 @@ import { useTheme } from './useTheme';
 export function ThemeToggle() {
   const { t } = useI18n();
   const { theme, toggleTheme } = useTheme();
-  const label = t(theme === 'dark' ? 'editor.lightMode' : 'editor.darkMode');
+  const label = t(theme === 'dark' ? 'menu.lightMode' : 'menu.darkMode');
   return (
     <button
       type="button"

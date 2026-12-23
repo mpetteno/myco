@@ -18,27 +18,27 @@ type Props = {
 
 /** The title of a page, placed inside a `PageHeader`: the heading, a control beside it and a line under it. */
 export function PageTitle({ title, subtitle, status, control, ref, id, as: Heading = 'h1' }: Props) {
-  const phone = usePhoneLayout();
+  const phoneLayout = usePhoneLayout();
   const heading = (
     <Heading
       ref={ref}
       id={id}
       tabIndex={-1}
       title={title}
-      className={`min-w-0 truncate leading-6 font-semibold focus:outline-none ${phone ? 'text-lg' : 'text-base'} ${phone && !control ? 'flex-1' : ''}`}
+      className={`min-w-0 truncate leading-6 font-semibold focus:outline-none ${phoneLayout ? 'text-lg' : 'text-base'} ${phoneLayout && !control ? 'flex-1' : ''}`}
     >
       {title}
     </Heading>
   );
   const titleRow = control ? (
-    <div className={`flex min-w-0 items-center gap-2 ${phone ? 'flex-1' : ''}`}>
+    <div className={`flex min-w-0 items-center gap-2 ${phoneLayout ? 'flex-1' : ''}`}>
       {heading}
       {control}
     </div>
   ) : (
     heading
   );
-  if (phone) return titleRow;
+  if (phoneLayout) return titleRow;
   return (
     <div className="min-w-0 flex-1">
       {titleRow}

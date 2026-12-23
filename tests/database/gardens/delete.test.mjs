@@ -12,16 +12,16 @@ const owner = '11111111-1111-4111-8111-111111111111',
 const location = { countryCode: 'IT', regionCode: 'IT-25', displayName: 'Lombardia' };
 
 const area = patternArea('single'),
-  plant = area.pattern.crop;
+  crop = area.pattern.crop;
 
 const scene = {
   name: 'Delete target',
   dimensions: { widthCm: 500, lengthCm: 500 },
   beds: [{ id: 'bed-a', name: 'Herbs', xCm: 0, yCm: 0, widthCm: 100, lengthCm: 200, areaPlan: patternPlan(area) }],
-  seedbed: { links: [], manual: [{ crop: plant, seeds: 6 }] },
+  seedbed: { links: [], manual: [{ crop, seeds: 6 }] },
 };
 
-const bin = { id: crypto.randomUUID(), name: 'Bin', shape: 'cube', sideCm: 90, xCm: 250, yCm: 0 };
+const composter = { id: crypto.randomUUID(), name: 'Bin', shape: 'cube', sideCm: 90, xCm: 250, yCm: 0 };
 
 // Every table that holds rows of one garden.
 const owned = [
@@ -97,20 +97,20 @@ async function fill(id) {
     'layout',
     null,
   ]);
-  const withBin = await one('select * from public.save_garden_composters($1,$2,$3,$4,$5,$6,$7)', [
+  const withComposter = await one('select * from public.save_garden_composters($1,$2,$3,$4,$5,$6,$7)', [
     id,
     corrected.id,
     corrected.version,
     crypto.randomUUID(),
     'UTC',
     'Composter',
-    JSON.stringify([bin]),
+    JSON.stringify([composter]),
   ]);
   await db.query('select public.record_garden_composter_reading($1,$2,$3,$4,null,$5,40,$6,$7)', [
     id,
-    bin.id,
-    withBin.id,
-    withBin.version,
+    composter.id,
+    withComposter.id,
+    withComposter.version,
     crypto.randomUUID(),
     today,
     'UTC',
@@ -136,7 +136,7 @@ async function fill(id) {
           activityType: 'seedbed_sowing',
           plannedDate: today,
           title: 'Sow',
-          seedbedPlan: [{ crop: plant, planned: 6, buffer: 6, sources: [] }],
+          seedbedLines: [{ crop, planned: 6, buffer: 6, sources: [] }],
         },
       ]),
     ])
@@ -155,7 +155,7 @@ async function fill(id) {
     crypto.randomUUID(),
     'seedbed_discard',
     today,
-    plant.id,
+    crop.id,
     1,
     'Discard a weak seedling',
     '',

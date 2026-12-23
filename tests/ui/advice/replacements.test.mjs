@@ -51,7 +51,7 @@ test('Suggestions replaces only the chosen entry snapshot and preserves spacing,
   await replaceWith('Type C');
   const updated = structuredClone(latestPlan()),
     expected = structuredClone(patternPlan(area));
-  expected.areas[0].pattern.entries[1].crop = {
+  expected.areas[0].pattern.components[1].crop = {
     id: 'type-c',
     name: 'Type C',
     familyId: 'family-a',
@@ -74,16 +74,16 @@ test('Suggestions replaces only the chosen entry snapshot and preserves spacing,
   await click('Edit bed');
   await selectArea();
   await click('Suggestions');
-  assert.equal(currentArea().pattern.entries[1].crop.id, 'type-c', 'replacement survives reopening');
+  assert.equal(currentArea().pattern.components[1].crop.id, 'type-c', 'replacement survives reopening');
 });
 
 test('alternating-row replacement targets one repeated entry and keeps its target through reordering and cultivar replacement', async () => {
   const area = replacementArea('alternating');
   area.rowCount = 3;
-  area.pattern.entries = [
-    area.pattern.entries[0],
-    { ...structuredClone(area.pattern.entries[0]), id: 'second-a' },
-    area.pattern.entries[1],
+  area.pattern.components = [
+    area.pattern.components[0],
+    { ...structuredClone(area.pattern.components[0]), id: 'second-a' },
+    area.pattern.components[1],
   ];
   await openBed({ ...bed, areaPlan: patternPlan(area) }, replacementOptions());
   await click('Suggestions');
@@ -95,11 +95,11 @@ test('alternating-row replacement targets one repeated entry and keeps its targe
   const original = structuredClone(currentArea());
   await replaceWith('Type C · Compact C');
   const updated = currentArea();
-  assert.deepEqual(updated.pattern.entries[1], original.pattern.entries[1]);
-  assert.deepEqual(updated.pattern.entries[2], original.pattern.entries[2]);
-  assert.equal(updated.pattern.entries[0].id, 'second-a');
-  assert.equal(updated.pattern.entries[0].crop.cultivarId, 'compact-c');
-  assert.equal(updated.pattern.entries[0].plantSpacingCm, original.pattern.entries[0].plantSpacingCm);
+  assert.deepEqual(updated.pattern.components[1], original.pattern.components[1]);
+  assert.deepEqual(updated.pattern.components[2], original.pattern.components[2]);
+  assert.equal(updated.pattern.components[0].id, 'second-a');
+  assert.equal(updated.pattern.components[0].crop.cultivarId, 'compact-c');
+  assert.equal(updated.pattern.components[0].plantSpacingCm, original.pattern.components[0].plantSpacingCm);
   assert.equal(updated.rowCount, 3);
   assert.equal(updated.rowSpacingCm, 40);
 });
@@ -107,7 +107,7 @@ test('alternating-row replacement targets one repeated entry and keeps its targe
 test('Suggestions explains blocked replacements without saving or changing a mixed pattern', async () => {
   const area = replacementArea(),
     options = replacementOptions();
-  options.catalogue.plants[2].borderDistanceCm = 30;
+  options.catalogue.crops[2].borderDistanceCm = 30;
   await openBed({ ...bed, areaPlan: patternPlan(area) }, options);
   await click('Suggestions');
   const article = [...document.querySelectorAll('article')].find(
@@ -122,10 +122,10 @@ test('Suggestions explains blocked replacements without saving or changing a mix
 test('stale component actions cannot replace a changed target, changed pattern, removed entry or converted area', async () => {
   const area = replacementArea('alternating');
   area.rowCount = 3;
-  area.pattern.entries = [
-    area.pattern.entries[0],
-    { ...structuredClone(area.pattern.entries[0]), id: 'second-a' },
-    area.pattern.entries[1],
+  area.pattern.components = [
+    area.pattern.components[0],
+    { ...structuredClone(area.pattern.components[0]), id: 'second-a' },
+    area.pattern.components[1],
   ];
   const original = patternPlan(area),
     writes = [];
@@ -133,7 +133,7 @@ test('stale component actions cannot replace a changed target, changed pattern, 
     ...replacementOptions(),
     saves: [],
     save: async () => {},
-    historyEvents: [],
+    records: [],
     seedMixtures: [],
   });
   function Harness() {
@@ -173,7 +173,7 @@ test('stale component actions cannot replace a changed target, changed pattern, 
   await reject();
   await act(async () =>
     api().act.updateArea(area.id, {
-      pattern: { ...area.pattern, entries: area.pattern.entries.filter((entry) => entry.id !== 'second-a') },
+      pattern: { ...area.pattern, components: area.pattern.components.filter((entry) => entry.id !== 'second-a') },
     }),
   );
   await reject();

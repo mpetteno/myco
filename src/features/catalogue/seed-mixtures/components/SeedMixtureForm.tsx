@@ -1,4 +1,4 @@
-import type { Catalogue } from '@/domain/catalogue/catalogue';
+import type { PlantCatalogue } from '@/domain/catalogue/catalogue';
 import type { SeedMixture } from '@/domain/catalogue/seedMixture';
 import { MAX_NAME_LENGTH, MAX_NOTES_LENGTH } from '@/domain/fieldLimits';
 import { CatalogueBack } from '@/features/catalogue/components/CatalogueBack';
@@ -22,7 +22,7 @@ export function SeedMixtureForm({
   onSaved,
   readOnly = false,
 }: {
-  catalogue: Catalogue;
+  catalogue: PlantCatalogue;
   current?: SeedMixture;
   onCancel: () => void;
   readOnly?: boolean;
@@ -61,10 +61,10 @@ export function SeedMixtureForm({
           onChange={(event) => mixture.change({ name: event.target.value })}
         />
       </CatalogueLanguageField>
-      <CatalogueLanguageField target={languageTarget('notes', t('translation.notesOptional'), notes)}>
+      <CatalogueLanguageField target={languageTarget('notes', t('catalogue.notesOptional'), notes)}>
         <TextField
           id="mixture-notes"
-          label={t('translation.notesOptional')}
+          label={t('catalogue.notesOptional')}
           maxLength={MAX_NOTES_LENGTH}
           value={readOnly && current ? display.field('seed_mixtures', { id: current.id }, 'notes', notes) : notes}
           disabled={pending || readOnly}
@@ -84,7 +84,7 @@ export function SeedMixtureForm({
       </p>
       {!readOnly && (
         <Button type="submit" disabled={pending}>
-          {t('translation.saveEntry')}
+          {t('catalogue.saveEntry')}
         </Button>
       )}
     </form>
@@ -93,6 +93,6 @@ export function SeedMixtureForm({
 
 // A reader views the mixture; an administrator edits it, or adds one.
 function titleKey(readOnly: boolean, existing: boolean): TranslationKey {
-  if (readOnly) return 'translation.seedMixture';
-  return existing ? 'translation.editMixture' : 'translation.addMixture';
+  if (readOnly) return 'catalogue.seedMixture';
+  return existing ? 'catalogue.editMixture' : 'catalogue.addMixture';
 }

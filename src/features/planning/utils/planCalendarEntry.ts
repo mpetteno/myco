@@ -1,16 +1,16 @@
 /*
  * Turns a line of the plan into what the plan calendar draws: its day, its beds and areas by
- * name, and whether it is a draft, a suggestion, scheduled, done or cancelled. A draft without
+ * name, and whether it is a draft, a proposal, scheduled, done or cancelled. A draft without
  * a date takes the suggested day when one is given.
  */
 
-import type { ActivityReview } from '@/domain/activities/draftActivityPlan';
-import { scopeLabel } from '@/domain/activities/draftActivityPlan';
+import type { ActivityReview } from '@/domain/activities/activityProposals';
+import { scopeLabel } from '@/domain/activities/activityProposals';
+import { itemDetails, itemProposal } from '@/domain/activities/draftActivities';
+import type { PlanItem } from '@/domain/activities/draftActivities';
 import { plantingActivity } from '@/domain/activities/draftActivityTiming';
-import type { DraftSource } from '@/domain/activities/gardenTimeline';
-import { itemActivity } from '@/domain/activities/plannerRows';
-import type { PlanItem } from '@/domain/activities/plannerRows';
-import type { DraftCalendarEntry } from '@/features/planning/types/planScreen';
+import type { DraftSource } from '@/domain/activities/drafts';
+import type { DraftCalendarEntry } from '@/features/planning/types/draftPlanScreen';
 import type { Translator } from '@/shared/i18n/i18n';
 
 /** The garden and plan an entry is named in, and the language of its names. */
@@ -25,10 +25,10 @@ export function planCalendarEntry(
   { garden, base, t }: EntryScope,
   suggestedDate?: string,
 ): DraftCalendarEntry {
-  const activity = itemActivity(item);
+  const activity = itemProposal(item);
   const scoped = (bedId?: string, areaId?: string) => scopeLabel(garden, base, { bedId, areaId }, t);
   const sources =
-    activity.type === 'seedbed_sowing' ? (activity.seedbedPlan?.flatMap((line) => line.sources) ?? []) : [];
+    activity.type === 'seedbed_sowing' ? (activity.seedbedLines?.flatMap((line) => line.sources) ?? []) : [];
   const beds = sources.length
     ? sources.map((source) => scoped(source.bedId))
     : [activity.type === 'seedbed_sowing' ? t('seedbed.title') : scoped(activity.bedId)];
@@ -38,7 +38,7 @@ export function planCalendarEntry(
   const common = {
     id: item.id,
     activityId: item.id,
-    title: item.row.title,
+    title: itemDetails(item).title,
     beds: [...new Set(beds)],
     scopes: [...new Set(scopes)],
     activity: plantingActivity(activity) === 'direct_sowing' ? ('direct_sowing' as const) : activity.type,
@@ -50,7 +50,7 @@ export function planCalendarEntry(
       status: draftStatus(item.row.plannedDate, suggestedDate),
     };
   }
-  return { ...common, date: item.row.completedDate ?? item.row.date, status: item.kind };
+  return { ...common, date: item.activity.completedDate ?? item.activity.date, status: item.kind };
 }
 
 // A draft with a date is a draft; without one it shows the suggested day, or no day at all.

@@ -5,15 +5,15 @@
 
 import { useQuery } from '@tanstack/react-query';
 
-import type { Catalogue } from '@/domain/catalogue/catalogue';
+import type { PlantCatalogue } from '@/domain/catalogue/catalogue';
 import type { SeedMixture } from '@/domain/catalogue/seedMixture';
-import { plantsQuery, seedMixturesQuery } from '@/features/catalogue/api/queries';
+import { plantCatalogueQuery, seedMixturesQuery } from '@/features/catalogue/api/queries';
 import { toDataError } from '@/shared/errors/dataError';
 import type { DataError } from '@/shared/errors/dataError';
 
 /** The two catalogues as read so far, why a read failed, and the way to read again. */
 export type IdeaCatalogues = {
-  readonly catalogue: Catalogue | null;
+  readonly catalogue: PlantCatalogue | null;
   readonly mixtures: readonly SeedMixture[];
   /** A read runs. */
   readonly loading: boolean;
@@ -25,17 +25,17 @@ export type IdeaCatalogues = {
 const noMixtures: readonly SeedMixture[] = [];
 
 export function useIdeaCatalogues(): IdeaCatalogues {
-  const plants = useQuery(plantsQuery);
+  const plantCatalogue = useQuery(plantCatalogueQuery);
   const mixtures = useQuery(seedMixturesQuery);
-  const loading = plants.isFetching || mixtures.isFetching;
-  const problem = plants.error ?? mixtures.error;
+  const loading = plantCatalogue.isFetching || mixtures.isFetching;
+  const problem = plantCatalogue.error ?? mixtures.error;
   return {
-    catalogue: plants.data ?? null,
+    catalogue: plantCatalogue.data ?? null,
     mixtures: mixtures.data ?? noMixtures,
     loading,
     error: problem && !loading ? toDataError(problem) : null,
     retry: () => {
-      void plants.refetch();
+      void plantCatalogue.refetch();
       void mixtures.refetch();
     },
   };

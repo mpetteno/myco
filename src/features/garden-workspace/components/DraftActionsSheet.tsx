@@ -1,4 +1,4 @@
-import type { GardenDraft } from '@/domain/activities/gardenTimeline';
+import type { GardenDraft } from '@/domain/activities/drafts';
 import { DraftActions } from '@/features/drafts/components/DraftActions';
 import type { DraftActionsScreen } from '@/features/garden-workspace/types/draftScreens';
 import { useI18n } from '@/shared/i18n/I18nProvider';
@@ -14,7 +14,7 @@ export function DraftActionsSheet({ data, commands, draft }: Props) {
     operation();
   }
   return (
-    <Sheet title={t('workspace.draftActions')} onClose={commands.close}>
+    <Sheet title={t('draft.actions')} onClose={commands.close}>
       <DraftActions
         stacked
         busy={data.busy}

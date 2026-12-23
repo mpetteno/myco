@@ -53,7 +53,7 @@ async function openAdvice(options = {}) {
 }
 
 test('a garden with no region asks for one before it gives sowing advice', async () => {
-  const advice = await openAdvice({ garden: garden, references });
+  const advice = await openAdvice({ garden, references });
   assert.match(advice.textContent, /Set the garden region in Garden settings/);
 });
 

@@ -38,8 +38,8 @@ export type BedCanvasTools = {
   readonly openSettings: () => void;
   readonly addArea: () => void;
   readonly closeHistory: (() => void) | undefined;
-  /** Selects an area on the canvas; activate opens its fields, unless advice or a phone is shown. */
-  readonly selectArea: (id: string | null, options?: { activate?: boolean }) => void;
+  /** Selects an area on the canvas; `openDetails` opens its fields, unless advice or a phone is shown. */
+  readonly selectArea: (id: string | null, options?: { openDetails?: boolean }) => void;
 };
 
 /** The inspector's panel: the tool shown, its advice, and whether the garden lets it change anything. */
@@ -56,7 +56,7 @@ export type BedInspectorPanel = {
   readonly selectArea: (id: string | null) => void;
   /** The advice session whose work the bed can plan, and the garden version its work reads. */
   readonly planning: BedAdvicePlanning | undefined;
-  readonly historyRevision: string | undefined;
+  readonly recordsRevision: string | undefined;
 };
 
 /** The bed's own settings: saving, placing, copying and deleting it. */
@@ -68,10 +68,10 @@ export type BedSettingsTool = {
   readonly copy: () => void;
   readonly copyMessage: string;
   /** Whether the garden shows a version from its history. */
-  readonly historyDraft: boolean;
+  readonly correctingRecord: boolean;
 };
 
-/** What the selected area's controls and the recap offer beside the plan's changes. */
+/** What the selected area's controls and the summary offer beside the plan's changes. */
 export type BedAreaTools = {
   /** Guards removing every area. */
   readonly removeDisabled: boolean;
@@ -88,7 +88,7 @@ export type BedPageModel = BedPlanEditor & {
   /** The toolbar waits while the editor leaves or a workflow runs. */
   readonly toolDisabled: boolean;
   /** Whether the history panel covers the inspector. */
-  readonly recapOpen: boolean;
+  readonly historyOpen: boolean;
   readonly back: BedPageBack;
   readonly canvas: BedCanvasTools;
   readonly inspector: BedInspectorPanel;
@@ -97,27 +97,27 @@ export type BedPageModel = BedPlanEditor & {
 };
 
 /** The bed editor page: see the top of this file. */
-export function useBedPage({ bed, garden, session, frame, actions }: BedPageInput): BedPageModel {
-  const { gardenId, getCurrent, areaClipboard } = garden;
-  const { active = true, workflowBusy = false, historyDraft = false, draftHistory, initialAdvice } = session;
+export function useBedPage({ bed, garden, host, frame, actions }: BedPageInput): BedPageModel {
+  const { gardenId, lastSavedGarden, areaClipboard } = garden;
+  const { active = true, workflowBusy = false, correctingRecord = false, draftHistory, adviceOrigin } = host;
   const { t } = useI18n();
   const navigation = useWorkspaceNavigation();
   const help = useWorkspaceHelp();
   const wide = useWideLayout();
-  const phone = usePhoneLayout();
-  const recapOpen = !!draftHistory?.open;
+  const phoneLayout = usePhoneLayout();
+  const historyOpen = !!draftHistory?.open;
   const core = useBedEditor({
     bed,
     onSavePlan: actions.onSavePlan,
     beforeLeaving: actions.beforeLeaving,
     onBack: actions.onBack,
-    initialAreaId: initialAdvice?.areaId,
-    gardenBeds: getCurrent().beds,
+    initialAreaId: adviceOrigin?.areaId,
+    gardenBeds: lastSavedGarden().beds,
     suggestionContext: {
       gardenId,
-      location: getCurrent().location,
-      enabled: !historyDraft,
-      initialDate: initialAdvice?.date,
+      location: lastSavedGarden().location,
+      enabled: !correctingRecord,
+      initialDate: adviceOrigin?.date,
     },
   });
   const { plan, act, leave, history } = core;
@@ -125,9 +125,9 @@ export function useBedPage({ bed, garden, session, frame, actions }: BedPageInpu
     plan,
     act,
     wide,
-    phone,
-    openedForAdvice: !!initialAdvice,
-    recapOpen,
+    phoneLayout,
+    openedForAdvice: !!adviceOrigin,
+    historyOpen,
     onCloseHistory: draftHistory?.onClose,
   });
   // Leaving holds the bed too; the camera keeps working.
@@ -143,14 +143,14 @@ export function useBedPage({ bed, garden, session, frame, actions }: BedPageInpu
       active &&
       !help?.open &&
       navigation.destination === 'gardens' &&
-      !navigation.suspended &&
+      !navigation.leavePromptOpen &&
       !leave.leaving &&
       !leave.asking,
     canEdit,
-    canRemove: !recapOpen,
+    canRemove: !historyOpen,
   });
-  const covered = !active || recapOpen || destination !== 'gardens';
-  if (useChanged([active, recapOpen, destination]) && covered) act.setResizing(false);
+  const covered = !active || historyOpen || destination !== 'gardens';
+  if (useChanged([active, historyOpen, destination]) && covered) act.setResizing(false);
   useImperativeHandle(frame.handle, () => ({ unsaved: () => plan.dirty }));
   return {
     ...core,
@@ -159,9 +159,9 @@ export function useBedPage({ bed, garden, session, frame, actions }: BedPageInpu
     message: shortcuts.message,
     canEdit,
     toolDisabled: leave.leaving || workflowBusy,
-    recapOpen,
+    historyOpen,
     back: {
-      label: backLabel(tools.editingArea, session.returnToBedRecap, t),
+      label: backLabel(tools.editingArea, host.returnToBedRecap, t),
       go: tools.editingArea ? tools.backToBed : leave.back,
     },
     canvas: {
@@ -180,8 +180,8 @@ export function useBedPage({ bed, garden, session, frame, actions }: BedPageInpu
       adviceView: tools.adviceView,
       showAdviceView: tools.showAdviceView,
       selectArea: tools.selectPanelArea,
-      planning: session.planning,
-      historyRevision: session.historyRevision,
+      planning: host.planning,
+      recordsRevision: host.recordsRevision,
     },
     settings: {
       saveDetails: (details) =>
@@ -195,7 +195,7 @@ export function useBedPage({ bed, garden, session, frame, actions }: BedPageInpu
       remove: actions.onDelete,
       copy: actions.onCopy,
       copyMessage: actions.copyMessage,
-      historyDraft,
+      correctingRecord,
     },
     areaTools: {
       removeDisabled: !canEdit,

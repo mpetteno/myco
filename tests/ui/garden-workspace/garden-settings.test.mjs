@@ -181,7 +181,7 @@ test('while a delete runs, Actual state waits, and goes on once it fails', async
         finish = reject;
       }),
   });
-  const waiting = () => visible('[data-garden-page="inspect"] [inert]').length > 0;
+  const waiting = () => visible('[data-garden-page="actualState"] [inert]').length > 0;
   await click('Garden settings');
   await click('Delete garden');
   await click('Delete garden');
@@ -191,7 +191,7 @@ test('while a delete runs, Actual state waits, and goes on once it fails', async
 });
 
 test('while a leave runs, Actual state waits, and goes on once it fails', async () => {
-  const waiting = () => visible('[data-garden-page="inspect"] [inert]').length > 0;
+  const waiting = () => visible('[data-garden-page="actualState"] [inert]').length > 0;
   let refuse;
   fakeSupabase((request) =>
     rpc(request) === 'leave_garden'
@@ -222,9 +222,9 @@ test('while a rename saves, Actual state and the garden editor of a draft wait, 
   await click('Rename garden');
   await change(nameField(), 'Orchard');
   await submit();
-  assert.ok(waiting('[data-garden-page="inspect"] [inert]'), 'Actual state waits for the rename');
+  assert.ok(waiting('[data-garden-page="actualState"] [inert]'), 'Actual state waits for the rename');
   await act(async () => finish());
-  assert.equal(waiting('[data-garden-page="inspect"] [inert]'), false);
+  assert.equal(waiting('[data-garden-page="actualState"] [inert]'), false);
   await editDraft();
   await click('Garden settings');
   await click('Rename garden');
@@ -251,7 +251,7 @@ test('a rename that fails after Actual state closed Garden settings by itself le
   let load;
   let fail;
   await open({
-    historyEvents: [record('existing', day())],
+    records: [record('existing', day())],
     timelineLoad: () => new Promise((resolve) => (load = resolve)),
     gardenRename: () => new Promise((_resolve, reject) => (fail = reject)),
   });

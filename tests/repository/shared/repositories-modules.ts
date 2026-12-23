@@ -6,7 +6,7 @@ export * as translationRepository from '@/features/catalogue/localization/api/tr
 export * as mulchCatalogueRepository from '@/features/catalogue/mulch-materials/api/mulchCatalogueRepository';
 export * as cataloguePhotoRepository from '@/features/catalogue/photos/api/cataloguePhotoRepository';
 export * as cropEditorRepository from '@/features/catalogue/plants/api/cropEditorRepository';
-export * as groundRepository from '@/features/catalogue/products/api/groundRepository';
+export * as productRepository from '@/features/catalogue/products/api/productRepository';
 export * as referenceRepository from '@/features/catalogue/reference/api/referenceRepository';
 export * as seedMixtureRepository from '@/features/catalogue/seed-mixtures/api/seedMixtureRepository';
 export * as catalogueTransferRepository from '@/features/catalogue/transfer/api/catalogueTransferRepository';
@@ -14,12 +14,12 @@ export * as composterRepository from '@/features/composters/api/composterReposit
 export * as gardenRepository from '@/features/gardens/api/gardenRepository';
 export * as sharingRepository from '@/features/gardens/api/sharingRepository';
 export * as noteRepository from '@/features/notes/api/noteRepository';
-export * as plannedTaskRepository from '@/features/planning/api/plannedTaskRepository';
+export * as plannedActivityRepository from '@/features/planning/api/plannedActivityRepository';
 export * as activityRepository from '@/features/records/api/activityRepository';
 export * as draftRepository from '@/features/records/api/draftRepository';
 export * as recordCorrectionRepository from '@/features/records/api/recordCorrectionRepository';
 export * as recordRepository from '@/features/records/api/recordRepository';
 export * as recordingRepository from '@/features/records/api/recordingRepository';
-export * as taskRepository from '@/features/records/api/taskRepository';
+export * as activityListRepository from '@/features/records/api/activityListRepository';
 export * as recordedSeedbedRepository from '@/features/seedbed/api/recordedSeedbedRepository';
 export * as photoRepository from '@/shared/photos/photoRepository';

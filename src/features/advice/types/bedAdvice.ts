@@ -5,7 +5,7 @@
  * docs/follow-ups.md).
  */
 
-import type { PlantingSuggestion } from '@/domain/advice/suggestionEngine';
+import type { PlantingSuggestion } from '@/domain/advice/suggestionCandidates';
 import type { GardenLocation } from '@/domain/gardens/gardenLocation';
 import type { PlanArea } from '@/domain/layout/areaPlan';
 import type { BedSuggestionState } from '@/features/advice/hooks/useBedSuggestions';

@@ -45,7 +45,7 @@ export const functionRows = {
     source_draft_version: null,
     planned_snapshot: null,
     activity_changes: [],
-    seedbed_plan: null,
+    seedbed_lines: null,
     sowing_batch_id: null,
     green_manure_sowing: false,
     green_manure_cut: null,

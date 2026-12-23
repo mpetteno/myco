@@ -63,7 +63,7 @@ calendar. Recording the whole draft makes that draft version read-only in Plan.
 Editing the layout creates a new draft version that you can plan again.
 
 Select an activity in the Actual state calendar, or follow its link from the
-draft picker, to inspect the frozen arrangement and activity scope. **Edit
+list of drafts, to inspect the frozen arrangement and activity scope. **Edit
 planned activity** changes the date, title, notes, or checklist. **Cancel
 planned activity** leaves a cancelled entry on its scheduled date. To change
 what a scheduled draft activity applies, use **Unplan** in the draft's Plan.
@@ -105,7 +105,7 @@ Review the actual completion date and notes and explicitly confirm. The activity
 title and checked state are retained. Completion uses the frozen snapshot,
 independently of further source-draft edits. The named draft remains available.
 
-After recording the last pending activity, open the draft picker and select
+After recording the last pending activity, open the list of drafts and select
 **Close draft**. A draft can be closed once it has completed work and no pending
 scheduled activities. Closed drafts are kept under **Closed drafts**. Select
 **Reopen draft** to return one to the active list and resume editing or planning.
@@ -119,23 +119,23 @@ result would be invalid, the activity stays pending. A layout-changing
 completion also stays pending if its actual date precedes a later recorded
 garden snapshot.
 
-**Record this draft without scheduling** is available in the draft picker.
+**Record this draft without scheduling** is available in the list of drafts.
 
 ## Inspect and edit
 
 Open **Calendar** from the bottom toolbar in **Actual state**. It sits beside
 the drawing on desktop and below it on phones. In a bed, Calendar shows that
-bed’s activities and whole-garden work. **Open full calendar** provides Work and
+bed’s activities and whole-garden work. **Open full calendar** provides Activities and
 Seasonal guidance. In **Drafts**, open **History** for recorded crops, mulch,
 and completed work while keeping the draft drawing editable.
 
-**Show month grid** reveals the month picker. The inspection calendar's
+**Show month grid** reveals the month picker. The calendar's
 activity list follows the selected date, and its filters apply to the list
 and month markers. Select a planned activity to see its frozen arrangement.
 **Today** returns to the current recorded state. Linked completions appear
 once and overdue status follows the local date.
 
-Open the full **Work** calendar for an agenda that starts with the current
+Open **Activities** in the full calendar for an agenda that starts with the current
 garden. Use **Gardens** to include selected or all accessible gardens, then
 filter by bed, status or activity type. The list shows the newest dates first.
 Use **All dates**, **Whole month** or a day on the grid to change the date
@@ -154,7 +154,7 @@ full calendar's, Actual state's agenda's, the notes') works one way: it opens
 on the filters in use, its changes wait until **Apply filters**, **Clear filters** empties
 the sheet alone, and closing it keeps the filters as they were.
 
-The inspection canvases allow bed/area selection, focus, pan/zoom, mulch and
+The canvases of Actual state allow bed/area selection, focus, pan/zoom, mulch and
 summaries. Today's bed map also lets you record plant outcomes. **Correct record** opens the Drafts editor in
 explicit correction mode. Save correction changes only that record; Cancel
 requires confirmation for local changes. Later records and drafts stay unchanged.
@@ -196,7 +196,7 @@ Review the scope, product, dose and timing before scheduling. Layout work uses
 the frozen area change reviewed in Plan. The catalogue
 provides [product and preparation references](catalogues.md#products-and-preparation).
 
-**In harvest season** in the full Work calendar uses the applicable recorded
+**In harvest season** in the full activities calendar uses the applicable recorded
 layout and regional catalogue windows. It includes matching crops and living
 mulch and lists their beds. Future dates use the latest recorded layout
 available as of today. Check plants in the garden before harvesting.
@@ -231,9 +231,9 @@ recorded batches, and final harvest and loss counts measure plants.
 
 ## Calendar sync
 
-The garden owner can open the full **Calendar → Work → Calendar sync** and
+The garden owner can open the full **Calendar → Activities → Calendar sync** and
 choose which activity types and statuses to include. On phones, open
-**Tools** in Work to reach **Calendar sync**. **Enable sync** saves
+**Tools** in Activities to reach **Calendar sync**. **Enable sync** saves
 the subscription and shows a link to add in Google Calendar or Apple Calendar.
 Use **Save sync settings** to change what an existing subscription includes.
 

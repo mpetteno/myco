@@ -17,7 +17,7 @@ export type DayRead = {
   movedSince: (mark: number) => boolean;
 };
 
-/** The day's read, as the inspection moves run it. */
+/** The day's read, as the moves of Actual state run it. */
 export type DayReadRunner = DayRead & {
   /** Runs a read of the day: its answer reaches `answered`, its failure `failed`, only while it is the newest. */
   run: <Value>(

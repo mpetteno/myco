@@ -2,31 +2,23 @@ import { useState } from 'react';
 
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
 import { CanvasNavigation } from '@/features/canvas/components/CanvasNavigation';
-import { useCanvasCamera } from '@/features/canvas/hooks/useCanvasCamera';
-import { ComposterDetails } from '@/features/composters/components/ComposterDetails';
+import { useCameraControls } from '@/features/canvas/hooks/useCameraControls';
+import { ComposterDetailsPanel } from '@/features/composters/components/ComposterDetailsPanel';
 import { ComposterFill } from '@/features/composters/components/ComposterFill';
 import { GardenCanvas, gardenCanvasId } from '@/features/layout-editor/garden/components/GardenCanvas';
 import { EditorSidebar } from '@/shared/ui/EditorSidebar';
 
 const readOnlyMode = { readOnly: true };
 
-export function PreviewGarden({
-  document,
-  day,
-  gardenId,
-}: {
-  document: GardenDocument;
-  day: string;
-  gardenId?: string;
-}) {
+export function PreviewGarden({ scene, day, gardenId }: { scene: GardenDocument; day: string; gardenId?: string }) {
   const [selected, setSelected] = useState<string | null>(null);
-  const camera = useCanvasCamera();
-  const composter = document.composters?.find((bin) => bin.id === selected);
+  const camera = useCameraControls();
+  const composter = scene.composters?.find((composter) => composter.id === selected);
   return (
     <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
       <div className="flex min-h-0 min-w-0 flex-1">
         <CanvasNavigation
-          scope="Garden"
+          scope="garden"
           disabled={false}
           camera={camera}
           focusId={selected ?? undefined}
@@ -34,9 +26,9 @@ export function PreviewGarden({
         />
         <div className="min-w-0 flex-1">
           <GardenCanvas
-            dimensions={document.dimensions}
-            beds={document.beds}
-            composters={document.composters}
+            dimensions={scene.dimensions}
+            beds={scene.beds}
+            composters={scene.composters}
             selection={{ selectedId: selected, onSelect: setSelected }}
             camera={camera}
             mode={readOnlyMode}
@@ -50,9 +42,9 @@ export function PreviewGarden({
           focusTarget={gardenCanvasId}
           onClose={() => setSelected(null)}
         >
-          <ComposterDetails bin={composter} beds={document.beds} />
+          <ComposterDetailsPanel composter={composter} beds={scene.beds} />
           {gardenId && (
-            <ComposterFill key={`${composter.id}:${day}`} gardenId={gardenId} binId={composter.id} day={day} />
+            <ComposterFill key={`${composter.id}:${day}`} gardenId={gardenId} composterId={composter.id} day={day} />
           )}
         </EditorSidebar>
       )}

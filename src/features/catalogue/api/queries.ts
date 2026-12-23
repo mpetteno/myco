@@ -8,18 +8,18 @@
 
 import type { QueryClient, QueryKey } from '@tanstack/react-query';
 
-import type { Catalogue } from '@/domain/catalogue/catalogue';
-import type { TranslationData } from '@/domain/catalogue/catalogueTranslation';
+import type { PlantCatalogue } from '@/domain/catalogue/catalogue';
+import type { CatalogueTranslations } from '@/domain/catalogue/catalogueTranslation';
 import { livingMulchTypes } from '@/domain/catalogue/mulchCatalogue';
 import type { MulchCatalogue, StoredMulch } from '@/domain/catalogue/mulchCatalogue';
-import type { GroundCatalogue } from '@/domain/catalogue/productCatalogue';
-import type { ReferenceData, ReferenceTables } from '@/domain/catalogue/referenceModel';
+import type { ProductCatalogue } from '@/domain/catalogue/productCatalogue';
+import type { ReferenceTablesWithCrops, ReferenceTables } from '@/domain/catalogue/referenceTables';
 import type { SeedMixture } from '@/domain/catalogue/seedMixture';
 import { isCatalogueAdmin, loadCatalogue } from '@/features/catalogue/api/catalogueRepository';
 import { loadTranslations } from '@/features/catalogue/localization/api/translationRepository';
 import { loadMulchCatalogue } from '@/features/catalogue/mulch-materials/api/mulchCatalogueRepository';
-import { loadGroundCatalogue } from '@/features/catalogue/products/api/groundRepository';
-import { loadReferenceData } from '@/features/catalogue/reference/api/referenceRepository';
+import { loadProductCatalogue } from '@/features/catalogue/products/api/productRepository';
+import { loadReferenceTables } from '@/features/catalogue/reference/api/referenceRepository';
 import { loadSeedMixtures } from '@/features/catalogue/seed-mixtures/api/seedMixtureRepository';
 import { dataError, toDataError } from '@/shared/errors/dataError';
 import type { Query } from '@/shared/types/query';
@@ -31,7 +31,7 @@ const administratorKey = ['catalogue', 'administrator'] as const;
 
 const mulchKey = ['catalogue', 'mulch'] as const;
 
-const plantsKey = ['catalogue', 'plants'] as const;
+const plantCatalogueKey = ['catalogue', 'plants'] as const;
 
 const seedMixturesKey = ['catalogue', 'seed-mixtures'] as const;
 
@@ -54,14 +54,14 @@ export type WithPlants<Rows, Data> = {
   /** The read of the rows. */
   readonly rows: Query<Rows>;
   /** The data of the screens, from the rows and the plant catalogue. */
-  readonly join: (rows: Rows, plants: Catalogue) => Data;
+  readonly join: (rows: Rows, plantCatalogue: PlantCatalogue) => Data;
 };
 
 /** Whether the signed-in person administers the catalogue. */
 export const administratorQuery: Query<boolean> = { queryKey: administratorKey, queryFn: isCatalogueAdmin };
 
 /** Families, crops, cultivars and companion rules. */
-export const plantsQuery: Query<Catalogue> = { queryKey: plantsKey, queryFn: loadCatalogue };
+export const plantCatalogueQuery: Query<PlantCatalogue> = { queryKey: plantCatalogueKey, queryFn: loadCatalogue };
 
 export const seedMixturesQuery: Query<SeedMixture[]> = { queryKey: seedMixturesKey, queryFn: loadSeedMixtures };
 
@@ -71,32 +71,38 @@ const mulchQuery: Query<StoredMulch> = { queryKey: mulchKey, queryFn: loadMulchC
 /** The saved materials, then the plants of the plant catalogue that allow living mulch. */
 export const mulchRead: WithPlants<StoredMulch, MulchCatalogue> = {
   rows: mulchQuery,
-  join: (stored, plants) => ({
-    types: [...stored.types, ...livingMulchTypes(plants, stored.categories)],
+  join: (stored, plantCatalogue) => ({
+    types: [...stored.types, ...livingMulchTypes(plantCatalogue, stored.categories)],
     categories: stored.categories,
-    plants,
+    plantCatalogue,
   }),
 };
 
 // Care guidance, depths, rotation rules, planting calendars and mulch categories.
-const referenceQuery: Query<ReferenceTables> = { queryKey: referenceKey, queryFn: loadReferenceData };
+const referenceQuery: Query<ReferenceTables> = { queryKey: referenceKey, queryFn: loadReferenceTables };
 
 /** The reference tables, with the plant catalogue they describe. */
-export const referenceRead: WithPlants<ReferenceTables, ReferenceData> = {
+export const referenceRead: WithPlants<ReferenceTables, ReferenceTablesWithCrops> = {
   rows: referenceQuery,
-  join: (tables, plants) => ({ ...tables, plants }),
+  join: (tables, plantCatalogue) => ({ ...tables, plantCatalogue }),
 };
 
 /** Products, their categories and preparation rates. */
-export const productsQuery: Query<GroundCatalogue> = { queryKey: productsKey, queryFn: loadGroundCatalogue };
+export const productsQuery: Query<ProductCatalogue> = { queryKey: productsKey, queryFn: loadProductCatalogue };
 
 /** Every translatable entry with its saved translations. */
-export const translationsQuery: Query<TranslationData> = { queryKey: translationsKey, queryFn: loadTranslations };
+export const translationsQuery: Query<CatalogueTranslations> = { queryKey: translationsKey, queryFn: loadTranslations };
 
 /** The data of `read`, each part taken from the store while it is trusted, else read. */
-export async function fetchWithPlants<Rows, Data>(client: QueryClient, read: WithPlants<Rows, Data>): Promise<Data> {
-  const [rows, plants] = await Promise.all([client.fetchQuery(read.rows), client.fetchQuery(plantsQuery)]);
-  return read.join(rows, plants);
+export async function fetchWithPlantCatalogue<Rows, Data>(
+  client: QueryClient,
+  read: WithPlants<Rows, Data>,
+): Promise<Data> {
+  const [rows, plantCatalogue] = await Promise.all([
+    client.fetchQuery(read.rows),
+    client.fetchQuery(plantCatalogueQuery),
+  ]);
+  return read.join(rows, plantCatalogue);
 }
 
 /**
@@ -153,7 +159,7 @@ export function readCatalogueAgain(client: QueryClient): Promise<boolean> {
  */
 export async function catalogueSaved(client: QueryClient): Promise<void> {
   await reloadCatalogue(client).catch((problem: unknown) => {
-    throw dataError('translation.savedRefreshFailed', { kind: toDataError(problem).kind });
+    throw dataError('catalogue.savedRefreshFailed', { kind: toDataError(problem).kind });
   });
 }
 

@@ -8,7 +8,7 @@
 import { useReducer } from 'react';
 
 import type { Bed } from '@/domain/layout/bed';
-import { plantSelectionKey } from '@/domain/layout/plantingPlan';
+import { cropSelectionKey } from '@/domain/layout/cropSnapshot';
 import type { OutcomeLayout, PlantOutcomeKind } from '@/domain/records/plantOutcomes';
 import { outcomeLayout } from '@/domain/records/plantOutcomes';
 import { outcomeReducer, outcomeStart } from '@/features/actual-state/utils/plantOutcome';
@@ -29,9 +29,9 @@ export type PlantOutcomeOptions = {
 };
 
 /** One bed's outcome: the mode, the picked plants, the action and its fields, and what changes them. */
-export type PlantOutcome = Omit<OutcomeState, 'selecting'> & {
+export type PlantOutcomeRecording = Omit<OutcomeState, 'selecting'> & {
   /** The plants are being picked for an outcome. */
-  readonly mode: boolean;
+  readonly outcomeModeOn: boolean;
   readonly layout: OutcomeLayout | undefined;
   /** The positions of the picked area that hold a plant. */
   readonly selectable: readonly string[];
@@ -57,7 +57,7 @@ export type PlantOutcome = Omit<OutcomeState, 'selecting'> & {
 };
 
 /** Holds one bed's plant outcome. */
-export function usePlantOutcome({ bed, layoutKey, enabled, onArea }: PlantOutcomeOptions): PlantOutcome {
+export function usePlantOutcome({ bed, layoutKey, enabled, onArea }: PlantOutcomeOptions): PlantOutcomeRecording {
   const today = useToday();
   const [state, send] = useReducer(outcomeReducer, today, outcomeStart);
   // First: the compiler keeps nothing made before a hook call and read after it.
@@ -81,7 +81,7 @@ export function usePlantOutcome({ bed, layoutKey, enabled, onArea }: PlantOutcom
 
   return {
     ...shown,
-    mode,
+    outcomeModeOn: mode,
     layout,
     selectable,
     positionSet,
@@ -111,7 +111,7 @@ export function usePlantOutcome({ bed, layoutKey, enabled, onArea }: PlantOutcom
 function cropGroups(layout: OutcomeLayout | undefined): [string, PickedCrop][] {
   const groups = new Map<string, PickedCrop>();
   for (const point of layout?.points ?? []) {
-    const key = plantSelectionKey(point.crop);
+    const key = cropSelectionKey(point.crop);
     const group = groups.get(key) ?? { crop: point.crop, positions: [] };
     group.positions.push(point.positionId);
     groups.set(key, group);

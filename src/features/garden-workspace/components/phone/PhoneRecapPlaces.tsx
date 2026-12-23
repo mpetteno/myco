@@ -35,10 +35,10 @@ export function PhoneRecapPlaces({ garden, onBed, onComposter }: Props) {
         <section className="space-y-2" aria-label={t('notes.composters')}>
           <h2 className="font-semibold">{t('notes.composters')}</h2>
           <ul className="space-y-2">
-            {compostersByName.map((bin) => (
-              <li key={bin.id}>
-                <Button variant="secondary" onClick={(event) => onComposter(bin.id, event.currentTarget)}>
-                  {bin.name}
+            {compostersByName.map((composter) => (
+              <li key={composter.id}>
+                <Button variant="secondary" onClick={(event) => onComposter(composter.id, event.currentTarget)}>
+                  {composter.name}
                 </Button>
               </li>
             ))}

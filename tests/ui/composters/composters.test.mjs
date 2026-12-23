@@ -16,7 +16,7 @@ import {
   f,
   field,
   garden,
-  GardensWorkspace,
+  AppShell,
   h,
   I18nProvider,
   inspectAction,
@@ -33,25 +33,25 @@ test('composter geometry and fill are saved in Actual State without changing the
   await editDraft();
   assert.equal(button('Add composter'), undefined);
   assert.equal(canvasProps('garden').handlers.onMoveComposter, undefined);
-  await switchPage('inspect');
+  await switchPage('actualState');
   await click('Add composter');
   const composterForm = () => visible('aside form').find((form) => form.querySelector('#composter-name'));
   assert.doesNotMatch(composterForm().textContent, /steps/);
   await change(document.getElementById('composter-side'), '101');
   await act(async () => composterForm().requestSubmit());
   assert.match(visible('aside [role="alert"]')[0].textContent, /5 cm steps/);
-  assert.equal(f().historyEvents.length, 1);
+  assert.equal(f().records.length, 1);
   await change(document.getElementById('composter-side'), '105');
   assert.match(composterForm().querySelector('output').textContent, /^1,158\s*L \(154\s*kg\)$/);
   await change(document.getElementById('composter-side'), '100');
   assert.match(composterForm().querySelector('output').textContent, /1,000/);
   await act(async () => composterForm().requestSubmit());
-  const actual = () => f().historyEvents.at(-1).document;
-  const bin = actual().composters[0];
-  assert.deepEqual([bin.xCm, bin.yCm, bin.shape, bin.sideCm], [100, 0, 'cube', 100]);
+  const actual = () => f().records.at(-1).scene;
+  const composter = actual().composters[0];
+  assert.deepEqual([composter.xCm, composter.yCm, composter.shape, composter.sideCm], [100, 0, 'cube', 100]);
   assert.deepEqual(actual().beds, garden.beds);
   assert.equal(f().drafts[0].document.composters, undefined);
-  await act(async () => canvasProps('garden').selection.onSelect(bin.id, { activate: true }));
+  await act(async () => canvasProps('garden').selection.onSelect(composter.id, { openDetails: true }));
   await click('Edit composter');
   assert.equal(button('Save composter').disabled, true, 'the newly saved form starts clean');
   assert.equal(visible('button[aria-label="Edit bed"]').length, 0);
@@ -67,9 +67,9 @@ test('composter geometry and fill are saved in Actual State without changing the
   assert.match(entry.textContent, /100% covered/);
   assert.match(entry.closest('section').textContent, /Remaining compost0\s*L \(0\s*kg\)/);
   await click('Save composter');
-  assert.match(f().historyEvents.at(-1).notes, /Shape · Cube → Cylinder/);
-  assert.match(f().historyEvents.at(-1).notes, /Dimensions · Side length 100 cm → Radius 25 cm, Height 80 cm/);
-  await act(async () => canvasProps('garden').selection.onSelect(bin.id, { activate: true }));
+  assert.match(f().records.at(-1).notes, /Shape · Cube → Cylinder/);
+  assert.match(f().records.at(-1).notes, /Dimensions · Side length 100 cm → Radius 25 cm, Height 80 cm/);
+  await act(async () => canvasProps('garden').selection.onSelect(composter.id, { openDetails: true }));
   await click('Edit composter');
   assert.equal(button('Save composter').disabled, true);
   await change(document.getElementById('composter-height'), '90');
@@ -77,13 +77,13 @@ test('composter geometry and fill are saved in Actual State without changing the
   await change(document.getElementById('composter-height'), '80');
   assert.equal(button('Save composter').disabled, true);
   await click('Hide controls');
-  await act(async () => canvasProps('garden').handlers.onMoveComposter(bin.id, { xCm: 17, yCm: 0 }));
+  await act(async () => canvasProps('garden').handlers.onMoveComposter(composter.id, { xCm: 17, yCm: 0 }));
   assert.equal(actual().composters[0].xCm, 100, 'an occupied drop is rejected');
-  await act(async () => canvasProps('garden').handlers.onMoveComposter(bin.id, { xCm: 172, yCm: 0 }));
+  await act(async () => canvasProps('garden').handlers.onMoveComposter(composter.id, { xCm: 172, yCm: 0 }));
   assert.equal(actual().composters[0].xCm, 170);
   assert.equal(f().fillWrites, undefined);
-  const geometryWrites = f().historyEvents.length;
-  await act(async () => canvasProps('garden').selection.onSelect(bin.id, { activate: true }));
+  const geometryWrites = f().records.length;
+  await act(async () => canvasProps('garden').selection.onSelect(composter.id, { openDetails: true }));
   const level = document.getElementById('composter-fill-level');
   const coverageBeforeFill = document.getElementById('composter-coverage').parentElement.textContent;
   assert.deepEqual(
@@ -94,15 +94,15 @@ test('composter geometry and fill are saved in Actual State without changing the
   await click('Save fill level');
   assert.equal(f().fillWrites[0].percent, 60);
   assert.equal(document.getElementById('composter-coverage').parentElement.textContent, coverageBeforeFill);
-  assert.equal(f().historyEvents.length, geometryWrites);
+  assert.equal(f().records.length, geometryWrites);
   assert.match(
-    visible('aside').find((sidebar) => sidebar.getAttribute('aria-label') === bin.name).textContent,
+    visible('aside').find((sidebar) => sidebar.getAttribute('aria-label') === composter.name).textContent,
     /Fill history.*60%/s,
   );
   await click('Edit composter');
   await click('Remove composter');
   assert.deepEqual(actual().composters, []);
-  assert.equal(f().historyEvents.at(-1).title, 'Composter removed · Composter');
+  assert.equal(f().records.at(-1).title, 'Composter removed · Composter');
   assert.equal(f().draftWrites, undefined);
   await calendar();
   assert.deepEqual(
@@ -117,20 +117,20 @@ test('composter geometry and fill are saved in Actual State without changing the
 });
 
 test('composter coverage uses actual bed sizes and the layout being viewed', async () => {
-  const bin = { id: crypto.randomUUID(), name: 'Full bin', shape: 'cube', sideCm: 50, xCm: 450, yCm: 450 };
-  const otherBin = { ...bin, id: crypto.randomUUID(), name: 'Second bin', xCm: 400 };
+  const composter = { id: crypto.randomUUID(), name: 'Full bin', shape: 'cube', sideCm: 50, xCm: 450, yCm: 450 };
+  const otherBin = { ...composter, id: crypto.randomUUID(), name: 'Second bin', xCm: 400 };
   const large = { ...garden.beds[0], id: 'large', name: 'Tomatoes', widthCm: 250, lengthCm: 200 };
   const small = { ...garden.beds[0], name: 'Herbs', xCm: 250 };
   const medium = { ...garden.beds[0], id: 'medium', name: 'Beans', yCm: 200, lengthCm: 200 };
-  const draftLayout = { ...garden, beds: [large, small, medium], composters: [bin, otherBin] };
+  const draftLayout = { ...garden, beds: [large, small, medium], composters: [composter, otherBin] };
   const previous = record('smaller-beds', '2026-01-03', {
     ...garden,
     beds: [{ ...small, name: 'Old bed', widthCm: 125, lengthCm: 125 }],
-    composters: [{ ...bin, sideCm: 35 }],
+    composters: [{ ...composter, sideCm: 35 }],
   });
-  const empty = record('before-beds', '2026-01-02', { ...garden, beds: [], composters: [bin] });
-  await open({ historyEvents: [previous, empty, { ...record('current-bins', day(), draftLayout), order: 3 }] });
-  await act(async () => canvasProps('garden').selection.onSelect(bin.id, { activate: true }));
+  const empty = record('before-beds', '2026-01-02', { ...garden, beds: [], composters: [composter] });
+  await open({ records: [previous, empty, { ...record('current-bins', day(), draftLayout), order: 3 }] });
+  await act(async () => canvasProps('garden').selection.onSelect(composter.id, { openDetails: true }));
   await click('Edit composter');
 
   const coverage = () => document.getElementById('composter-coverage').parentElement;
@@ -224,14 +224,14 @@ test('composter coverage uses actual bed sizes and the layout being viewed', asy
   assert.equal(total(), undefined);
   assert.equal(button('Save composter').disabled, true);
   assert.equal(f().draftWrites, undefined);
-  await act(async () => canvasProps('garden').selection.onSelect(otherBin.id, { activate: true }));
+  await act(async () => canvasProps('garden').selection.onSelect(otherBin.id, { openDetails: true }));
   await click('Edit composter');
   assert.equal(depth().value, '3');
 
-  await switchPage('inspect');
+  await switchPage('actualState');
   await calendar();
   await change(visible('aside[aria-label="Calendar"] input[type="date"]')[0], previous.date);
-  await act(async () => canvasProps('garden').selection.onSelect(bin.id, { activate: true }));
+  await act(async () => canvasProps('garden').selection.onSelect(composter.id, { openDetails: true }));
   assert.equal(depth().value, '3');
   assert.equal(total(), '47');
   await change(layerUnit(), 'kg_m2');
@@ -251,30 +251,30 @@ test('composter coverage uses actual bed sizes and the layout being viewed', asy
   assert.deepEqual(percentages(), ['100% covered']);
   await calendar();
   await change(visible('aside[aria-label="Calendar"] input[type="date"]')[0], empty.date);
-  await act(async () => canvasProps('garden').selection.onSelect(bin.id, { activate: true }));
+  await act(async () => canvasProps('garden').selection.onSelect(composter.id, { openDetails: true }));
   assert.match(coverage().textContent, /This layout has no beds/);
   assert.equal(depth(), null);
 });
 
 test('phone recap opens alphabetized composters directly and keeps notes scoped to the selected bin', async () => {
   const restore = emulatePhone();
-  const bin = { id: 'orchard-bin', name: 'Orchard bin', shape: 'cube', sideCm: 60, xCm: 120, yCm: 0 };
-  const other = { ...bin, id: 'other-bin', name: 'Other bin', xCm: 240 };
-  const target = { kind: 'composter', id: bin.id, label: bin.name };
+  const composter = { id: 'orchard-bin', name: 'Orchard bin', shape: 'cube', sideCm: 60, xCm: 120, yCm: 0 };
+  const other = { ...composter, id: 'other-bin', name: 'Other bin', xCm: 240 };
+  const target = { kind: 'composter', id: composter.id, label: composter.name };
   const saved = {
     id: 'bin-note',
     target,
     body: 'Added dry leaves',
-    date: day(),
+    observedOn: day(),
     createdAt: day(),
     revision: 1,
     category: null,
-    imagePath: null,
+    photoPath: null,
   };
-  const details = () => document.querySelector('dialog[open] #garden-composter-inspection');
+  const details = () => document.querySelector('dialog[open] #garden-composter-shown');
   try {
     await open({
-      historyEvents: [record('with-bins', day(), { ...garden, composters: [other, bin] })],
+      records: [record('with-bins', day(), { ...garden, composters: [other, composter] })],
       notes: [
         saved,
         {
@@ -287,11 +287,11 @@ test('phone recap opens alphabetized composters directly and keeps notes scoped 
     });
     assert.deepEqual(
       visible('section[aria-label="Compost bins"] button').map((item) => item.textContent),
-      [bin.name, other.name],
+      [composter.name, other.name],
     );
-    const recapButton = button(bin.name);
-    await click(bin.name);
-    assert.equal(details().getAttribute('aria-label'), bin.name);
+    const recapButton = button(composter.name);
+    await click(composter.name);
+    assert.equal(details().getAttribute('aria-label'), composter.name);
     assert.equal(button('Add note').parentElement, button('View notes').parentElement);
     await click('View notes');
     assert.equal(document.querySelector('dialog[open]'), null);
@@ -300,20 +300,20 @@ test('phone recap opens alphabetized composters directly and keeps notes scoped 
     assert.equal(articles.length, 1);
     assert.match(articles[0].textContent, /Added dry leaves/);
     await click('Back to composter');
-    assert.equal(details().getAttribute('aria-label'), bin.name);
+    assert.equal(details().getAttribute('aria-label'), composter.name);
     await click('Add note');
-    assert.equal(field('Location').value, JSON.stringify(['composter', null, bin.id]));
+    assert.equal(field('Location').value, JSON.stringify(['composter', null, composter.id]));
     await change(field('Note'), 'Turned the pile');
     await submit();
     assert.deepEqual(f().noteWrites.at(-1).note.target, target);
     assert.ok(visible('[data-notes-page] article').some((item) => item.textContent.includes('Turned the pile')));
     await click('Back to composter');
-    assert.equal(details().getAttribute('aria-label'), bin.name);
+    assert.equal(details().getAttribute('aria-label'), composter.name);
     await click('Back to recap');
     assert.equal(document.activeElement, recapButton);
     await click('View garden map');
-    await act(async () => canvasProps('garden').selection.onSelect(bin.id, { activate: true }));
-    assert.equal(details().getAttribute('aria-label'), bin.name);
+    await act(async () => canvasProps('garden').selection.onSelect(composter.id, { openDetails: true }));
+    assert.equal(details().getAttribute('aria-label'), composter.name);
   } finally {
     restore();
   }
@@ -323,20 +323,20 @@ test('phone Activities describe composter changes and skip position-only saves',
   const small = { ...garden, dimensions: { widthCm: 100, lengthCm: 100 } };
   const restore = emulatePhone();
   try {
-    await open({ garden: small, currentGarden: small, historyEvents: [] });
+    await open({ garden: small, currentGarden: small, records: [] });
     await click('View garden map');
     await click('Add composter');
     await change(document.getElementById('composter-name'), 'Orchard bin');
     await change(document.getElementById('composter-side'), '150');
     await click('Add composter');
-    const bin = f().historyEvents[0].document.composters[0];
-    assert.deepEqual([bin.xCm, bin.yCm], [100, 0]);
-    await act(async () => canvasProps('garden').handlers.onMoveComposter(bin.id, { xCm: -153, yCm: -17 }));
-    assert.deepEqual(f().historyEvents.at(-1).document.composters[0], { ...bin, xCm: -155, yCm: -15 });
-    assert.deepEqual(f().historyEvents.at(-1).document.dimensions, small.dimensions);
-    assert.deepEqual(f().historyEvents.at(-1).document.beds, []);
+    const composter = f().records[0].scene.composters[0];
+    assert.deepEqual([composter.xCm, composter.yCm], [100, 0]);
+    await act(async () => canvasProps('garden').handlers.onMoveComposter(composter.id, { xCm: -153, yCm: -17 }));
+    assert.deepEqual(f().records.at(-1).scene.composters[0], { ...composter, xCm: -155, yCm: -15 });
+    assert.deepEqual(f().records.at(-1).scene.dimensions, small.dimensions);
+    assert.deepEqual(f().records.at(-1).scene.beds, []);
 
-    await act(async () => canvasProps('garden').selection.onSelect(bin.id, { activate: true }));
+    await act(async () => canvasProps('garden').selection.onSelect(composter.id, { openDetails: true }));
     await click('Edit composter');
     await change(document.getElementById('composter-name'), 'Garden bin');
     await change(document.getElementById('composter-side'), '155');
@@ -357,20 +357,34 @@ test('phone Activities describe composter changes and skip position-only saves',
 });
 
 test('a past layout displays only the fill readings through the viewed day', async () => {
-  const bin = { id: crypto.randomUUID(), name: 'Rear composter', shape: 'cube', sideCm: 60, xCm: 100, yCm: 0 };
-  const past = record('past-bin', '2026-01-03', { ...garden, composters: [bin] });
+  const composter = { id: crypto.randomUUID(), name: 'Rear composter', shape: 'cube', sideCm: 60, xCm: 100, yCm: 0 };
+  const past = record('past-bin', '2026-01-03', { ...garden, composters: [composter] });
   await open({
-    historyEvents: [past],
+    records: [past],
     fillReadings: [
-      { id: 'later', gardenId: garden.id, binId: bin.id, order: 2, percent: 80, recordedAt: '2026-01-04T12:00:00Z' },
-      { id: 'first', gardenId: garden.id, binId: bin.id, order: 1, percent: 20, recordedAt: '2026-01-03T12:00:00Z' },
+      {
+        id: 'later',
+        gardenId: garden.id,
+        composterId: composter.id,
+        order: 2,
+        percent: 80,
+        recordedAt: '2026-01-04T12:00:00Z',
+      },
+      {
+        id: 'first',
+        gardenId: garden.id,
+        composterId: composter.id,
+        order: 1,
+        percent: 20,
+        recordedAt: '2026-01-03T12:00:00Z',
+      },
     ],
   });
   await calendar();
   await change(visible('aside[aria-label="Calendar"] input[type="date"]')[0], past.date);
   assert.equal(button('Add composter'), undefined);
-  await act(async () => canvasProps('garden').selection.onSelect(bin.id, { activate: true }));
-  const sidebar = visible('aside').find((item) => item.getAttribute('aria-label') === bin.name);
+  await act(async () => canvasProps('garden').selection.onSelect(composter.id, { openDetails: true }));
+  const sidebar = visible('aside').find((item) => item.getAttribute('aria-label') === composter.name);
   assert.match(sidebar.textContent, /Fill level · 20%/);
   assert.deepEqual(
     Array.from(sidebar.querySelectorAll('time'), (item) => item.parentElement.querySelector('span').textContent),
@@ -381,15 +395,15 @@ test('a past layout displays only the fill readings through the viewed day', asy
 });
 
 test('on a phone, a composter read in a draft stays a panel beside the map', async () => {
-  const bin = { id: 'bin', name: 'Bin', shape: 'cube', sideCm: 50, xCm: 300, yCm: 0 };
+  const composter = { id: 'bin', name: 'Bin', shape: 'cube', sideCm: 50, xCm: 300, yCm: 0 };
   const restore = emulatePhone();
   try {
-    await open({ drafts: [draft('draft-a', 'Spring', { ...garden, composters: [bin] })] });
+    await open({ drafts: [draft('draft-a', 'Spring', { ...garden, composters: [composter] })] });
     await click('Garden actions');
     await click('Drafts');
     await click('Go to draft');
-    await act(async () => canvasProps('garden').selection.onSelect(bin.id, { activate: true }));
-    const panel = visible('aside').find((item) => item.getAttribute('aria-label') === bin.name);
+    await act(async () => canvasProps('garden').selection.onSelect(composter.id, { openDetails: true }));
+    const panel = visible('aside').find((item) => item.getAttribute('aria-label') === composter.name);
     assert.equal(panel.closest('dialog'), null);
   } finally {
     restore();
@@ -397,13 +411,13 @@ test('on a phone, a composter read in a draft stays a panel beside the map', asy
 });
 
 test('dragging a composter while a bed summary is open keeps Undo working', async () => {
-  const bin = { id: 'bin', name: 'Bin', shape: 'cube', sideCm: 50, xCm: 300, yCm: 0 };
-  await open({ historyEvents: [record('current', day(), { ...garden, composters: [bin] })] });
+  const composter = { id: 'bin', name: 'Bin', shape: 'cube', sideCm: 50, xCm: 300, yCm: 0 };
+  await open({ records: [record('current', day(), { ...garden, composters: [composter] })] });
   await inspectAction('Correct record');
   await click('Select fixture bed');
   await click('Bed summary');
-  await act(async () => canvasProps('garden').selection.onSelect(bin.id, { activate: false }));
-  await act(async () => canvasProps('garden').handlers.onMoveComposter(bin.id, { xCm: 350, yCm: 0 }));
+  await act(async () => canvasProps('garden').selection.onSelect(composter.id, { openDetails: false }));
+  await act(async () => canvasProps('garden').handlers.onMoveComposter(composter.id, { xCm: 350, yCm: 0 }));
   assert.equal(canvasProps('garden').composters[0].xCm, 350);
   const undo = new window.KeyboardEvent('keydown', { key: 'z', ctrlKey: true, bubbles: true, cancelable: true });
   await act(async () => window.dispatchEvent(undo));
@@ -412,7 +426,7 @@ test('dragging a composter while a bed summary is open keeps Undo working', asyn
 
 test('a failing composter save shows its error once, under the form', async () => {
   await open({ composterSave: () => Promise.reject(new Error('Failed to fetch')) });
-  await switchPage('inspect');
+  await switchPage('actualState');
   await click('Add composter');
   const composterForm = () => visible('aside form').find((form) => form.querySelector('#composter-name'));
   await change(document.getElementById('composter-side'), '100');
@@ -428,7 +442,7 @@ test('a composter save that starts while another save runs asks to try again, no
   const composterForm = () => visible('aside form').find((form) => form.querySelector('#composter-name'));
   await change(document.getElementById('composter-side'), '100');
   await act(async () => composterForm().requestSubmit());
-  const bin = f().historyEvents.at(-1).document.composters[0];
+  const composter = f().records.at(-1).scene.composters[0];
   const move = canvasProps('garden').handlers.onMoveComposter;
   await click('Add composter');
   await change(document.getElementById('composter-side'), '100');
@@ -436,7 +450,7 @@ test('a composter save that starts while another save runs asks to try again, no
   f().composterSave = () => new Promise((resolve) => (release = resolve));
   // The drag's save starts, and the form is sent before the busy state is drawn.
   await act(async () => {
-    move(bin.id, { xCm: 300, yCm: 300 });
+    move(composter.id, { xCm: 300, yCm: 300 });
     composterForm().requestSubmit();
   });
   const alert = visible('[role="alert"]')
@@ -448,10 +462,10 @@ test('a composter save that starts while another save runs asks to try again, no
 });
 
 test('a composter with no reading yet offers an empty choice, and its first reading can be 0%', async () => {
-  const bin = { id: 'bin', name: 'Bin', shape: 'cube', sideCm: 50, xCm: 300, yCm: 0 };
-  await open({ historyEvents: [record('current', day(), { ...garden, composters: [bin] })] });
-  await switchPage('inspect');
-  await act(async () => canvasProps('garden').selection.onSelect(bin.id, { activate: true }));
+  const composter = { id: 'bin', name: 'Bin', shape: 'cube', sideCm: 50, xCm: 300, yCm: 0 };
+  await open({ records: [record('current', day(), { ...garden, composters: [composter] })] });
+  await switchPage('actualState');
+  await act(async () => canvasProps('garden').selection.onSelect(composter.id, { openDetails: true }));
   const level = document.getElementById('composter-fill-level');
   assert.deepEqual(
     Array.from(level.options, (option) => option.value),
@@ -469,22 +483,22 @@ test('a composter with no reading yet offers an empty choice, and its first read
 });
 
 test("a language switch does not read a composter's fill readings again", async () => {
-  const bin = { id: 'bin', name: 'Bin', shape: 'cube', sideCm: 50, xCm: 300, yCm: 0 };
-  await open({ historyEvents: [record('current', day(), { ...garden, composters: [bin] })] });
-  await switchPage('inspect');
-  await act(async () => canvasProps('garden').selection.onSelect(bin.id, { activate: true }));
+  const composter = { id: 'bin', name: 'Bin', shape: 'cube', sideCm: 50, xCm: 300, yCm: 0 };
+  await open({ records: [record('current', day(), { ...garden, composters: [composter] })] });
+  await switchPage('actualState');
+  await act(async () => canvasProps('garden').selection.onSelect(composter.id, { openDetails: true }));
   const reads = f().fillReads;
   assert.ok(reads > 0, 'the readings were read once');
-  await act(async () => root.render(h(I18nProvider, { locale: 'it' }, h(GardensWorkspace))));
+  await act(async () => root.render(h(I18nProvider, { locale: 'it' }, h(AppShell))));
   assert.equal(f().fillReads, reads);
 });
 
 test("a composter's fill readings behind the catalogue are not read on a focus", async (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: new Date() });
-  const bin = { id: 'bin', name: 'Bin', shape: 'cube', sideCm: 50, xCm: 300, yCm: 0 };
-  await open({ historyEvents: [record('current', day(), { ...garden, composters: [bin] })] });
-  await switchPage('inspect');
-  await act(async () => canvasProps('garden').selection.onSelect(bin.id, { activate: true }));
+  const composter = { id: 'bin', name: 'Bin', shape: 'cube', sideCm: 50, xCm: 300, yCm: 0 };
+  await open({ records: [record('current', day(), { ...garden, composters: [composter] })] });
+  await switchPage('actualState');
+  await act(async () => canvasProps('garden').selection.onSelect(composter.id, { openDetails: true }));
   const reads = f().fillReads;
   await click('App menu');
   await act(async () =>

@@ -1,15 +1,16 @@
+import type { CompanionPair } from '@/domain/advice/bedCompanions';
 import { areaClearances } from '@/domain/layout/areaMeasurements';
 import { rowAreas } from '@/domain/layout/areaPlan';
-import type { BedAreaPlan } from '@/domain/layout/areaPlan';
-import type { GardenDimensions } from '@/domain/layout/garden';
+import type { AreaPlan } from '@/domain/layout/areaPlan';
+import type { CropSnapshot } from '@/domain/layout/cropSnapshot';
+import type { SizeCm } from '@/domain/layout/garden';
 import { previewPlan } from '@/domain/layout/planPreview';
 import type { PlanPreview } from '@/domain/layout/planPreview';
 import { clearanceSideNames, clearanceSides } from '@/domain/layout/plantClearances';
 import type { ClearanceSide } from '@/domain/layout/plantClearances';
-import type { PlantingAdvice, PlantSnapshot } from '@/domain/layout/plantingPlan';
 import { patternComponents, plantedPatternComponents } from '@/domain/layout/rowPattern';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
-import { useCropColor } from '@/features/layout-editor/planting/hooks/CropColorContext';
+import { useCropColor } from '@/features/layout-editor/planting/hooks/CropColorIndexContext';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { mutedText } from '@/shared/ui/classNames';
 import { Hint } from '@/shared/ui/Hint';
@@ -22,10 +23,10 @@ export function PlantingSummary({
   advice,
   bed,
 }: {
-  plan: BedAreaPlan;
+  plan: AreaPlan;
   preview: PlanPreview;
-  advice: readonly PlantingAdvice[];
-  bed: GardenDimensions;
+  advice: readonly CompanionPair[];
+  bed: SizeCm;
 }) {
   const { t, locale } = useI18n();
   const display = useCatalogueText();
@@ -38,10 +39,10 @@ export function PlantingSummary({
       .map((side) => `${t(clearanceSideNames[side])} ${values[side] === undefined ? '—' : `${values[side]} cm`}`)
       .join(' · ');
   // A pair's crop: the one it names, else the first of its area's pattern.
-  const pairCrop = (plant: PlantSnapshot | undefined, areaId: string) => {
+  const pairCrop = (named: CropSnapshot | undefined, areaId: string) => {
     const area = rows.find((row) => row.id === areaId);
-    const crop = plant ?? (area && patternComponents(area.pattern)[0].crop);
-    return crop ? display.plant(crop) : '';
+    const crop = named ?? (area && patternComponents(area.pattern)[0].crop);
+    return crop ? display.crop(crop) : '';
   };
   return (
     <div className="space-y-3 text-sm">
@@ -62,7 +63,7 @@ export function PlantingSummary({
             <span className="min-w-0 break-words">
               {t('editor.areaNumber', { number: index + 1 })}:{' '}
               {plantedPatternComponents(area.pattern, area.occupiedPlantPositions)
-                .map((entry) => display.plant(entry.crop))
+                .map((entry) => display.crop(entry.crop))
                 .join(' → ')}{' '}
               ·{' '}
               {t('editor.areaPlantCount', {
@@ -78,7 +79,7 @@ export function PlantingSummary({
                         className="h-3 w-3 shrink-0 rounded-full"
                         style={{ backgroundColor: cropColor(component.crop) }}
                       />
-                      {display.plant(component.crop)}: {component.plants}
+                      {display.crop(component.crop)}: {component.plants}
                     </span>
                   ))}
                 </span>
@@ -97,7 +98,7 @@ export function PlantingSummary({
       </ul>
       {keyedByText(
         advice.filter((item) => item.relationship !== 'unknown'),
-        (item) => JSON.stringify([item.firstAreaId, item.secondAreaId, item.firstPlant, item.secondPlant]),
+        (item) => JSON.stringify([item.firstAreaId, item.secondAreaId, item.firstCrop, item.secondCrop]),
       ).map(({ key, item }) => {
         return (
           <p
@@ -109,7 +110,7 @@ export function PlantingSummary({
             }
           >
             {item.relationship === 'caution' ? t('editor.caution') : t('editor.companion')}:{' '}
-            {pairCrop(item.firstPlant, item.firstAreaId)} + {pairCrop(item.secondPlant, item.secondAreaId)}.
+            {pairCrop(item.firstCrop, item.firstAreaId)} + {pairCrop(item.secondCrop, item.secondAreaId)}.
             {item.notes && ` ${item.notes}`}
           </p>
         );

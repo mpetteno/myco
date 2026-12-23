@@ -6,13 +6,13 @@
  * See docs/activities.md, "Record pickings, harvests and plant losses".
  */
 
-import type { PatternPoint } from '@/domain/layout/patternGeometry';
-import type { PlantSnapshot } from '@/domain/layout/plantingPlan';
-import { plantSelectionKey } from '@/domain/layout/plantingPlan';
+import type { CropSnapshot } from '@/domain/layout/cropSnapshot';
+import { cropSelectionKey } from '@/domain/layout/cropSnapshot';
+import type { PatternPoint } from '@/domain/layout/planPreviewRows';
 import type { PlantOutcomeKind } from '@/domain/records/plantOutcomes';
 
 /** One crop of the picked area and the positions it holds. */
-export type PickedCrop = { readonly crop: PlantSnapshot; readonly positions: string[] };
+export type PickedCrop = { readonly crop: CropSnapshot; readonly positions: string[] };
 
 /** The fields of the outcome form: the day, the notes and a weight for each crop. */
 export type OutcomeFields = { date: string; notes: string; weights: Record<string, string> };
@@ -30,7 +30,7 @@ export type OutcomeState = {
   readonly positions: readonly string[];
   /** The crop the shortcuts pick or drop. */
   readonly cropKey: string;
-  readonly positionList: boolean;
+  readonly positionListOpen: boolean;
 };
 
 /** What changes the outcome mode, each event named for what happened. */
@@ -64,7 +64,7 @@ export function outcomeStart(today: string): OutcomeState {
     area: undefined,
     positions: [],
     cropKey: '',
-    positionList: false,
+    positionListOpen: false,
   };
 }
 
@@ -79,7 +79,7 @@ export function pickedCrops(
   const groups = new Map<string, PickedCrop>();
   for (const point of points) {
     if (!picked.has(point.positionId)) continue;
-    const key = plantSelectionKey(point.crop);
+    const key = cropSelectionKey(point.crop);
     const group = groups.get(key) ?? { crop: point.crop, positions: [] };
     group.positions.push(point.positionId);
     groups.set(key, group);
@@ -112,7 +112,7 @@ export function outcomeReducer(state: OutcomeState, event: OutcomeEvent): Outcom
     case 'cropChosen':
       return { ...state, cropKey: event.key };
     case 'positionListShown':
-      return { ...state, positionList: event.open };
+      return { ...state, positionListOpen: event.open };
     case 'kindChosen':
       return { ...state, kind: event.kind };
     case 'fieldsChanged':
@@ -122,7 +122,7 @@ export function outcomeReducer(state: OutcomeState, event: OutcomeEvent): Outcom
     case 'finished':
       return { ...outcomeStart(event.today), saved: true };
     case 'layoutChanged':
-      return { ...state, kind: undefined, positions: [], positionList: false };
+      return { ...state, kind: undefined, positions: [], positionListOpen: false };
   }
 }
 

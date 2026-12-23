@@ -1,11 +1,11 @@
 import { fillLevels } from '@/domain/layout/composter';
-import type { FillReadings } from '@/features/composters/hooks/useFillReadings';
+import type { ComposterReadings } from '@/features/composters/hooks/useComposterReadings';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { SelectField } from '@/shared/ui/SelectField';
 import { FULL_PERCENT } from '@/shared/units/percent';
 
-type Props = { fill: FillReadings; disabled?: boolean; formatLevel: Intl.NumberFormat };
+type Props = { fill: ComposterReadings; disabled?: boolean; formatLevel: Intl.NumberFormat };
 
 export function FillLevelForm({ fill, disabled, formatLevel }: Props) {
   const { t } = useI18n();

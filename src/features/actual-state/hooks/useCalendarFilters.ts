@@ -6,13 +6,14 @@
 
 import { useReducer, useState } from 'react';
 
-import type { ActivityType, WorkStatus } from '@/domain/activities/workModel';
+import type { ActivityType } from '@/domain/activities/activities';
+import type { WorkStatus } from '@/domain/calendar/calendarEntries';
 import { filterDraft } from '@/shared/ui/filterDraft';
 
 /** The status and activity the agenda shows, each '' for every one, and its bed. */
 export type CalendarFilterValues = { status: WorkStatus | ''; activity: ActivityType | ''; bed: string };
 
-export type CalendarFilters = {
+export type CalendarFilterState = {
   readonly filters: CalendarFilterValues;
   /** The filters being chosen in the phone sheet, while it is open. */
   readonly staged?: CalendarFilterValues;
@@ -32,7 +33,7 @@ export type CalendarFilters = {
 const emptyFilters: CalendarFilterValues = { status: '', activity: '', bed: '' };
 
 /** The agenda's filters, none set at first. */
-export function useCalendarFilters(): CalendarFilters {
+export function useCalendarFilters(): CalendarFilterState {
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [state, send] = useReducer(filterDraft<CalendarFilterValues>, { applied: emptyFilters });
   return {

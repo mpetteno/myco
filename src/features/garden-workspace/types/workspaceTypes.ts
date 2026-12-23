@@ -6,22 +6,23 @@
 
 import type { RefObject } from 'react';
 
-import type { GardenDraft, GardenDraftSummary, PlannedTask } from '@/domain/activities/gardenTimeline';
-import type { WorkEntry, WorkEvent } from '@/domain/activities/workModel';
+import type { Activity } from '@/domain/activities/activities';
+import type { GardenDraft, DraftListItem } from '@/domain/activities/drafts';
+import type { CalendarEntry } from '@/domain/calendar/calendarEntries';
 import type { SavedGarden } from '@/domain/gardens/gardenDocument';
-import type { NoteTarget } from '@/domain/notes/noteModel';
-import type { GardenEventSnapshot } from '@/domain/records/gardenHistory';
+import type { NoteTarget } from '@/domain/notes/notes';
+import type { ListedRecord, RecordWithScene } from '@/domain/records/records';
 import type { SeedbedEvent } from '@/domain/seedbed/recordedSeedbed';
-import type { GardenCorrection, GardenInspection } from '@/features/actual-state/utils/gardenInspection';
-import type { HistoryDraftBridge } from '@/features/layout-editor/garden/types/editorBridge';
-import type { GardenEditorActions } from '@/features/layout-editor/garden/types/gardenEditorActions';
+import type { GardenCorrection, ShownState } from '@/features/actual-state/utils/shownState';
+import type { EditorBridge } from '@/features/layout-editor/garden/types/editorBridge';
+import type { GardenScreenCallbacks } from '@/features/layout-editor/garden/types/gardenScreenCallbacks';
 import type { DataError } from '@/shared/errors/dataError';
 import type { SaveOutcome } from '@/shared/hooks/useSave';
 
 import type { LeaveMove, StartingView, WorkspaceEvent, WorkspaceModel } from './workspaceModel';
 
 /** What the app's shell does for the garden: the editor's actions, and the moves to the gardens, the calendar and away. */
-export type ShellActions = GardenEditorActions & {
+export type ShellActions = GardenScreenCallbacks & {
   readonly onChooseGardens: () => void;
   readonly onDeleteGarden: (current: SavedGarden) => Promise<void>;
   /** The signed-in editor leaves the shared garden. */
@@ -62,29 +63,29 @@ export type WorkspaceNotes = {
 };
 
 /** Where the workspace stands (see utils/workspaceModel.ts), and how a move is sent to it. */
-export type WorkspaceNavigation = WorkspaceModel & {
+export type WorkspacePosition = WorkspaceModel & {
   /** The model as it stands, for a screen that reads it whole. */
   model: WorkspaceModel;
   /** Where the workspace starts, as the address says, read once when it opens. */
   initialView: StartingView | undefined;
-  phone: boolean;
+  phoneLayout: boolean;
   /** The phone layout was shown once: its screens stay mounted from then on. */
   phoneVisited: boolean;
   send: (event: WorkspaceEvent) => void;
-  /** The inspection of the last render, for a request that ends later. */
-  inspectionRef: RefObject<GardenInspection>;
-  /** The bed the next draft chosen in the picker opens on, as last shown: for a request that ends later. */
-  pickerBed: () => string | undefined;
+  /** The state shown of the last render, for a request that ends later. */
+  shownStateRef: RefObject<ShownState>;
+  /** The bed the next draft chosen in the list of drafts opens on, as last shown: for a request that ends later. */
+  bedForNextDraft: () => string | undefined;
 };
 
 export type WorkspaceActual = {
   /** The garden as its settings were last saved. */
-  metadata: SavedGarden;
+  garden: SavedGarden;
   /** Keeps the garden's settings as their dialog saved them. */
   settingsSaved: (value: SavedGarden) => void;
   /** The garden as last recorded. */
   actualGarden: SavedGarden;
-  actualRecord: GardenEventSnapshot | undefined;
+  actualRecord: RecordWithScene | undefined;
   actualReadError: boolean;
 };
 
@@ -92,55 +93,55 @@ export type WorkspaceActual = {
 export type WorkspaceReads = {
   /**
    * Reads the work and the seedbed now, whatever their age; the first read of a garden joins the
-   * one the store has started. Gives the recorded events, or nothing when the work's read failed.
+   * one the store has started. Gives the records, or nothing when the work's read failed.
    */
-  readWork: (first: boolean) => Promise<readonly WorkEvent[] | undefined>;
+  readWork: (first: boolean) => Promise<readonly ListedRecord[] | undefined>;
   /**
-   * Reads the garden as the latest of `events` left it, again when it is the one already read;
+   * Reads the garden as the latest of `records` left it, again when it is the one already read;
    * the first read of a garden joins the one the store has started. Gives its failure.
    */
-  readLatestRecord: (events: readonly WorkEvent[], first: boolean) => Promise<DataError | undefined>;
-  /** Reads the garden as the latest of `events` left it, unless it is stored and fresh; gives a failure without showing it. */
-  fetchLatestRecord: (events: readonly WorkEvent[]) => Promise<void>;
+  readLatestRecord: (records: readonly ListedRecord[], first: boolean) => Promise<DataError | undefined>;
+  /** Reads the garden as the latest of `records` left it, unless it is stored and fresh; gives a failure without showing it. */
+  fetchLatestRecord: (records: readonly ListedRecord[]) => Promise<void>;
 };
 
 export type WorkspaceWork = {
   today: string;
-  tasks: readonly PlannedTask[];
-  events: readonly WorkEvent[];
-  /** The events as stored now, for a save that finishes after a refresh changed them. */
-  eventsNow: () => readonly WorkEvent[];
+  activities: readonly Activity[];
+  records: readonly ListedRecord[];
+  /** The records as stored now, for a save that finishes after a refresh changed them. */
+  recordsNow: () => readonly ListedRecord[];
   seedbedEvents: readonly SeedbedEvent[] | undefined;
   seedbedError: boolean;
   workLoaded: boolean;
   /** Whether the work failed to load; `workFailure` is its message, kept until a load succeeds. */
   workError: boolean;
   workFailure: string;
-  /** Keeps the tasks a save answered: each takes the place of the one with its id, or is added. */
-  tasksSaved: (tasks: readonly PlannedTask[]) => void;
-  /** Keeps a task a save changed, where it was. */
-  taskChanged: (task: PlannedTask) => void;
-  /** Drops a task a save removed. */
-  taskRemoved: (id: string) => void;
-  /** Keeps an event a save recorded: it takes the place of the one with its id, or is added. */
-  eventSaved: (event: WorkEvent) => void;
-  /** Drops an event a save deleted. */
-  eventRemoved: (id: string) => void;
+  /** Keeps the activities a save answered: each takes the place of the one with its id, or is added. */
+  activitiesSaved: (activities: readonly Activity[]) => void;
+  /** Keeps an activity a save changed, where it was. */
+  activityChanged: (activity: Activity) => void;
+  /** Drops an activity a save removed. */
+  activityRemoved: (id: string) => void;
+  /** Keeps a record a save made: it takes the place of the one with its id, or is added. */
+  recordSaved: (record: ListedRecord) => void;
+  /** Drops a record a save deleted. */
+  recordRemoved: (id: string) => void;
   /**
    * A save made from the full calendar, which may be of another garden's entry: every other
    * garden's work is marked out of date, so the calendar reads it again.
    */
   otherWorkChanged: () => void;
   /**
-   * When the garden's records were last marked out of date, 0 before that: the events shown
+   * When the garden's records were last marked out of date, 0 before that: those shown
    * changed, by a save or a read, and a record panel that read them earlier says when a read fails.
    */
   recordsMarkedAt: number;
   /**
-   * The events of work the store read on its own, which the screen does not show yet: they show
-   * once the inspected day has followed them (useWorkspaceRefresh.ts).
+   * The records of work the store read on its own, which the screen does not show yet: they show
+   * once the day shown has followed them (useWorkspaceRefresh.ts).
    */
-  pendingEvents: readonly WorkEvent[] | undefined;
+  pendingRecords: readonly ListedRecord[] | undefined;
   /** When the store read the work it holds back, 0 when it holds none: each new read tries the day again. */
   pendingAt: number;
   /** Shows the work as stored now. */
@@ -149,7 +150,7 @@ export type WorkspaceWork = {
 };
 
 export type WorkspaceDraftList = {
-  drafts: readonly GardenDraftSummary[];
+  drafts: readonly DraftListItem[];
   /** A read of the list has answered, whoever asked for it. */
   answered: boolean;
   /** The list has answered, and the draft to open again has opened or said why not. */
@@ -161,11 +162,11 @@ export type WorkspaceDraftList = {
   /** No draft opens again by itself from now on: one has opened, or the list's first answer came. */
   restoreDone: () => void;
   /** Puts a draft the app saved or read in the list, keeping what only the list knows of its creator. */
-  draftListed: (draft: GardenDraftSummary) => void;
+  draftListed: (draft: DraftListItem) => void;
   /** Takes a removed draft out of the list. */
   draftUnlisted: (id: string) => void;
   /** Reads the list again, as the workspace asks; the garden's first read joins one the store has started. */
-  readDrafts: (first: boolean) => Promise<readonly GardenDraftSummary[] | undefined>;
+  readDrafts: (first: boolean) => Promise<readonly DraftListItem[] | undefined>;
   /** Why the draft to open again did not open: it is closed, or it is gone. Until a draft opens. */
   unopenedDraft: 'closed' | 'gone' | undefined;
   /** The draft to open again did not open, for the reason given; with none, a draft has opened. */
@@ -178,9 +179,9 @@ export type WorkspaceDraft = {
   bedToOpen: { id: string } | undefined;
   /** Counts the drafts opened: the editor starts again on each. */
   editorRevision: number;
-  editor: RefObject<HistoryDraftBridge | null>;
+  draftEditor: RefObject<EditorBridge | null>;
   /** The open draft as last saved. It changes at once, where `draft` only shows from the next render. */
-  selectedDraft: () => GardenDraft | undefined;
+  savedDraft: () => GardenDraft | undefined;
   /** `value` opens in a new editor, on the bed `bedId` when the draft has it. */
   draftOpened: (value: GardenDraft, bedId?: string) => void;
   /** The open draft was saved as `value`; a save of another draft changes nothing. */
@@ -193,11 +194,11 @@ export type WorkspaceDraft = {
 
 export type WorkspaceCorrection = {
   correction: GardenCorrection | undefined;
-  /** Starts a correction of `event`, with nothing changed yet. */
-  correctionOpened: (event: GardenCorrection['event']) => void;
+  /** Starts a correction of `record`, with nothing changed yet. */
+  correctionOpened: (record: GardenCorrection['record']) => void;
   /** The correction of the last render, emptied at once when the correction ends. */
   correctionRef: RefObject<GardenCorrection | undefined>;
-  corrector: RefObject<HistoryDraftBridge | null>;
+  correctionEditor: RefObject<EditorBridge | null>;
   /** The correction has changes, or a field that is not valid: leaving it asks first. */
   correctionUnsaved: () => boolean;
   isCorrectionDirty: () => boolean;
@@ -223,35 +224,35 @@ export type WorkspaceRequests = {
   /** Why the last step or read failed, in the language shown; empty when nothing failed. */
   error: string;
   /** Shows why a step or a read failed. */
-  fail: (problem: unknown) => void;
+  showFailure: (problem: unknown) => void;
   clearError: () => void;
   /** The workspace is still on screen for the garden it was opened for. */
   isAlive: () => boolean;
   /** Sends one change at a time, with its kept request ids; answers "busy" while another is sent. Never rejects. */
   sendChange: (change: WorkspaceChange) => Promise<SaveOutcome<void>>;
   /** Runs one step at a time, and shows its failure. */
-  run: (operation: () => Promise<void>) => Promise<void>;
+  runExclusive: (operation: () => Promise<void>) => Promise<void>;
 };
 
-export type FullSelection = { garden: SavedGarden; value: GardenInspection; entry: WorkEntry };
+export type FullCalendarSelection = { garden: SavedGarden; value: ShownState; entry: CalendarEntry };
 
-export type WorkspaceFull = {
-  fullOpen: boolean;
+export type FullCalendarState = {
+  fullCalendarOpen: boolean;
   /** The full calendar was opened once: it stays mounted from then on. */
-  fullVisit: boolean;
-  fullSelection: FullSelection | undefined;
+  fullCalendarVisited: boolean;
+  fullCalendarSelection: FullCalendarSelection | undefined;
   /** The selected activity shows `value`, what a dialog saved, when one is selected. */
-  fullSelectionShows: (value: GardenInspection) => void;
-  fullSelectionClosed: () => void;
+  fullCalendarSelectionShows: (value: ShownState) => void;
+  fullCalendarSelectionClosed: () => void;
   openFullCalendar: () => void;
   closeFullCalendar: () => void;
   /** Leaves the calendar for the garden's pages, where a step begun in it goes on. */
   leaveFullCalendar: () => void;
-  openFullEntry: (entry: WorkEntry) => Promise<void>;
+  openFullCalendarEntry: (entry: CalendarEntry) => Promise<void>;
 };
 
 export type WorkspaceHistory = {
-  historyRevision: string;
+  recordsRevision: string;
   /** The failure of the draft's save, which the workspace words while the editor is not shown. */
   draftError: DataError | null;
   onSaveError: (failure: DataError | null) => void;
@@ -263,22 +264,22 @@ export type WorkspaceState = {
   /** The signed-in user's id, read from the session. */
   userId: string;
 } & WorkspaceNotes &
-  WorkspaceNavigation &
+  WorkspacePosition &
   WorkspaceActual &
   WorkspaceWork &
   WorkspaceDraftList &
   WorkspaceDraft &
   WorkspaceCorrection &
   WorkspaceRequests &
-  WorkspaceFull &
+  FullCalendarState &
   WorkspaceHistory;
 
 /** The steps every action of the workspace is made of. */
 export type WorkspaceSteps = {
   /** Runs `operation` once unsaved work has been saved or given up. */
-  request: (operation: () => void) => void;
-  /** Like `request`, and saves the open draft first, as one request. */
-  guarded: (operation: () => Promise<void>) => void;
+  whenLeaveAllowed: (operation: () => void) => void;
+  /** Like `whenLeaveAllowed`, and saves the open draft first, as one request. */
+  saveDraftThen: (operation: () => Promise<void>) => void;
   /**
    * Makes a move that leaves something once the steps of its row in `leaveSteps` are done (see
    * utils/workspaceModel.ts): `then` is the move, run at once, after a question, or inside the

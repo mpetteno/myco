@@ -19,7 +19,7 @@ const m = await loadModule('tests/ui/account/auth-port-modules.ts', 'auth-port',
   supabaseClient: '(() => {throw new Error("The Supabase client must not be used");})()',
 });
 
-const createRoot = shellRoot({ createRoot: createReactRoot, createElement: h, WorkspaceShell: m.WorkspaceShell });
+const createRoot = shellRoot({ createRoot: createReactRoot, createElement: h, AppProviders: m.AppProviders });
 after(cleanupModules);
 
 const account = { id: 'gardener', email: 'gardener@example.test', language: 'en', mustChangePassword: false };
@@ -71,7 +71,7 @@ function fakeAuth({ confirmation = false, mustChangePassword = false, changeErro
 // nowhere, the account panel in the workspace's.
 function Probe() {
   const session = m.useSession();
-  const beforeWorkspace = (page) => h(m.WorkspaceNavigation, { destination: null }, page);
+  const beforeWorkspace = (page) => h(m.WorkspaceNavigationProvider, { destination: null }, page);
   if (session === 'loading') return h('p', null, 'loading');
   if (session === 'signed-out' || session === 'failed') return beforeWorkspace(h(m.AuthScreen));
   if (session.user.mustChangePassword) return beforeWorkspace(h(m.PasswordChangeScreen, { email: session.user.email }));

@@ -33,14 +33,14 @@ globalThis.ResizeObserver = class {
 };
 
 export const {
-  GardenTimelinePage,
-  GardensWorkspace,
+  GardenWorkspacePage,
+  AppShell,
   I18nProvider,
-  WorkspaceNavigation,
+  WorkspaceNavigationProvider,
   dayInMonth,
   addDays,
   latestRecorded,
-  WorkspaceShell,
+  AppProviders,
   AuthServiceProvider,
   supabaseAuth,
   SessionProvider,
@@ -50,7 +50,7 @@ export const {
 export const createRoot = shellRoot({
   createRoot: createReactRoot,
   createElement: h,
-  WorkspaceShell,
+  AppProviders,
   AuthServiceProvider,
   supabaseAuth,
   SessionProvider,
@@ -116,10 +116,10 @@ export const record = (id, date, doc = garden) => ({
   order: 1,
   status: 'completed',
   kind: 'layout',
-  eventVersion: 1,
+  version: 1,
   sourceVersion: 1,
   recordedAt: date,
-  document: documentOf(doc),
+  scene: documentOf(doc),
 });
 
 export const f = () => globalThis.__fixture;
@@ -172,7 +172,7 @@ export async function switchView(value) {
 
 /**
  * Opens draft `id` for editing: switches to Drafts if needed, then picks it unless it is already
- * open. `goTo` is the label of the picker's button in the page's language.
+ * open. `goTo` is the label of the draft list's button in the page's language.
  */
 export async function editDraft(id = 'draft-a', goTo = 'Go to draft') {
   if (selectedPage() !== 'drafts') await switchPage('drafts');
@@ -187,7 +187,7 @@ export async function calendar() {
   if (!visible('aside[aria-label="Calendar"]').length) await click('Calendar');
 }
 
-/** Shows the draft picker unless it is already showing. */
+/** Shows the list of drafts unless it is already showing. */
 export async function chooser() {
   if (!document.getElementById('garden-draft-choice')) await click('Choose draft');
 }
@@ -360,7 +360,7 @@ export async function openShell(options = {}) {
   const shown = structuredClone(options.garden ?? garden);
   globalThis.__fixture = startingFixture(shown, options);
   setRoot(createRoot(document.getElementById('root')));
-  await act(async () => root.render(h(I18nProvider, { locale: options.locale ?? 'en' }, h(GardensWorkspace))));
+  await act(async () => root.render(h(I18nProvider, { locale: options.locale ?? 'en' }, h(AppShell))));
   for (let turn = 0; turn < 10 && !document.querySelector('[data-garden-page]'); turn++) await act(async () => {});
 }
 
@@ -382,9 +382,9 @@ export async function openPageAlone(options = {}) {
         I18nProvider,
         { locale: options.locale ?? 'en' },
         h(
-          WorkspaceNavigation,
+          WorkspaceNavigationProvider,
           { destination: 'gardens', onNavigate: () => {} },
-          h(GardenTimelinePage, {
+          h(GardenWorkspacePage, {
             garden: shown,
             shell: {
               onSaved: (value) => {
@@ -460,7 +460,7 @@ export function adviceReferences() {
 /** The plant catalogue adviceReferences' calendar is for: crop Type A, sown on a waxing moon. */
 export const adviceCatalogue = () => ({
   families: [],
-  plants: [{ ...crop('type-a', 'family-a'), name: 'Type A', moonPreference: 'waxing' }],
+  crops: [{ ...crop('type-a', 'family-a'), name: 'Type A', moonPreference: 'waxing' }],
   rules: [],
 });
 
@@ -472,7 +472,7 @@ export function withManualSowing(fixture, seeds = 8) {
 
 export function transplantReadinessFixture() {
   const area = patternArea('single', { lengthCm: 100 });
-  const plant = area.pattern.crop;
+  const crop = area.pattern.crop;
   const bed = { ...garden.beds[0], areaPlan: patternPlan(area) };
   const doc = {
     ...garden,
@@ -481,12 +481,12 @@ export function transplantReadinessFixture() {
   };
   const saved = draft('draft-a', 'Spring', doc);
   saved.document.seedbed = {
-    links: [{ bedId: bed.id, areaId: area.id, cropKey: plant.id, transplantOnly: true }],
+    links: [{ bedId: bed.id, areaId: area.id, cropKey: crop.id, transplantOnly: true }],
     manual: [],
   };
   const references = adviceReferences();
   references.plant_guidance.push({
-    crop_id: plant.id,
+    crop_id: crop.id,
     cultivar_id: null,
     seedbed_transplant_min_days: 30,
     seedbed_transplant_max_days: 45,
@@ -511,7 +511,7 @@ export function transplantReadinessFixture() {
   // The plant, bed and area are for the test to read, not fixture keys, so spreading this into `open` leaves them out.
   return Object.defineProperties(
     { garden: doc, drafts: [saved], references, activityProposals },
-    { crop: { value: plant }, bed: { value: bed }, area: { value: area } },
+    { crop: { value: crop }, bed: { value: bed }, area: { value: area } },
   );
 }
 
@@ -536,9 +536,9 @@ function startingFixture(shown, options) {
   const { garden: _garden, locale: _locale, ...values } = options;
   return workspaceFixture({
     drafts: [draft()],
-    tasks: [],
-    historyEvents: [record('existing', '2026-01-01')],
-    catalogue: { families: [], plants: [], rules: [] },
+    activities: [],
+    records: [record('existing', '2026-01-01')],
+    catalogue: { families: [], crops: [], rules: [] },
     gardens: [shown],
     ...values,
   });

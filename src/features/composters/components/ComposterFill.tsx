@@ -1,5 +1,5 @@
-import { useFillReadings } from '@/features/composters/hooks/useFillReadings';
-import type { FillOptions } from '@/features/composters/hooks/useFillReadings';
+import { useComposterReadings } from '@/features/composters/hooks/useComposterReadings';
+import type { FillOptions } from '@/features/composters/hooks/useComposterReadings';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { ErrorText } from '@/shared/ui/ErrorText';
@@ -11,7 +11,7 @@ import { FillLevelForm } from './FillLevelForm';
 
 export function ComposterFill(props: FillOptions) {
   const { t, locale } = useI18n();
-  const fill = useFillReadings(props);
+  const fill = useComposterReadings(props);
   const { disabled } = props;
   const { page, percent, loading, saved, conflict, error } = fill;
   const formatLevel = new Intl.NumberFormat(locale, { style: 'percent' });
@@ -32,7 +32,7 @@ export function ComposterFill(props: FillOptions) {
       {error && <ErrorText role="alert">{error}</ErrorText>}
       {(conflict || (!page && error)) && (
         <Button type="button" variant="secondary" disabled={loading || disabled} onClick={() => void fill.load()}>
-          {t('timeline.refresh')}
+          {t('calendar.refresh')}
         </Button>
       )}
       {page && <FillHistory fill={fill} page={page} formatLevel={formatLevel} />}

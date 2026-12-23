@@ -4,14 +4,14 @@
  * the day it is planned. A sowing takes its windows from the transplants it is chosen for.
  */
 
-import type { ReferenceData } from '@/domain/catalogue/referenceModel';
-import { plantSelectionKey } from '@/domain/layout/plantingPlan';
-import type { SeedbedPlanLine } from '@/domain/seedbed/recordedSeedbed';
+import type { ReferenceTablesWithCrops } from '@/domain/catalogue/referenceTables';
+import { cropSelectionKey } from '@/domain/layout/cropSnapshot';
+import type { SeedbedLine } from '@/domain/seedbed/recordedSeedbed';
 
-import type { RelatedActivity, Suggestion } from './draftActivityPlan';
+import type { RelatedActivity, ActivityProposal } from './activityProposals';
+import { rowProposal, transplantSupplyLines } from './draftActivities';
+import type { DraftActivity } from './draftActivities';
 import { plantingActivity } from './draftActivityTiming';
-import { rowActivity, transplantSupplyLines } from './plannerRows';
-import type { PlannerRow } from './plannerRows';
 import type { PositionPlan } from './planPositions';
 import { sowingWindowsForTransplant, transplantBatches } from './transplantReadiness';
 import type { PlannedSowing, SowingWindow, TransplantSupply } from './transplantReadiness';
@@ -19,7 +19,7 @@ import type { PlannedSowing, SowingWindow, TransplantSupply } from './transplant
 /** A transplant or a direct sowing of the plan with its day: drafted, scheduled or done. */
 export type OutdoorPlanting = {
   readonly id: string;
-  readonly activity: Suggestion | RelatedActivity;
+  readonly activity: ActivityProposal | RelatedActivity;
   readonly date: string;
 };
 
@@ -28,7 +28,7 @@ export type TransplantPlan = {
   readonly date: string;
   readonly batches: readonly TransplantSupply[];
   readonly windows: readonly SowingWindow[];
-  readonly plants: ReadonlyMap<string, SeedbedPlanLine['crop']>;
+  readonly crops: ReadonlyMap<string, SeedbedLine['crop']>;
 };
 
 /** The sowing windows each sowing was chosen for, and the sowings chosen for a transplant that has no window. */
@@ -39,18 +39,18 @@ export type SowingWindows = {
 
 type TransplantSupplies = {
   /** Every crop of the garden that can be transplanted, one line for each destination. */
-  readonly options: readonly SeedbedPlanLine[];
+  readonly options: readonly SeedbedLine[];
   readonly visibleSowings: readonly PlannedSowing[];
   readonly hiddenSowings: readonly PlannedSowing[];
-  readonly references: ReferenceData | null;
+  readonly references: ReferenceTablesWithCrops | null;
   readonly loaded: boolean;
 };
 
 /** The transplant options of a bed, or of one of its areas. */
 export function transplantOptionsIn(
-  options: readonly SeedbedPlanLine[],
-  { bedId, areaId }: Pick<Suggestion, 'bedId' | 'areaId'>,
-): SeedbedPlanLine[] {
+  options: readonly SeedbedLine[],
+  { bedId, areaId }: Pick<ActivityProposal, 'bedId' | 'areaId'>,
+): SeedbedLine[] {
   return options.filter(
     ({ sources: [source] }) => (!bedId || source.bedId === bedId) && (!areaId || source.areaId === areaId),
   );
@@ -61,18 +61,19 @@ export function transplantOptionsIn(
  * hand (`manual`) without lines of its own, with the options of its scope.
  */
 export function timedTransplant(
-  row: PlannerRow,
+  row: DraftActivity,
   batch: PositionPlan['batch'] | undefined,
   manual: boolean,
-  options: readonly SeedbedPlanLine[],
-): Suggestion {
-  const activity = rowActivity(row);
-  if (batch) return { ...activity, transplantBatch: batch, seedbedPlan: transplantSupplyLines(row.seedbedPlan, batch) };
-  return manual && !activity.seedbedPlan?.length
+  options: readonly SeedbedLine[],
+): ActivityProposal {
+  const activity = rowProposal(row);
+  if (batch)
+    return { ...activity, transplantBatch: batch, seedbedLines: transplantSupplyLines(row.seedbedLines, batch) };
+  return manual && !activity.seedbedLines?.length
     ? {
         ...activity,
-        seedbedPlan: transplantOptionsIn(options, activity).filter(
-          (line) => !row.transplantCropKey || plantSelectionKey(line.crop) === row.transplantCropKey,
+        seedbedLines: transplantOptionsIn(options, activity).filter(
+          (line) => !row.transplantCropKey || cropSelectionKey(line.crop) === row.transplantCropKey,
         ),
       }
     : activity;
@@ -80,9 +81,9 @@ export function timedTransplant(
 
 /** The transplants and direct sowings among the rows and the scheduled or done activities. A row whose batch has no position has no day. */
 export function outdoorPlantings(
-  rows: readonly PlannerRow[],
+  rows: readonly DraftActivity[],
   committed: readonly RelatedActivity[],
-  activityOf: (row: PlannerRow) => Suggestion,
+  activityOf: (row: DraftActivity) => ActivityProposal,
 ): OutdoorPlanting[] {
   return [
     ...rows.map((row) => {
@@ -94,8 +95,8 @@ export function outdoorPlantings(
       activity: row.transplantBatch
         ? {
             ...row,
-            seedbedPlan: transplantSupplyLines(
-              row.seedbedPlan,
+            seedbedLines: transplantSupplyLines(
+              row.seedbedLines,
               row.transplantBatch,
               row.completedTransplantSeedbedCount,
             ),
@@ -107,21 +108,21 @@ export function outdoorPlantings(
 }
 
 /** The seedbed sowings among the rows and the scheduled or done activities, each with its day and lines. */
-export function seedbedSowings(rows: readonly PlannerRow[], committed: readonly RelatedActivity[]): PlannedSowing[] {
+export function seedbedSowings(rows: readonly DraftActivity[], committed: readonly RelatedActivity[]): PlannedSowing[] {
   return [
     ...rows.flatMap((row) =>
-      row.activityType === 'seedbed_sowing' && row.seedbedPlan?.length
-        ? [{ id: row.id, date: row.plannedDate, title: row.title, lines: row.seedbedPlan, batchId: row.sowingBatchId }]
+      row.activityType === 'seedbed_sowing' && row.seedbedLines?.length
+        ? [{ id: row.id, date: row.plannedDate, title: row.title, lines: row.seedbedLines, batchId: row.sowingBatchId }]
         : [],
     ),
     ...committed.flatMap((row) =>
-      row.type === 'seedbed_sowing' && row.seedbedPlan?.length
+      row.type === 'seedbed_sowing' && row.seedbedLines?.length
         ? [
             {
               id: row.id,
               date: row.completedDate ?? row.date,
               title: row.title,
-              lines: row.seedbedPlan,
+              lines: row.seedbedLines,
               batchId: row.sowingBatchId,
             },
           ]
@@ -139,11 +140,9 @@ export function transplantSupplyPlans(
     outdoor.flatMap(({ id, activity, date }) => {
       if (activity.type !== 'transplant' || (activity.transplantBatch && activity.transplantBatch.seedbedCount === 0))
         return [];
-      const lines = activity.seedbedPlan?.length ? activity.seedbedPlan : transplantOptionsIn(options, activity);
+      const lines = activity.seedbedLines?.length ? activity.seedbedLines : transplantOptionsIn(options, activity);
       if (
-        !lines.some(
-          (line) => !activity.transplantCropKey || plantSelectionKey(line.crop) === activity.transplantCropKey,
-        )
+        !lines.some((line) => !activity.transplantCropKey || cropSelectionKey(line.crop) === activity.transplantCropKey)
       )
         return [];
       const explicit = activity.transplantBatch;
@@ -163,8 +162,8 @@ export function transplantSupplyPlans(
         ...draftBatches,
       ];
       const windows = loaded ? sowingWindowsForTransplant(date, lines, references) : [];
-      const plants = new Map(lines.map(({ crop: plant }) => [plantSelectionKey(plant), plant]));
-      return [[id, { date, batches, windows, plants }] as const];
+      const crops = new Map(lines.map(({ crop }) => [cropSelectionKey(crop), crop]));
+      return [[id, { date, batches, windows, crops }] as const];
     }),
   );
 }
@@ -175,8 +174,8 @@ export function sowingWindowsOf(plans: ReadonlyMap<string, TransplantPlan>): Sow
   for (const { batches, windows } of plans.values()) {
     for (const batch of batches) {
       if (!batch.selected) continue;
-      const crop = plantSelectionKey(batch.crop);
-      const window = windows.find((value) => plantSelectionKey(value.crop) === crop);
+      const crop = cropSelectionKey(batch.crop);
+      const window = windows.find((value) => cropSelectionKey(value.crop) === crop);
       if (!window) {
         linkedUndatedSowings.add(batch.selected.id);
         continue;

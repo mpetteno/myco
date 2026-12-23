@@ -59,7 +59,7 @@ test('all fields edit directly and one Save submits the complete crop draft; fai
   await change('care-monthly_feed', 'false');
   await change('depth-seed-depth_cm', '3');
   await change('depth-seed-notes', 'Shallow sowing');
-  await change('companion_rules-companion-add', 'plant:crop');
+  await change('companion_rules-companion-add', 'crop:crop');
   data.saveError = '40001';
   await click('Save');
   assert.match(document.body.textContent, /changed/);
@@ -92,7 +92,7 @@ test('cultivar edits preserve inheritance and save care, depths, rotation and ca
   assert.equal(document.getElementById('depth-seed-depth_cm').placeholder, 'Inherited: 2');
   await change('care-monthly_feed', 'false');
   await change('depth-seed-depth_cm', '4');
-  await change('rotation_rules-favourable_after-add', 'plant:crop');
+  await change('rotation_rules-favourable_after-add', 'crop:crop');
   assert.match(document.getElementById('crop-rotation-heading').closest('section').textContent, /Unsaved override/);
   await change('calendar-entry-window-0-start_month', '5');
   await click('Save');
@@ -119,7 +119,7 @@ test('discard restores the entire draft and pending saves block duplicate reques
   await showCatalogueSection('plants');
   await click('Edit');
   await change('details-name', 'Discard me');
-  await change('companion_rules-companion-add', 'plant:crop');
+  await change('companion_rules-companion-add', 'crop:crop');
   await click('Discard changes');
   assert.equal(document.getElementById('details-name').value, 'Watermelon');
   assert.equal(button('Save').disabled, true);
@@ -142,7 +142,7 @@ test('discard restores the entire draft and pending saves block duplicate reques
 test('crop saves preserve the mounted form, scroll and current revisions across repeated saves', async () => {
   const data = fixture();
   data.afterCropSave = (draft) => {
-    const crop = data.catalogue.plants[0];
+    const crop = data.catalogue.crops[0];
     crop.name = draft.details.name;
     crop.version++;
   };
@@ -530,7 +530,7 @@ test('mulch sibling controls are disabled during save and Discard navigation res
 
 function livingLinkFixture(admin = true) {
   const data = fixture(admin);
-  data.catalogue.plants[0].livingMulchEnabled = true;
+  data.catalogue.crops[0].livingMulchEnabled = true;
   // The living choices are built from the plants that allow it: the crop, and its cultivar that inherits.
   data.mulchCatalogue.categories.push({ id: 'living', name: 'Living mulch', code: 'living', version: 1 });
   return data;
@@ -580,7 +580,7 @@ test('the mulch materials offer a living crop the list shows after it read the p
   await showCatalogueSection('materials');
   // Another administrator adds a crop that allows living mulch; over an hour after their read,
   // the seed mixtures read the plants again.
-  data.catalogue.plants.push({ ...data.catalogue.plants[0], id: 'clover', name: 'Clover' });
+  data.catalogue.crops.push({ ...data.catalogue.crops[0], id: 'clover', name: 'Clover' });
   t.mock.timers.tick(31 * 60_000);
   await showCatalogueSection('seed_mixtures');
   await showCatalogueSection('plants');
@@ -593,7 +593,7 @@ test('living plant navigation guards edits and refreshes the mulch list after di
   const data = livingLinkFixture();
   data.afterCropSave = (draft) => {
     const enabled = draft.details.living_mulch_enabled === 'true';
-    data.catalogue.plants[0].livingMulchEnabled = enabled;
+    data.catalogue.crops[0].livingMulchEnabled = enabled;
   };
   await open(CataloguePage, { onBack() {} }, data);
   await showCatalogueSection('materials');
@@ -629,7 +629,7 @@ test('relationships use four plant lists without entry forms or notes; moving an
     {
       id: 'pair',
       version: 4,
-      first: { kind: 'plant', id: 'crop' },
+      first: { kind: 'crop', id: 'crop' },
       second: { kind: 'family', id: 'family' },
       relationship: 'companion',
       notes: 'Existing explanation retained in storage',
@@ -671,7 +671,7 @@ test('relationships use four plant lists without entry forms or notes; moving an
   await change('companion_rules-caution-add', 'cultivar:cultivar');
   assert.equal(companions.querySelectorAll('li').length, 2);
   assert.match(document.getElementById('companion_rules-caution-heading').parentElement.textContent, /Crimson Sweet/);
-  await change('rotation_rules-favourable_after-add', 'plant:crop');
+  await change('rotation_rules-favourable_after-add', 'crop:crop');
   assert.match(rotations.textContent, /Unsaved override/);
   await clickLabel('Remove Watermelon');
   assert.match(document.getElementById('rotation_rules-avoid_after-heading').parentElement.textContent, /Inherited/);
@@ -680,7 +680,7 @@ test('relationships use four plant lists without entry forms or notes; moving an
   assert.equal(data.writes[0].changes.length, 1);
   assert.equal(data.writes[0].changes[0].details.relationship, 'caution');
   assert.equal(data.writes[0].changes[0].details.notes, '');
-  assert.equal(data.writes[0].changes[0].details.cultivar_a_id, 'cultivar');
+  assert.equal(data.writes[0].changes[0].details.cultivar_b_id, 'cultivar');
 });
 
 const rotationGroup = (relationship) => document.getElementById(`rotation_rules-${relationship}-heading`).parentElement;
@@ -821,8 +821,8 @@ test('automatic family follows draft selection, Discard and saved family changes
   await click('Discard changes');
   await change('details-family_id', 'family-other');
   data.afterCropSave = (draft) => {
-    data.catalogue.plants[0].familyId = draft.details.family_id;
-    data.catalogue.plants[0].version++;
+    data.catalogue.crops[0].familyId = draft.details.family_id;
+    data.catalogue.crops[0].version++;
   };
   await click('Save');
   assert.deepEqual(data.writes[0].changes, []);
@@ -864,7 +864,7 @@ test('a crop missing from the loaded data opens as unavailable, with Back and no
   await showCatalogueSection('plants');
   // Another administrator removed the crop after the list loaded, over an hour ago: the editor
   // reads the catalogue again and finds it gone.
-  data.catalogue.plants = [];
+  data.catalogue.crops = [];
   t.mock.timers.tick(61 * 60_000);
   await click('Edit');
   assert.match(document.body.textContent, /This entry is no longer available/);
@@ -885,7 +885,7 @@ test('a crop the list shows after it read the plants again opens in the editor',
   await click('Back to catalogue');
   // Another administrator adds a crop; over an hour after their read, the seed mixtures read
   // the plants again.
-  data.catalogue.plants.push({ ...data.catalogue.plants[0], id: 'melon', name: 'Melon' });
+  data.catalogue.crops.push({ ...data.catalogue.crops[0], id: 'melon', name: 'Melon' });
   t.mock.timers.tick(31 * 60_000);
   await showCatalogueSection('seed_mixtures');
   await showCatalogueSection('plants');
@@ -894,9 +894,9 @@ test('a crop the list shows after it read the plants again opens in the editor',
   assert.equal(document.getElementById('details-name').value, 'Melon');
 });
 
-test("the crop editor's companion list keeps a crop's varieties together", async () => {
+test("the crop editor's companion list keeps a crop's cultivars together", async () => {
   const data = navigationFixture();
-  // The database reads the varieties by name.
+  // The database reads the cultivars by name.
   data.catalogue.cultivars.splice(1, 0, {
     ...data.catalogue.cultivars[0],
     id: 'moneymaker',
@@ -916,7 +916,7 @@ test('a crop removed while its save reloads it leaves on Back without a prompt',
   const data = fixture();
   // Another administrator removes the crop as the save completes.
   data.afterCropSave = () => {
-    data.catalogue.plants = [];
+    data.catalogue.crops = [];
   };
   await open(CataloguePage, { onBack() {} }, data);
   await showCatalogueSection('plants');

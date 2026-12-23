@@ -204,21 +204,24 @@ is rebuilt. There the section offers export only.
 - A file from an older database version imports with the missing tables
   reported as empty; columns the database no longer has are skipped and listed.
   A file from a newer version can fail with a data error. Migrate first.
-- A file in format version 2, exported before the crop tables were renamed,
-  is refused as it is. Convert it first, then import the output:
+- A file of the older format versions 2 and 3 is refused as it is. Convert it
+  first, then import the output, which is in today's format version 1:
 
   ```sh
-  node scripts/data/convert-catalogue.mjs myco-catalogue-<date>.json myco-catalogue-<date>-v3.json
+  node scripts/data/convert-catalogue.mjs myco-catalogue-<date>.json myco-catalogue-<date>-converted.json
   ```
 
-  The script also gives the Fertilizer, Manure, Compost and Soil amendment
+  The script renames the crop tables of a format 2 file, and names the crop
+  first in a companion rule about a crop and something else. It also gives the
+  Fertilizer, Manure, Compost and Soil amendment
   categories their amendment kind, and the compost and green manure cuttings
   materials their role, going by their English names, unless an entry already
   has that kind or role. It prints what it marked. It then lists any pair where
   one value is filled and the other is empty (a rate without its unit, a
   transplant window with one end), which the database refuses, and exits with 1:
   fix those rows in the output by hand before importing it.
-- Files in format version 1 are refused. Export again from production.
+- A file of the very first format, also numbered 1, is refused for the tables it
+  names. Export again from production.
 
 ## Continuous deployment
 
@@ -435,8 +438,8 @@ verifies the URL signature on reads and uses the caller's Supabase session for
 settings changes. Treat the full subscription URL as a credential, including
 where request URLs are captured in platform logs.
 
-To test it in dev, open a garden you own and go to **Calendar → Work →
-Calendar sync**. On phones, open **Tools** in Work to find it. Enable sync,
+To test it in dev, open a garden you own and go to **Calendar → Activities →
+Calendar sync**. On phones, open **Tools** in Activities to find it. Enable sync,
 copy the link, then use **Other calendars → From URL** on
 Google Calendar desktop or **Add Subscription Calendar** in Apple Calendar.
 On a Mac, use **File → New Calendar Subscription**. With both apps subscribed,

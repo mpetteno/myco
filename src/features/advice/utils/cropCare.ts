@@ -1,6 +1,6 @@
 /* The guidance fields crop advice shows, in four groups, and which of them hold a value. */
 
-import { referenceSections, seedbedGrowingDayKeys } from '@/domain/catalogue/referenceModel';
+import { referenceSections, seedbedGrowingDayKeys } from '@/domain/catalogue/referenceTables';
 
 export const careFields = new Map(referenceSections.plant_guidance.fields.map((field) => [field.key, field.label]));
 

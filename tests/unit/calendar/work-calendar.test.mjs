@@ -9,8 +9,8 @@ import { loadModule, cleanupModules } from '../../support/loader.mjs';
 const model = await loadModule('tests/support/modules/work-calendar.ts', 'work-model');
 after(cleanupModules);
 
-const task = (values = {}) => ({
-  id: 'task',
+const activity = (values = {}) => ({
+  id: 'planned',
   gardenId: 'garden',
   bedId: 'bed',
   bedName: 'Herbs',
@@ -24,8 +24,8 @@ const task = (values = {}) => ({
   ...values,
 });
 
-const event = (values = {}) => ({
-  id: 'event',
+const record = (values = {}) => ({
+  id: 'record',
   gardenId: 'garden',
   date: '2026-11-25',
   title: 'Watered',
@@ -49,63 +49,63 @@ const filters = (values = {}) => ({
   ...values,
 });
 
-test('work calendar derives overdue status without changing task status or automatically completing anything', () => {
-  const source = [task(), task({ id: 'cancelled', status: 'cancelled' })],
+test('work calendar derives overdue status without changing activity status or automatically completing anything', () => {
+  const source = [activity(), activity({ id: 'cancelled', status: 'cancelled' })],
     before = structuredClone(source);
   assert.equal(model.combineWork(source, [], '2026-11-24')[0].status, 'cancelled');
   const rows = model.combineWork(source, [], '2026-11-25');
-  assert.equal(rows.find((r) => r.id === 'task:task').status, 'overdue');
+  assert.equal(rows.find((r) => r.id === 'work:planned').status, 'overdue');
   assert.deepEqual(source, before);
-  assert.equal(model.combineWork([task()], [], '2026-11-24')[0].status, 'planned');
+  assert.equal(model.combineWork([activity()], [], '2026-11-24')[0].status, 'planned');
 });
 
-test('linked task completion appears once and uses corrected frozen history metadata, preserving planned date', () => {
-  const completed = task({
+test('linked activity completion appears once and uses corrected frozen history metadata, preserving planned date', () => {
+  const completed = activity({
     status: 'completed',
     completedDate: '2026-11-25',
     completedNotes: 'Old completion',
-    completionEventId: 'event',
+    completionRecordId: 'record',
   });
   const entries = model.combineWork(
     [completed],
-    [event({ date: '2026-11-26', title: 'Corrected', notes: 'Corrected notes' }), event({ id: 'independent' })],
+    [record({ date: '2026-11-26', title: 'Corrected', notes: 'Corrected notes' }), record({ id: 'independent' })],
   );
   assert.equal(entries.length, 2);
-  const row = entries.find((r) => r.task);
+  const row = entries.find((r) => r.activity);
   assert.equal(row.date, '2026-11-26');
   assert.equal(row.title, 'Corrected');
   assert.equal(row.notes, 'Corrected notes');
   assert.equal(row.plannedDate, '2026-11-24');
   assert.equal(row.bedName, 'Recorded herbs');
-  assert.equal(entries.filter((r) => r.event?.id === 'event').length, 1);
+  assert.equal(entries.filter((r) => r.record?.id === 'record').length, 1);
 });
 
-test('removed completed records leave completed task metadata without a history link; unlinked deleted records remain absent', () => {
-  const done = task({ status: 'completed', completedDate: '2026-11-25', completionEventId: 'event' });
+test('removed completed records leave completed activity metadata without a history link; unlinked deleted records remain absent', () => {
+  const done = activity({ status: 'completed', completedDate: '2026-11-25', completionRecordId: 'record' });
   const entries = model.combineWork(
     [done],
-    [event({ deleted: true }), event({ id: 'removed', deleted: true })],
+    [record({ deleted: true }), record({ id: 'removed', deleted: true })],
     '2026-11-25',
   );
   assert.equal(entries.length, 1);
   assert.equal(entries[0].status, 'completed');
   assert.equal(entries[0].historyRemoved, true);
-  assert.equal(entries[0].event, undefined);
+  assert.equal(entries[0].record, undefined);
 });
 
 test('garden, bed, status, activity and date filters compose, including empty scope and overdue across months', () => {
   const entries = model.combineWork(
     [
-      task({ plannedDate: '2026-10-01' }),
-      task({ id: 'future', plannedDate: '2026-12-01' }),
-      task({ id: 'other', gardenId: 'other', activityType: 'harvest' }),
-      task({ id: 'cancelled', status: 'cancelled' }),
+      activity({ plannedDate: '2026-10-01' }),
+      activity({ id: 'future', plannedDate: '2026-12-01' }),
+      activity({ id: 'other', gardenId: 'other', activityType: 'harvest' }),
+      activity({ id: 'cancelled', status: 'cancelled' }),
     ],
-    [event()],
+    [record()],
     '2026-11-24',
   );
   assert.equal(model.filterWork(entries, filters()).length, 1);
-  assert.equal(model.filterWork(entries, filters({ status: 'overdue', allDates: true }))[0].task.id, 'task');
+  assert.equal(model.filterWork(entries, filters({ status: 'overdue', allDates: true }))[0].activity.id, 'planned');
   assert.equal(model.filterWork(entries, filters({ gardenIds: ['other'], activity: 'harvest' })).length, 1);
   assert.equal(
     model.filterWork(entries, filters({ bed: 'garden:bed', status: 'completed', day: '2026-11-25' })).length,
@@ -115,8 +115,8 @@ test('garden, bed, status, activity and date filters compose, including empty sc
   assert.equal(model.filterWork(entries, filters({ status: 'cancelled' })).length, 1);
 });
 
-test('task validation accepts date-only leap days and bounded titles; rejects impossible dates and unknown activity types', () => {
-  assert.equal(model.validateTask(task({ plannedDate: '2028-02-29' })), null);
+test('activity validation accepts date-only leap days and bounded titles; rejects impossible dates and unknown activity types', () => {
+  assert.equal(model.validateActivity(activity({ plannedDate: '2028-02-29' })), null);
   for (const changes of [
     { plannedDate: '2027-02-29' },
     { plannedDate: '2026-04-31' },
@@ -128,7 +128,7 @@ test('task validation accepts date-only leap days and bounded titles; rejects im
     { activityType: 'unknown' },
     { gardenId: '' },
   ])
-    assert.ok(model.validateTask(task(changes)));
+    assert.ok(model.validateActivity(activity(changes)));
 });
 
 test('generated planting work describes saved row and broadcast quantities without mutating the garden', () => {
@@ -140,13 +140,13 @@ test('generated planting work describes saved row and broadcast quantities witho
       beds: [{ ...bed, name: 'Herbs', areaPlan: areaPlan(rows()) }],
     },
     before = structuredClone(current);
-  const result = model.generateTaskWork(current, { bedId: bed.id, activity: 'planting' });
+  const result = model.generateActivityWork(current, { bedId: bed.id, activity: 'planting' });
   assert.match(result.workRecap, /Herbs.*100 × 200 cm/);
   assert.match(result.workItems[0].text, /Plant 12 Type A plants/);
   assert.equal(result.workItems[0].done, false);
   assert.deepEqual(current, before);
   current.beds[0].areaPlan = areaPlan(broadcast({ widthCm: 50 }));
-  const sow = model.generateTaskWork(current, { bedId: '', activity: 'planting' });
+  const sow = model.generateActivityWork(current, { bedId: '', activity: 'planting' });
   assert.match(sow.workRecap, /Green manure mix · 13 g/);
   assert.match(sow.workItems[0].text, /Sow 13 g of Green manure mix/);
 });
@@ -160,10 +160,10 @@ test('the work recap of a sown area beside rows gives no row plant count', () =>
     dimensions: { widthCm: 500, lengthCm: 500 },
     beds: [{ ...bed, name: 'Herbs', areaPlan: areaPlan(rows({ widthCm: 50 }), sown) }],
   };
-  const recap = model.generateTaskWork(garden, { bedId: bed.id, areaId: 'sown', activity: 'planting' }).workRecap;
+  const recap = model.generateActivityWork(garden, { bedId: bed.id, areaId: 'sown', activity: 'planting' }).workRecap;
   assert.match(recap, /Herbs.*100 × 200 cm/);
   assert.doesNotMatch(recap, /row plant/);
-  const row = model.generateTaskWork(garden, { bedId: bed.id, areaId: 'area-a', activity: 'planting' }).workRecap;
+  const row = model.generateActivityWork(garden, { bedId: bed.id, areaId: 'area-a', activity: 'planting' }).workRecap;
   assert.match(row, /row plants/);
 });
 
@@ -188,23 +188,23 @@ test('generated mulch preserves layer order and care/harvest ask for review rath
     ],
   };
   assert.match(
-    model.generateTaskWork(garden, { bedId: bed.id, activity: 'mulch' }).workItems[0].text,
+    model.generateActivityWork(garden, { bedId: bed.id, activity: 'mulch' }).workItems[0].text,
     /Straw → Compost.*bottom to top/,
   );
   assert.match(
-    model.generateTaskWork(garden, { bedId: bed.id, activity: 'care' }).workItems[0].text,
+    model.generateActivityWork(garden, { bedId: bed.id, activity: 'care' }).workItems[0].text,
     /Check.*care needed/,
   );
   assert.match(
-    model.generateTaskWork(garden, { bedId: bed.id, activity: 'harvest' }).workItems[0].text,
+    model.generateActivityWork(garden, { bedId: bed.id, activity: 'harvest' }).workItems[0].text,
     /harvest readiness/,
   );
   garden.beds[0].areaPlan = areaPlan(broadcast());
   assert.doesNotMatch(
-    model.generateTaskWork(garden, { bedId: '', activity: 'harvest' }).workItems[0].text,
+    model.generateActivityWork(garden, { bedId: '', activity: 'harvest' }).workItems[0].text,
     /harvest.*Green manure/,
   );
-  assert.equal(model.generateTaskWork(garden, { bedId: 'missing', activity: 'care' }).workItems.length, 0);
+  assert.equal(model.generateActivityWork(garden, { bedId: 'missing', activity: 'care' }).workItems.length, 0);
 });
 
 test('work validation enforces lengths and unique checklist identities while empty legacy checklists remain valid', () => {
@@ -220,21 +220,21 @@ test('work validation enforces lengths and unique checklist identities while emp
     Array.from({ length: 101 }, (_, i) => ({ ...item, id: String(i) })),
   ])
     assert.ok(model.validateWork('Recap', entries));
-  assert.ok(model.validateTask(task({ workRecap: 'x'.repeat(4001), workItems: [] })));
+  assert.ok(model.validateActivity(activity({ workRecap: 'x'.repeat(4001), workItems: [] })));
 });
 
-test('completed task work and unchecked progress survive history correction and removal', () => {
-  const done = task({
+test('completed activity work and unchecked progress survive history correction and removal', () => {
+  const done = activity({
     status: 'completed',
     completedDate: '2026-11-25',
-    completionEventId: 'event',
+    completionRecordId: 'record',
     workRecap: 'Original scope',
     workItems: [{ id: 'a', text: 'Plant tomatoes', done: false }],
   });
-  const result = model.combineWork([done], [event({ title: 'Corrected', deleted: true })], '2026-11-25')[0];
+  const result = model.combineWork([done], [record({ title: 'Corrected', deleted: true })], '2026-11-25')[0];
   assert.equal(result.status, 'completed');
-  assert.equal(result.task.workRecap, 'Original scope');
-  assert.equal(result.task.workItems[0].done, false);
+  assert.equal(result.activity.workRecap, 'Original scope');
+  assert.equal(result.activity.workItems[0].done, false);
 });
 
 test('amendment advice checks crop guidance and physically overlapping cover as of preparation', () => {
@@ -255,10 +255,10 @@ test('amendment advice checks crop guidance and physically overlapping cover as 
   const catalogue = { categories: [compost, manure], rates: [] };
   const care = { crop_id: area.pattern.crop.id, cultivar_id: null, organic_feed_level: 'medium' };
   const recorded = (date, xCm) =>
-    event({
+    record({
       date,
       order: 1,
-      document: {
+      scene: {
         beds: [
           {
             ...targetBed,
@@ -312,10 +312,10 @@ test('a compost renamed still counts as organic cover, and a material called com
   const covered = (material) =>
     model.amendmentHistory(
       [
-        event({
+        record({
           date: '2026-03-05',
           order: 1,
-          document: { beds: [{ ...bed, areaPlan: areaPlan({ ...area, mulch: [{ id: 'layer', material }] }) }] },
+          scene: { beds: [{ ...bed, areaPlan: areaPlan({ ...area, mulch: [{ id: 'layer', material }] }) }] },
         }),
       ],
       '2026-03-09',
@@ -343,7 +343,7 @@ test('replacing one amendment suggestion preserves manual work and repeated appl
 
 test('amendment targets include a scheduled transplant once, without counting cleared crop positions', () => {
   const mixed = patternArea();
-  const [cleared] = mixed.pattern.entries.map((entry) => entry.crop);
+  const [cleared] = mixed.pattern.components.map((entry) => entry.crop);
   const area = { ...mixed, occupiedPlantPositions: [] };
   const targetBed = { ...bed, areaPlan: patternPlan(area) };
   const scope = model.preparationAmendmentScope(
@@ -358,7 +358,7 @@ test('amendment targets include a scheduled transplant once, without counting cl
   const batch = {
     type: 'transplant',
     transplantBatch: { source: 'external', seedbedCount: 0 },
-    seedbedPlan: [
+    seedbedLines: [
       {
         crop: cleared,
         sources: [{ bedId: bed.id, areaId: area.id }],
@@ -408,10 +408,10 @@ test('Italian work uses saved catalogue translations, quantities and scope witho
     language.locale,
   );
 
-  const planting = model.generateTaskWork(garden, { bedId: '', activity: 'planting' }, { ...language, display });
+  const planting = model.generateActivityWork(garden, { bedId: '', activity: 'planting' }, { ...language, display });
   assert.match(planting.workRecap, /^My garden · 1 proda/m);
   assert.match(planting.workItems[0].text, /^Pianta \d+ piante di Basilico in My bed · Area 1/);
-  const sow = model.generateTaskWork(
+  const sow = model.generateActivityWork(
     garden,
     { bedId: bed.id, activity: 'planting', areaId: sowing.id },
     { ...language, display },
@@ -422,6 +422,6 @@ test('Italian work uses saved catalogue translations, quantities and scope witho
   );
   assert.doesNotMatch(sow.workRecap, /Basilico/);
   assert.equal(model.validateWork(sow.workRecap, sow.workItems), null);
-  assert.deepEqual(model.validateTask(task({ plannedDate: '' })), { key: 'calendar.invalidDate' });
+  assert.deepEqual(model.validateActivity(activity({ plannedDate: '' })), { key: 'activity.invalidDate' });
   assert.deepEqual(garden, original);
 });

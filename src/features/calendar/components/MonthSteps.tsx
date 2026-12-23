@@ -22,8 +22,8 @@ export function MonthSteps({ onMonth, onToday }: Props) {
   }
   return (
     <MonthHeader
-      previousLabel={t('timeline.previousMonth')}
-      nextLabel={t('timeline.nextMonth')}
+      previousLabel={t('calendar.previousMonth')}
+      nextLabel={t('calendar.nextMonth')}
       onPrevious={month === firstMonth ? undefined : () => step(-1)}
       onNext={month === LAST_MONTH ? undefined : () => step(1)}
       onToday={onToday}

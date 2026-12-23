@@ -1,5 +1,5 @@
 /*
- * The app mounts every screen inside its shell (src/app/shell/WorkspaceShell.tsx),
+ * The app mounts every screen inside its shell (src/app/shell/AppProviders.tsx),
  * which gives the menu its Help and Account screens, and under its account service
  * and session. A UI test that mounts a screen creates its root through this, so the
  * screen sees what it sees in the app. With `session` (a store, as
@@ -13,13 +13,13 @@
 export function shellRoot({
   createRoot,
   createElement,
-  WorkspaceShell,
+  AppProviders,
   AuthServiceProvider,
   supabaseAuth,
   SessionProvider,
   session,
 }) {
-  const shell = (element) => createElement(WorkspaceShell, null, element);
+  const shell = (element) => createElement(AppProviders, null, element);
   const signedIn = (element) =>
     createElement(
       AuthServiceProvider,

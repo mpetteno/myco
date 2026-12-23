@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useMemo } from 'react';
 import type { ReactNode } from 'react';
 
-import { catalogues, createI18n } from './i18n';
+import { messageTables, createI18n } from './i18n';
 import type { I18n } from './i18n';
 
 const I18nContext = createContext(createI18n('en'));
@@ -9,7 +9,7 @@ const I18nContext = createContext(createI18n('en'));
 export function I18nProvider({ children, locale }: { children: ReactNode; locale?: string }) {
   const language = locale ?? (typeof navigator === 'undefined' ? 'en' : navigator.language);
   // Kept by hand: the context's value: every screen that reads it draws again when it changes.
-  const value = useMemo(() => createI18n(language, catalogues), [language]);
+  const value = useMemo(() => createI18n(language, messageTables), [language]);
   useEffect(() => {
     const previous = document.documentElement.lang;
     document.documentElement.lang = value.locale;

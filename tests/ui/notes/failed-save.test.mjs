@@ -91,7 +91,7 @@ test('a note with a photo whose answer was lost, written again in a new form wit
   await pick(photo());
   await submit();
   const [first, second] = f().noteWrites;
-  assert.equal(second.note.imagePath, first.note.imagePath);
+  assert.equal(second.note.photoPath, first.note.photoPath);
   assert.equal(second.requestId, first.requestId);
   assert.ok(!currentForm(), 'the form closed as saved');
   assert.equal(f().notes.length, 1);

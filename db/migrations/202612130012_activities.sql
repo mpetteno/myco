@@ -73,7 +73,7 @@ begin
     or new.area_id is distinct from old.area_id or new.planned_snapshot is distinct from old.planned_snapshot
     or new.green_manure_cut is distinct from old.green_manure_cut
     or new.green_manure_sowing is distinct from old.green_manure_sowing
-    or ((new.seedbed_plan is distinct from old.seedbed_plan or new.activity_changes is distinct from old.activity_changes)
+    or ((new.seedbed_lines is distinct from old.seedbed_lines or new.activity_changes is distinct from old.activity_changes)
       and not coalesce(old.status = 'planned' and new.status = 'planned'
         and old.activity_changes#>'{0,transplantBatch}' is not null
         and new.activity_changes#>'{0,transplantBatch}' is not null, false))) then
@@ -164,7 +164,7 @@ begin
     'related', coalesce((
       select jsonb_agg(jsonb_build_object('id', a.id, 'title', a.title, 'date', a.planned_date,
           'type', a.activity_type, 'bedId', a.bed_id, 'areaId', a.area_id, 'changes', a.activity_changes,
-          'seedbedPlan', a.seedbed_plan, 'status', a.status, 'sourceVersion', a.source_draft_version,
+          'seedbedLines', a.seedbed_lines, 'status', a.status, 'sourceVersion', a.source_draft_version,
           'completedDate', a.completed_date,
           'greenManureCut', a.green_manure_cut - 'material')
         || jsonb_strip_nulls(jsonb_build_object('sowingBatchId', a.sowing_batch_id))
@@ -253,7 +253,7 @@ $$;
 
 -- Schedules the rows of a request and returns the new activity ids. Each row is
 -- { activityType, plannedDate, title, notes?, workRecap?, workItems?, bedId?,
--- areaId? } plus what its type needs: seedbedPlan, sowingBatchId,
+-- areaId? } plus what its type needs: seedbedLines, sowingBatchId,
 -- transplantBatch, greenManureSowing, greenManureCut.
 create function private.schedule_activities(
   garden public.gardens, p_draft_id uuid, p_version bigint, p_today date, p_seen_record_id uuid, p_seen_record_version bigint,
@@ -297,7 +297,7 @@ begin
       raise exception 'Choose an existing activity scope' using errcode='22023';
     end if;
 
-    seedbed := item->'seedbedPlan';
+    seedbed := item->'seedbedLines';
     batch := item->'transplantBatch';
     sowing_batch := (item->>'sowingBatchId')::uuid;
     if item ? 'sowingBatchId' and (item_type<>'seedbed_sowing' or sowing_batch is null) then
@@ -365,7 +365,7 @@ begin
         and (jsonb_typeof(seedbed) is distinct from 'array' or jsonb_array_length(seedbed)<>1) then
         raise exception 'Choose one crop for this sowing date' using errcode='P4502';
       end if;
-      if not private.valid_seedbed_plan(seedbed,raw_draft,item_type,item_bed,sowing_batch is not null) or exists (
+      if not private.valid_seedbed_lines(seedbed,raw_draft,item_type,item_bed,sowing_batch is not null) or exists (
         select 1 from jsonb_array_elements(seedbed) line cross join lateral jsonb_array_elements(line->'sources') source
           where item_area is not null and source->>'areaId'<>item_area
       ) then raise exception 'Review the seedbed quantities and destinations' using errcode='P4502'; end if;
@@ -417,13 +417,13 @@ begin
               and c->>'facet'<>pending->>'facet') or
             (c->>'facet' in ('area','prepare-area') and pending->>'facet' in ('area','prepare-area')))
             and c->'bed'=pending->'bed' and c->'area'=pending->'area'))
-        or (batch is null and seedbed is not null and t.activity_type=item_type and t.source_draft_id=p_draft_id and t.seedbed_plan=seedbed
+        or (batch is null and seedbed is not null and t.activity_type=item_type and t.source_draft_id=p_draft_id and t.seedbed_lines=seedbed
           and (item_type<>'seedbed_sowing' or t.planned_date=planned)))
     ) then raise exception 'This work already has a pending activity' using errcode='P4513'; end if;
 
     new_id := gen_random_uuid();
     insert into public.garden_activities (id,garden_id,bed_id,bed_name,area_id,area_number,activity_type,planned_date,title,notes,
-      work_recap,work_items,planned_snapshot,seedbed_plan,activity_changes,source_draft_id,source_draft_version,
+      work_recap,work_items,planned_snapshot,seedbed_lines,activity_changes,source_draft_id,source_draft_version,
       green_manure_sowing,green_manure_cut,green_manure_sowing_id,sowing_batch_id,
       last_request_id,last_request_actor)
     values(new_id,garden.id,item_bed,bed->>'name',item_area,item_area_number,item_type,planned,btrim(item->>'title'),btrim(coalesce(item->>'notes','')),
@@ -554,7 +554,7 @@ begin
   ) then raise exception 'This work already has a pending activity' using errcode='P4513'; end if;
   batch_size := jsonb_array_length(p_batch->'positions');
   update public.garden_activities set planned_date=p_planned_date,activity_changes=jsonb_build_array(change),
-    seedbed_plan=jsonb_set(jsonb_set(activity.seedbed_plan,'{0,planned}',to_jsonb(batch_size)),'{0,sources,0,count}',to_jsonb(batch_size)),
+    seedbed_lines=jsonb_set(jsonb_set(activity.seedbed_lines,'{0,planned}',to_jsonb(batch_size)),'{0,sources,0,count}',to_jsonb(batch_size)),
     version=version+1,updated_at=now(),last_request_id=p_request_id,
     last_request_actor=(select auth.uid()),last_request_hash=hash
   where id=activity.id returning * into activity;

@@ -50,7 +50,7 @@ function suggestionOptions() {
     location: { countryCode: 'IT', regionCode: 'IT-25', displayName: 'Lombardia' },
     catalogue: {
       families: [{ id: 'family-a', name: 'Family A', notes: '', version: 1, plantSpacingCm: 30, rowSpacingCm: 40 }],
-      plants: [crop('type-a', 'Type A'), crop('type-b', 'Type B')],
+      crops: [crop('type-a', 'Type A'), crop('type-b', 'Type B')],
       rules: [],
     },
     references: {
@@ -118,8 +118,8 @@ test('whole-bed crop actions update the target draft area while advice keeps its
   options.catalogue.rules = [
     {
       id: 'recorded-neighbor',
-      first: { kind: 'plant', id: 'type-b' },
-      second: { kind: 'plant', id: 'recorded-neighbor' },
+      first: { kind: 'crop', id: 'type-b' },
+      second: { kind: 'crop', id: 'recorded-neighbor' },
       relationship: 'caution',
       notes: 'Recorded companion caution',
     },
@@ -131,13 +131,13 @@ test('whole-bed crop actions update the target draft area while advice keeps its
   await openBed(currentBed, {
     ...options,
     selectArea: false,
-    historyEvents: [
+    records: [
       {
         id: 'recorded',
         date: '2020-01-01',
         order: 1,
         status: 'completed',
-        document: {
+        scene: {
           name: 'Garden',
           dimensions: { widthCm: 500, lengthCm: 500 },
           beds: [{ ...currentBed, areaPlan: recorded }],
@@ -196,8 +196,8 @@ test('Use this crop preserves a single-row pattern', async () => {
 test('Italian care guidance groups advice for all crops in a mixed area before the crop suggestions', async () => {
   const options = suggestionOptions();
   const area = patternArea('alternating', { lengthCm: 100, rowCount: 2 });
-  area.pattern.entries[0].crop = { ...snapshot, id: 'type-a', name: 'Type A' };
-  area.pattern.entries[1].crop = { ...snapshot, id: 'type-b', name: 'Type B' };
+  area.pattern.components[0].crop = { ...snapshot, id: 'type-a', name: 'Type A' };
+  area.pattern.components[1].crop = { ...snapshot, id: 'type-b', name: 'Type B' };
   options.references.plant_guidance = [
     {
       id: 'care-a',
@@ -356,7 +356,7 @@ test('window focus refreshes suggestions that are out of date, including correct
   await openBed({ ...bed, areaPlan: areaPlan(rows()) }, suggestionOptions());
   await click('Suggestions');
   const fixture = globalThis.__fixture;
-  fixture.historyEvents = [
+  fixture.records = [
     {
       id: 'past',
       date: '2020-01-01',
@@ -365,7 +365,7 @@ test('window focus refreshes suggestions that are out of date, including correct
       notes: '',
       status: 'completed',
       kind: 'layout',
-      document: {
+      scene: {
         name: 'Garden',
         dimensions: { widthCm: 500, lengthCm: 500 },
         beds: [{ ...bed, areaPlan: areaPlan(rows({ crop: { ...snapshot, name: 'Old crop' } })) }],
@@ -375,11 +375,11 @@ test('window focus refreshes suggestions that are out of date, including correct
   ageHistory(t);
   await focusWindow();
   assert.match(suggestionsPanel().textContent, /Old cropRecorded Jan 1, 2020.*100% of the ground/s);
-  fixture.historyEvents[0].document.beds[0].areaPlan.areas[0].pattern.crop.name = 'Corrected crop';
+  fixture.records[0].scene.beds[0].areaPlan.areas[0].pattern.crop.name = 'Corrected crop';
   ageHistory(t);
   await focusWindow();
   assert.match(suggestionsPanel().textContent, /Corrected cropRecorded/);
-  fixture.historyEvents = [];
+  fixture.records = [];
   ageHistory(t);
   await focusWindow();
   assert.ok(!suggestionsPanel().textContent.includes('Corrected cropRecorded'));
@@ -529,22 +529,22 @@ test('advice is separate from editable settings and retains the planning date ac
 test('Suggestions displays automatic family cautions and explicit exceptions without saving; interval warnings remain visible', async () => {
   const options = suggestionOptions();
   const previous = rows({ crop: { ...snapshot, id: 'old-crop', name: 'Previous crop' } });
-  options.historyEvents = [
+  options.records = [
     {
-      id: 'old-event',
+      id: 'old-record',
       gardenId: 'garden-a',
       date: '2025-01-01',
       order: 1,
       status: 'completed',
       kind: 'layout',
-      document: {
+      scene: {
         name: 'Garden',
         dimensions: { widthCm: 500, lengthCm: 500 },
         beds: [{ ...bed, areaPlan: areaPlan(previous) }],
       },
     },
   ];
-  const historical = structuredClone(options.historyEvents);
+  const historical = structuredClone(options.records);
   await openBed({ ...bed, areaPlan: areaPlan(rows()) }, options);
   await click('Suggestions');
   const card = () =>
@@ -573,13 +573,13 @@ test('Suggestions displays automatic family cautions and explicit exceptions wit
   assert.match(card().textContent, /Favourable rotation after Previous crop: Explicit exception/);
   assert.match(card().textContent, /Allow 3 years between crops of this family/);
   assert.doesNotMatch(card().textContent, /Automatic rotation caution/);
-  assert.deepEqual(globalThis.__fixture.historyEvents, historical);
+  assert.deepEqual(globalThis.__fixture.records, historical);
   assert.equal(globalThis.__fixture.saves.length, 0);
 });
 
 test('the bed Suggestions show the region note by the date and a mixed area’s pattern note with the advice', async () => {
   const area = patternArea('alternating', { lengthCm: 100 });
-  area.pattern.entries[1].plantSpacingCm = 0;
+  area.pattern.components[1].plantSpacingCm = 0;
   await openBed({ ...bed, areaPlan: patternPlan(area) }, { ...suggestionOptions(), location: undefined });
   await click('Suggestions');
   assert.match(suggestionsPanel().textContent, /Set the garden region in Garden settings/);
@@ -598,4 +598,9 @@ test('the bed Suggestions offer no crop to use while the catalogue is read again
   assert.ok(disabled().every(Boolean), 'nothing is applied while the catalogue is read again');
   await act(async () => release());
   assert.ok(disabled().every((item) => !item));
+});
+
+test("the bed editor's summary button has one word at every width", async () => {
+  await openBed();
+  assert.equal(button('Summary').textContent, 'Summary');
 });

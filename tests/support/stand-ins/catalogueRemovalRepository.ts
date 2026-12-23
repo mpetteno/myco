@@ -24,17 +24,17 @@ export const removeCatalogueEntry: typeof Real.removeCatalogueEntry = async (kin
   await data.removalWait?.();
   const catalogue = data.catalogue && writable(data.catalogue);
   const references = data.references && writable(data.references);
-  const groundCatalogue = data.groundCatalogue && writable(data.groundCatalogue);
+  const productCatalogue = data.productCatalogue && writable(data.productCatalogue);
   const mulchCatalogue = data.mulchCatalogue && writable(data.mulchCatalogue);
   if (kind === 'seed_mixture' && data.seedMixtures) data.seedMixtures = without(data.seedMixtures, current.id);
   if (kind === 'mulch_category' && references)
     references.mulch_categories = without(references.mulch_categories, current.id);
   if (kind === 'plant_family' && catalogue) catalogue.families = without(catalogue.families, current.id);
-  if (kind === 'crop' && catalogue) catalogue.plants = without(catalogue.plants, current.id);
+  if (kind === 'crop' && catalogue) catalogue.crops = without(catalogue.crops, current.id);
   if (kind === 'cultivar' && catalogue?.cultivars) catalogue.cultivars = without(catalogue.cultivars, current.id);
   if (kind === 'mulch_type' && mulchCatalogue) mulchCatalogue.types = without(mulchCatalogue.types, current.id);
-  if (kind === 'product_category' && groundCatalogue)
-    groundCatalogue.categories = without(groundCatalogue.categories, current.id);
+  if (kind === 'product_category' && productCatalogue)
+    productCatalogue.categories = without(productCatalogue.categories, current.id);
 };
 
 standsInFor<typeof Real>({ removeCatalogueEntry });

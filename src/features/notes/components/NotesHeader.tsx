@@ -1,7 +1,7 @@
 import type { RefObject } from 'react';
 
 import type { NotesScreenState } from '@/features/notes/hooks/useGardenNotes';
-import type { Screen } from '@/features/notes/types/gardenNotes';
+import type { NoteScreen } from '@/features/notes/types/gardenNotes';
 import type { TranslationKey } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { HeaderMenu } from '@/shared/navigation/HeaderMenu';
@@ -14,7 +14,7 @@ import { PageTitle } from '@/shared/ui/PageTitle';
 const formTitles = {
   new: 'notes.add',
   edit: 'notes.edit',
-} as const satisfies Record<Exclude<Screen['kind'], 'delete'>, TranslationKey>;
+} as const satisfies Record<Exclude<NoteScreen['kind'], 'delete'>, TranslationKey>;
 
 // What the header reads of the notes screen.
 type HeaderNotes = Pick<
@@ -23,21 +23,29 @@ type HeaderNotes = Pick<
 >;
 
 type Props = {
-  notes: HeaderNotes;
+  notesScreen: HeaderNotes;
   heading: RefObject<HTMLHeadingElement | null>;
   subtitle: string;
   /** Names where Back goes from the list. */
   backLabel: string | undefined;
-  phone: boolean | undefined;
+  phoneLayout: boolean | undefined;
   onClose: () => void;
   onChooseGardens: (() => void) | undefined;
 };
 
 /** The notes screen's header: its title, Back, and the add button or the phone's menu. */
-export function NotesHeader({ notes, heading, subtitle, backLabel, phone, onClose, onChooseGardens }: Props) {
+export function NotesHeader({
+  notesScreen,
+  heading,
+  subtitle,
+  backLabel,
+  phoneLayout,
+  onClose,
+  onChooseGardens,
+}: Props) {
   const { t } = useI18n();
-  const { direct, pending, screenOpen, goBack } = notes;
-  const kind = notes.screen?.kind;
+  const { direct, pending, screenOpen, goBack } = notesScreen;
+  const kind = notesScreen.screen?.kind;
   const form = kind === 'delete' ? undefined : kind;
 
   return (
@@ -50,16 +58,16 @@ export function NotesHeader({ notes, heading, subtitle, backLabel, phone, onClos
         />
       }
       actions={
-        phone ? (
+        phoneLayout ? (
           <HeaderMenu
             phoneMenu
             onChooseGardens={onChooseGardens}
             disabled={pending}
-            beforeNavigate={screenOpen ? notes.beforeMenu : undefined}
+            beforeNavigate={screenOpen ? notesScreen.beforeMenu : undefined}
           />
         ) : (
           !form && (
-            <Button type="button" onClick={() => notes.openScreen({ kind: 'new' })}>
+            <Button type="button" onClick={() => notesScreen.openScreen({ kind: 'new' })}>
               {t('notes.add')}
             </Button>
           )

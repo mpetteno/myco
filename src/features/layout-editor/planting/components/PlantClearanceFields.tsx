@@ -1,12 +1,12 @@
 import { areaClearances } from '@/domain/layout/areaMeasurements';
-import { rowClearances } from '@/domain/layout/areaPlan';
-import type { BedAreaPlan, PatternRowArea } from '@/domain/layout/areaPlan';
+import { rowClearanceSettings } from '@/domain/layout/areaPlan';
+import type { AreaPlan, PatternRowArea } from '@/domain/layout/areaPlan';
 import { GRID_SIZE_CM, isOnGridCm } from '@/domain/layout/garden';
-import type { GardenDimensions } from '@/domain/layout/garden';
+import type { SizeCm } from '@/domain/layout/garden';
 import { previewPlan } from '@/domain/layout/planPreview';
 import {
   clearanceSides,
-  effectiveClearances,
+  clearancesOrMinimum,
   validateClearances,
   clearanceSideLabels,
 } from '@/domain/layout/plantClearances';
@@ -25,14 +25,14 @@ export function PlantClearanceFields({
   onChange,
 }: {
   area: PatternRowArea;
-  plan: BedAreaPlan;
-  bed: GardenDimensions;
+  plan: AreaPlan;
+  bed: SizeCm;
   onChange: (values: { clearancesCm: PlantClearances | undefined }) => void;
 }) {
   const { t } = useI18n();
-  const clearances = rowClearances(area),
+  const clearances = rowClearanceSettings(area),
     minimum = clearances.minimumClearanceCm,
-    values = effectiveClearances(clearances);
+    values = clearancesOrMinimum(clearances);
   const prefix = useScopedId('plant-clearance');
   const invalid = validateClearances(clearances);
   const actual = invalid ? {} : areaClearances(area, previewPlan(plan, bed, { planned: true }));

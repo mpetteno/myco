@@ -6,20 +6,20 @@
 
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
 import type { Bed } from '@/domain/layout/bed';
-import { plantSelectionKey } from '@/domain/layout/plantingPlan';
+import { cropSelectionKey } from '@/domain/layout/cropSnapshot';
 import { isObject } from '@/shared/types/isObject';
 
-import { MAX_MANUAL_SEEDS, seedbedPlant, summarizeSeedbed } from './seedbed';
-import type { SeedbedGroup, SeedbedPlant } from './seedbed';
+import { MAX_MANUAL_SEEDS, seedbedCrop, summarizeSeedbed } from './seedbed';
+import type { SeedbedGroup, SeedbedCrop } from './seedbed';
 
-export type SeedbedPlanType = 'seedbed_sowing' | 'transplant';
+export type SeedbedActivityType = 'seedbed_sowing' | 'transplant';
 
 export type SeedbedAdjustment = 'seedbed_loss' | 'seedbed_discard';
 
 type AreaContribution = SeedbedGroup['sources'][number];
 
-export type SeedbedPlanLine = {
-  readonly crop: SeedbedPlant;
+export type SeedbedLine = {
+  readonly crop: SeedbedCrop;
   readonly planned: number;
   readonly buffer: number;
   readonly sources: readonly AreaContribution[];
@@ -33,8 +33,8 @@ export type SeedbedActual = {
   readonly seedbedCount?: number;
 };
 
-export type SeedbedChange = {
-  readonly crop: SeedbedPlant;
+export type SeedbedCropTotals = {
+  readonly crop: SeedbedCrop;
   readonly sown: number;
   readonly transplanted: number;
   readonly lost: number;
@@ -44,30 +44,30 @@ export type SeedbedChange = {
 
 export type SeedbedEvent = {
   readonly id: string;
-  readonly taskId: string;
-  readonly layoutEventId?: string;
+  readonly activityId: string;
+  readonly layoutRecordId?: string;
   readonly order: number;
   readonly date: string;
   readonly notes: string;
-  readonly kind: SeedbedPlanType | SeedbedAdjustment;
-  readonly changes: readonly SeedbedChange[];
+  readonly kind: SeedbedActivityType | SeedbedAdjustment;
+  readonly changes: readonly SeedbedCropTotals[];
 };
 
 /** A crop still in the seedbed on a day, with how many plants remain. */
-export type RemainingCrop = { readonly key: string; readonly crop: SeedbedPlant; readonly count: number };
+export type RemainingCrop = { readonly key: string; readonly crop: SeedbedCrop; readonly count: number };
 
-export const isSeedbedPlanType = (type: string): type is SeedbedPlanType =>
+export const isSeedbedActivityType = (type: string): type is SeedbedActivityType =>
   type === 'seedbed_sowing' || type === 'transplant';
 
 export const isSeedbedOnlyActivity = (type: string): type is 'seedbed_discard' | 'seedbed_loss' | 'seedbed_sowing' =>
   type === 'seedbed_sowing' || type === 'seedbed_loss' || type === 'seedbed_discard';
 
 /**
- * Whether a stored value is a seedbed plan: lines each with its crop, the plants planned, the
+ * Whether a stored value is a list of seedbed lines, each with its crop, the plants planned, the
  * spare ones and the areas they go to. The database checks the counts and the areas when it
- * schedules the plan (`private.valid_seedbed_plan`); these are the fields every line has.
+ * schedules the plan (`private.valid_seedbed_lines`); these are the fields every line has.
  */
-export function validSeedbedPlanLines(value: unknown): value is readonly SeedbedPlanLine[] {
+export function validSeedbedLines(value: unknown): value is readonly SeedbedLine[] {
   return (
     Array.isArray(value) &&
     value.every(
@@ -86,18 +86,18 @@ export function validSeedbedPlanLines(value: unknown): value is readonly Seedbed
 }
 
 /** A line is known by its crop and the areas it is for, never by its counts, which change while they are typed. */
-export const seedbedLineKey = (line: SeedbedPlanLine): string =>
-  JSON.stringify([plantSelectionKey(line.crop), ...line.sources.map((source) => [source.bedId, source.areaId])]);
+export const seedbedLineKey = (line: SeedbedLine): string =>
+  JSON.stringify([cropSelectionKey(line.crop), ...line.sources.map((source) => [source.bedId, source.areaId])]);
 
-export function transplantCandidates(beds: readonly Bed[]): SeedbedPlanLine[] {
+export function transplantCandidates(beds: readonly Bed[]): SeedbedLine[] {
   return transplantLines(summarizeSeedbed(beds, undefined, 'all'));
 }
 
-export function seedbedPlanLines(draft: GardenDocument, type: SeedbedPlanType, bedId = ''): SeedbedPlanLine[] {
+export function seedbedLinesFor(draft: GardenDocument, type: SeedbedActivityType, bedId = ''): SeedbedLine[] {
   if (type === 'transplant') return transplantLines(summarizeSeedbed(draft.beds, draft.seedbed, 'linked'), bedId);
   // Seeds sown for the garden are planned with their transplants, so a sowing of the draft is a manual one.
-  return (draft.seedbed?.manual ?? []).map(({ crop: plant, seeds }) => ({
-    crop: seedbedPlant(plant),
+  return (draft.seedbed?.manual ?? []).map(({ crop, seeds }) => ({
+    crop: seedbedCrop(crop),
     planned: seeds,
     buffer: seeds,
     sources: [],
@@ -109,7 +109,7 @@ export function remainingInSeedbed(events: readonly SeedbedEvent[], date: string
   for (const event of events) {
     if (event.date > date) continue;
     for (const change of event.changes) {
-      const key = plantSelectionKey(change.crop);
+      const key = cropSelectionKey(change.crop);
       const delta = change.sown - change.transplanted - change.lost - change.discarded;
       const previous = groups.get(key);
       groups.set(key, { key, crop: change.crop, count: (previous?.count ?? 0) + delta });
@@ -121,10 +121,10 @@ export function remainingInSeedbed(events: readonly SeedbedEvent[], date: string
 export const validActual = (count: number): boolean =>
   Number.isSafeInteger(count) && count >= 0 && count <= MAX_MANUAL_SEEDS;
 
-function transplantLines(groups: readonly SeedbedGroup[], bedId = ''): SeedbedPlanLine[] {
-  return groups.flatMap(({ crop: plant, sources }) =>
+function transplantLines(groups: readonly SeedbedGroup[], bedId = ''): SeedbedLine[] {
+  return groups.flatMap(({ crop, sources }) =>
     sources
       .filter((source) => !bedId || source.bedId === bedId)
-      .map((source) => ({ crop: seedbedPlant(plant), planned: source.count, buffer: 0, sources: [source] })),
+      .map((source) => ({ crop: seedbedCrop(crop), planned: source.count, buffer: 0, sources: [source] })),
   );
 }

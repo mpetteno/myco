@@ -11,24 +11,32 @@ import type { Message } from '@/shared/i18n/i18n';
 import { isObject } from '@/shared/types/isObject';
 import { FULL_PERCENT } from '@/shared/units/percent';
 
-import { AREA_PLAN_FORMAT, areasFit, MAX_AREAS, MAX_SOWING_DENSITY, rowAreas, rowClearances } from './areaPlan';
-import type { BedAreaPlan, BroadcastArea, PatternRowArea, PlanArea } from './areaPlan';
+import {
+  AREA_PLAN_FORMAT,
+  areasFit,
+  MAX_AREAS,
+  MAX_SOWING_DENSITY_G_PER_M2,
+  rowAreas,
+  rowClearanceSettings,
+} from './areaPlan';
+import type { AreaPlan, BroadcastArea, PatternRowArea, PlanArea } from './areaPlan';
+import { MAX_AREA_ROWS, MAX_PLANTS_PER_BED } from './areaRows';
+import { cropSelectionKey, validCropSnapshot } from './cropSnapshot';
 import { GRID_SIZE_CM, isOnGridCm } from './garden';
-import type { GardenDimensions } from './garden';
+import type { SizeCm } from './garden';
 import { contains, overlaps } from './geometry';
 import { MAX_MULCH_LAYERS, validateMulchLayers } from './mulchPlan';
 import { layoutRowAreas } from './patternLayout';
 import type { PatternRowLayout } from './patternLayout';
 import { validateClearances } from './plantClearances';
-import { MAX_AREA_ROWS, MAX_PREVIEW_PLANTS, plantSelectionKey, validPlantSnapshot } from './plantingPlan';
 import { patternComponents, validPlantPositionId, validateRowPattern } from './rowPattern';
 
 // The areas already checked and the mulch layers they hold, what a later area must not repeat or
 // overlap; it grows as each area passes. The bed is the one the plan is checked for.
-type Checked = { areas: PlanArea[]; layerIds: Set<string>; readonly bed: GardenDimensions };
+type Checked = { areas: PlanArea[]; layerIds: Set<string>; readonly bed: SizeCm };
 
 // A plan's fields checked: why they fail, or the plan they make.
-type CheckedFields = { readonly error: Message } | { readonly error: null; readonly plan: BedAreaPlan };
+type CheckedFields = { readonly error: Message } | { readonly error: null; readonly plan: AreaPlan };
 
 /** A plan that can be saved, with its row areas and how each is laid out. */
 export type CheckedAreaPlan =
@@ -36,7 +44,7 @@ export type CheckedAreaPlan =
   | { readonly error: null; readonly rows: readonly PatternRowArea[]; readonly layouts: readonly PatternRowLayout[] };
 
 /** Checks a plan and lays out its rows: the one path that saving and drawing both take. */
-export function checkAreaPlan(value: unknown, bed: GardenDimensions): CheckedAreaPlan {
+export function checkAreaPlan(value: unknown, bed: SizeCm): CheckedAreaPlan {
   const fields = checkAreaPlanFields(value, bed);
   if (fields.error) return { error: fields.error };
   const rows = rowAreas(fields.plan);
@@ -45,7 +53,7 @@ export function checkAreaPlan(value: unknown, bed: GardenDimensions): CheckedAre
 }
 
 /** Why a plan cannot be saved, or null when it can. */
-export function validateAreaPlan(value: unknown, bed: GardenDimensions): Message | null {
+export function validateAreaPlan(value: unknown, bed: SizeCm): Message | null {
   return checkAreaPlan(value, bed).error;
 }
 
@@ -58,7 +66,7 @@ function validateRow(area: PatternRowArea): Message | null {
   if (
     occupied !== undefined &&
     (!Array.isArray(occupied) ||
-      occupied.length > MAX_PREVIEW_PLANTS ||
+      occupied.length > MAX_PLANTS_PER_BED ||
       !occupied.every((position) => validPlantPositionId(position) && Number(position.split(':')[1]) < crops) ||
       new Set(occupied).size !== occupied.length)
   )
@@ -147,13 +155,13 @@ function validateMixture(mixture: SeedMixtureSnapshot): Message | null {
   for (const component of mixture.components) {
     if (
       !component ||
-      !validPlantSnapshot(component.crop) ||
+      !validCropSnapshot(component.crop) ||
       !Number.isFinite(component.percentage) ||
       component.percentage <= 0 ||
       component.percentage > FULL_PERCENT
     )
       return { key: 'planting.validation.invalidComponent' };
-    const crop = plantSelectionKey(component.crop);
+    const crop = cropSelectionKey(component.crop);
     if (crops.has(crop)) return { key: 'planting.validation.uniqueComponents' };
     crops.add(crop);
   }
@@ -162,31 +170,31 @@ function validateMixture(mixture: SeedMixtureSnapshot): Message | null {
 }
 
 function validateSowing(area: BroadcastArea): Message | null {
-  if (!Number.isFinite(area.density) || area.density <= 0 || area.density > MAX_SOWING_DENSITY)
+  if (!Number.isFinite(area.density) || area.density <= 0 || area.density > MAX_SOWING_DENSITY_G_PER_M2)
     return { key: 'planting.validation.density' };
   // The purpose has already settled which of the two an area sows.
   if (area.sowing.kind === 'mixture') return validateMixture(area.sowing.mixture);
-  return validPlantSnapshot(area.sowing.crop) ? null : { key: 'planting.validation.broadcastCrop' };
+  return validCropSnapshot(area.sowing.crop) ? null : { key: 'planting.validation.broadcastCrop' };
 }
 
 function validateArea(area: PlanArea, checked: Checked): Message | null {
   if (!area || typeof area !== 'object') return { key: 'planting.validation.invalidArea' };
-  const holding = area.kind === 'rows' ? validateRow(area) : null;
-  if (holding) return holding;
+  const rowError = area.kind === 'rows' ? validateRow(area) : null;
+  if (rowError) return rowError;
   if (area.kind !== 'rows' && 'pattern' in area) return { key: 'planting.validation.onlyRows' };
   if (!validAreaFields(area) || checked.areas.some((other) => other.id === area.id))
     return { key: 'planting.validation.areaFields' };
-  const use = validateAreaUse(area);
-  if (use) return use;
+  const useError = validateAreaUse(area);
+  if (useError) return useError;
   if (checked.areas.some((other) => overlaps(area, other))) return { key: 'planting.validation.areaOverlap' };
   return validateAreaMulch(area, checked) ?? (area.kind === 'broadcast' ? validateSowing(area) : null);
 }
 
 // Everything about a plan that can be checked without laying out its rows, and the plan once it passes.
-function checkAreaPlanFields(value: unknown, bed: GardenDimensions): CheckedFields {
+function checkAreaPlanFields(value: unknown, bed: SizeCm): CheckedFields {
   if (!isObject(value)) return { error: { key: 'planting.validation.invalidPlan' } };
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the checks below read each field as the plan's before using it, and the plan is handed on only once all of them pass
-  const plan = value as BedAreaPlan;
+  const plan = value as AreaPlan;
   if (
     plan.version !== AREA_PLAN_FORMAT ||
     plan.respectAreaSpacing !== false ||
@@ -202,7 +210,7 @@ function checkAreaPlanFields(value: unknown, bed: GardenDimensions): CheckedFiel
   }
   if (!areasFit(plan, bed)) return { error: { key: 'planting.validation.areaInside' } };
   for (const area of rowAreas(plan)) {
-    const error = validateClearances(rowClearances(area));
+    const error = validateClearances(rowClearanceSettings(area));
     if (error) return { error };
   }
   return { error: null, plan };

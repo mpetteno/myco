@@ -8,7 +8,7 @@ import {
   cameraMoves,
   canvasProps,
   GardenPage,
-  WorkspaceNavigation,
+  WorkspaceNavigationProvider,
   act,
   button,
   click,
@@ -107,7 +107,7 @@ test('garden deletion undo preserves a complete bed and queues restoration behin
   assert.equal(button('Undo').disabled, true, 'undo stays in the header without changing layout when exhausted');
 });
 
-test('selecting a garden bed swaps the sidebar tools and keeps inspection in the footer', async () => {
+test('selecting a garden bed swaps the sidebar tools and keeps the bed’s button in the footer', async () => {
   await openBed();
   await click('Back to garden');
   await deselectBed();
@@ -235,7 +235,7 @@ test('garden resizing updates all areas atomically, preserves minimum rows and r
   await act(async () => canvasProps('garden').handlers.onResizeBed(bed.id, { ...bed, widthCm: 60, lengthCm: 100 }));
   assert.equal(globalThis.__fixture.saves.length, writes);
   assert.deepEqual(canvasProps('garden').beds[0], resized);
-  assert.equal(globalThis.__fixture.historyEvents?.length ?? 0, 0);
+  assert.equal(globalThis.__fixture.records?.length ?? 0, 0);
 });
 
 test('garden and bed actions stay separate and Help and Account live in the app menu', async () => {
@@ -318,12 +318,12 @@ test('global Account checks protect an invalid bed draft and wait for the garden
   await act(async () =>
     root.render(
       createElement(
-        WorkspaceNavigation,
+        WorkspaceNavigationProvider,
         { destination: 'gardens', onNavigate() {} },
         createElement(Probe),
         createElement(GardenPage, {
           garden,
-          actions: {
+          screenCallbacks: {
             onSaved() {},
             onReload: async () => {},
             onDiscardChanges() {},

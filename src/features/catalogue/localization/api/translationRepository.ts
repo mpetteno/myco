@@ -9,7 +9,7 @@ import type {
   CatalogueTranslation,
   ContentLanguage,
   TranslatedFields,
-  TranslationData,
+  CatalogueTranslations,
   TranslationEntry,
 } from '@/domain/catalogue/catalogueTranslation';
 import type { ErrorTexts } from '@/shared/errors/dataError';
@@ -19,7 +19,7 @@ import { errorCodes } from '@/shared/supabase/errorCodes';
 import { readAll } from '@/shared/supabase/paging';
 
 const translationTexts: ErrorTexts = {
-  [errorCodes.notFound]: 'translation.errorRemoved',
+  [errorCodes.notFound]: 'catalogue.errorRemoved',
   [errorCodes.notAllowed]: 'translation.permission',
   [errorCodes.checkFailed]: 'translation.invalid',
   [errorCodes.invalidInput]: 'translation.invalid',
@@ -35,7 +35,7 @@ export type TranslationChange = {
 };
 
 /** Every entry and its translations. */
-export async function loadTranslations(): Promise<TranslationData> {
+export async function loadTranslations(): Promise<CatalogueTranslations> {
   const client = getSupabaseClient();
   const [entries, translations] = await Promise.all([
     readAll(

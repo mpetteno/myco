@@ -5,7 +5,7 @@
  * See docs/catalogues.md, "Seed mixtures".
  */
 
-import type { Catalogue } from '@/domain/catalogue/catalogue';
+import type { PlantCatalogue } from '@/domain/catalogue/catalogue';
 import { validateSeedMixture } from '@/domain/catalogue/seedMixture';
 import type { SeedMixture, SeedMixtureComponent, SeedMixtureDetails } from '@/domain/catalogue/seedMixture';
 import { useCatalogueForm } from '@/features/catalogue/hooks/useCatalogueForm';
@@ -14,14 +14,14 @@ import { saveSeedMixture } from '@/features/catalogue/seed-mixtures/api/seedMixt
 import { invalidError } from '@/shared/errors/dataError';
 
 export type SeedMixtureFormOptions = {
-  readonly catalogue: Catalogue;
+  readonly catalogue: PlantCatalogue;
   readonly current: SeedMixture | undefined;
   readonly readOnly: boolean;
   readonly onSaved: (mixture: SeedMixture) => void;
   readonly onCancel: () => void;
 };
 
-export type SeedMixtureForm = CatalogueForm<SeedMixtureDetails, SeedMixture> & {
+export type SeedMixtureFormState = CatalogueForm<SeedMixtureDetails, SeedMixture> & {
   /** Changes the component at `index`. */
   readonly update: (index: number, values: Partial<SeedMixtureComponent>) => void;
 };
@@ -33,7 +33,7 @@ export function useSeedMixtureForm({
   readOnly,
   onSaved,
   onCancel,
-}: SeedMixtureFormOptions): SeedMixtureForm {
+}: SeedMixtureFormOptions): SeedMixtureFormState {
   const form = useCatalogueForm({
     name: 'seed mixture',
     current,
@@ -42,7 +42,7 @@ export function useSeedMixtureForm({
       notes: entry?.notes ?? '',
       components: entry
         ? structuredClone(entry.components)
-        : [{ cropId: catalogue.plants[0]?.id ?? '', cultivarId: null, percentage: 100 }],
+        : [{ cropId: catalogue.crops[0]?.id ?? '', cultivarId: null, percentage: 100 }],
     }),
     details: ({ name, notes, components }) => ({ name, notes, components }),
     check: (details) => invalidError(validateSeedMixture(details)),

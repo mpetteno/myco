@@ -24,11 +24,11 @@ const notes = [1, 2, 3, 4, 5].map((day) => ({
   id: `note-${day}`,
   version: 1,
   target: { kind: 'garden' },
-  date: `2026-03-0${day}`,
+  observedOn: `2026-03-0${day}`,
   createdAt: `2026-03-0${day}T08:00:00.000Z`,
   body: `Note of day ${day}`,
   category: 'observation',
-  imagePath: null,
+  photoPath: null,
 }));
 
 const shown = () =>

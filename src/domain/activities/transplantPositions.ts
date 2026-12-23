@@ -8,10 +8,10 @@
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
 import { AREA_PLAN_FORMAT } from '@/domain/layout/areaPlan';
 import type { AreaScope, PatternRowArea } from '@/domain/layout/areaPlan';
-import type { PatternPoint } from '@/domain/layout/patternGeometry';
+import { cropSelectionKey } from '@/domain/layout/cropSnapshot';
 import { previewPlan } from '@/domain/layout/planPreview';
-import { plantSelectionKey } from '@/domain/layout/plantingPlan';
-import type { SeedbedPlanLine } from '@/domain/seedbed/recordedSeedbed';
+import type { PatternPoint } from '@/domain/layout/planPreviewRows';
+import type { SeedbedLine } from '@/domain/seedbed/recordedSeedbed';
 import { isObject } from '@/shared/types/isObject';
 import { isOneOf } from '@/shared/types/isOneOf';
 
@@ -64,7 +64,7 @@ export function transplantArea(garden: GardenDocument, { bedId, areaId }: AreaSc
 }
 
 export function positionsForCrop(points: readonly PatternPoint[], cropKey: string): string[] {
-  return points.filter((point) => plantSelectionKey(point.crop) === cropKey).map((point) => point.positionId);
+  return points.filter((point) => cropSelectionKey(point.crop) === cropKey).map((point) => point.positionId);
 }
 
 export function plantedPositions(target: TransplantArea, current?: TransplantArea): readonly string[] {
@@ -80,7 +80,7 @@ export function plantedPositions(target: TransplantArea, current?: TransplantAre
     const other = targetPoints.get(point.positionId);
     return (
       other &&
-      plantSelectionKey(other.crop) === plantSelectionKey(point.crop) &&
+      cropSelectionKey(other.crop) === cropSelectionKey(point.crop) &&
       other.xCm - target.area.xCm === point.xCm - current.area.xCm &&
       other.yCm - target.area.yCm === point.yCm - current.area.yCm
     );
@@ -90,11 +90,11 @@ export function plantedPositions(target: TransplantArea, current?: TransplantAre
 }
 
 export function transplantBatchLines(
-  lines: readonly SeedbedPlanLine[] | undefined,
+  lines: readonly SeedbedLine[] | undefined,
   batch: TransplantBatch,
-): SeedbedPlanLine[] | undefined {
+): SeedbedLine[] | undefined {
   return lines
-    ?.filter((line) => plantSelectionKey(line.crop) === batch.cropKey)
+    ?.filter((line) => cropSelectionKey(line.crop) === batch.cropKey)
     .map((line) => ({
       ...line,
       planned: batch.positions.length,

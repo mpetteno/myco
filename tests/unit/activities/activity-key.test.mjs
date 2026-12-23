@@ -3,7 +3,7 @@ import { after, test } from 'node:test';
 
 import { cleanupModules, loadModule } from '../../support/loader.mjs';
 
-const { activityKey } = await loadModule('src/domain/activities/draftActivityPlan.ts', 'activity-key');
+const { activityKey } = await loadModule('src/domain/activities/activityProposals.ts', 'activity-key');
 after(cleanupModules);
 
 const crop = (after, before = null) => ({ facet: 'crop', bed: 'bed-a', area: 'area-a', before, after });
@@ -71,8 +71,8 @@ test('a proposal keeps its key when the values of its layout change', () => {
     activityKey(wholeGarden('bed-a', bounds(100), bounds(140))),
   );
   assert.equal(
-    activityKey({ type: 'seedbed_sowing', seedbedPlan: [line(10, 8)] }),
-    activityKey({ type: 'seedbed_sowing', seedbedPlan: [line(14, 12)] }),
+    activityKey({ type: 'seedbed_sowing', seedbedLines: [line(10, 8)] }),
+    activityKey({ type: 'seedbed_sowing', seedbedLines: [line(14, 12)] }),
   );
 });
 
@@ -86,8 +86,8 @@ test('the proposals of one draft keep distinct keys', () => {
     { type: 'layout', changes: [{ ...crop({}), facet: 'garden', bed: null, area: null }] },
     { type: 'transplant', bedId: 'bed-a', areaId: 'area-a', transplantCropKey: 'basil' },
     { type: 'transplant', bedId: 'bed-a', areaId: 'area-a', transplantCropKey: 'leek' },
-    { type: 'seedbed_sowing', seedbedPlan: [line(10, 8)] },
-    { type: 'seedbed_sowing', seedbedPlan: [{ ...line(10, 8), crop: { id: 'basil', cultivarId: 'genovese' } }] },
+    { type: 'seedbed_sowing', seedbedLines: [line(10, 8)] },
+    { type: 'seedbed_sowing', seedbedLines: [{ ...line(10, 8), crop: { id: 'basil', cultivarId: 'genovese' } }] },
   ].map(activityKey);
   assert.equal(new Set(keys).size, keys.length);
 });

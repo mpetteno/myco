@@ -121,7 +121,7 @@ test('the current garden cannot be replaced while a save is in flight', async ()
   );
   queue.enqueue(document('Local'));
   assert.throws(() => queue.adopt({ ...initial, version: 5 }), /Finish saving/);
-  assert.equal(queue.getCurrent(), initial);
+  assert.equal(queue.lastSavedGarden(), initial);
   request.resolve({ ...initial, version: 2 });
   await queue.flush();
 });
@@ -137,7 +137,7 @@ test('the current garden cannot be replaced while an edit waits after a failure'
   queue.enqueue(document('Local'));
   await assert.rejects(queue.flush());
   assert.throws(() => queue.adopt({ ...initial, version: 5 }), /Finish saving/);
-  assert.equal(queue.getCurrent(), initial);
+  assert.equal(queue.lastSavedGarden(), initial);
 });
 
 test('replacing the current garden reports it as saved', () => {
@@ -167,7 +167,7 @@ test('a completed work result advances the save base before subsequent edits', a
   queue.enqueue(document('Next edit'));
   await queue.flush();
   assert.deepEqual(calls, [5]);
-  assert.equal(queue.getCurrent().version, 6);
+  assert.equal(queue.lastSavedGarden().version, 6);
 });
 
 test('discard drops the document a refused save left waiting, so leaving sends nothing', async () => {
@@ -193,14 +193,14 @@ test('a keyed error from the save keeps its key, so the banner words it in the r
   const queue = new GardenSaveQueue(
     initial,
     async () => {
-      throw dataError('workspace.noDrafts');
+      throw dataError('draft.none');
     },
     () => {},
   );
   queue.enqueue(document('Autosaved'));
   await assert.rejects(queue.flush());
   assert.equal(queue.getSnapshot().state, 'error');
-  assert.equal(queue.getSnapshot().error.messageKey, 'workspace.noDrafts');
+  assert.equal(queue.getSnapshot().error.messageKey, 'draft.none');
 });
 
 test('a save refused with a key and values keeps the values', async () => {

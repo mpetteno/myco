@@ -1,5 +1,5 @@
 import type { PatternRowArea } from '@/domain/layout/areaPlan';
-import { DEFAULT_AREA_ROWS, MAX_AREA_ROWS, FALLBACK_ROW_SPACING_CM, rowDirections } from '@/domain/layout/plantingPlan';
+import { DEFAULT_AREA_ROWS, MAX_AREA_ROWS, FALLBACK_ROW_SPACING_CM, rowDirections } from '@/domain/layout/areaRows';
 import { widestRowSpacingCm } from '@/domain/layout/rowPattern';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';

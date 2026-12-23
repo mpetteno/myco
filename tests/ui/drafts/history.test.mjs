@@ -119,8 +119,8 @@ test('bed History follows the selected area and leaves the draft canvas editable
   };
   await open({
     drafts: [draft('draft-a', 'Spring', layout)],
-    historyEvents: [record('layout', '2026-01-01', layout)],
-    tasks: [
+    records: [record('layout', '2026-01-01', layout)],
+    activities: [
       { ...work, id: 'first-work', order: 1, title: 'Carrot harvest', areaId: first.id },
       { ...work, id: 'second-work', order: 2, title: 'Pea harvest', areaId: second.id },
     ],
@@ -170,7 +170,7 @@ test('garden History follows selection and preserves draft camera and Undo', asy
   assert.match(historyPanel().textContent, /Ground under this draft bed/);
   assert.ok(!canvasProps('garden').mode.readOnly);
   assert.equal(canvasProps('garden').beds[0].xCm, 150);
-  await act(async () => canvasProps('garden').selection.onSelect(null, { activate: false }));
+  await act(async () => canvasProps('garden').selection.onSelect(null, { openDetails: false }));
   assert.match(historyPanel().textContent, /Whole garden/);
   await closeHistory();
   assert.equal(button('History').getAttribute('aria-pressed'), 'false');
@@ -216,14 +216,14 @@ test('draft bed crop history follows the proposed ground while completed work fo
   const first = record('early', '2026-01-01', layout('Carrot', 'Pea'));
   const latest = record('latest', '2026-03-01', layout('Rosemary', 'Bean', mulchArea().mulch));
   await open({
-    historyEvents: [first, latest],
-    tasks: [
+    records: [first, latest],
+    activities: [
       harvest,
       { ...harvest, id: 'east-work', title: 'East harvest', bedId: east.id },
       { ...harvest, id: 'pending', title: 'Future care', status: 'planned' },
       { ...harvest, id: 'cancelled', title: 'Cancelled work', status: 'cancelled' },
-      { ...harvest, id: 'removed', title: 'Removed record', recordsLayout: true, completionEventId: 'missing' },
-      { ...harvest, id: 'linked', title: 'Linked completion', recordsLayout: true, completionEventId: latest.id },
+      { ...harvest, id: 'removed', title: 'Removed record', recordsLayout: true, completionRecordId: 'missing' },
+      { ...harvest, id: 'linked', title: 'Linked completion', recordsLayout: true, completionRecordId: latest.id },
     ],
   });
   await editDraft();
@@ -250,14 +250,14 @@ test('History retries failed snapshots and refreshes after corrections and delet
   f().suggestionHistoryLoad = undefined;
   await click('Try again');
   assert.match(historyPanel().textContent, /Record existing/);
-  await switchPage('inspect');
+  await switchPage('actualState');
   await inspectAction('Correct record');
   await click('Save correction');
   await change(field('Title'), 'Corrected layout');
   await submit();
   await editDraft();
   assert.match(historyPanel().textContent, /Corrected layout/);
-  await switchPage('inspect');
+  await switchPage('actualState');
   await inspectAction('Delete history record');
   await submit();
   await editDraft();
@@ -274,7 +274,7 @@ test('a refresh that lands while a record is being deleted keeps what it brought
     });
     return { gate: () => gate, release: () => act(async () => release()) };
   };
-  await open({ historyEvents: [record('existing', day())] });
+  await open({ records: [record('existing', day())] });
   // The refresh after a correction is held, so it lands during the delete that follows.
   const refreshing = held();
   f().timelineLoad = refreshing.gate;
@@ -286,7 +286,7 @@ test('a refresh that lands while a record is being deleted keeps what it brought
   f().historyDelete = deleting.gate;
   await inspectAction('Delete history record');
   await submit();
-  f().historyEvents.push(record('later', day()));
+  f().records.push(record('later', day()));
   await refreshing.release();
   // The refresh after the delete fails, so only the delete's own update is left to see.
   f().timelineLoad = () => {
@@ -331,7 +331,9 @@ test('bed History scopes completed work and Plan draft defaults new work to that
     version: 1,
     order: 1,
   });
-  await open({ tasks: [activity('This bed', 'bed-a'), activity('Other bed', 'bed-b'), activity('Whole garden', '')] });
+  await open({
+    activities: [activity('This bed', 'bed-a'), activity('Other bed', 'bed-b'), activity('Whole garden', '')],
+  });
   await editDraft();
   await click('Select fixture bed');
   await click('Edit bed');
@@ -362,7 +364,7 @@ test('bed History scopes completed work and Plan draft defaults new work to that
   assert.equal(field('Scope').value, 'bed-a');
   await choosePlanDate(planRows()[0], day());
   await submit();
-  assert.equal(visible('[data-workspace-screen="draft-planner"]').length, 0);
+  assert.equal(visible('[data-workspace-screen="draft-plan"]').length, 0);
   assert.equal(visible('[data-page-header] h1')[0].textContent, 'Herbs');
   assert.equal(Number(!!historyPanel()), 0);
   assert.equal(f().planWrites[0].details.bedId, 'bed-a');
@@ -379,7 +381,7 @@ test('closing History while a read is pending leaves the draft editable and cach
   await click('History');
   assert.ok(historyPanel().querySelector('[role="status"]'));
   await closeHistory();
-  await act(async () => release(f().historyEvents));
+  await act(async () => release(f().records));
   assert.ok(!canvasProps('garden').mode.readOnly);
   assert.equal(historyPanel(), undefined);
   await click('History');
@@ -398,7 +400,7 @@ test('the History panel reads the layouts again when a focus brings a record mad
   assert.match(historyPanel().textContent, /Last recorded Jan 1, 2026/);
   const reads = f().suggestionReads;
   const moved = { ...garden, beds: [{ ...garden.beds[0], xCm: 10 }] };
-  f().historyEvents = [...f().historyEvents, { ...record('elsewhere', '2026-02-01', moved), order: 2 }];
+  f().records = [...f().records, { ...record('elsewhere', '2026-02-01', moved), order: 2 }];
   t.mock.timers.setTime(start + MINUTE_MS + 10_000);
   await focusWindow();
   await settle();
@@ -411,7 +413,7 @@ test('a deletion whose new read of the layouts fails says so in the History pane
   await editDraft();
   await click('History');
   assert.match(historyPanel().textContent, /Record existing/);
-  await switchPage('inspect');
+  await switchPage('actualState');
   f().suggestionHistoryLoad = async () => {
     throw Error('Unavailable');
   };
@@ -442,7 +444,7 @@ test('the layouts are read on a focus only while the History panel shows', async
   await click('History');
   await settle();
   assert.equal(f().suggestionReads, reads + 1);
-  await switchPage('inspect');
+  await switchPage('actualState');
   t.mock.timers.setTime(start + 2 * MINUTE_MS + 2);
   await focusWindow();
   await settle();

@@ -76,7 +76,7 @@ test('a crop’s calendar runs over the new year, and one entry’s months are i
   assert.equal(calendar.contains(7, harvest), true);
 });
 
-test('a variety’s own depth replaces its crop’s for its own planting method only', () => {
+test('a cultivar’s own depth replaces its crop’s for its own planting method only', () => {
   const depth = (id, method, values = {}) => ({
     id,
     version: 1,

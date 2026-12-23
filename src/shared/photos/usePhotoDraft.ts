@@ -39,7 +39,7 @@ export function usePhotoDraft(): PhotoDraft {
       try {
         prepared.current = { id: crypto.randomUUID(), file: await preparePhoto(value) };
       } catch {
-        throw dataError('notes.imagePreparationFailed');
+        throw dataError('photo.preparationFailed');
       }
     }
     return upload(id ?? prepared.current.id, prepared.current.file);

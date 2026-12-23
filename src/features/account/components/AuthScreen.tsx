@@ -13,7 +13,7 @@ import { SuccessText } from '@/shared/ui/SuccessText';
 import { TextField } from '@/shared/ui/TextField';
 
 import { useAuthService } from './AuthServiceProvider';
-import { AuthShell } from './AuthShell';
+import { CardScreen } from './CardScreen';
 import { NewPasswordFields } from './NewPasswordFields';
 
 // The submit button's label in each mode, while nothing is pending.
@@ -72,7 +72,7 @@ export function AuthScreen() {
   }
 
   return (
-    <AuthShell
+    <CardScreen
       title={signingUp ? t('auth.signupHeading') : t('auth.signinHeading')}
       back={signingUp ? { label: t('auth.backToSignin'), onClick: switchMode, disabled: pending } : undefined}
     >
@@ -126,6 +126,6 @@ export function AuthScreen() {
       <Button type="button" variant="secondary" disabled={pending} onClick={switchMode}>
         {signingUp ? t('auth.switchToSignin') : t('auth.switchToSignup')}
       </Button>
-    </AuthShell>
+    </CardScreen>
   );
 }

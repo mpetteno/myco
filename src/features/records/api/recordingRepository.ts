@@ -1,18 +1,18 @@
 /*
  * Records a draft or a plant outcome in a garden's history. A refusal of any draft or activity
- * function becomes the app's error in the words of timelineTexts (timelineErrors.ts). Each write checks
+ * function becomes the app's error in the words of activityTexts (activityErrors.ts). Each write checks
  * the caller and what the person last saw. See docs/database.md, "Functions the app calls".
  */
 
-import type { DraftSource } from '@/domain/activities/gardenTimeline';
-import type { GardenEventDetails, GardenEventSnapshot } from '@/domain/records/gardenHistory';
+import type { DraftSource } from '@/domain/activities/drafts';
 import type { PlantOutcomeInput } from '@/domain/records/plantOutcomes';
+import type { RecordDetails, RecordWithScene } from '@/domain/records/records';
 import { call } from '@/shared/supabase/database';
 import { errorCodes } from '@/shared/supabase/errorCodes';
 import { browserTimeZone } from '@/shared/supabase/timeZone';
 
+import { activityTexts } from './activityErrors';
 import { recordWithSceneFromRow } from './recordRepository';
-import { timelineTexts } from './timelineErrors';
 
 /** What happened to which plants of a bed, and the record's title. */
 export type OutcomeRecord = { readonly bedId: string; readonly outcome: PlantOutcomeInput; readonly title: string };
@@ -20,19 +20,22 @@ export type OutcomeRecord = { readonly bedId: string; readonly outcome: PlantOut
 /** Where a draft is recorded: one bed, or the whole garden when `bedId` is empty. */
 export type DraftRecordTarget = { readonly bedId: string; readonly recordId: string; readonly requestId: string };
 
-/** `layout` is the record on screen: the database refuses the outcome when the garden has a newer one. */
+/**
+ * `layout` is the record on screen: the database refuses the outcome when the garden has a newer
+ * one. `recordId` is the new record's id, so a retry finds the record it made.
+ */
 export async function recordPlantOutcome(
-  layout: GardenEventSnapshot,
+  layout: RecordWithScene,
   { bedId, outcome, title }: OutcomeRecord,
-  requestId: string,
-): Promise<GardenEventSnapshot> {
+  recordId: string,
+): Promise<RecordWithScene> {
   const data = await call(
     'record_garden_plant_outcome',
     {
       p_garden_id: layout.gardenId,
       p_seen_record_id: layout.id,
-      p_seen_record_version: layout.eventVersion,
-      p_record_id: requestId,
+      p_seen_record_version: layout.version,
+      p_record_id: recordId,
       p_occurred_on: outcome.occurredOn,
       p_time_zone: browserTimeZone(),
       p_bed_id: bedId,
@@ -42,16 +45,16 @@ export async function recordPlantOutcome(
       p_title: title,
       p_notes: outcome.notes,
     },
-    { oneRow: true, texts: { ...timelineTexts, [errorCodes.invalidInput]: 'plants.outcomeInvalid' } },
+    { oneRow: true, texts: { ...activityTexts, [errorCodes.invalidInput]: 'plants.outcomeInvalid' } },
   );
   return recordWithSceneFromRow(data);
 }
 
 export async function recordDraft(
   source: DraftSource,
-  details: GardenEventDetails,
+  details: RecordDetails,
   { bedId, recordId, requestId }: DraftRecordTarget,
-): Promise<GardenEventSnapshot> {
+): Promise<RecordWithScene> {
   const data = await call(
     'record_garden_draft',
     {
@@ -66,7 +69,7 @@ export async function recordDraft(
       p_bed_id: bedId || null,
       p_time_zone: browserTimeZone(),
     },
-    { oneRow: true, texts: timelineTexts },
+    { oneRow: true, texts: activityTexts },
   );
   return recordWithSceneFromRow(data);
 }

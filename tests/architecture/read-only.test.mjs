@@ -173,8 +173,8 @@ test('an exported domain type has read-only fields and read-only lists', () => {
 test('the check catches writable fields, lists and collections, in types and interfaces, and leaves working types alone', () => {
   const files = {
     'src/domain/layout/bed.ts': [
-      'export type BedBounds = { readonly xCm: number; readonly yCm: number };',
-      'export type Bed = BedBounds & {',
+      'export type RectCm = { readonly xCm: number; readonly yCm: number };',
+      'export type Bed = RectCm & {',
       '  readonly id: string;',
       '  /** Shown on the plan. */',
       '  name: string;',
@@ -186,9 +186,9 @@ test('the check catches writable fields, lists and collections, in types and int
     'src/domain/catalogue/catalogue.ts': [
       'export type Row = { readonly id: string; readonly [key: string]: unknown };',
       'export type Catalogue = {',
-      '  readonly plants: readonly PlantType[];',
+      '  readonly crops: readonly Crop[];',
       '  readonly rules: readonly (CompanionRule & { notes?: string })[];',
-      '  readonly lookup: (ids: readonly string[]) => readonly PlantType[];',
+      '  readonly lookup: (ids: readonly string[]) => readonly Crop[];',
       '};',
       "export type Season = 'now' | 'outside';",
       'export type Pair = readonly [number, number];',

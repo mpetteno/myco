@@ -19,16 +19,16 @@ import { standInPlugin } from '../stand-ins/plugin.mjs';
 const fixtures = {
   useGardens: 'export const useGardens = () => globalThis.__fixture.store;',
   GardenPage: `import { createElement, useEffect, useState } from 'react';
-    import { WorkspaceNav } from ${JSON.stringify(resolve('src/shared/navigation/WorkspaceNav.tsx'))};
+    import { WorkspaceMenu } from ${JSON.stringify(resolve('src/shared/navigation/WorkspaceMenu.tsx'))};
     export function GardenPage({ active, shell: { onChooseGardens } }) {
       const [draft, setDraft] = useState(0);
       useEffect(() => { globalThis.__fixture.mounts++; }, []);
       return createElement('main', { 'data-testid': 'garden', 'data-paused': !active },
         createElement('p', { id: 'draft-value' }, String(draft)),
         createElement('button', { onClick: () => setDraft(draft + 1) }, 'Edit fixture plan'),
-        createElement('button', { onClick: onChooseGardens }, 'Your gardens'), createElement(WorkspaceNav));
+        createElement('button', { onClick: onChooseGardens }, 'Your gardens'), createElement(WorkspaceMenu));
     }`,
-  GardenTimelinePage: `export { GardenPage as GardenTimelinePage } from './GardenPage.mjs';`,
+  GardenWorkspacePage: `export { GardenPage as GardenWorkspacePage } from './GardenPage.mjs';`,
   AccountPanel: 'export const AccountPanel = () => null;',
 };
 
@@ -65,15 +65,16 @@ const built = await loadModule('tests/support/catalogue-page-modules.ts', 'ui', 
   external: ['react', 'react-dom', 'react/jsx-runtime'],
 });
 
-export const { GardensWorkspace, I18nProvider } = built;
+export const { AppShell, I18nProvider } = built;
 
 /** The seasonal guidance as the catalogue shows it, inside the app's navigation. */
-export const GrowingCalendar = (props) => inWorkspace(built, createElement(built.GrowingCalendar, props), 'catalogue');
+export const SeasonalGuidance = (props) =>
+  inWorkspace(built, createElement(built.SeasonalGuidance, props), 'catalogue');
 
 /** The catalogue page as the app shows it: its content inside the app's navigation, which Back leaves. */
 export const CataloguePage = (props) =>
   createElement(
-    built.WorkspaceNavigation,
+    built.WorkspaceNavigationProvider,
     { destination: 'catalogue', onNavigate: props.onBack },
     createElement(built.CatalogueContent, props),
   );
@@ -82,7 +83,7 @@ export const CataloguePage = (props) =>
 const createRoot = shellRoot({
   createRoot: createReactRoot,
   createElement,
-  WorkspaceShell: built.WorkspaceShell,
+  AppProviders: built.AppProviders,
   AuthServiceProvider: built.AuthServiceProvider,
   supabaseAuth: built.supabaseAuth,
   SessionProvider: built.SessionProvider,
@@ -248,7 +249,7 @@ export function fixture(isAdmin = true) {
   });
   return {
     catalogueAdmin: isAdmin,
-    groundCatalogue: {
+    productCatalogue: {
       categories: [{ id: 'products-organic', name: 'Organic', version: 1 }],
       products: [
         { id: 'product', name: 'Compost tea', category_id: 'products-organic', notes: '', archived: false, version: 1 },
@@ -256,7 +257,7 @@ export function fixture(isAdmin = true) {
     },
     catalogue: {
       families: [family],
-      plants: [crop],
+      crops: [crop],
       cultivars: [cultivar],
       rules: [],
     },
@@ -288,10 +289,10 @@ export async function open(Component, props, data = fixture()) {
 export function navigationFixture(admin = true) {
   const data = fixture(admin);
   const family = { ...data.catalogue.families[0], id: 'family-other', name: 'Solanaceae' };
-  const melon = { ...data.catalogue.plants[0], id: 'melon', name: 'Melon' };
-  const tomato = { ...data.catalogue.plants[0], id: 'tomato', familyId: family.id, name: 'Tomato' };
+  const melon = { ...data.catalogue.crops[0], id: 'melon', name: 'Melon' };
+  const tomato = { ...data.catalogue.crops[0], id: 'tomato', familyId: family.id, name: 'Tomato' };
   data.catalogue.families.push(family);
-  data.catalogue.plants.push(melon, tomato);
+  data.catalogue.crops.push(melon, tomato);
   data.catalogue.cultivars.push({ ...data.catalogue.cultivars[0], id: 'sugar-baby', name: 'Sugar Baby' });
   return data;
 }

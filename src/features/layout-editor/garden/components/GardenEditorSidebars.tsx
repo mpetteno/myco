@@ -1,5 +1,5 @@
 import { GardenAdvice } from '@/features/advice/components/GardenAdvice';
-import { ComposterDetails } from '@/features/composters/components/ComposterDetails';
+import { ComposterDetailsPanel } from '@/features/composters/components/ComposterDetailsPanel';
 import { ComposterForm } from '@/features/composters/components/ComposterForm';
 import { BedForm } from '@/features/layout-editor/bed/components/inspector/BedForm';
 import type { GardenEditorModel } from '@/features/layout-editor/garden/types/gardenEditor';
@@ -17,17 +17,17 @@ type Props = { editor: GardenEditorModel };
 /** The side panels beside the garden canvas: summary, advice, settings, new bed, composters and history. */
 export function GardenEditorSidebars({ editor }: Props) {
   const { t } = useI18n();
-  const { layout, view, send, flags, draft, garden, scopeBed, selectedComposter, advicePlanning } = editor;
+  const { layout, view, send, flags, draft, garden, correctionBedId, selectedComposter, advicePlanning } = editor;
   const close = () => send({ type: 'panelClosed' });
   // Someone who may not edit composters reads one in a panel, on a phone too.
   const ComposterPanel = flags.canEditComposters ? EditorSidebar : SidebarPanel;
   return (
     <>
-      {flags.summaryOpen && <GardenSummaryPanel garden={layout} bed={editor.bedRecap} onClose={close} />}
+      {flags.summaryOpen && <GardenSummaryPanel garden={layout} bed={editor.summaryBed} onClose={close} />}
       {flags.adviceOpen && advicePlanning && (
         <GardenAdvice
           garden={{ ...layout, location: garden.location }}
-          scope={{ gardenId: garden.id, revision: draft?.historyRevision ?? '' }}
+          requester={{ gardenId: garden.id, recordsRevision: draft?.recordsRevision ?? '' }}
           selectedBedId={view.selectedId}
           selection={view.adviceSelection}
           draft={advicePlanning}
@@ -39,13 +39,15 @@ export function GardenEditorSidebars({ editor }: Props) {
         <GardenSettingsPanel
           settings={draft?.settings}
           size={
-            !scopeBed && !editor.locked ? { dimensions: layout.dimensions, onApply: layout.applyDimensions } : undefined
+            !correctionBedId && !editor.locked
+              ? { dimensions: layout.dimensions, onApply: layout.applyDimensions }
+              : undefined
           }
           saving={editor.settingsSave}
           onClose={close}
         />
       )}
-      {flags.addOpen && (
+      {flags.addBedOpen && (
         <EditorSidebar
           id="garden-add-bed"
           title={t('editor.addBed')}
@@ -87,16 +89,16 @@ export function GardenEditorSidebars({ editor }: Props) {
           {flags.canEditComposters ? (
             <ComposterForm
               key={selectedComposter.id}
-              bin={selectedComposter}
+              composter={selectedComposter}
               beds={layout.beds}
               onSave={(details) => invalidError(layout.saveComposter(details, selectedComposter.id))}
               onRemove={() => {
                 layout.deleteComposter(selectedComposter.id);
-                editor.handlers.select(null);
+                editor.viewActions.select(null);
               }}
             />
           ) : (
-            <ComposterDetails bin={selectedComposter} beds={layout.beds} />
+            <ComposterDetailsPanel composter={selectedComposter} beds={layout.beds} />
           )}
         </ComposterPanel>
       )}

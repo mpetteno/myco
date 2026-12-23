@@ -1,11 +1,11 @@
 import type { ActivityTiming } from '@/domain/advice/activityTiming';
 import { moonPreferenceLabels } from '@/domain/catalogue/catalogue';
-import type { SeedbedPlanType } from '@/domain/seedbed/recordedSeedbed';
+import type { SeedbedActivityType } from '@/domain/seedbed/recordedSeedbed';
 import type { Translator } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Hint } from '@/shared/ui/Hint';
 
-export function ActivityTimingNotes({ timing, activity }: { timing: ActivityTiming; activity?: SeedbedPlanType }) {
+export function ActivityTimingNotes({ timing, activity }: { timing: ActivityTiming; activity?: SeedbedActivityType }) {
   const { t } = useI18n();
   const lunarMessage = moonMessage(timing, t);
   return (

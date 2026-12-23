@@ -4,8 +4,8 @@ import type { ReactNode } from 'react';
 import { isRecommendedDay } from '@/domain/advice/activityTiming';
 import type { ActivityTiming } from '@/domain/advice/activityTiming';
 import { MonthDays } from '@/features/calendar/components/MonthDays';
+import { MonthGrid } from '@/features/calendar/components/MonthGrid';
 import { MonthSteps } from '@/features/calendar/components/MonthSteps';
-import { WorkMonthGrid } from '@/features/calendar/components/WorkMonthGrid';
 import { ActivityWindow } from '@/features/planning/components/timing/ActivityWindow';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
@@ -20,10 +20,10 @@ export type SowingDate = {
 };
 
 const statusLabel = {
-  draft: 'timeline.calendarDraftSelection',
-  scheduled: 'timeline.activityScheduled',
-  completed: 'timeline.completed',
-  cancelled: 'timeline.cancelled',
+  draft: 'planning.calendarDraft',
+  scheduled: 'planning.scheduled',
+  completed: 'activity.status.completed',
+  cancelled: 'activity.status.cancelled',
 } as const;
 
 /** What the sowing calendar can change: which sowing is chosen, its date, and a new sowing. */
@@ -60,9 +60,9 @@ export function SowingDateCard({ today, dates, active, timing, disabled, actions
     setNavigation({ batch: other?.id ?? active?.id, month: monthOf(date), day: date });
   }
   return (
-    <section className="space-y-3" aria-label={t('timeline.sowingDates')}>
+    <section className="space-y-3" aria-label={t('planning.sowingDates')}>
       {timing && <ActivityWindow timing={timing} details />}
-      <WorkMonthGrid compact month={month} disabled={disabled}>
+      <MonthGrid compact month={month} disabled={disabled}>
         <MonthSteps
           onMonth={(month) => setNavigation({ batch: active?.id, month })}
           onToday={() => setNavigation({ batch: active?.id, month: monthOf(today), day: today })}
@@ -74,7 +74,7 @@ export function SowingDateCard({ today, dates, active, timing, disabled, actions
             tone: sowingDayTone(date, timing),
             label: [
               formatDay(date, locale),
-              date === suggestedDay && t('timeline.sowingCalendarSuggestion'),
+              date === suggestedDay && t('planning.sowingCalendarSuggestion'),
               date !== suggestedDay && timing && isRecommendedDay(timing, date) && t('planning.possibleDays'),
               ...(byDay.get(date) ?? []).map(
                 (entry) => `${t(statusLabel[entry.status])} · ${entry.actual ?? entry.count}`,
@@ -95,18 +95,18 @@ export function SowingDateCard({ today, dates, active, timing, disabled, actions
           }}
         />
         <div className="space-y-1 text-xs text-stone-600 dark:text-stone-300">
-          <p>{t('timeline.sowingCalendarHelp')}</p>
+          <p>{t('planning.sowingCalendarHelp')}</p>
           {suggestedDay && (
             <p>
               <span
                 aria-hidden="true"
                 className="me-1 inline-block size-2.5 rounded-xs bg-amber-100 ring-1 ring-amber-600 dark:bg-amber-950 dark:ring-amber-400"
               />
-              {t('timeline.sowingCalendarSuggestion')}
+              {t('planning.sowingCalendarSuggestion')}
             </p>
           )}
         </div>
-      </WorkMonthGrid>
+      </MonthGrid>
       <ul className="flex flex-wrap gap-2">
         {dates.map((entry) => (
           <li key={entry.id}>
@@ -117,7 +117,7 @@ export function SowingDateCard({ today, dates, active, timing, disabled, actions
               onClick={() => onSelect(entry.id)}
               className="min-h-11 rounded-lg border px-3 text-left text-sm aria-pressed:border-green-700 aria-pressed:bg-green-50 dark:aria-pressed:bg-green-950"
             >
-              {entry.date ? formatDay(entry.date, locale) : t('timeline.calendarUndated')} ·{' '}
+              {entry.date ? formatDay(entry.date, locale) : t('planning.undated')} ·{' '}
               {entry.actual === undefined
                 ? t('seedbed.plannedSeeds', { count: entry.count })
                 : t('seedbed.sownCount', { count: entry.actual })}
@@ -148,7 +148,7 @@ export function SowingDateCard({ today, dates, active, timing, disabled, actions
           disabled={disabled}
           onClick={() => onAdd(current?.day && !byDay.has(current.day) ? current.day : '')}
         >
-          {t('timeline.addSowingDate')}
+          {t('planning.addSowingBatch')}
         </Button>
       </div>
       {children}

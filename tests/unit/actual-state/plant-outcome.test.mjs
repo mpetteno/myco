@@ -32,7 +32,7 @@ test('the mode starts off, with today in the fields', () => {
     area: undefined,
     positions: [],
     cropKey: '',
-    positionList: false,
+    positionListOpen: false,
   });
 });
 
@@ -126,7 +126,7 @@ test('another recorded layout drops the action, the plants and the list, and kee
   const next = apply(busy, { type: 'layoutChanged' });
   assert.equal(next.kind, undefined);
   assert.deepEqual(next.positions, []);
-  assert.equal(next.positionList, false);
+  assert.equal(next.positionListOpen, false);
   assert.equal(next.selecting, true);
   assert.equal(next.area, 'rows');
   assert.equal(next.fields.notes, 'Kept');

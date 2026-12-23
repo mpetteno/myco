@@ -1,7 +1,7 @@
 import type { SavedGarden } from '@/domain/gardens/gardenDocument';
-import type { NoteTarget } from '@/domain/notes/noteModel';
+import type { NoteTarget } from '@/domain/notes/notes';
 import type { PhoneWork } from '@/features/garden-workspace/types/phoneWorkspace';
-import { GardenRecap } from '@/features/layout-editor/garden/components/GardenRecap';
+import { GardenSummary } from '@/features/layout-editor/garden/components/GardenSummary';
 import { PhoneNoteActions } from '@/features/notes/components/PhoneNoteActions';
 import type { PhoneNoteMode } from '@/features/notes/components/PhoneNoteActions';
 import { useI18n } from '@/shared/i18n/I18nProvider';
@@ -12,29 +12,29 @@ import { PhoneBedAreas } from './PhoneBedAreas';
 type Props = {
   bed: SavedGarden['beds'][number];
   garden: SavedGarden;
-  plantStatistics: PhoneWork['plantStatistics'];
+  renderPlantStatistics: PhoneWork['renderPlantStatistics'];
   onNotes: (target: NoteTarget, mode: PhoneNoteMode, origin: HTMLElement) => void;
   onEditBed: () => void;
   onMap: () => void;
 };
 
-export function PhoneBedDetail({ bed, garden, plantStatistics, onNotes, onEditBed, onMap }: Props) {
+export function PhoneBedDetail({ bed, garden, renderPlantStatistics, onNotes, onEditBed, onMap }: Props) {
   const { t } = useI18n();
   return (
     <>
       <PhoneNoteActions target={{ kind: 'bed', id: bed.id, label: bed.name }} onOpen={onNotes} />
-      <GardenRecap
+      <GardenSummary
         garden={{ ...garden, name: bed.name, dimensions: bed, beds: [bed] }}
         scope="bed"
-        phone
+        phoneLayout
         afterCrops={
           <>
-            {plantStatistics?.(bed.id)}
+            {renderPlantStatistics?.(bed.id)}
             <PhoneBedAreas
               key={bed.id}
               bed={bed}
               onNotes={onNotes}
-              areaStatistics={(areaId) => plantStatistics?.(bed.id, areaId)}
+              areaStatistics={(areaId) => renderPlantStatistics?.(bed.id, areaId)}
             />
           </>
         }

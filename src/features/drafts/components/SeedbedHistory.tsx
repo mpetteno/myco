@@ -1,4 +1,4 @@
-import { activityTypeLabels } from '@/domain/activities/workModel';
+import { activityTypeLabels } from '@/domain/activities/activities';
 import { remainingInSeedbed } from '@/domain/seedbed/recordedSeedbed';
 import type { SeedbedEvent } from '@/domain/seedbed/recordedSeedbed';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
@@ -7,7 +7,7 @@ import { SeedbedEventDetails } from '@/features/seedbed/components/SeedbedEventD
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { formatDay } from '@/shared/units/days';
 
-import { HistoryLoad } from './HistoryLoad';
+import { HistoryLoadStatus } from './HistoryLoadStatus';
 import { RecentRecords } from './RecentRecords';
 
 type Props = { seedbed: LoadedRecords<SeedbedEvent>; today: string; refresh: HistoryRefresh };
@@ -15,19 +15,19 @@ type Props = { seedbed: LoadedRecords<SeedbedEvent>; today: string; refresh: His
 export function SeedbedHistory({ seedbed, today, refresh }: Props) {
   const { t, locale } = useI18n();
   const display = useCatalogueText();
-  const { items: seedbedEvents, error: seedbedError } = seedbed;
+  const { items: seedbedEvents, loadFailed } = seedbed;
   const { refreshing, onRefresh } = refresh;
-  if (seedbedError || !seedbedEvents)
+  if (loadFailed || !seedbedEvents)
     return (
-      <HistoryLoad
+      <HistoryLoadStatus
         waiting={!seedbedEvents}
         disabled={refreshing}
         retry={onRefresh}
-        error={seedbedError ? t('draftHistory.loadSeedbedError') : undefined}
+        error={loadFailed ? t('draftHistory.loadSeedbedError') : undefined}
       />
     );
   const groups = remainingInSeedbed(seedbedEvents, today).sort((a, b) =>
-    display.plant(a.crop).localeCompare(display.plant(b.crop), locale),
+    display.crop(a.crop).localeCompare(display.crop(b.crop), locale),
   );
   const events = seedbedEvents
     .filter((event) => event.date <= today)
@@ -40,7 +40,7 @@ export function SeedbedHistory({ seedbed, today, refresh }: Props) {
           <ul className="space-y-1">
             {groups.map((group) => (
               <li key={group.key}>
-                {display.plant(group.crop)} · {t('seedbed.remaining', { count: group.count })}
+                {display.crop(group.crop)} · {t('seedbed.remaining', { count: group.count })}
               </li>
             ))}
           </ul>

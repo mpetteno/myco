@@ -7,51 +7,51 @@
 
 import { validateGarden } from '@/domain/gardens/gardenDocument';
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
-import type { GardenEvent, GardenEventSnapshot, GardenEventDetails } from '@/domain/records/gardenHistory';
-import { validateEventDetails } from '@/domain/records/gardenHistory';
+import type { GardenRecord, RecordWithScene, RecordDetails } from '@/domain/records/records';
+import { validateRecordDetails } from '@/domain/records/records';
 import { invalidError } from '@/shared/errors/dataError';
 import { call } from '@/shared/supabase/database';
 import { errorCodes } from '@/shared/supabase/errorCodes';
 import { browserTimeZone } from '@/shared/supabase/timeZone';
 
-import { historyTexts } from './historyErrors';
+import { recordTexts } from './recordErrors';
 import { recordWithSceneFromRow } from './recordRepository';
 
 /** The record's new content: the garden as it was, and its date, title and notes. */
-export type RecordChange = { readonly document: GardenDocument; readonly details: GardenEventDetails };
+export type RecordChange = { readonly scene: GardenDocument; readonly details: RecordDetails };
 
 /** Corrects `record`, the version the person saw: its kind and bed stay. */
 export async function saveRecord(
   gardenId: string,
-  record: GardenEvent,
-  { document, details }: RecordChange,
+  record: GardenRecord,
+  { scene, details }: RecordChange,
   requestId: string,
-): Promise<GardenEventSnapshot> {
-  const problem = invalidError(validateEventDetails(details)) ?? invalidError(validateGarden(document));
+): Promise<RecordWithScene> {
+  const problem = invalidError(validateRecordDetails(details)) ?? invalidError(validateGarden(scene));
   if (problem) throw problem;
   const data = await call(
     'save_garden_record',
     {
       p_garden_id: gardenId,
       p_record_id: record.id,
-      p_record_version: record.eventVersion,
+      p_record_version: record.version,
       p_request_id: requestId,
       p_record_date: details.date,
       p_time_zone: browserTimeZone(),
       p_title: details.title.trim(),
       p_notes: details.notes.trim(),
-      p_document: document,
+      p_document: scene,
       p_kind: record.kind,
       p_bed_id: record.bedId ?? null,
     },
-    { oneRow: true, texts: { ...historyTexts, [errorCodes.bedConflict]: 'history.editBedConflict' } },
+    { oneRow: true, texts: { ...recordTexts, [errorCodes.bedConflict]: 'record.correctionBedConflict' } },
   );
   return recordWithSceneFromRow(data);
 }
 
 export async function deleteRecord(
   gardenId: string,
-  eventId: string,
+  recordId: string,
   version: number,
   requestId: string,
 ): Promise<void> {
@@ -59,10 +59,10 @@ export async function deleteRecord(
     'delete_garden_record',
     {
       p_garden_id: gardenId,
-      p_record_id: eventId,
+      p_record_id: recordId,
       p_record_version: version,
       p_request_id: requestId,
     },
-    { texts: historyTexts },
+    { texts: recordTexts },
   );
 }

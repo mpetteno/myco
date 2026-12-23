@@ -7,7 +7,7 @@
 
 import { useLayoutEffect, useState } from 'react';
 
-import type { PlannerFocus, PlanViewed } from '@/features/planning/types/planDraftTypes';
+import type { PlannerFocus, PlanViewed } from '@/features/planning/types/draftPlan';
 import { cardOpening, focusDraftActivity } from '@/features/planning/utils/cardOpening';
 
 // An activity to open once a change has rendered, with what the plan held when it was named:
@@ -16,10 +16,10 @@ type Waiting = { readonly id: string; readonly before?: readonly unknown[] };
 
 /** Opens an activity of the plan, and the activity the plan was opened for. */
 export function usePlannerFocus(plan: PlanViewed): PlannerFocus {
-  const { showSowing, showTransplantDay, initialFocus, initialRows, rows, review, recording } = plan;
+  const { showSowing, showTransplantDay, initialFocus, savedRows, editedRows: rows, review, recording } = plan;
   const now = [rows, review.related, recording];
   const [waiting, setWaiting] = useState<Waiting | undefined>(() =>
-    initialFocus && initialRows[0] ? { id: initialRows[0].id } : undefined,
+    initialFocus && savedRows[0] ? { id: savedRows[0].id } : undefined,
   );
   // A new object for each opening, so the same element is focused again.
   const [focused, setFocused] = useState<{ readonly id: string }>();

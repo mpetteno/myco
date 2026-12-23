@@ -4,7 +4,7 @@ import { after, test } from 'node:test';
 import { cleanupModules, loadModule } from '../../support/loader.mjs';
 
 const { planView } = await loadModule('src/domain/activities/planView.ts', 'plan-view');
-const { activityKey } = await loadModule('src/domain/activities/draftActivityPlan.ts', 'plan-view-keys');
+const { activityKey } = await loadModule('src/domain/activities/activityProposals.ts', 'plan-view-keys');
 after(cleanupModules);
 
 const garden = { id: 'garden', version: 3, name: 'Garden', dimensions: { widthCm: 500, lengthCm: 300 }, beds: [] };
@@ -36,7 +36,7 @@ const view = (details = {}) =>
     references: { data: null, loaded: false },
     transplantOptions: [],
     today: '2026-04-01',
-    language: { t: (key) => key, locale: 'en', display: { plant: (plant) => plant.name } },
+    language: { t: (key) => key, locale: 'en', display: { crop: (crop) => crop.name } },
     ...details,
   });
 
@@ -61,12 +61,12 @@ test('without a focus every row is shown, and a dated one is ready for the calen
 test('with a focus, the other activities are hidden rows that still count, and an edited one is not doubled', () => {
   const [focused, other, edited] = [proposal('bed-a'), proposal('bed-b'), proposal('bed-c')];
   const defaults = new Map([
-    [activityKey(other), row('other', { suggestion: other, bedId: 'bed-b' })],
-    [activityKey(edited), row('edited-default', { suggestion: edited, bedId: 'bed-c' })],
+    [activityKey(other), row('other', { proposal: other, bedId: 'bed-b' })],
+    [activityKey(edited), row('edited-default', { proposal: edited, bedId: 'bed-c' })],
   ]);
   const plan = view({
     proposals: [focused, other, edited],
-    rows: [row('focused', { suggestion: focused, bedId: 'bed-a' }), row('edited', { suggestion: edited })],
+    rows: [row('focused', { proposal: focused, bedId: 'bed-a' }), row('edited', { proposal: edited })],
     focus: { defaults, stored: [] },
   });
   assert.deepEqual(
@@ -75,7 +75,7 @@ test('with a focus, the other activities are hidden rows that still count, and a
   );
   assert.deepEqual([...plan.visibleIds], ['focused', 'edited']);
   assert.deepEqual(
-    plan.baseRows.map((item) => item.id),
+    plan.plannedRows.map((item) => item.id),
     ['focused', 'edited', 'other'],
   );
   assert.deepEqual(

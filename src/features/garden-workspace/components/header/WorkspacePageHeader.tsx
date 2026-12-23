@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 
-import { PlanDraftPrompt } from '@/features/garden-workspace/components/PlanDraftPrompt';
+import { ChooseDraftPrompt } from '@/features/garden-workspace/components/ChooseDraftPrompt';
 import { WorkspaceError } from '@/features/garden-workspace/components/WorkspaceError';
 import { useWorkspaceHeader } from '@/features/garden-workspace/hooks/useWorkspaceHeader';
 import type { HeaderPage, HeaderParts } from '@/features/garden-workspace/types/workspaceHeader';
@@ -21,12 +21,12 @@ type Props = {
   /** What the screen under the header adds: its title, its way back, its own actions. */
   context?: EditorHeaderContext;
   /** The header stands above the list of drafts, where a draft's own controls have no place. */
-  draftPicker?: boolean;
+  showsDraftList?: boolean;
 };
 
 /** The header of the garden workspace for whichever screen is open, with the workspace's notices under it on a phone. */
-export function WorkspacePageHeader({ page, context = {}, draftPicker = false }: Props) {
-  const view = useWorkspaceHeader(page, context, draftPicker);
+export function WorkspacePageHeader({ page, context = {}, showsDraftList = false }: Props) {
+  const view = useWorkspaceHeader(page, context, showsDraftList);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const [toolsOpen, setToolsOpen] = useState(false);
   const { controls, busy } = view;
@@ -79,7 +79,7 @@ export function WorkspacePageHeader({ page, context = {}, draftPicker = false }:
     actions: controls.actions,
   };
 
-  if (!view.phone) return <WideWorkspaceHeader view={view} parts={parts} headingRef={headingRef} />;
+  if (!view.isPhone) return <WideWorkspaceHeader view={view} parts={parts} headingRef={headingRef} />;
   return (
     <>
       <PhoneWorkspaceHeader
@@ -90,7 +90,7 @@ export function WorkspacePageHeader({ page, context = {}, draftPicker = false }:
         onToolsOpen={setToolsOpen}
       />
       <WorkspaceError notices={page.notices} />
-      {page.data.page === 'drafts' && <PlanDraftPrompt notices={page.notices} />}
+      {page.data.page === 'drafts' && <ChooseDraftPrompt notices={page.notices} />}
     </>
   );
 }

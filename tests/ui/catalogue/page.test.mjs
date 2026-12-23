@@ -11,8 +11,8 @@ import {
   clickBack,
   createElement,
   fixture,
-  GardensWorkspace,
-  GrowingCalendar,
+  AppShell,
+  SeasonalGuidance,
   open,
   root,
   openFromMenu,
@@ -28,7 +28,7 @@ function withStore(active) {
     editorVersion: 1,
     loading: false,
     error: '',
-    remember() {},
+    updateListed() {},
     async choose() {},
     async create() {},
     async refresh() {},
@@ -48,7 +48,7 @@ test('workspace opens a dedicated catalogue and returns without remounting or lo
     ownerId: 'admin',
     dimensions: { widthCm: 500, lengthCm: 500 },
   };
-  await open(GardensWorkspace, {}, withStore(active));
+  await open(AppShell, {}, withStore(active));
   await click('Edit fixture plan');
   await click('Your gardens');
   assert.equal(
@@ -75,7 +75,7 @@ test('workspace opens a dedicated catalogue and returns without remounting or lo
 });
 
 test('catalogue is available before creating a garden', async () => {
-  await open(GardensWorkspace, {}, withStore(null));
+  await open(AppShell, {}, withStore(null));
   assert.equal(button('Plant catalogue'), undefined);
   assert.equal(button('Mulch catalogue'), undefined);
   assert.equal(button('Catalogue'), undefined);
@@ -95,10 +95,10 @@ test('reload reopens Catalogue and Back returns to the garden', async () => {
     ownerId: 'admin',
     dimensions: { widthCm: 500, lengthCm: 500 },
   };
-  await open(GardensWorkspace, {}, withStore(active));
+  await open(AppShell, {}, withStore(active));
   await openFromMenu('Catalogue');
   await act(async () => root.unmount());
-  await open(GardensWorkspace, {}, withStore(active));
+  await open(AppShell, {}, withStore(active));
   assert.equal(document.querySelector('h1').textContent, 'Catalogue');
   assert.equal(window.location.pathname, '/catalogue');
   await clickBack('Back to garden');
@@ -109,11 +109,11 @@ test("a calendar's address shows the gardens once they have loaded without an op
   window.history.replaceState(null, '', '/g/garden/calendar');
   const data = withStore(null);
   data.store.loading = true;
-  await open(GardensWorkspace, {}, data);
+  await open(AppShell, {}, data);
   assert.equal(button('Create a garden'), undefined);
 
   data.store = { ...data.store, loading: false };
-  await act(async () => root.render(createElement(GardensWorkspace)));
+  await act(async () => root.render(createElement(AppShell)));
 
   assert.ok(button('Create a garden'));
   assert.equal(document.querySelector('[data-workspace-screen="calendar"]'), null);
@@ -121,7 +121,7 @@ test("a calendar's address shows the gardens once they have loaded without an op
 });
 
 test('Help is available without a garden and its search and index find and focus topics', async () => {
-  await open(GardensWorkspace, {}, withStore(null));
+  await open(AppShell, {}, withStore(null));
   const menu = button('App menu');
   await click('App menu');
   await click('Help');
@@ -184,7 +184,7 @@ test('direct garden catalogue navigation returns straight to the preserved draft
     ownerId: 'admin',
     dimensions: { widthCm: 500, lengthCm: 500 },
   };
-  await open(GardensWorkspace, {}, withStore(active));
+  await open(AppShell, {}, withStore(active));
   await click('Edit fixture plan');
   const editor = document.querySelector('[data-testid="garden"]');
   await openFromMenu('Catalogue');
@@ -204,7 +204,7 @@ test('garden creation uses the sheet header Back to return to its list without c
     dimensions: { widthCm: 500, lengthCm: 500 },
     beds: [],
   });
-  await open(GardensWorkspace, {}, data);
+  await open(AppShell, {}, data);
   await click('Your gardens');
   await click('Create another garden');
   assert.equal(document.querySelector('dialog h2').textContent, 'Create garden');
@@ -309,7 +309,7 @@ test('monthly calendar searches and filters crops, handles winter windows and sh
     { id: 'override-window', calendar_entry_id: 'override', start_month: 2, end_month: 3 },
   );
   await open(
-    GrowingCalendar,
+    SeasonalGuidance,
     {
       garden: {
         name: 'Kitchen',
@@ -327,7 +327,7 @@ test('monthly calendar searches and filters crops, handles winter windows and sh
   assert.doesNotMatch(document.body.textContent, /Sow under cover/);
   await change('growing-month', '2');
   assert.ok(button('Watermelon · Crimson Sweet'));
-  assert.match(document.body.textContent, /Variety override/);
+  assert.match(document.body.textContent, /Cultivar override/);
   await change('growing-activity', 'harvest');
   assert.match(document.body.textContent, /Nov–Feb/);
   await change('growing-search', 'unknown');
@@ -337,13 +337,13 @@ test('monthly calendar searches and filters crops, handles winter windows and sh
   assert.ok(document.querySelector('[role="img"]'));
   const checkbox = document.querySelector('input[type="checkbox"]');
   await act(async () => checkbox.click());
-  assert.match(document.body.textContent, /0 crops and varieties/);
+  assert.match(document.body.textContent, /0 crops and cultivars/);
 });
 
 test('calendar load failures allow retry; seedbed sowing shows only outside a garden; missing regional coverage remains explicit', async () => {
   const data = fixture();
   data.referenceLoadError = true;
-  await open(GrowingCalendar, {}, data);
+  await open(SeasonalGuidance, {}, data);
   assert.ok(document.querySelector('[role="alert"]'));
   data.referenceLoadError = false;
   await click('Try again');
@@ -355,17 +355,17 @@ test('calendar load failures allow retry; seedbed sowing shows only outside a ga
   await act(async () => root.unmount());
   const location = { countryCode: 'IT', regionCode: 'missing', displayName: 'Unknown region' };
   const garden = { dimensions: { widthCm: 500, lengthCm: 500 }, beds: [], location };
-  await open(GrowingCalendar, { garden }, data);
+  await open(SeasonalGuidance, { garden }, data);
   assert.equal(document.querySelector('#growing-activity option[value="seedbed_sowing"]'), null);
   assert.match(document.body.textContent, /No calendar covers this garden/);
   assert.match(document.body.textContent, /not specific to your garden/);
 });
 
-test("the growing calendar's Refresh reads the crops and varieties again", async () => {
+test("the growing calendar's Refresh reads the crops and cultivars again", async () => {
   const data = fixture();
-  await open(GrowingCalendar, {}, data);
+  await open(SeasonalGuidance, {}, data);
   await click('Annual view');
-  // Another administrator adds a variety with a sowing entry of its own.
+  // Another administrator adds a cultivar with a sowing entry of its own.
   data.catalogue.cultivars.push({ ...data.catalogue.cultivars[0], id: 'sugar-baby', name: 'Sugar Baby' });
   const [entry] = data.references.plant_calendar_entries;
   data.references.plant_calendar_entries.push({ ...entry, id: 'sugar-baby-entry', cultivar_id: 'sugar-baby' });
@@ -382,7 +382,7 @@ test("the growing calendar's Refresh reads the crops and varieties again", async
 
 test('a Refresh of the growing calendar that fails says so over the calendar it keeps, and one that reads takes the words away', async () => {
   const data = fixture();
-  await open(GrowingCalendar, {}, data);
+  await open(SeasonalGuidance, {}, data);
   await click('Annual view');
   data.referenceLoadError = true;
   await click('Refresh calendar');
@@ -395,7 +395,7 @@ test('a Refresh of the growing calendar that fails says so over the calendar it 
 
 test('a read of the growing calendar that the store makes on its own and that fails says nothing over the calendar it keeps', async () => {
   const data = fixture();
-  await open(GrowingCalendar, {}, data);
+  await open(SeasonalGuidance, {}, data);
   data.referenceLoadError = true;
   await act(async () =>
     queries()
@@ -409,7 +409,7 @@ test('a read of the growing calendar that the store makes on its own and that fa
 
 test("the growing calendar's Refresh reads every catalogue part it shows again, the translated names too", async () => {
   const data = fixture();
-  await open(GrowingCalendar, {}, data);
+  await open(SeasonalGuidance, {}, data);
   data.reads.length = 0;
   await click('Refresh calendar');
   for (let turn = 0; turn < 5; turn++) await act(async () => {});
@@ -419,7 +419,7 @@ test("the growing calendar's Refresh reads every catalogue part it shows again, 
 
 test("the growing calendar's Refresh cannot start again while it reads", async () => {
   const data = fixture();
-  await open(GrowingCalendar, {}, data);
+  await open(SeasonalGuidance, {}, data);
   let release;
   const gate = new Promise((resolve) => (release = resolve));
   data.referenceLoad = async () => {
@@ -629,7 +629,7 @@ test('Create pressed again after a lost answer sends the same garden id, so only
     ids.push(id);
     if (ids.length === 1) throw new Error('The answer was lost');
   };
-  await open(GardensWorkspace, {}, data);
+  await open(AppShell, {}, data);
   await click('Create a garden');
   await change('new-garden-name', 'Roof');
   await change('new-garden-width', '300');
@@ -650,7 +650,7 @@ test('Create pressed again after a lost answer and an edit first says the first 
     sent.push({ name: document.name, id });
     if (sent.length === 1) throw new Error('The answer was lost');
   };
-  await open(GardensWorkspace, {}, data);
+  await open(AppShell, {}, data);
   await click('Create a garden');
   await change('new-garden-name', 'Roof');
   await change('new-garden-width', '300');
@@ -720,7 +720,7 @@ test('coverage added in Calendar settings covers the region after Back', async (
   const data = fixture();
   const location = { countryCode: 'IT', regionCode: 'IT-34', displayName: 'Veneto' };
   const garden = { dimensions: { widthCm: 500, lengthCm: 500 }, beds: [], location };
-  await open(GrowingCalendar, { garden }, data);
+  await open(SeasonalGuidance, { garden }, data);
   assert.match(document.body.textContent, /No calendar covers this garden/);
   await click('Regional coverage');
   await click('Add entry');

@@ -5,49 +5,40 @@
  * identity and draft layouts".
  */
 
-import type { BedAreaPlan } from './areaPlan';
-import type { GardenDimensions } from './garden';
+import type { AreaPlan } from './areaPlan';
+import type { SizeCm } from './garden';
 import { contains, overlaps } from './geometry';
 import type { PointCm, RectCm } from './geometry';
 
-export type BedPlans = { readonly areaPlan?: BedAreaPlan };
-
 /** A plan the bed editor saves. A save always carries one, so it never takes a bed's plan away. */
-export type BedPlanSave = { readonly areaPlan: BedAreaPlan };
+export type BedPlanSave = { readonly areaPlan: AreaPlan };
 
-export type BedDetails = GardenDimensions & {
+export type BedDetails = SizeCm & {
   readonly name: string;
 };
 
-/** A bed's rectangle; Stage 7 names it `RectCm` everywhere. */
-export type BedBounds = RectCm;
-
 export type Bed = BedDetails &
-  BedBounds &
-  BedPlans & {
+  RectCm & {
     readonly id: string;
+    readonly areaPlan?: AreaPlan;
   };
 
-export type BedCopy = BedDetails & BedPlans;
+export type BedCopy = BedDetails & Pick<Bed, 'areaPlan'>;
 
 /** The rectangle of a bed, an area or a composter, with its id. */
 export type LayoutFootprint = RectCm & { readonly id: string };
 
 /** The first free place for a rectangle, row by row from the top left; null when there is none. */
-export function findFreePosition(
-  details: GardenDimensions,
-  garden: GardenDimensions,
-  beds: readonly BedBounds[],
-): PointCm | null {
+export function findFreePosition(size: SizeCm, container: SizeCm, obstacles: readonly RectCm[]): PointCm | null {
   // The first free position must start at the origin or at an existing bed's edge.
   // Checking those edges avoids scanning every 5 cm cell of a large garden.
-  const xPositions = [...new Set([0, ...beds.map((bed) => bed.xCm + bed.widthCm)])].sort((a, b) => a - b);
-  const yPositions = [...new Set([0, ...beds.map((bed) => bed.yCm + bed.lengthCm)])].sort((a, b) => a - b);
+  const xPositions = [...new Set([0, ...obstacles.map((bed) => bed.xCm + bed.widthCm)])].sort((a, b) => a - b);
+  const yPositions = [...new Set([0, ...obstacles.map((bed) => bed.yCm + bed.lengthCm)])].sort((a, b) => a - b);
 
   for (const yCm of yPositions) {
     for (const xCm of xPositions) {
-      const candidate = { ...details, xCm, yCm };
-      if (contains(garden, candidate) && !beds.some((bed) => overlaps(candidate, bed))) {
+      const candidate = { ...size, xCm, yCm };
+      if (contains(container, candidate) && !obstacles.some((bed) => overlaps(candidate, bed))) {
         return { xCm, yCm };
       }
     }

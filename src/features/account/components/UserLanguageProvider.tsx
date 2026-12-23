@@ -18,8 +18,8 @@ type LanguagePreference = {
   change: (value: InterfaceLanguage) => Promise<void>;
 };
 
-const Context = createContext<LanguagePreference | null>(null);
-export const useUserLanguage = (): LanguagePreference | null => useContext(Context);
+const UserLanguageContext = createContext<LanguagePreference | null>(null);
+export const useUserLanguage = (): LanguagePreference | null => useContext(UserLanguageContext);
 
 /** Keep the authenticated workspace mounted across preference/auth metadata updates. */
 export function UserLanguageProvider({ children }: { children: ReactNode }) {
@@ -53,12 +53,12 @@ export function UserLanguageProvider({ children }: { children: ReactNode }) {
     if (outcome.status === 'saved') setPreference(value);
     // Another account signed in in another tab: saving again cannot help.
     if (outcome.status === 'failed')
-      setFailure(outcome.failure.kind === 'conflict' ? 'auth.accountChanged' : 'language.failed');
+      setFailure(outcome.failure.kind === 'conflict' ? 'auth.accountChanged' : 'account.languageFailed');
   }
   const language: LanguagePreference = { preference, pending, failure, change };
   return (
-    <Context value={language}>
+    <UserLanguageContext value={language}>
       <I18nProvider locale={preference === 'system' ? browserLanguage : preference}>{children}</I18nProvider>
-    </Context>
+    </UserLanguageContext>
   );
 }

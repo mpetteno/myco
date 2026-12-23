@@ -1,13 +1,13 @@
 export { TestGardenPage as GardenPage } from './garden-page';
-export { GardenGrid } from '@/features/layout-editor/garden/components/GardenGrid';
-export { BedResizeHandles } from '@/features/layout-editor/bed/components/drawing/BedResizeHandles';
+export { GardenGrid } from '@/features/layout-editor/drawing/components/GardenGrid';
+export { BedResizeHandles } from '@/features/layout-editor/drawing/components/BedResizeHandles';
 export { AreaCanvasInfo } from '@/features/layout-editor/planting/components/AreaCanvasInfo';
 
 export { BedForm } from '@/features/layout-editor/bed/components/inspector/BedForm';
-export { BedShape } from '@/features/layout-editor/bed/components/drawing/BedShape';
+export { BedShape } from '@/features/layout-editor/drawing/components/BedShape';
 export { PlantEntryForm } from '@/features/catalogue/plants/components/PlantEntryForm';
 
-export { WorkspaceNavigation } from '@/shared/navigation/WorkspaceNavigation';
+export { WorkspaceNavigationProvider } from '@/shared/navigation/WorkspaceNavigationProvider';
 export { useWorkspaceNavigation } from '@/shared/navigation/workspaceNavigationContext';
 
 export { useBedEditor } from '@/features/layout-editor/bed/hooks/useBedEditor';
@@ -17,12 +17,12 @@ export { DeleteGardenDialog } from '@/features/gardens/components/DeleteGardenDi
 export { dataError } from '@/shared/errors/dataError';
 export { GardenSharingPanel } from '@/features/gardens/components/GardenSharingPanel';
 
-export { GardenTimelinePage } from '@/features/garden-workspace/components/GardenTimelinePage';
-export { latestRecorded } from '@/domain/activities/gardenTimeline';
+export { GardenWorkspacePage } from '@/features/garden-workspace/components/GardenWorkspacePage';
+export { latestRecorded } from '@/domain/records/records';
 export { dayInMonth, addDays } from '@/shared/units/days';
 
-export { GardensWorkspace } from '@/app/shell/GardensWorkspace';
-export { WorkspaceShell } from '@/app/shell/WorkspaceShell';
+export { AppShell } from '@/app/shell/AppShell';
+export { AppProviders } from '@/app/shell/AppProviders';
 export { AuthServiceProvider } from '@/features/account/components/AuthServiceProvider';
 export { supabaseAuth } from '@/features/account/api/authRepository';
 export { SessionProvider } from '@/shared/account/SessionProvider';

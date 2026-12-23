@@ -22,12 +22,12 @@ export function AreaFields({ bed, plan, catalogues, act }: Props) {
   const { t } = useI18n();
   const area = plan.selected;
   const [conversion, setConversion] = useState<AreaConversion | null>(null),
-    [retained, setRetained] = useState('');
+    [keptComponentId, setKeptComponentId] = useState('');
   if (!area) return null;
   const mixed = area.kind === 'rows' && area.pattern.kind !== 'single';
-  const entries = area.kind === 'rows' ? patternComponents(area.pattern) : [];
+  const components = area.kind === 'rows' ? patternComponents(area.pattern) : [];
   const requestConversion = (next: AreaConversion) => {
-    setRetained(entries[0]?.id ?? '');
+    setKeptComponentId(components[0]?.id ?? '');
     setConversion(next);
   };
   return (
@@ -79,11 +79,11 @@ export function AreaFields({ bed, plan, catalogues, act }: Props) {
       {conversion && (
         <AreaConversionSheet
           conversion={conversion}
-          entries={entries}
-          retained={retained}
-          onRetain={setRetained}
+          components={components}
+          keptComponentId={keptComponentId}
+          onKeep={setKeptComponentId}
           onConfirm={() => {
-            if (conversion === 'broadcast') act.changeKind('broadcast', 'crop', retained);
+            if (conversion === 'broadcast') act.changeKind('broadcast', 'crop', keptComponentId);
             else act.changePurpose('green_manure');
             setConversion(null);
           }}
@@ -98,7 +98,7 @@ export function AreaFields({ bed, plan, catalogues, act }: Props) {
         gridCm={GRID_SIZE_CM}
         size
         value={area}
-        onSave={(next) => act.bounds(area.id, next)}
+        onSave={(next) => act.setAreaBounds(area.id, next)}
       />
     </div>
   );

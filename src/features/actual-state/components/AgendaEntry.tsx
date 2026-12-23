@@ -1,7 +1,7 @@
-import type { WorkEntry } from '@/domain/activities/workModel';
-import { workStatusLabels } from '@/domain/activities/workModel';
+import type { CalendarEntry } from '@/domain/calendar/calendarEntries';
+import { workStatusLabels } from '@/domain/calendar/calendarEntries';
 import { isSeedbedOnlyActivity } from '@/domain/seedbed/recordedSeedbed';
-import { TaskWorkPreview } from '@/features/calendar/components/TaskWorkPreview';
+import { ActivityWorkPreview } from '@/features/calendar/components/ActivityWorkPreview';
 import { activityPlaceLabel } from '@/features/calendar/utils/activityPlace';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
@@ -10,15 +10,15 @@ const statusTones = {
   planned: 'bg-amber-100 text-amber-950 dark:bg-amber-900 dark:text-amber-100',
   overdue: 'bg-red-100 text-red-950 dark:bg-red-900 dark:text-red-100',
   cancelled: 'bg-stone-200 text-stone-900 dark:bg-stone-700 dark:text-stone-100',
-} satisfies Record<WorkEntry['status'], string>;
+} satisfies Record<CalendarEntry['status'], string>;
 
 type Props = {
-  entry: WorkEntry;
+  entry: CalendarEntry;
   selected: boolean;
   /** Whether the notes are left out, because the plant outcome above already shows them. */
   hideNotes: boolean;
   busy: boolean;
-  onEntry: (entry: WorkEntry) => void;
+  onEntry: (entry: CalendarEntry) => void;
 };
 
 /** One activity of the day in the agenda; choosing it opens it. */
@@ -49,7 +49,7 @@ export function AgendaEntry({ entry, selected, hideNotes, busy, onEntry }: Props
             </span>
             <span>
               {activityPlaceLabel(
-                { bedName: entry.bedName, bedId: entry.bedId, areaNumber: entry.task?.areaNumber },
+                { bedName: entry.bedName, bedId: entry.bedId, areaNumber: entry.activity?.areaNumber },
                 t,
               )}
             </span>
@@ -64,9 +64,9 @@ export function AgendaEntry({ entry, selected, hideNotes, busy, onEntry }: Props
           {selected ? '✓' : '›'}
         </span>
       </button>
-      {entry.historyRemoved && <p className="text-xs">{t('workspace.historyRemoved')}</p>}
+      {entry.historyRemoved && <p className="text-xs">{t('record.linkRemoved')}</p>}
       {entry.notes && !hideNotes && <p className="text-sm break-words whitespace-pre-wrap">{entry.notes}</p>}
-      {entry.task && <TaskWorkPreview work={entry.task} />}
+      {entry.activity && <ActivityWorkPreview work={entry.activity} />}
     </li>
   );
 }

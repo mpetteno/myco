@@ -1,6 +1,6 @@
 import { useBedPage } from '@/features/layout-editor/bed/hooks/useBedPage';
 import type { BedPageInput } from '@/features/layout-editor/bed/types/bedPage';
-import { CropColorContext } from '@/features/layout-editor/planting/hooks/CropColorContext';
+import { CropColorIndexContext } from '@/features/layout-editor/planting/hooks/CropColorIndexContext';
 import { EditorScreen } from '@/shared/ui/EditorScreen';
 
 import { BedEditorHeader } from './BedEditorHeader';
@@ -11,17 +11,17 @@ import { BedEditorToolbar } from './inspector/BedEditorToolbar';
 
 /** The bed editor: the bed's areas on a canvas, with its inspector, toolbar and header. */
 export function BedPage(input: BedPageInput) {
-  const { bed, garden, session, frame } = input;
-  const { workflowBusy = false, draftHistory } = session;
+  const { bed, garden, host, frame } = input;
+  const { workflowBusy = false, draftHistory } = host;
   const page = useBedPage(input);
-  const { plan, catalogues, leave, tools, recapOpen } = page;
+  const { plan, catalogues, leave, tools, historyOpen } = page;
   return (
-    <CropColorContext value={plan.cropColors}>
+    <CropColorIndexContext value={plan.cropColors}>
       <EditorScreen
         header={
           <BedEditorHeader
             bed={bed}
-            count={plan.preview.points.length}
+            plantCount={plan.preview.points.length}
             renderHeader={frame.renderHeader}
             status={garden.status}
             back={page.back}
@@ -34,9 +34,9 @@ export function BedPage(input: BedPageInput) {
             pressedTool={tools.pressedTool}
             disabled={page.toolDisabled}
             onHistory={draftHistory?.onToggle}
-            historyOpen={recapOpen}
+            historyOpen={historyOpen}
             onTool={tools.openTool}
-            workflowActions={session.workflowActions}
+            workflowActions={host.workflowActions}
             onEditArea={tools.editAreaShown ? tools.editArea : undefined}
           />
         }
@@ -58,12 +58,12 @@ export function BedPage(input: BedPageInput) {
               leaving={leave.leaving}
               tools={page.canvas}
             />
-            {recapOpen &&
+            {historyOpen &&
               draftHistory?.render(
                 { kind: 'bed', bed, plan: plan.areaPlan, areaId: plan.selected?.id },
                 tools.selectPanelArea,
               )}
-            <div hidden={recapOpen} inert={recapOpen} className={recapOpen ? 'hidden' : 'contents'}>
+            <div hidden={historyOpen} inert={historyOpen} className={historyOpen ? 'hidden' : 'contents'}>
               <BedEditorInspector
                 bed={bed}
                 plan={plan}
@@ -78,6 +78,6 @@ export function BedPage(input: BedPageInput) {
           </div>
         </div>
       </EditorScreen>
-    </CropColorContext>
+    </CropColorIndexContext>
   );
 }

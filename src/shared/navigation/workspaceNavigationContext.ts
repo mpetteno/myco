@@ -1,7 +1,7 @@
 /*
  * The workspace navigation every screen reads: where the user is, how to leave, the leave guard
  * that asks to save, discard or stay when a form has changes, and the checks a screen adds for
- * the browser's Back or Forward. WorkspaceNavigation.tsx provides it.
+ * the browser's Back or Forward. WorkspaceNavigationProvider.tsx provides it.
  */
 
 import { createContext, useContext, useEffect, useId, useLayoutEffect, useRef } from 'react';
@@ -26,11 +26,11 @@ export type Navigation = {
    * Runs `action`, after the leave prompt when a form has changes. With `within`, only the
    * forms inside that element are asked: the ones of a sheet that is being closed.
    */
-  request: (action: () => void, within?: Element | null) => void;
+  requestLeave: (action: () => void, within?: Element | null) => void;
   /** Whether a form with changes is inside `within`. */
   changedWithin: (within: Element | null) => boolean;
   register: (guard: LeaveGuard) => () => void;
-  suspended: boolean;
+  leavePromptOpen: boolean;
   registerBeforeSignOut: (callback: () => Promise<DataError | null>) => () => void;
   beforeSignOut: () => Promise<DataError | null>;
   /** Adds a check for the browser's Back or Forward (see `useWorkspaceLeaveCheck`); returns the function that removes it. */
@@ -63,7 +63,7 @@ export type FormLeave = {
 /** The navigation of the workspace, or of the pages before it. A screen with neither above it fails at once. */
 export function useWorkspaceNavigation(): Navigation {
   const navigation = useContext(WorkspaceNavigationContext);
-  if (!navigation) throw new Error('A screen is drawn outside WorkspaceNavigation');
+  if (!navigation) throw new Error('A screen is drawn outside WorkspaceNavigationProvider');
   return navigation;
 }
 
@@ -139,11 +139,11 @@ export function useGuardedClose(
   const navigation = useWorkspaceNavigation();
   return {
     guarded: () => navigation.changedWithin(within.current),
-    close: () => navigation.request(onClose, within.current),
+    close: () => navigation.requestLeave(onClose, within.current),
   };
 }
 
 export function useGuardedBack(onBack: () => void): () => void {
   const navigation = useWorkspaceNavigation();
-  return () => navigation.request(onBack);
+  return () => navigation.requestLeave(onBack);
 }

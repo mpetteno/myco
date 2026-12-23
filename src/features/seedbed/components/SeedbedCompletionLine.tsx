@@ -1,15 +1,15 @@
 import type { ChangeEvent } from 'react';
 
-import type { SeedbedPlanLine, SeedbedPlanType } from '@/domain/seedbed/recordedSeedbed';
+import type { SeedbedLine, SeedbedActivityType } from '@/domain/seedbed/recordedSeedbed';
 import { MAX_MANUAL_SEEDS } from '@/domain/seedbed/seedbed';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
-import type { ActualFields } from '@/features/seedbed/types/recordedSeedbed';
+import type { ActualFields } from '@/features/seedbed/types/recordedSeedbedLoad';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { NumberField } from '@/shared/ui/NumberField';
 
 type Props = {
-  line: SeedbedPlanLine;
-  type: SeedbedPlanType;
+  line: SeedbedLine;
+  type: SeedbedActivityType;
   /** The line's place in the plan, which names its fields. */
   index: number;
   fields: ActualFields | undefined;
@@ -33,7 +33,7 @@ export function SeedbedCompletionLine({ line, type, index, fields, onChange, pos
   const area = type === 'transplant' ? line.sources[0] : undefined;
   return (
     <fieldset className="space-y-2 rounded-lg border border-stone-200 p-3 dark:border-stone-700">
-      <legend className="px-1 text-sm font-semibold">{display.plant(line.crop)}</legend>
+      <legend className="px-1 text-sm font-semibold">{display.crop(line.crop)}</legend>
       {!positions && (
         <p className="text-sm">
           {area

@@ -1,0 +1,106 @@
+import { useWorkspaceController } from '@/features/garden-workspace/hooks/useWorkspaceController';
+import type { WorkspaceProps } from '@/features/garden-workspace/types/workspaceTypes';
+import { GardenNotes } from '@/features/notes/components/GardenNotes';
+import { useVisualViewport } from '@/shared/hooks/useVisualViewport';
+import { useI18n } from '@/shared/i18n/I18nProvider';
+import { CalendarOpenerScope } from '@/shared/navigation/CalendarOpenerScope';
+import { Button } from '@/shared/ui/Button';
+import { Sheet } from '@/shared/ui/Sheet';
+
+import { DraftActionsSheet } from './DraftActionsSheet';
+import { WorkspacePhoneRecap } from './phone/WorkspacePhoneRecap';
+import { WorkspaceActualState } from './screens/WorkspaceActualState';
+import { WorkspaceDraftPlan } from './screens/WorkspaceDraftPlan';
+import { WorkspaceDrafts } from './screens/WorkspaceDrafts';
+import { WorkspaceFullCalendar } from './screens/WorkspaceFullCalendar';
+import { WorkspaceActionForm } from './WorkspaceActionForm';
+import { WorkspaceError } from './WorkspaceError';
+
+type DiscardProps = {
+  /** Runs once the changes have been given up. */
+  onDiscard: () => void;
+  onStay: () => void;
+};
+
+/** The workspace of one garden: Actual state, Drafts, the notes and the full calendar. */
+export function GardenWorkspacePage(props: WorkspaceProps) {
+  const { page, screens, header } = useWorkspaceController(props);
+  const viewport = useVisualViewport();
+  const { model, shown, data, commands } = page;
+  const { phoneLayout } = shown;
+  const { action, discard } = model;
+  const { draft, notes, garden } = data;
+  const form = action && <WorkspaceActionForm {...screens.actionForm} />;
+
+  return (
+    <CalendarOpenerScope value={commands.openCalendar}>
+      <div
+        style={{ height: viewport.heightPx, ...(phoneLayout ? { position: 'relative', top: viewport.topPx } : {}) }}
+        className="flex min-h-0 flex-col overflow-hidden bg-stone-50 text-stone-900 [--editor-top:0px] dark:bg-stone-950 dark:text-stone-100"
+      >
+        {!phoneLayout && <WorkspaceError notices={header.notices} />}
+        {(phoneLayout || data.phoneVisited) && <WorkspacePhoneRecap {...screens.phoneRecap} />}
+        {(!phoneLayout || model.phoneFocus) && (
+          <WorkspaceActualState {...screens.actualState} header={header} form={form} />
+        )}
+        {notes && (
+          <GardenNotes
+            key={garden.id}
+            garden={data.notesGarden}
+            opening={notes}
+            display={{ phoneLayout }}
+            onClose={commands.closeNotes}
+            events={{ onChooseGardens: commands.chooseGardens }}
+          />
+        )}
+        <WorkspaceDrafts
+          {...screens.drafts}
+          header={header}
+          draftEditor={screens.draftEditor}
+          correctionEditor={screens.correctionEditor}
+          form={form}
+        />
+        {(data.fullCalendarOpen || data.fullCalendarVisited) && (
+          <WorkspaceFullCalendar
+            {...screens.fullCalendar}
+            fullCalendarSelection={screens.fullCalendarSelection}
+            form={form}
+          />
+        )}
+        {shown.draftVisible && !data.correction && draft && model.draftActionsOpen && (
+          <DraftActionsSheet {...screens.draftActions} draft={draft} />
+        )}
+        {shown.draftPlanVisible && action && draft ? (
+          <WorkspaceDraftPlan
+            {...screens.draftPlanVisible}
+            action={action}
+            draft={draft}
+            form={form}
+            notices={header.notices}
+          />
+        ) : (
+          action && !shown.inlineDialogSurface && form
+        )}
+        {discard && <DiscardSheet onDiscard={commands.discard} onStay={commands.stay} />}
+      </div>
+    </CalendarOpenerScope>
+  );
+}
+
+// Asks whether to give up the changes of a correction.
+function DiscardSheet({ onDiscard, onStay }: DiscardProps) {
+  const { t } = useI18n();
+  return (
+    <Sheet title={t('workspace.discardTitle')} onClose={onStay}>
+      <div className="space-y-3">
+        <p>{t('workspace.discardHelp')}</p>
+        <Button variant="danger" onClick={onDiscard}>
+          {t('workspace.discard')}
+        </Button>
+        <Button variant="secondary" onClick={onStay}>
+          {t('workspace.keepEditing')}
+        </Button>
+      </div>
+    </Sheet>
+  );
+}

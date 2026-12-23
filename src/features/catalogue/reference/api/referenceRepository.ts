@@ -1,9 +1,17 @@
 /*
  * Reads the reference catalogue whole: care guidance, depths, rotation rules, planting calendars
- * and mulch categories. Saves one row of a table the shared reference editor edits, a variety
+ * and mulch categories. Saves one row of a table the shared reference editor edits, a cultivar
  * among them. See docs/catalogues.md, "Crops, cultivars and reference guidance".
  */
 
+import {
+  calendarActivities,
+  feedLevels,
+  mulchCategoryCodes,
+  plantingMethods,
+  rotationRelationships,
+  sunRequirements,
+} from '@/domain/catalogue/referenceOptions';
 import type {
   CalendarCoverage,
   CalendarProfile,
@@ -16,23 +24,15 @@ import type {
   ReferenceRow,
   ReferenceTables,
   RotationRule,
-} from '@/domain/catalogue/referenceModel';
-import {
-  calendarActivities,
-  feedLevels,
-  mulchCategoryCodes,
-  plantingMethods,
-  rotationRelationships,
-  sunRequirements,
-} from '@/domain/catalogue/referenceOptions';
+} from '@/domain/catalogue/referenceTables';
 import { catalogueTexts } from '@/features/catalogue/api/catalogueErrors';
 import type { SharedReferenceTable } from '@/features/catalogue/reference/utils/referenceSections';
-import { photoTexts } from '@/shared/photos/photoStorage';
+import { photoTexts } from '@/shared/photos/photoErrors';
 import { getSupabaseClient } from '@/shared/supabase/client';
 import { saveRow } from '@/shared/supabase/database';
 import { readAll } from '@/shared/supabase/paging';
 import { boolean, checked, integer, nullable, number, oneOf, text } from '@/shared/supabase/rows';
-import type { Row } from '@/shared/supabase/rows';
+import type { DatabaseRow } from '@/shared/supabase/rows';
 
 const sunRequirement = choice(sunRequirements);
 
@@ -69,7 +69,7 @@ const windowColumns = 'id,version,calendar_entry_id,start_month,end_month';
  * The reference tables, each column checked as it is read. The plant catalogue they describe
  * and the administrator flag are read apart (queries.ts), so no table is read twice.
  */
-export async function loadReferenceData(): Promise<ReferenceTables> {
+export async function loadReferenceTables(): Promise<ReferenceTables> {
   const [guidance, depths, profiles, coverage, entries, rotation, mulch, windows] = await readTables();
   return {
     plant_guidance: guidance.map(careGuidance),
@@ -149,19 +149,19 @@ function readTables() {
 }
 
 // A column holding one of `values`.
-function choice<Value>(values: readonly Value[]): (row: Row, column: string) => Value {
+function choice<Value>(values: readonly Value[]): (row: DatabaseRow, column: string) => Value {
   const guard = oneOf(values);
   return (row, column) => checked(row, column, guard);
 }
 
-const revision = (row: Row) => ({ id: text(row, 'id'), version: integer(row, 'version') });
+const revision = (row: DatabaseRow) => ({ id: text(row, 'id'), version: integer(row, 'version') });
 
-const owner = (row: Row): GuidanceOwner => ({
+const owner = (row: DatabaseRow): GuidanceOwner => ({
   crop_id: text(row, 'crop_id'),
   cultivar_id: nullable(row, 'cultivar_id', text),
 });
 
-const careGuidance = (row: Row): CareGuidance => ({
+const careGuidance = (row: DatabaseRow): CareGuidance => ({
   ...revision(row),
   ...owner(row),
   sun_requirement: nullable(row, 'sun_requirement', sunRequirement),
@@ -179,7 +179,7 @@ const careGuidance = (row: Row): CareGuidance => ({
   preparation_category_id: nullable(row, 'preparation_category_id', text),
 });
 
-const depth = (row: Row): PlantDepth => ({
+const depth = (row: DatabaseRow): PlantDepth => ({
   ...revision(row),
   ...owner(row),
   planting_method: plantingMethod(row, 'planting_method'),
@@ -187,21 +187,21 @@ const depth = (row: Row): PlantDepth => ({
   notes: text(row, 'notes'),
 });
 
-const profile = (row: Row): CalendarProfile => ({
+const profile = (row: DatabaseRow): CalendarProfile => ({
   ...revision(row),
   name: text(row, 'name'),
   code: text(row, 'code'),
   notes: text(row, 'notes'),
 });
 
-const coverageRow = (row: Row): CalendarCoverage => ({
+const coverageRow = (row: DatabaseRow): CalendarCoverage => ({
   ...revision(row),
   calendar_profile_id: text(row, 'calendar_profile_id'),
   country_code: text(row, 'country_code'),
   region_code: text(row, 'region_code'),
 });
 
-const calendarEntry = (row: Row): PlantCalendarEntry => ({
+const calendarEntry = (row: DatabaseRow): PlantCalendarEntry => ({
   ...revision(row),
   ...owner(row),
   calendar_profile_id: text(row, 'calendar_profile_id'),
@@ -210,7 +210,7 @@ const calendarEntry = (row: Row): PlantCalendarEntry => ({
   notes: text(row, 'notes'),
 });
 
-const rotationRule = (row: Row): RotationRule => ({
+const rotationRule = (row: DatabaseRow): RotationRule => ({
   ...revision(row),
   current_family_id: nullable(row, 'current_family_id', text),
   current_crop_id: nullable(row, 'current_crop_id', text),
@@ -222,14 +222,14 @@ const rotationRule = (row: Row): RotationRule => ({
   notes: text(row, 'notes'),
 });
 
-const mulchCategory = (row: Row): MulchCategoryRow => ({
+const mulchCategory = (row: DatabaseRow): MulchCategoryRow => ({
   ...revision(row),
   code: mulchCategoryCode(row, 'code'),
   name: text(row, 'name'),
   notes: text(row, 'notes'),
 });
 
-const calendarWindow = (row: Row): CalendarWindow => ({
+const calendarWindow = (row: DatabaseRow): CalendarWindow => ({
   ...revision(row),
   calendar_entry_id: text(row, 'calendar_entry_id'),
   start_month: integer(row, 'start_month'),

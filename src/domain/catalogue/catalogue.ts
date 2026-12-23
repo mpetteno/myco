@@ -1,6 +1,6 @@
 /*
- * The plant catalogue: families, crops, varieties and the companion rules between them. An empty
- * spacing is inherited, variety from crop and crop from family, and is unknown when all are
+ * The plant catalogue: families, crops, cultivars and the companion rules between them. An empty
+ * spacing is inherited, cultivar from crop and crop from family, and is unknown when all are
  * empty. Spacings are any positive cm; the border distance is a multiple of the 5 cm grid.
  * See docs/catalogues.md, "Using the catalogue".
  */
@@ -31,7 +31,7 @@ export const moonPreferenceLabels = {
   waning: 'planning.waning',
 } as const satisfies Record<MoonPreference, TranslationKey>;
 
-export type PlantType = CatalogueRecord &
+export type Crop = CatalogueRecord &
   Spacing & {
     readonly familyId: string;
     readonly borderDistanceCm: number;
@@ -44,11 +44,8 @@ export const DEFAULT_BORDER_DISTANCE_CM = 15;
 
 export const MAX_SCIENTIFIC_NAME_LENGTH = 200;
 
-/**
- * What a companion or rotation rule can be about, from the widest to the narrowest. A crop is
- * called `plant` here because the database is: see `targetKey`.
- */
-export const targetKinds = ['family', 'plant', 'cultivar'] as const;
+/** What a companion or rotation rule can be about, from the widest to the narrowest. */
+export const targetKinds = ['family', 'crop', 'cultivar'] as const;
 
 export type CompanionTarget = { readonly kind: (typeof targetKinds)[number]; readonly id: string };
 
@@ -61,16 +58,16 @@ export type CompanionRule = {
   readonly version: number;
 };
 
-export type Catalogue = {
+export type PlantCatalogue = {
   readonly families: readonly PlantFamily[];
-  readonly plants: readonly PlantType[];
+  readonly crops: readonly Crop[];
   readonly rules: readonly CompanionRule[];
   readonly cultivars?: readonly PlantCultivar[];
 };
 
 export type FamilyDetails = Omit<PlantFamily, 'id' | 'version'>;
 
-export type PlantDetails = Omit<PlantType, 'id' | 'version'>;
+export type CropDetails = Omit<Crop, 'id' | 'version'>;
 
 /** How two crops stand as neighbours; unknown when no rule names the pair. */
 export type CompanionVerdict = CompanionRule['relationship'] | 'unknown';
@@ -84,29 +81,29 @@ export type PlantCultivar = CatalogueRecord &
     readonly borderDistanceCm: number | null;
     readonly livingMulchEnabled: boolean | null;
     readonly moonPreference?: MoonPreference | null;
-    /** The variety's photo in storage, when it has one. */
+    /** The cultivar's photo in storage, when it has one. */
     readonly photoPath?: string | null;
   };
 
-/** The values a crop, or one of its varieties, is grown with (`effectiveCrop`). */
+/** The values a crop, or one of its cultivars, is grown with (`effectiveCrop`). */
 export type EffectiveCrop = Spacing & {
   readonly borderDistanceCm: number;
   readonly livingMulchEnabled: boolean;
   readonly moonPreference: MoonPreference;
 };
 
-// A crop as a companion rule sees it: its own id, its family and, when chosen, its variety.
-type CompanionPlant = Pick<PlantType, 'id' | 'familyId'> & { cultivarId?: string };
+// A crop as a companion rule sees it: its own id, its family and, when chosen, its cultivar.
+type CompanionCrop = Pick<Crop, 'id' | 'familyId'> & { cultivarId?: string };
 
 /**
  * A target as one text, `kind:id`: the value of an option, and how the two sides of a companion
  * rule are ordered. The database writes the same text in `companion_rules.first_key` and
  * `second_key` and refuses a pair out of order, so the words of the kinds are its words.
  */
-export const targetKey = (target: CompanionTarget): string => `${target.kind}:${target.id}`;
+export const companionTargetKey = (target: CompanionTarget): string => `${target.kind}:${target.id}`;
 
-/** The target a `targetKey` names; null when the kind is not one of the three or the id is missing. */
-export function parseTargetKey(key: string): CompanionTarget | null {
+/** The target a `companionTargetKey` names; null when the kind is not one of the three or the id is missing. */
+export function parseCompanionTargetKey(key: string): CompanionTarget | null {
   const at = key.indexOf(':');
   const kind = targetKinds.find((item) => item === key.slice(0, at));
   const id = key.slice(at + 1);
@@ -114,7 +111,7 @@ export function parseTargetKey(key: string): CompanionTarget | null {
 }
 
 export function orderedTargets(first: CompanionTarget, second: CompanionTarget): [CompanionTarget, CompanionTarget] {
-  return targetKey(first) <= targetKey(second) ? [first, second] : [second, first];
+  return companionTargetKey(first) <= companionTargetKey(second) ? [first, second] : [second, first];
 }
 
 export function parseSpacingCm(value: string): number | null {
@@ -139,7 +136,7 @@ export function validateBorderDistanceCm(value: number): Message | null {
   return isOnGridCm(value) && value >= GRID_SIZE_CM ? null : { key: 'catalogue.invalidBorder' };
 }
 
-export function validatePlantDetails(details: PlantDetails): Message | null {
+export function validateCropDetails(details: CropDetails): Message | null {
   if ((details.scientificName?.length ?? 0) > MAX_SCIENTIFIC_NAME_LENGTH)
     return { key: 'catalogue.scientificNameLimit' };
   return (
@@ -150,8 +147,8 @@ export function validatePlantDetails(details: PlantDetails): Message | null {
 }
 
 export function companionAdvice(
-  first: CompanionPlant,
-  second: CompanionPlant,
+  first: CompanionCrop,
+  second: CompanionCrop,
   rules: readonly CompanionRule[],
 ): CompanionAdvice {
   const matching = rules.filter(
@@ -161,32 +158,32 @@ export function companionAdvice(
   );
   // A cultivar endpoint outranks even two crop endpoints.
   const specificity = (rule: CompanionRule) =>
-    ({ family: 0, plant: 1, cultivar: 3 })[rule.first.kind] + { family: 0, plant: 1, cultivar: 3 }[rule.second.kind];
+    ({ family: 0, crop: 1, cultivar: 3 })[rule.first.kind] + { family: 0, crop: 1, cultivar: 3 }[rule.second.kind];
   const priority = Math.max(-1, ...matching.map(specificity));
   const applicable = matching.filter((rule) => specificity(rule) === priority);
   return { relationship: companionVerdict(applicable), rules: applicable };
 }
 
 /**
- * What a crop, or one of its varieties, is grown with: each value the variety sets, else the
- * crop's, else, for spacing, its family's. A variety's own moon preference, "any" included,
+ * What a crop, or one of its cultivars, is grown with: each value the cultivar sets, else the
+ * crop's, else, for spacing, its family's. A cultivar's own moon preference, "any" included,
  * replaces its crop's.
  */
-export function effectiveCrop(crop: PlantType, variety?: PlantCultivar, family?: PlantFamily): EffectiveCrop {
-  if (variety && variety.cropId !== crop.id) throw new Error('Cultivar does not belong to this crop.');
+export function effectiveCrop(crop: Crop, cultivar?: PlantCultivar, family?: PlantFamily): EffectiveCrop {
+  if (cultivar && cultivar.cropId !== crop.id) throw new Error('Cultivar does not belong to this crop.');
   return {
-    plantSpacingCm: variety?.plantSpacingCm ?? crop.plantSpacingCm ?? family?.plantSpacingCm ?? null,
-    rowSpacingCm: variety?.rowSpacingCm ?? crop.rowSpacingCm ?? family?.rowSpacingCm ?? null,
-    borderDistanceCm: variety?.borderDistanceCm ?? crop.borderDistanceCm,
-    livingMulchEnabled: variety?.livingMulchEnabled ?? crop.livingMulchEnabled ?? false,
-    moonPreference: variety?.moonPreference ?? crop.moonPreference ?? 'any',
+    plantSpacingCm: cultivar?.plantSpacingCm ?? crop.plantSpacingCm ?? family?.plantSpacingCm ?? null,
+    rowSpacingCm: cultivar?.rowSpacingCm ?? crop.rowSpacingCm ?? family?.rowSpacingCm ?? null,
+    borderDistanceCm: cultivar?.borderDistanceCm ?? crop.borderDistanceCm,
+    livingMulchEnabled: cultivar?.livingMulchEnabled ?? crop.livingMulchEnabled ?? false,
+    moonPreference: cultivar?.moonPreference ?? crop.moonPreference ?? 'any',
   };
 }
 
-function targetMatches(target: CompanionTarget, plant: CompanionPlant): boolean {
-  if (target.kind === 'cultivar') return target.id === plant.cultivarId;
-  if (target.kind === 'plant') return target.id === plant.id;
-  return target.id === plant.familyId;
+function targetMatches(target: CompanionTarget, crop: CompanionCrop): boolean {
+  if (target.kind === 'cultivar') return target.id === crop.cultivarId;
+  if (target.kind === 'crop') return target.id === crop.id;
+  return target.id === crop.familyId;
 }
 
 // Any caution among the rules that apply outweighs their companions.

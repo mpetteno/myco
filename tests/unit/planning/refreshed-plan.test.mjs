@@ -10,7 +10,7 @@ const basil = { id: 'basil', name: 'Basil' };
 
 const sowing = (seeds) => ({
   type: 'seedbed_sowing',
-  seedbedPlan: [{ crop: basil, planned: seeds, buffer: seeds, sources: [] }],
+  seedbedLines: [{ crop: basil, planned: seeds, buffer: seeds, sources: [] }],
 });
 
 // The seedbed section saved basil from 10 to 20 seeds: the review of the saved version proposes 20.
@@ -20,24 +20,30 @@ function savedSeeds(keepSowings) {
   const source = { draftId: 'draft', title: 'Spring', version: 2, garden };
   const row = {
     id: 'row',
-    suggestion: before,
+    proposal: before,
     activityType: 'seedbed_sowing',
     bedId: '',
     title: 'Sow basil',
     notes: '',
     plannedDate: '2027-03-01',
-    seedbedPlan: before.seedbedPlan,
+    seedbedLines: before.seedbedLines,
   };
   return {
     refresh: { source, keepSowings, removedKeys: new Set(), editedRows: [row] },
     next: { source, review: { proposals: [], related: [] }, proposals: [sowing(20)] },
     proposals: [before],
-    initialRows: [{ ...row, plannedDate: '' }],
+    savedRows: [{ ...row, plannedDate: '' }],
     seedbedChanges: new Map(),
     savedSeedbedLinks: new Map(),
     activityFocus: undefined,
     cached: [],
-    newRow: (suggestion) => ({ ...row, id: 'fresh', suggestion, plannedDate: '', seedbedPlan: suggestion.seedbedPlan }),
+    newRow: (proposal) => ({
+      ...row,
+      id: 'fresh',
+      proposal,
+      plannedDate: '',
+      seedbedLines: proposal.seedbedLines,
+    }),
   };
 }
 
@@ -45,11 +51,11 @@ for (const keepSowings of [true, false]) {
   test(`a sowing whose seeds changed takes the saved version's lines (keepSowings ${keepSowings})`, () => {
     const { rows, baseline } = refreshedPlan(savedSeeds(keepSowings));
     assert.deepEqual(
-      rows.map((row) => row.seedbedPlan?.map((line) => line.planned)),
+      rows.map((row) => row.seedbedLines?.map((line) => line.planned)),
       [[20]],
     );
     assert.deepEqual(
-      baseline.map((row) => row.seedbedPlan?.map((line) => line.planned)),
+      baseline.map((row) => row.seedbedLines?.map((line) => line.planned)),
       [[20]],
     );
   });

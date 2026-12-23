@@ -14,17 +14,17 @@ type Props = {
   back: PageBackAction | undefined;
   dismissible: boolean;
   onClose: () => void;
-  phone: boolean;
+  phoneLayout: boolean;
 };
 
 /** The header of a sheet that does not fill the screen: back, title and a close button. */
-export function SheetHeader({ title, titleId, headingRef, back, dismissible, onClose, phone }: Props) {
+export function SheetHeader({ title, titleId, headingRef, back, dismissible, onClose, phoneLayout }: Props) {
   const { t } = useI18n();
   return (
     <header
       data-dialog-header
-      data-phone-top-row={phone || undefined}
-      className={`${phone ? 'phone-top-row grid-cols-[44px_minmax(0,1fr)_44px]' : 'min-h-18 grid-cols-[2.75rem_minmax(0,1fr)_2.75rem] gap-3 px-4 py-2'} grid shrink-0 items-center border-b border-stone-200 dark:border-stone-800`}
+      data-phone-top-row={phoneLayout || undefined}
+      className={`${phoneLayout ? 'phone-top-row grid-cols-[44px_minmax(0,1fr)_44px]' : 'min-h-18 grid-cols-[2.75rem_minmax(0,1fr)_2.75rem] gap-3 px-4 py-2'} grid shrink-0 items-center border-b border-stone-200 dark:border-stone-800`}
     >
       <div className="col-start-1 row-start-1 shrink-0">{back ? <BackButton {...back} /> : null}</div>
       <h2
@@ -32,12 +32,12 @@ export function SheetHeader({ title, titleId, headingRef, back, dismissible, onC
         id={titleId}
         tabIndex={-1}
         title={title}
-        className={`col-start-2 row-start-1 min-w-0 flex-1 text-center leading-6 font-semibold text-stone-900 focus:outline-none dark:text-stone-100 ${phone ? 'truncate text-lg' : 'text-base break-words'}`}
+        className={`col-start-2 row-start-1 min-w-0 flex-1 text-center leading-6 font-semibold text-stone-900 focus:outline-none dark:text-stone-100 ${phoneLayout ? 'truncate text-lg' : 'text-base break-words'}`}
       >
         {title}
       </h2>
       <div className="col-start-3 row-start-1 shrink-0">
-        <IconButton label={t('editor.close')} disabled={!dismissible} onClick={onClose}>
+        <IconButton label={t('common.close')} disabled={!dismissible} onClick={onClose}>
           <svg
             aria-hidden="true"
             width="20"

@@ -3,12 +3,12 @@ import { after, test } from 'node:test';
 
 import {
   crop,
-  plant,
+  cropSnapshot,
   bounds,
   area,
   plan,
   bed,
-  event,
+  record,
   entry,
   window,
   references,
@@ -25,46 +25,46 @@ const { suggest, rotationAdvice, groundHistory, precedingCrops, subtract, replac
 after(cleanupModules);
 
 test('history follows physical ground through IDs, moves and replacement beds, with edge contact excluded', () => {
-  const events = [
-    event('1', '2025-01-01', [bed({ id: 'old', xCm: 100 })]),
-    event('2', '2025-06-01', []),
-    event('3', '2027-01-01', [bed({ xCm: 100, areaPlan: plan(area({ crop: plant('future') })) })]),
+  const records = [
+    record('1', '2025-01-01', [bed({ id: 'old', xCm: 100 })]),
+    record('2', '2025-06-01', []),
+    record('3', '2027-01-01', [bed({ xCm: 100, areaPlan: plan(area({ crop: cropSnapshot('future') })) })]),
   ];
-  const observations = groundHistory(events, '2026-11-18');
+  const observations = groundHistory(records, '2026-11-18');
   assert.equal(observations.length, 1);
   assert.equal(observations[0].xCm, 100);
   assert.equal(observations[0].endedAt, '2025-06-01');
   assert.equal(precedingCrops(observations, { ...bounds, xCm: 100 }).crops[0].observation.crop.id, 'crop');
   assert.equal(precedingCrops(observations, { ...bounds, xCm: 200 }).crops.length, 0);
-  assert.equal(precedingCrops(observations, bounds).unknownArea, 10000);
+  assert.equal(precedingCrops(observations, bounds).unknownAreaCm2, 10000);
 });
 
 test('unchanged checkpoints extend one observation, including area recreation', () => {
   const observations = groundHistory(
     [
-      event('1', '2025-01-01', [bed()]),
-      event('2', '2025-02-01', [bed({ id: 'replacement', areaPlan: plan(area({ id: 'new-area' })) })]),
+      record('1', '2025-01-01', [bed()]),
+      record('2', '2025-02-01', [bed({ id: 'replacement', areaPlan: plan(area({ id: 'new-area' })) })]),
     ],
     '2026-11-18',
   );
   assert.equal(observations.length, 1);
   assert.equal(observations[0].since, '2025-01-01');
   assert.equal(observations[0].lastDate, '2025-02-01');
-  assert.equal(observations[0].eventId, '2');
+  assert.equal(observations[0].recordId, '2');
 });
 
 test('splits and partial overlap retain the latest predecessor on each ground portion', () => {
   const observations = groundHistory(
     [
-      event('1', '2025-01-01', [bed()]),
-      event('2', '2025-02-01', [bed({ areaPlan: plan(area({ widthCm: 50, crop: plant('new') })) })]),
+      record('1', '2025-01-01', [bed()]),
+      record('2', '2025-02-01', [bed({ areaPlan: plan(area({ widthCm: 50, crop: cropSnapshot('new') })) })]),
     ],
     '2026-11-18',
   );
   const result = precedingCrops(observations, bounds);
-  assert.equal(result.unknownArea, 0);
+  assert.equal(result.unknownAreaCm2, 0);
   assert.deepEqual(
-    result.crops.map((c) => [c.observation.crop.id, c.overlap]),
+    result.crops.map((c) => [c.observation.crop.id, c.overlapCm2]),
     [
       ['new', 5000],
       ['crop', 5000],
@@ -79,24 +79,24 @@ test('splits and partial overlap retain the latest predecessor on each ground po
   );
 });
 
-test('same-day event ordering and planned exclusion retain saved crop identity', () => {
+test('same-day record ordering and planned exclusion retain saved crop identity', () => {
   const observations = groundHistory(
     [
-      event('2', '2025-01-01', [bed({ areaPlan: plan(area({ crop: plant('new') })) })]),
-      event('1', '2025-01-01', [bed()]),
-      event('3', '2025-02-01', [], { status: 'planned' }),
+      record('2', '2025-01-01', [bed({ areaPlan: plan(area({ crop: cropSnapshot('new') })) })]),
+      record('1', '2025-01-01', [bed()]),
+      record('3', '2025-02-01', [], { status: 'planned' }),
     ],
     '2026-11-18',
   );
   assert.equal(precedingCrops(observations, bounds).crops[0].observation.crop.id, 'new');
   assert.equal(observations.find((o) => o.crop.id === 'crop').endedAt, '2025-01-01');
-  // A planned event with an empty garden would end the crop if it counted.
+  // A planned record with an empty garden would end the crop if it counted.
   assert.equal(observations.find((o) => o.crop.id === 'new').endedAt, undefined);
 });
 
 test('rotation rules are directional, prefer cultivar specificity, and resolve ties to caution', () => {
-  const current = { ...plant(), cultivarId: 'cultivar' },
-    previous = plant('old', 'old-family');
+  const current = { ...cropSnapshot(), cultivarId: 'cultivar' },
+    previous = cropSnapshot('old', 'old-family');
   const broad = rotation(),
     specific = rotation({
       id: 'specific',
@@ -112,9 +112,9 @@ test('rotation rules are directional, prefer cultivar specificity, and resolve t
   assert.equal(rotationAdvice(previous, current, [broad]).relationship, 'unknown');
 });
 
-test('a rule naming the variety on one side beats a rule naming the crop on both', () => {
-  const current = { ...plant(), cultivarId: 'cultivar' },
-    previous = plant('old', 'old-family');
+test('a rule naming the cultivar on one side beats a rule naming the crop on both', () => {
+  const current = { ...cropSnapshot(), cultivarId: 'cultivar' },
+    previous = cropSnapshot('old', 'old-family');
   const variety = rotation({
     id: 'variety',
     current_family_id: null,
@@ -140,7 +140,7 @@ test('rotation intervals use removal upper bounds and never invent removal of on
   const data = references({
     plant_guidance: [{ id: 'care', version: 1, crop_id: 'crop', cultivar_id: null, rotation_years: 2 }],
   });
-  const history = groundHistory([event('1', '2020-01-01', [bed()]), event('2', '2025-01-01', [])], '2026-11-18');
+  const history = groundHistory([record('1', '2020-01-01', [bed()]), record('2', '2025-01-01', [])], '2026-11-18');
   assert.ok(
     codes(suggest(input({ references: data, history })).candidates[0]).includes('suggestions.rotationInterval'),
   );
@@ -149,7 +149,7 @@ test('rotation intervals use removal upper bounds and never invent removal of on
       'suggestions.rotationInterval',
     ),
   );
-  const ongoing = groundHistory([event('1', '2020-01-01', [bed()])], '2030-01-01');
+  const ongoing = groundHistory([record('1', '2020-01-01', [bed()])], '2030-01-01');
   const result = suggest(input({ references: data, history: ongoing, date: '2030-01-01' }));
   assert.equal(
     result.candidates[0].reasons.find((r) => r.code === 'suggestions.rotationInterval').values.date,
@@ -160,7 +160,7 @@ test('rotation intervals use removal upper bounds and never invent removal of on
 
 test('mixtures evaluate every component and preserve all predecessors observed together', () => {
   const catalogue = input().catalogue;
-  catalogue.plants.push(crop('other'));
+  catalogue.crops.push(crop('other'));
   const mixtures = [
     {
       id: 'mix',
@@ -193,25 +193,25 @@ test('mixtures evaluate every component and preserve all predecessors observed t
       mixture: {
         ...mixtures[0],
         components: [
-          { crop: plant(), percentage: 50 },
-          { crop: plant('other'), percentage: 50 },
+          { crop: cropSnapshot(), percentage: 50 },
+          { crop: cropSnapshot('other'), percentage: 50 },
         ],
       },
     },
   });
-  const observations = groundHistory([event('1', '2025-01-01', [bed({ areaPlan: plan(mixtureArea) })])], '2026-11-18');
+  const observations = groundHistory([record('1', '2025-01-01', [bed({ areaPlan: plan(mixtureArea) })])], '2026-11-18');
   assert.equal(precedingCrops(observations, bounds).crops.length, 2);
 });
 
 test('companion advice uses the last recorded broadcast neighbors and excludes the crop on the target ground', () => {
   const catalogue = input().catalogue;
-  catalogue.plants.push(crop('other'));
+  catalogue.crops.push(crop('other'));
   catalogue.rules = [
     {
       id: 'caution',
       version: 1,
-      first: { kind: 'plant', id: 'crop' },
-      second: { kind: 'plant', id: 'other' },
+      first: { kind: 'crop', id: 'crop' },
+      second: { kind: 'crop', id: 'other' },
       relationship: 'caution',
       notes: 'Rule',
     },
@@ -223,7 +223,7 @@ test('companion advice uses the last recorded broadcast neighbors and excludes t
     kind: 'broadcast',
     density: 10,
     densityUnit: 'g_m2',
-    sowing: { kind: 'crop', crop: plant('other') },
+    sowing: { kind: 'crop', crop: cropSnapshot('other') },
   });
   const mixture = {
     ...neighbor,
@@ -235,19 +235,19 @@ test('companion advice uses the last recorded broadcast neighbors and excludes t
         name: 'Mix',
         version: 1,
         components: [
-          { crop: plant('other'), percentage: 50 },
-          { crop: plant('third'), percentage: 50 },
+          { crop: cropSnapshot('other'), percentage: 50 },
+          { crop: cropSnapshot('third'), percentage: 50 },
         ],
       },
     },
   };
   const draftWithNeighbor = plan(area(), neighbor);
   const draftWithoutNeighbor = plan(area());
-  const recordedTarget = area({ crop: plant('other') });
-  const record = (id, date, layout) => event(id, date, [{ ...wideBed, areaPlan: layout }]);
+  const recordedTarget = area({ crop: cropSnapshot('other') });
+  const wideRecord = (id, date, layout) => record(id, date, [{ ...wideBed, areaPlan: layout }]);
 
   for (const recordedNeighbor of [neighbor, mixture]) {
-    const recorded = record('1', '2026-01-01', plan(recordedTarget, recordedNeighbor));
+    const recorded = wideRecord('1', '2026-01-01', plan(recordedTarget, recordedNeighbor));
     const history = groundHistory([recorded], '2026-11-18');
     const before = suggest(input({ catalogue, bed: wideBed, plan: draftWithNeighbor, history }));
     const after = suggest(input({ catalogue, bed: wideBed, plan: draftWithoutNeighbor, history }));
@@ -255,11 +255,11 @@ test('companion advice uses the last recorded broadcast neighbors and excludes t
     assert.deepEqual(
       after.candidates[0].reasons
         .filter((reason) => reason.code === 'suggestions.companionCaution')
-        .map((reason) => reason.values.plant),
+        .map((reason) => reason.values.crop),
       ['other'],
     );
 
-    const newer = record('2', '2026-10-01', plan(recordedTarget));
+    const newer = wideRecord('2', '2026-10-01', plan(recordedTarget));
     const updatedHistory = groundHistory([recorded, newer], '2026-11-18');
     const updated = suggest(input({ catalogue, bed: wideBed, plan: draftWithNeighbor, history: updatedHistory }));
     assert.ok(!codes(updated.candidates[0]).includes('suggestions.companionCaution'));
@@ -268,13 +268,13 @@ test('companion advice uses the last recorded broadcast neighbors and excludes t
 
 test('draft living mulch does not add companion warnings, but proposed mixture components are checked together', () => {
   const catalogue = input().catalogue;
-  catalogue.plants.push(crop('other'));
+  catalogue.crops.push(crop('other'));
   catalogue.rules = [
     {
       id: 'caution',
       version: 1,
-      first: { kind: 'plant', id: 'crop' },
-      second: { kind: 'plant', id: 'other' },
+      first: { kind: 'crop', id: 'crop' },
+      second: { kind: 'crop', id: 'other' },
       relationship: 'caution',
       notes: 'Rule',
     },
@@ -304,8 +304,8 @@ test('draft living mulch does not add companion warnings, but proposed mixture c
 });
 
 test('same-family rotation is an automatic fallback for crops and cultivars, with no stored-rule mutation', () => {
-  const current = { ...plant(), cultivarId: 'current-variety' },
-    previous = { ...plant('other'), cultivarId: 'previous-variety' };
+  const current = { ...cropSnapshot(), cultivarId: 'current-variety' },
+    previous = { ...cropSnapshot('other'), cultivarId: 'previous-variety' };
   const rules = [],
     before = structuredClone([current, previous, rules]);
   assert.deepEqual(rotationAdvice(current, previous, rules), {
@@ -313,7 +313,7 @@ test('same-family rotation is an automatic fallback for crops and cultivars, wit
     relationship: 'avoid_after',
     automatic: true,
   });
-  assert.equal(rotationAdvice(current, plant('other', 'different-family'), rules).relationship, 'unknown');
+  assert.equal(rotationAdvice(current, cropSnapshot('other', 'different-family'), rules).relationship, 'unknown');
   assert.equal(
     rotationAdvice({ ...current, familyId: '' }, { ...previous, familyId: '' }, rules).relationship,
     'unknown',
@@ -322,8 +322,8 @@ test('same-family rotation is an automatic fallback for crops and cultivars, wit
 });
 
 test('explicit family, crop and cultivar exceptions override the automatic fallback while caution still wins specificity ties', () => {
-  const current = { ...plant(), cultivarId: 'current-variety' },
-    previous = { ...plant('old'), cultivarId: 'old-variety' };
+  const current = { ...cropSnapshot(), cultivarId: 'current-variety' },
+    previous = { ...cropSnapshot('old'), cultivarId: 'old-variety' };
   const broad = rotation({ previous_family_id: 'family', relationship: 'favourable_after' });
   assert.equal(rotationAdvice(current, previous, [broad]).relationship, 'favourable_after');
   assert.equal(rotationAdvice(current, previous, [broad]).automatic, false);
@@ -360,7 +360,7 @@ test('explicit family, crop and cultivar exceptions override the automatic fallb
 
 test('automatic family advice uses recorded ground evidence, works without reference data and leaves history intact', () => {
   const history = groundHistory(
-    [event('1', '2025-01-01', [bed({ areaPlan: plan(area({ crop: plant('old') })) })])],
+    [record('1', '2025-01-01', [bed({ areaPlan: plan(area({ crop: cropSnapshot('old') })) })])],
     '2026-11-18',
   );
   const before = structuredClone(history);
@@ -370,7 +370,7 @@ test('automatic family advice uses recorded ground evidence, works without refer
     assert.equal(reasons.length, 1);
     assert.equal(reasons[0].caution, true);
     assert.deepEqual(reasons[0].sourceIds, ['1']);
-    assert.equal(reasons[0].values.plant, 'old');
+    assert.equal(reasons[0].values.crop, 'old');
     assert.equal(reasons[0].values.family, 'family');
   }
   assert.deepEqual(history, before);
@@ -381,7 +381,7 @@ test('automatic family advice uses recorded ground evidence, works without refer
 
 test('interval warnings replace duplicate automatic warnings, while explicit exceptions retain independent interval warnings', () => {
   const history = groundHistory(
-    [event('1', '2025-01-01', [bed({ areaPlan: plan(area({ crop: plant('old') })) })])],
+    [record('1', '2025-01-01', [bed({ areaPlan: plan(area({ crop: cropSnapshot('old') })) })])],
     '2026-11-18',
   );
   const data = references({
@@ -412,13 +412,13 @@ test('interval warnings replace duplicate automatic warnings, while explicit exc
 
 test('family fallback is reflected in candidate ranking and each green-manure component without changing saved snapshots', () => {
   const catalogue = input().catalogue;
-  catalogue.plants.push(crop('unrelated', 'other-family'));
+  catalogue.crops.push(crop('unrelated', 'other-family'));
   catalogue.families.push(
     { id: 'other-family', name: 'Other family', version: 1 },
     { id: 'new-family', name: 'New family', version: 1 },
   );
   const history = groundHistory(
-    [event('1', '2025-01-01', [bed({ areaPlan: plan(area({ crop: plant('old') })) })])],
+    [record('1', '2025-01-01', [bed({ areaPlan: plan(area({ crop: cropSnapshot('old') })) })])],
     '2026-11-18',
   );
   const mixtures = [
@@ -445,7 +445,7 @@ test('family fallback is reflected in candidate ranking and each green-manure co
     1,
   );
   const savedFamily = history[0].crop.familyId;
-  catalogue.plants[0].familyId = 'new-family';
+  catalogue.crops[0].familyId = 'new-family';
   assert.ok(
     !codes(suggest(input({ history, catalogue })).candidates.find((c) => c.id === 'crop')).includes(
       'suggestions.rotationFamily',
@@ -473,7 +473,7 @@ const mixedInput = (kind = 'alternating', values = {}) => {
     selectedId: 'area',
     catalogue: {
       families: [{ ...crop('family-a'), id: 'family-a' }],
-      plants: [crop('new', 'family-a')],
+      crops: [crop('new', 'family-a')],
       rules: [],
     },
     ...values,
@@ -485,7 +485,7 @@ test('mixed suggestions target one stable entry and retain all configuration and
   for (const kind of ['alternating', 'in-row']) {
     const options = mixedInput(kind),
       selected = options.plan.areas[0],
-      component = selected.pattern.entries[1];
+      component = selected.pattern.components[1];
     options.componentId = component.id;
     const original = structuredClone(options.plan),
       suggestion = suggest(options).candidates.find((candidate) => candidate.id === 'new');
@@ -494,17 +494,17 @@ test('mixed suggestions target one stable entry and retain all configuration and
     const result = replacePatternCrop(options.plan, options.bed, {
       areaId: 'area',
       componentId: component.id,
-      crop: suggestion.plants[0],
+      crop: suggestion.crops[0],
     });
     assert.equal(result.issue, undefined);
     const expected = structuredClone(original);
-    expected.areas[0].pattern.entries[1].crop = suggestion.plants[0];
+    expected.areas[0].pattern.components[1].crop = suggestion.crops[0];
     assert.deepEqual(result.plan, expected);
     assert.deepEqual(options.plan, original);
     const coordinates = (preview) =>
       preview.points.map(({ xCm, yCm, rowIndex, componentId }) => ({ xCm, yCm, rowIndex, componentId }));
     assert.deepEqual(coordinates(result.preview), coordinates(previewPlan(original, options.bed)));
-    assert.equal(result.plan.areas[0].pattern.entries[1].plantSpacingCm, component.plantSpacingCm);
+    assert.equal(result.plan.areas[0].pattern.components[1].plantSpacingCm, component.plantSpacingCm);
   }
 });
 
@@ -512,13 +512,13 @@ test('mixed replacements use recorded companions outside the selected entry as d
   const options = mixedInput();
   options.componentId = 'b';
   const recordedPlan = structuredClone(options.plan);
-  const recordedNeighbor = recordedPlan.areas[0].pattern.entries[0].crop;
+  const recordedNeighbor = recordedPlan.areas[0].pattern.components[0].crop;
   options.catalogue.rules = [
     {
       id: 'recorded-neighbor',
       version: 1,
-      first: { kind: 'plant', id: 'new' },
-      second: { kind: 'plant', id: recordedNeighbor.id },
+      first: { kind: 'crop', id: 'new' },
+      second: { kind: 'crop', id: recordedNeighbor.id },
       relationship: 'caution',
       notes: 'Recorded neighbor',
     },
@@ -526,12 +526,15 @@ test('mixed replacements use recorded companions outside the selected entry as d
   options.mixtures = [
     { id: 'mix', name: 'Mix', version: 1, components: [{ cropId: 'new', cultivarId: null, percentage: 100 }] },
   ];
-  const history = groundHistory([event('1', '2026-01-01', [{ ...options.bed, areaPlan: recordedPlan }])], options.date);
+  const history = groundHistory(
+    [record('1', '2026-01-01', [{ ...options.bed, areaPlan: recordedPlan }])],
+    options.date,
+  );
   assert.ok(!codes(suggest(options).candidates[0]).includes('suggestions.companionCaution'));
 
   const before = suggest({ ...options, history });
   const editedPlan = structuredClone(options.plan);
-  editedPlan.areas[0].pattern.entries[0].crop = plant('draft-only', recordedNeighbor.familyId);
+  editedPlan.areas[0].pattern.components[0].crop = cropSnapshot('draft-only', recordedNeighbor.familyId);
   const after = suggest({ ...options, history, plan: editedPlan });
   for (const result of [before, after]) {
     assert.equal(result.candidates[0].action.componentId, 'b');
@@ -557,11 +560,11 @@ test('rotation advice and evidence percentages use only the ground of the select
     const regions = regionsOf(previewPlan(options.plan, options.bed));
     options.history = regions.map((region) => ({
       ...region,
-      crop: plant(region.componentId === 'a' ? 'outside' : 'inside', 'family-a'),
+      crop: cropSnapshot(region.componentId === 'a' ? 'outside' : 'inside', 'family-a'),
       since: '2025-01-01',
       lastDate: '2025-01-01',
       endedAt: '2025-02-01',
-      eventId: region.componentId,
+      recordId: region.componentId,
       order: 1,
     }));
     const result = suggest(options),
@@ -575,28 +578,28 @@ test('rotation advice and evidence percentages use only the ground of the select
     );
     assert.equal(evidence.length, 1);
     assert.equal(evidence[0].values.percent, 100);
-    assert.equal(evidence[0].values.plant, 'inside');
+    assert.equal(evidence[0].values.crop, 'inside');
   }
 });
 
-test('repeated alternating entries use disjoint strips and affect only the selected occurrence', () => {
+test('repeated alternating components use disjoint strips and affect only the selected occurrence', () => {
   const options = mixedInput('alternating'),
     area = options.plan.areas[0];
   area.rowCount = 3;
-  area.pattern.entries = [
-    area.pattern.entries[0],
-    { ...structuredClone(area.pattern.entries[0]), id: 'second-a' },
-    area.pattern.entries[1],
+  area.pattern.components = [
+    area.pattern.components[0],
+    { ...structuredClone(area.pattern.components[0]), id: 'second-a' },
+    area.pattern.components[1],
   ];
   options.componentId = 'second-a';
   const regions = regionsOf(previewPlan(options.plan, options.bed));
   options.history = regions.map((region) => ({
     ...region,
-    crop: plant(region.componentId, 'family-a'),
+    crop: cropSnapshot(region.componentId, 'family-a'),
     since: '2025-01-01',
     lastDate: '2025-01-01',
     endedAt: '2025-02-01',
-    eventId: region.componentId,
+    recordId: region.componentId,
     order: 1,
   }));
   const suggestion = suggest(options).candidates[0];
@@ -610,25 +613,25 @@ test('repeated alternating entries use disjoint strips and affect only the selec
   const result = replacePatternCrop(options.plan, options.bed, {
     areaId: 'area',
     componentId: 'second-a',
-    crop: suggestion.plants[0],
+    crop: suggestion.crops[0],
   });
-  assert.equal(result.plan.areas[0].pattern.entries[0].crop.id, 'crop-a');
-  assert.equal(result.plan.areas[0].pattern.entries[1].crop.id, 'new');
+  assert.equal(result.plan.areas[0].pattern.components[0].crop.id, 'crop-a');
+  assert.equal(result.plan.areas[0].pattern.components[1].crop.id, 'new');
   // Five rows of a and b: a's three strips are 0-25, 42.5-60 and 77.5-100 cm across.
   options.plan = withFirstArea(options.plan, {
     rowCount: 5,
-    pattern: { ...area.pattern, entries: [area.pattern.entries[0], area.pattern.entries[2]] },
+    pattern: { ...area.pattern, components: [area.pattern.components[0], area.pattern.components[2]] },
   });
   options.componentId = 'a';
   const grown = (widthCm) => ({
     ...bounds,
     widthCm,
     lengthCm: 200,
-    crop: plant('old', 'family-a'),
+    crop: cropSnapshot('old', 'family-a'),
     since: '2025-01-01',
     lastDate: '2025-01-01',
     endedAt: '2025-02-01',
-    eventId: 'ground',
+    recordId: 'ground',
     order: 1,
   });
   const evidence = (history) =>
@@ -644,7 +647,8 @@ test('incomplete patterns, missing targets, invalid references and geometry-chan
   const options = mixedInput(),
     original = structuredClone(options.plan);
   assert.equal(
-    replacePatternCrop(options.plan, options.bed, { areaId: 'area', componentId: 'missing', crop: plant('new') }).issue,
+    replacePatternCrop(options.plan, options.bed, { areaId: 'area', componentId: 'missing', crop: cropSnapshot('new') })
+      .issue,
     'suggestions.componentMissing',
   );
   options.componentId = 'missing';
@@ -654,17 +658,17 @@ test('incomplete patterns, missing targets, invalid references and geometry-chan
   assert.equal(suggest(options).candidates[0].action, undefined);
   assert.ok(suggest(options).notices.other.some((reason) => reason.code === 'suggestions.patternIncomplete'));
   options.plan = withFirstArea(original, { clearancesCm: { left: 20 } });
-  options.catalogue.plants[0].borderDistanceCm = 25;
+  options.catalogue.crops[0].borderDistanceCm = 25;
   let candidate = suggest(options).candidates[0];
   assert.equal(candidate.action, undefined);
   assert.ok(codes(candidate).includes('suggestions.patternInvalid'));
   options.plan = original;
-  options.catalogue.plants[0].borderDistanceCm = 30;
+  options.catalogue.crops[0].borderDistanceCm = 30;
   candidate = suggest(options).candidates[0];
   assert.equal(candidate.action, undefined);
   assert.ok(codes(candidate).includes('suggestions.patternChangesLayout'));
-  options.catalogue.plants[0].borderDistanceCm = 15;
-  options.catalogue.plants[0].id = 'crop-b';
+  options.catalogue.crops[0].borderDistanceCm = 15;
+  options.catalogue.crops[0].id = 'crop-b';
   candidate = suggest(options).candidates[0];
   assert.equal(candidate.action, undefined, 'a replacement cannot silently collapse a mixed pattern to one crop');
 });
@@ -672,14 +676,14 @@ test('incomplete patterns, missing targets, invalid references and geometry-chan
 test('replacement fit uses retained chosen spacing and exposes advisory gaps and unknown references', () => {
   const options = mixedInput();
   options.componentId = 'b';
-  options.catalogue.plants[0].plantSpacingCm = 60;
-  options.catalogue.plants[0].rowSpacingCm = 60;
+  options.catalogue.crops[0].plantSpacingCm = 60;
+  options.catalogue.crops[0].rowSpacingCm = 60;
   const candidate = suggest(options).candidates[0];
   assert.ok(candidate.action);
   assert.ok(codes(candidate).includes('suggestions.patternPlantSpacing'));
   assert.ok(codes(candidate).includes('suggestions.patternRowSpacing'));
-  options.catalogue.plants[0].plantSpacingCm = null;
-  options.catalogue.plants[0].rowSpacingCm = null;
+  options.catalogue.crops[0].plantSpacingCm = null;
+  options.catalogue.crops[0].rowSpacingCm = null;
   options.catalogue.families[0].plantSpacingCm = null;
   options.catalogue.families[0].rowSpacingCm = null;
   const unknown = suggest(options).candidates[0];
@@ -689,7 +693,7 @@ test('replacement fit uses retained chosen spacing and exposes advisory gaps and
 
 test('equivalent saved crop references are a no-op regardless of JSON property order', () => {
   const options = mixedInput(),
-    entry = options.plan.areas[0].pattern.entries[0];
+    entry = options.plan.areas[0].pattern.components[0];
   const reordered = Object.fromEntries(Object.entries(entry.crop).reverse());
   const result = replacePatternCrop(options.plan, options.bed, {
     areaId: 'area',
@@ -716,14 +720,14 @@ test('all within-row arrangements allow targeted replacement without moving or r
     const replaced = replacePatternCrop(options.plan, options.bed, {
       areaId: 'area',
       componentId: 'b',
-      crop: candidate.plants[0],
+      crop: candidate.crops[0],
     });
     assert.equal(replaced.issue, undefined);
     assert.equal(replaced.plan.areas[0].pattern.sequence, sequence);
-    assert.deepEqual(replaced.plan.areas[0].pattern.entries[0], original.areas[0].pattern.entries[0]);
+    assert.deepEqual(replaced.plan.areas[0].pattern.components[0], original.areas[0].pattern.components[0]);
     assert.deepEqual(
-      replaced.preview.points.map(({ crop: plant, ...point }) => point),
-      before.points.map(({ crop: plant, ...point }) => point),
+      replaced.preview.points.map(({ crop: cropSnapshot, ...point }) => point),
+      before.points.map(({ crop: cropSnapshot, ...point }) => point),
     );
     assert.deepEqual(options.plan, original);
   }

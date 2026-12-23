@@ -7,18 +7,18 @@ type Props = {
   intro: GuideIntro;
   /** The topics to read: all of them, or the ones the search found. */
   topics: readonly GuideEntry[];
-  phone: boolean;
+  phoneLayout: boolean;
   paneRef: Ref<HTMLDivElement>;
 };
 
-export function GuideReading({ intro, topics, phone, paneRef }: Props) {
+export function GuideReading({ intro, topics, phoneLayout, paneRef }: Props) {
   const { t } = useI18n();
   return (
     <div
       ref={paneRef}
       data-page-scroll
       className={
-        phone
+        phoneLayout
           ? 'min-w-0 pt-5'
           : 'min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain px-4 pt-5 pb-[max(2rem,env(safe-area-inset-bottom))] sm:px-6 md:px-8 md:pt-7 xl:px-10'
       }

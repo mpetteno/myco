@@ -5,8 +5,8 @@
  * `notesLoad`, `noteDelete` and `photoUpload` let a test hold or fail a read, a delete or an upload.
  */
 
-import { targetKey } from '@/domain/notes/noteModel';
-import type { Note } from '@/domain/notes/noteModel';
+import { noteTargetKey } from '@/domain/notes/notes';
+import type { Note } from '@/domain/notes/notes';
 import { noteDeleteTexts, noteLoadTexts, noteSaveTexts } from '@/features/notes/api/noteErrors';
 import type * as Real from '@/features/notes/api/noteRepository';
 import { dataError, toDataError } from '@/shared/errors/dataError';
@@ -22,7 +22,7 @@ export const listNotes: typeof Real.listNotes = async (gardenId, filters, before
   const notes = (data.notes ?? []).filter(
     (note) =>
       (!target ||
-        targetKey(target) === targetKey(note.target) ||
+        noteTargetKey(target) === noteTargetKey(note.target) ||
         (target.kind === 'seedbed' && note.target.kind === 'seedbed_crop')) &&
       (!kind || kind === note.target.kind) &&
       (!category || category === (note.category ?? 'uncategorized')),
@@ -33,11 +33,11 @@ export const listNotes: typeof Real.listNotes = async (gardenId, filters, before
   return { notes: clone(rest.slice(0, size)), hasMore: rest.length > size };
 };
 
-type Cursor = Pick<Note, 'id' | 'date' | 'createdAt'>;
+type Cursor = Pick<Note, 'id' | 'observedOn' | 'createdAt'>;
 
 // The database's order: newest day first, then newest written, then the larger id.
 const newestFirst = (a: Cursor, b: Cursor) =>
-  b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt) || b.id.localeCompare(a.id);
+  b.observedOn.localeCompare(a.observedOn) || b.createdAt.localeCompare(a.createdAt) || b.id.localeCompare(a.id);
 
 export const saveNote: typeof Real.saveNote = async (gardenId, note, expectedVersion, requestId) => {
   const data = fixture();
@@ -59,13 +59,13 @@ export const deleteNote: typeof Real.deleteNote = async (_gardenId, note) => {
   data.notes = data.notes?.filter((item) => item.id !== note.id);
 };
 
-export const stageNoteImage: typeof Real.stageNoteImage = async (gardenId, id, file) => {
+export const stageNotePhoto: typeof Real.stageNotePhoto = async (gardenId, id, file) => {
   const upload = fixture().photoUpload;
   await passGate(upload && (() => upload(file)), uploadFailure);
   return `${gardenId}/${id}`;
 };
 
 // A failed upload, in the words the photo repository gives it.
-const uploadFailure = (problem: unknown) => dataError('notes.uploadFailed', { kind: toDataError(problem).kind });
+const uploadFailure = (problem: unknown) => dataError('photo.uploadFailed', { kind: toDataError(problem).kind });
 
-standsInFor<typeof Real>({ listNotes, saveNote, deleteNote, stageNoteImage });
+standsInFor<typeof Real>({ listNotes, saveNote, deleteNote, stageNotePhoto });

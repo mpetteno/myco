@@ -1,4 +1,5 @@
-import { activityTypes, activityTypeLabels, workStatusLabels, workStatuses } from '@/domain/activities/workModel';
+import { activityTypes, activityTypeLabels } from '@/domain/activities/activities';
+import { workStatusLabels, workStatuses } from '@/domain/calendar/calendarEntries';
 import type { CalendarFilterValues } from '@/features/actual-state/hooks/useCalendarFilters';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { SelectField } from '@/shared/ui/SelectField';
@@ -22,12 +23,12 @@ export function CalendarFilterFields({ values, bedChoices, bedId, onChange }: Pr
     <>
       <SelectField
         id="timeline-status"
-        label={t('workspace.activityStatus')}
+        label={t('activity.statusLabel')}
         value={values.status}
         values={statusChoices}
         onChoose={(status) => onChange({ ...values, status })}
       >
-        <option value="">{t('workspace.allStatuses')}</option>
+        <option value="">{t('calendar.allStatuses')}</option>
         {workStatuses.map((value) => (
           <option key={value} value={value}>
             {t(workStatusLabels[value])}
@@ -36,12 +37,12 @@ export function CalendarFilterFields({ values, bedChoices, bedId, onChange }: Pr
       </SelectField>
       <SelectField
         id="timeline-activity"
-        label={t('timeline.type')}
+        label={t('activity.typeLabel')}
         value={values.activity}
         values={activityChoices}
         onChoose={(activity) => onChange({ ...values, activity })}
       >
-        <option value="">{t('workspace.allActivities')}</option>
+        <option value="">{t('calendar.allActivityTypes')}</option>
         {activityTypes.map((value) => (
           <option value={value} key={value}>
             {t(activityTypeLabels[value])}
@@ -56,7 +57,7 @@ export function CalendarFilterFields({ values, bedChoices, bedId, onChange }: Pr
             value={values.bed}
             onChange={(event) => onChange({ ...values, bed: event.target.value })}
           >
-            <option value="">{t('workspace.allBeds')}</option>
+            <option value="">{t('calendar.allBedsAndGarden')}</option>
             {values.bed && !bedChoices.has(values.bed) && <option value={values.bed}>{t('editor.bed')}</option>}
             {[...bedChoices].map(([id, name]) => (
               <option key={id} value={id}>

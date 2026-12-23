@@ -2,8 +2,8 @@ import { useState } from 'react';
 
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
 import type { GardenLocation } from '@/domain/gardens/gardenLocation';
-import { plantSelectionKey } from '@/domain/layout/plantingPlan';
-import type { ManualSowing, SeedbedPlant } from '@/domain/seedbed/seedbed';
+import { cropSelectionKey } from '@/domain/layout/cropSnapshot';
+import type { ManualSowing, SeedbedCrop } from '@/domain/seedbed/seedbed';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
@@ -19,7 +19,7 @@ type Props = {
   location?: GardenLocation;
   disabled: boolean;
   /** Answers whether the sowing was saved. */
-  onSave: (plant: SeedbedPlant, seeds: number) => Promise<boolean>;
+  onSave: (crop: SeedbedCrop, seeds: number) => Promise<boolean>;
 };
 
 export function SeedbedPage({ draft, location, disabled, onSave }: Props) {
@@ -27,10 +27,10 @@ export function SeedbedPage({ draft, location, disabled, onSave }: Props) {
   const display = useCatalogueText();
   const [editing, setEditing] = useState<{ group?: ManualSowing }>();
   const [adviceKey, setAdviceKey] = useState<string>();
-  const groups = [...(draft.seedbed?.manual ?? [])].sort((a, b) =>
-    display.plant(a.crop).localeCompare(display.plant(b.crop), locale),
+  const manualSowings = [...(draft.seedbed?.manual ?? [])].sort((a, b) =>
+    display.crop(a.crop).localeCompare(display.crop(b.crop), locale),
   );
-  const seeds = groups.reduce((total, group) => total + group.seeds, 0);
+  const seeds = manualSowings.reduce((total, group) => total + group.seeds, 0);
   return (
     <section aria-label={t('seedbed.title')} className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
       <div className="mx-auto max-w-6xl space-y-4 p-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:p-6">
@@ -42,16 +42,16 @@ export function SeedbedPage({ draft, location, disabled, onSave }: Props) {
             </Button>
           </div>
         </div>
-        {!groups.length && <Hint size="sm">{t('seedbed.empty')}</Hint>}
+        {!manualSowings.length && <Hint size="sm">{t('seedbed.empty')}</Hint>}
         <ul className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,19rem),1fr))] items-start gap-4">
-          {groups.map((group) => {
-            const key = plantSelectionKey(group.crop);
+          {manualSowings.map((group) => {
+            const key = cropSelectionKey(group.crop);
             return (
               <li
                 key={key}
                 className="min-w-0 space-y-3 rounded-xl border border-stone-200 bg-white p-4 dark:border-stone-800 dark:bg-stone-900"
               >
-                <h2 className="font-semibold break-words">{display.plant(group.crop)}</h2>
+                <h2 className="font-semibold break-words">{display.crop(group.crop)}</h2>
                 <SeedbedGrid linked={0} manual={group.seeds} />
                 <p className="text-sm font-medium">{t('seedbed.total', { count: group.seeds })}</p>
                 <p className="text-sm">
@@ -81,17 +81,17 @@ export function SeedbedPage({ draft, location, disabled, onSave }: Props) {
       </div>
       {editing && (
         <Sheet
-          title={editing.group ? display.plant(editing.group.crop) : t('seedbed.addManual')}
+          title={editing.group ? display.crop(editing.group.crop) : t('seedbed.addManual')}
           onClose={() => setEditing(undefined)}
           full
         >
           <ManualSowingForm
             group={editing.group}
-            groups={groups}
+            groups={manualSowings}
             disabled={disabled}
             onCancel={() => setEditing(undefined)}
-            onSave={async (plant, count) => {
-              const saved = await onSave(plant, count);
+            onSave={async (crop, count) => {
+              const saved = await onSave(crop, count);
               if (saved) setEditing(undefined);
               return saved;
             }}

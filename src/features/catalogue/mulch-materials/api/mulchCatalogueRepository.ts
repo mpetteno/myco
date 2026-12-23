@@ -20,7 +20,7 @@ import { getSupabaseClient } from '@/shared/supabase/client';
 import { saveRow } from '@/shared/supabase/database';
 import { readAll } from '@/shared/supabase/paging';
 import { checked, integer, oneOf, text } from '@/shared/supabase/rows';
-import type { Row } from '@/shared/supabase/rows';
+import type { DatabaseRow } from '@/shared/supabase/rows';
 
 import { mulchTexts } from './mulchCatalogueErrors';
 
@@ -84,7 +84,7 @@ export async function saveMulchType(details: MulchDetails, current?: MulchType, 
   return fromRow(row);
 }
 
-function fromRow(row: Row): MulchType {
+function fromRow(row: DatabaseRow): MulchType {
   const estimateMode = checked(row, 'estimate_mode', isEstimateMode);
   const role = checked(row, 'role', isRole);
   return {
@@ -99,7 +99,7 @@ function fromRow(row: Row): MulchType {
   };
 }
 
-function categoryFromRow(row: Row): MulchCategory {
+function categoryFromRow(row: DatabaseRow): MulchCategory {
   return {
     id: text(row, 'id'),
     code: checked(row, 'code', isCategoryCode),

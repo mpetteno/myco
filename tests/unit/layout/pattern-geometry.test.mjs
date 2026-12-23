@@ -16,16 +16,16 @@ const preview = (area, size = area) => {
 };
 
 // The measurements of one row area of a plan, and the editor's, as the canvas asks for them.
-const measured = (plan, area, size) => model.getAreaMeasurements(area, model.previewPlan(plan, size));
+const measured = (plan, area, size) => model.areaMeasurements(area, model.previewPlan(plan, size));
 
 const editorGaps = (plan, area, size, obstacles = model.rowAreas(plan)) =>
-  model.getEditorAreaMeasurements(area, model.previewPlan(plan, size), obstacles);
+  model.rowAreaGapGuides(area, model.previewPlan(plan, size), obstacles);
 
 // Each entry's colour index, as a screen reads it: its crop's among the colours of the pattern's crops.
 function entryColors(pattern, scope) {
-  const entries = model.patternComponents(pattern),
-    colors = model.createCropColorMap(model.cropColorKeys(entries.map((entry) => entry.crop)), scope);
-  return new Map(entries.map((entry) => [entry.id, colors.get(model.cropColorKey(entry.crop))]));
+  const components = model.patternComponents(pattern),
+    colors = model.createCropColorMap(model.cropColorKeys(components.map((entry) => entry.crop)), scope);
+  return new Map(components.map((entry) => [entry.id, colors.get(model.cropColorKey(entry.crop))]));
 }
 
 test('confirmed positions retain their coordinates and only occupied rows count in recorded summaries', () => {
@@ -87,7 +87,7 @@ test('repeated crops retain entry identity, partial sequence cycles and per-comp
     patternArea('alternating', {
       rowCount: 5,
       widthCm: 200,
-      pattern: { kind: 'alternating', entries: [a, secondA, b] },
+      pattern: { kind: 'alternating', components: [a, secondA, b] },
     }),
   );
   assert.equal(result.error, null);
@@ -126,18 +126,18 @@ test('occupancy regions partition the footprint and follow translated geometry',
 
 test('odd transition gaps, minimums and missing references produce deterministic points and warnings', () => {
   const area = patternArea('in-row');
-  area.pattern.entries[0].plantSpacingCm = 25;
-  area.pattern.entries[1].plantSpacingCm = 25;
-  area.pattern.entries[0].crop.plantSpacingCm = 60;
+  area.pattern.components[0].plantSpacingCm = 25;
+  area.pattern.components[1].plantSpacingCm = 25;
+  area.pattern.components[0].crop.plantSpacingCm = 60;
   const result = preview(area);
   assert.equal(result.error, null);
   assert.ok(result.warnings.some((w) => w.kind === 'transition-spacing'));
   const [first, second] = result.points.filter((p) => p.rowIndex === 0);
   assert.deepEqual([first.componentId, second.componentId], ['a', 'b']);
   assert.equal(second.yCm - first.yCm, 25);
-  area.pattern.entries[1].crop.plantSpacingCm = null;
+  area.pattern.components[1].crop.plantSpacingCm = null;
   assert.equal(preview(area).warnings.filter((w) => w.kind === 'transition-spacing').length, 0);
-  area.pattern.entries[1].crop.borderDistanceCm = 30;
+  area.pattern.components[1].crop.borderDistanceCm = 30;
   area.clearancesCm = { left: 20 };
   assert.ok(preview(area).error);
 });
@@ -145,12 +145,12 @@ test('odd transition gaps, minimums and missing references produce deterministic
 test('malformed patterns, impossible fits and aggregate candidate limits fail without partial geometry', () => {
   for (const modify of [
     (a) => (a.pattern = null),
-    (a) => (a.pattern.entries[1].id = 'a'),
-    (a) => (a.pattern.entries[1].crop.id = 'crop-a'),
-    (a) => (a.pattern.entries[0].crop.typeVersion = 0),
-    (a) => (a.pattern.entries[0].crop.cultivarId = 'missing-fields'),
-    (a) => (a.pattern.entries[0].plantSpacingCm = 0),
-    (a) => (a.pattern.entries[0].extra = 1),
+    (a) => (a.pattern.components[1].id = 'a'),
+    (a) => (a.pattern.components[1].crop.id = 'crop-a'),
+    (a) => (a.pattern.components[0].crop.typeVersion = 0),
+    (a) => (a.pattern.components[0].crop.cultivarId = 'missing-fields'),
+    (a) => (a.pattern.components[0].plantSpacingCm = 0),
+    (a) => (a.pattern.components[0].extra = 1),
     (a) => (a.rowCount = 1),
     (a) => (a.rowCount = undefined),
     (a) => (a.rowSpacingCm = NaN),
@@ -172,7 +172,7 @@ test('copying creates fresh IDs and the preview draws the pattern geometry', () 
     original = structuredClone(plan),
     copy = model.copyAreaPlan(plan);
   assert.notEqual(copy.areas[0].id, plan.areas[0].id);
-  assert.notEqual(copy.areas[0].pattern.entries[0].id, plan.areas[0].pattern.entries[0].id);
+  assert.notEqual(copy.areas[0].pattern.components[0].id, plan.areas[0].pattern.components[0].id);
   assert.deepEqual(plan, original);
   assert.equal(model.validateAreaPlan(copy, bed), null);
   assert.deepEqual(model.areaPlanFromBed({ ...bed, areaPlan: plan }), plan);
@@ -201,7 +201,7 @@ test('an invalid mulch layer in another area still leaves the row crop in ground
   const recorded = { ...bed, widthCm: 200, areaPlan: patternPlan(rows, cover) };
   const garden = { name: 'Garden', dimensions: { widthCm: 500, lengthCm: 500 }, beds: [recorded] };
   const observations = model.groundHistory(
-    [{ id: 'event', date: '2026-11-24', order: 1, document: garden }],
+    [{ id: 'record', date: '2026-11-24', order: 1, scene: garden }],
     '2026-11-24',
   );
   assert.deepEqual(
@@ -210,18 +210,18 @@ test('an invalid mulch layer in another area still leaves the row crop in ground
   );
 });
 
-test('mixed counts, task quantities, companion guidance and spatial history use every component once', () => {
+test('mixed counts, activity quantities, companion guidance and spatial history use every component once', () => {
   const area = patternArea('alternating'),
     plan = patternPlan(area),
     current = { ...bed, areaPlan: plan };
-  const recap = model.getGardenRecap([current]);
+  const recap = model.gardenTotals([current]);
   assert.equal(recap.totalPlants, 15);
   assert.deepEqual(
-    recap.plants.map((plant) => plant.plants),
+    recap.crops.map((crop) => crop.plants),
     [9, 6],
   );
   const garden = { name: 'Garden', dimensions: { widthCm: 500, lengthCm: 500 }, beds: [current] };
-  const work = model.generateTaskWork(garden, { bedId: bed.id, activity: 'planting' });
+  const work = model.generateActivityWork(garden, { bedId: bed.id, activity: 'planting' });
   assert.ok(
     work.workItems.some((item) => item.text.includes('9 Crop a plants') && item.text.includes('row sequence entry 1')),
   );
@@ -229,7 +229,7 @@ test('mixed counts, task quantities, companion guidance and spatial history use 
     work.workItems.some((item) => item.text.includes('6 Crop b plants') && item.text.includes('row sequence entry 2')),
   );
   const observations = model.groundHistory(
-    [{ id: 'event', date: '2026-11-24', order: 1, document: garden }],
+    [{ id: 'record', date: '2026-11-24', order: 1, scene: garden }],
     '2026-11-24',
   );
   assert.equal(observations.length, 2);
@@ -240,17 +240,17 @@ test('mixed counts, task quantities, companion guidance and spatial history use 
   const rule = {
     id: 'rule',
     version: 1,
-    first: { kind: 'plant', id: 'crop-a' },
-    second: { kind: 'plant', id: 'crop-b' },
+    first: { kind: 'crop', id: 'crop-a' },
+    second: { kind: 'crop', id: 'crop-b' },
     relationship: 'caution',
     notes: 'Fixture caution',
   };
-  const advice = model.planAdvice(plan, { plants: [], families: [], rules: [rule] });
+  const advice = model.areaCompanionAdvice(plan, { crops: [], families: [], rules: [rule] });
   assert.equal(advice.length, 1);
   assert.equal(advice[0].relationship, 'caution');
   assert.equal(advice[0].firstAreaId, advice[0].secondAreaId);
-  assert.equal(advice[0].firstPlant.id, 'crop-a');
-  assert.equal(advice[0].secondPlant.id, 'crop-b');
+  assert.equal(advice[0].firstCrop.id, 'crop-a');
+  assert.equal(advice[0].secondCrop.id, 'crop-b');
 });
 
 test('within-row arrangements repeat, shift or mirror three crops for any row count in both directions', () => {
@@ -268,7 +268,7 @@ test('within-row arrangements repeat, shift or mirror three crops for any row co
           rowDirection,
           widthCm: rowDirection === 'length' ? 150 : 230,
           lengthCm: rowDirection === 'length' ? 230 : 150,
-          pattern: { kind: 'in-row', sequence, entries: [component('a'), component('b'), component('c')] },
+          pattern: { kind: 'in-row', sequence, components: [component('a'), component('b'), component('c')] },
         });
         const result = preview(area);
         assert.equal(result.error, null);
@@ -307,7 +307,7 @@ test('within-row arrangements repeat, shift or mirror three crops for any row co
 
 test('within-row spacing uses the largest chosen grid gap, complete first cycles, strict schemas and bounded geometry', () => {
   const area = patternArea('in-row', { rowCount: 1 });
-  area.pattern.entries[0].plantSpacingCm = 31.1;
+  area.pattern.components[0].plantSpacingCm = 31.1;
   const result = preview(area);
   assert.equal(result.error, null);
   assert.ok(result.points.slice(1).every((point, index) => point.yCm - result.points[index].yCm === 35));
@@ -318,14 +318,14 @@ test('within-row spacing uses the largest chosen grid gap, complete first cycles
     (a) => (a.pattern.sequence = 'unknown'),
     (a) => (a.pattern.sequence = ['repeat']),
     (a) => (a.pattern.extra = true),
-    (a) => (a.pattern.entries[0].extra = 1),
+    (a) => (a.pattern.components[0].extra = 1),
   ]) {
     const invalid = structuredClone(area);
     mutation(invalid);
     assert.ok(preview(invalid).error);
   }
   const large = patternArea('in-row', { widthCm: 10000, lengthCm: 10000, rowCount: null, rowSpacingCm: 5 });
-  large.pattern.entries.forEach((entry) => (entry.plantSpacingCm = 5));
+  large.pattern.components.forEach((entry) => (entry.plantSpacingCm = 5));
   assert.deepEqual(preview(large).points, []);
   assert.deepEqual(preview(large).error, { key: 'planting.validation.tooManyPlants' });
 });
@@ -337,14 +337,14 @@ test('within-row copy, area/bed resize, splitting, measurements and work/history
     const plan = patternPlan(area),
       size = { ...bed, widthCm: 200, lengthCm: 300 },
       original = structuredClone(plan);
-    const pasted = model.getPastedArea(area, size, plan);
+    const pasted = model.pastedArea(area, size, plan);
     assert.ok(pasted);
     assert.equal(pasted.pattern.sequence, sequence);
     assert.deepEqual(
-      pasted.pattern.entries.map((entry) => entry.crop),
-      area.pattern.entries.map((entry) => entry.crop),
+      pasted.pattern.components.map((entry) => entry.crop),
+      area.pattern.components.map((entry) => entry.crop),
     );
-    assert.ok(pasted.pattern.entries.every((entry) => !area.pattern.entries.some((old) => old.id === entry.id)));
+    assert.ok(pasted.pattern.components.every((entry) => !area.pattern.components.some((old) => old.id === entry.id)));
     const resized = model.resizePlanAreas(plan, area.id, { ...area, widthCm: 150 }, size);
     assert.ok(resized);
     assert.deepEqual(resized[0].pattern, area.pattern);
@@ -365,11 +365,11 @@ test('within-row copy, area/bed resize, splitting, measurements and work/history
     const garden = { name: 'Garden', dimensions: { widthCm: 500, lengthCm: 500 }, beds: [source] };
     assert.ok(
       model
-        .generateTaskWork(garden, { bedId: bed.id, activity: 'planting' })
+        .generateActivityWork(garden, { bedId: bed.id, activity: 'planting' })
         .workItems.some((item) => item.text.includes(`within-row sequence entry 2 (${sequence})`)),
     );
     const observations = model.groundHistory(
-      [{ id: 'event', date: '2026-11-24', order: 1, document: garden }],
+      [{ id: 'record', date: '2026-11-24', order: 1, scene: garden }],
       '2026-11-24',
     );
     assert.equal(
@@ -381,36 +381,42 @@ test('within-row copy, area/bed resize, splitting, measurements and work/history
 });
 
 test('mixed crop colors distinguish all eight selections, including cultivars, and survive reorder, copies and reloads', () => {
-  const entries = Array.from({ length: 8 }, (_, i) => component(`entry-${i}`, { plantSpacingCm: 10 }));
-  entries[1].crop = { ...entries[0].crop, cultivarId: 'variety', cultivarName: 'Variety', cultivarVersion: 1 };
+  const components = Array.from({ length: 8 }, (_, i) => component(`entry-${i}`, { plantSpacingCm: 10 }));
+  components[1].crop = { ...components[0].crop, cultivarId: 'variety', cultivarName: 'Variety', cultivarVersion: 1 };
   for (const kind of ['alternating', 'in-row']) {
     const area = patternArea(kind, { widthCm: 500, lengthCm: 1000, rowCount: 8 });
-    area.pattern.entries = entries.map((entry) => structuredClone(entry));
+    area.pattern.components = components.map((entry) => structuredClone(entry));
     const plan = patternPlan(area),
       colors = entryColors(area.pattern);
     for (const dark of [false, true])
-      assert.equal(new Set([...colors.values()].map((index) => model.mixedCropColor(index, dark))).size, 8);
+      assert.equal(new Set([...colors.values()].map((index) => model.cropColorAt(index, dark))).size, 8);
     const shown = model.previewPlan(plan, area);
-    const cropColors = model.createCropColorMap(model.cropColorKeys(area.pattern.entries.map((entry) => entry.crop)));
+    const cropColors = model.createCropColorMap(
+      model.cropColorKeys(area.pattern.components.map((entry) => entry.crop)),
+    );
     const indexOf = (crop) => cropColors.get(model.cropColorKey(crop));
     assert.equal(shown.error, null);
     assert.ok(shown.points.every((point) => indexOf(point.crop) === colors.get(point.componentId)));
     assert.ok(shown.rowGuides.every((guide) => indexOf(guide.crop) === colors.get(guide.componentId)));
-    const reversed = { ...area.pattern, entries: [...area.pattern.entries].reverse() };
-    assert.deepEqual(entryColors(reversed), colors, 'reordering entries keeps their colors');
+    const reversed = { ...area.pattern, components: [...area.pattern.components].reverse() };
+    assert.deepEqual(entryColors(reversed), colors, 'reordering components keeps their colors');
     const copied = model.copyAreaPlan(plan).areas[0].pattern;
     assert.deepEqual(
-      copied.entries.map((entry) => entryColors(copied).get(entry.id)),
-      area.pattern.entries.map((entry) => colors.get(entry.id)),
+      copied.components.map((entry) => entryColors(copied).get(entry.id)),
+      area.pattern.components.map((entry) => colors.get(entry.id)),
     );
     assert.deepEqual(entryColors(JSON.parse(JSON.stringify(area.pattern))), colors);
     const repeated = {
       ...area.pattern,
-      entries: [area.pattern.entries[0], { ...area.pattern.entries[0], id: 'repeat' }, area.pattern.entries[1]],
+      components: [
+        area.pattern.components[0],
+        { ...area.pattern.components[0], id: 'repeat' },
+        area.pattern.components[1],
+      ],
     };
     const repeatedColors = entryColors(repeated);
-    assert.equal(repeatedColors.get('repeat'), repeatedColors.get(area.pattern.entries[0].id));
-    assert.notEqual(repeatedColors.get('repeat'), repeatedColors.get(area.pattern.entries[1].id));
+    assert.equal(repeatedColors.get('repeat'), repeatedColors.get(area.pattern.components[0].id));
+    assert.notEqual(repeatedColors.get('repeat'), repeatedColors.get(area.pattern.components[1].id));
   }
 });
 
@@ -424,7 +430,7 @@ test('a garden-wide crop map distinguishes more than eight crops and retains ide
         pattern: {
           kind: 'in-row',
           sequence: 'repeat',
-          entries: Array.from({ length: 8 }, (_, crop) => component(`crop-${index * 8 + crop}`)),
+          components: Array.from({ length: 8 }, (_, crop) => component(`crop-${index * 8 + crop}`)),
         },
       }),
     ),
@@ -433,11 +439,11 @@ test('a garden-wide crop map distinguishes more than eight crops and retains ide
     colors = model.createCropColorMap(model.cropColorKeys(identities));
   assert.equal(colors.size, 24);
   for (const dark of [false, true])
-    assert.equal(new Set([...colors.values()].map((index) => model.mixedCropColor(index, dark))).size, 24);
+    assert.equal(new Set([...colors.values()].map((index) => model.cropColorAt(index, dark))).size, 24);
   for (const current of beds) {
     const shown = model.previewPlan(current.areaPlan, { ...current, lengthCm: 1000 });
-    // Individual entries use the same global assignment, even in another pattern.
-    for (const entry of current.areaPlan.areas[0].pattern.entries) {
+    // Individual components use the same global assignment, even in another pattern.
+    for (const entry of current.areaPlan.areas[0].pattern.components) {
       const single = { kind: 'single', crop: entry.crop, plantSpacingCm: entry.plantSpacingCm };
       assert.equal(entryColors(single, colors).get('single'), colors.get(model.cropColorKey(entry.crop)));
     }
@@ -490,7 +496,7 @@ test('editor area gaps sum both actual borders and intervening space without cha
       assert.equal(guide.distanceCm, 40 + space);
       const reverse = editorGaps(rows, rows.areas[1], size).find((item) => item.kind === 'area-gap');
       assert.equal(reverse.distanceCm, guide.distanceCm);
-      const borders = model.actualClearances(measured(rows, rows.areas[0], size), rows.areas[0]);
+      const borders = model.measuredClearances(measured(rows, rows.areas[0], size), rows.areas[0]);
       assert.equal(borders[direction === 'length' ? 'right' : 'bottom'], 15);
       assert.equal(
         model
@@ -511,7 +517,7 @@ test('editor area gaps sum both actual borders and intervening space without cha
 
 test('area gap guides handle end-to-end mixed rows, partial shared edges and non-row blockers', () => {
   const first = patternArea('in-row', { widthCm: 100, lengthCm: 100, rowCount: 1 });
-  first.pattern.entries.forEach((entry) => (entry.plantSpacingCm = 35));
+  first.pattern.components.forEach((entry) => (entry.plantSpacingCm = 35));
   const second = patternArea('single', { id: 'second', yCm: 100, widthCm: 100, lengthCm: 100, rowCount: 1 });
   second.pattern.plantSpacingCm = 50;
   const plan = patternPlan(first, second),
@@ -574,23 +580,23 @@ test('a tight gap between two crops of an alternating pattern warns on both row 
 
 test('the widest row spacing of a pattern counts only once every entry has a crop that names one', () => {
   const wide = component('b', { crop: { ...component('b').crop, rowSpacingCm: 55 } });
-  const pattern = { kind: 'alternating', entries: [component('a'), wide] };
+  const pattern = { kind: 'alternating', components: [component('a'), wide] };
   assert.equal(model.widestRowSpacingCm(pattern), 55);
   const unnamed = component('c', { crop: { ...component('c').crop, rowSpacingCm: null } });
-  assert.equal(model.widestRowSpacingCm({ ...pattern, entries: [component('a'), unnamed] }), 0);
+  assert.equal(model.widestRowSpacingCm({ ...pattern, components: [component('a'), unnamed] }), 0);
   // A new entry copies the first one's crop details, with no crop of its own.
   const blank = component('d', { crop: { ...component('a').crop, id: '', name: '' }, plantSpacingCm: 0 });
-  assert.equal(model.widestRowSpacingCm({ ...pattern, entries: [wide, blank] }), 0);
+  assert.equal(model.widestRowSpacingCm({ ...pattern, components: [wide, blank] }), 0);
   assert.equal(model.widestRowSpacingCm(patternArea('single').pattern), 40);
 });
 
 test('the plant gap of an in-row pattern is its widest entry on the grid, once every entry has one', () => {
   const pattern = patternArea('in-row').pattern;
   assert.equal(model.inRowGapCm(pattern), 30);
-  const entries = [component('a', { plantSpacingCm: 32 }), component('b', { plantSpacingCm: 12 })];
-  assert.equal(model.inRowGapCm({ ...pattern, entries }), 35);
+  const components = [component('a', { plantSpacingCm: 32 }), component('b', { plantSpacingCm: 12 })];
+  assert.equal(model.inRowGapCm({ ...pattern, components }), 35);
   assert.equal(
-    model.inRowGapCm({ ...pattern, entries: [component('a'), component('b', { plantSpacingCm: 0 })] }),
+    model.inRowGapCm({ ...pattern, components: [component('a'), component('b', { plantSpacingCm: 0 })] }),
     null,
   );
 });

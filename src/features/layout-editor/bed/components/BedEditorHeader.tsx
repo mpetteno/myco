@@ -9,7 +9,7 @@ import { EditHistoryActions } from '@/shared/ui/EditHistoryActions';
 type BedEditorHeaderProps = {
   bed: Bed;
   /** How many plants the plan places. */
-  count: number;
+  plantCount: number;
   /** The workspace's header. */
   renderHeader: EditorHeaderRenderer;
   /** How saving the plan goes. */
@@ -21,11 +21,19 @@ type BedEditorHeaderProps = {
 };
 
 /** The bed editor's header: the bed's name and size, saving, Undo and Redo, and the way back. */
-export function BedEditorHeader({ bed, count, renderHeader, status, back, leaving, history }: BedEditorHeaderProps) {
+export function BedEditorHeader({
+  bed,
+  plantCount,
+  renderHeader,
+  status,
+  back,
+  leaving,
+  history,
+}: BedEditorHeaderProps) {
   const { t } = useI18n();
   return renderHeader({
     title: bed.name,
-    subtitle: `${bed.widthCm} × ${bed.lengthCm} cm · ${t('editor.plants', { count })}`,
+    subtitle: `${bed.widthCm} × ${bed.lengthCm} cm · ${t('editor.plants', { count: plantCount })}`,
     status:
       status.state === 'error' ? (
         <span role="alert" className="text-xs text-red-700 dark:text-red-400">

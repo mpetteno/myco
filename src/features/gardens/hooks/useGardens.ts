@@ -21,7 +21,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import type { QueryClient } from '@tanstack/react-query';
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react';
 
-import type { GardenDocument, GardenSummary, SavedGarden } from '@/domain/gardens/gardenDocument';
+import type { GardenDocument, GardenListItem, SavedGarden } from '@/domain/gardens/gardenDocument';
 import { createGarden, deleteGarden, listGardens, loadGarden } from '@/features/gardens/api/gardenRepository';
 import { gardenKey, gardenListKey } from '@/features/gardens/api/queries';
 import { leaveGarden } from '@/features/gardens/api/sharingRepository';
@@ -41,14 +41,14 @@ type Wanted = { readonly id: string } | 'none' | 'last';
 
 /** The gardens a person can open, the one open now, and what can be done with them. */
 export type GardenList = {
-  gardens: readonly GardenSummary[];
+  gardens: readonly GardenListItem[];
   active: SavedGarden | null;
   /** The address names a garden that is gone or not shared with this person, or a page the app does not have. */
   missing: 'garden' | 'page' | undefined;
   loading: boolean;
   error: string;
   editorVersion: number;
-  remember: (garden: SavedGarden) => void;
+  updateListed: (garden: SavedGarden) => void;
   choose: (id: string) => Promise<void>;
   create: (document: GardenDocument, id: string) => Promise<void>;
   remove: (garden: SavedGarden) => Promise<void>;
@@ -58,9 +58,9 @@ export type GardenList = {
   retry: () => void;
 };
 
-export function useGardens(ownerId: string): GardenList {
+export function useGardens(userId: string): GardenList {
   const { t } = useI18n();
-  const [gardens, setGardens] = useState<readonly GardenSummary[]>([]);
+  const [gardens, setGardens] = useState<readonly GardenListItem[]>([]);
   const [active, setActive] = useState<SavedGarden | null>(null);
   const [loading, setLoading] = useState(true);
   const [failure, setFailure] = useState<DataError>();
@@ -79,18 +79,18 @@ export function useGardens(ownerId: string): GardenList {
   // The gardens opened by a choice or a creation, counted: a load started before one keeps only its list.
   const openings = useRef(0);
   // A new read starts: show it as one, as the read's effect is about to begin it.
-  if (useChanged([ownerId, attempt])) {
+  if (useChanged([userId, attempt])) {
     setLoading(true);
     setFailure(undefined);
   }
 
-  function remember(garden: SavedGarden) {
+  function updateListed(garden: SavedGarden) {
     if (deleted.current.has(garden.id)) return;
     setGardens((current) => withGarden(current, garden));
     storedListChanged(client, (current) => withGarden(current, garden));
   }
 
-  function listRead(list: readonly GardenSummary[]) {
+  function listRead(list: readonly GardenListItem[]) {
     const kept = list.filter((item) => !deleted.current.has(item.id));
     setGardens(kept);
     client.setQueryData(gardenListKey, kept);
@@ -119,7 +119,7 @@ export function useGardens(ownerId: string): GardenList {
     let alive = true;
     const read = ++latestList.current;
     const opening = openings.current;
-    openFirstGarden(ownerId, deleted.current, wantedGarden(latestPlace.current)).then(
+    openFirstGarden(userId, deleted.current, wantedGarden(latestPlace.current)).then(
       ({ list, garden }) => {
         if (!alive) return;
         if (read === latestList.current) onListRead(list);
@@ -140,16 +140,16 @@ export function useGardens(ownerId: string): GardenList {
     return () => {
       alive = false;
     };
-  }, [ownerId, attempt, latestPlace, navigate]);
+  }, [userId, attempt, latestPlace, navigate]);
 
   useLayoutEffect(() => {
-    if (!loading && !failure) writeActiveGarden(ownerId, active?.id ?? null);
-  }, [ownerId, active?.id, loading, failure]);
+    if (!loading && !failure) writeActiveGarden(userId, active?.id ?? null);
+  }, [userId, active?.id, loading, failure]);
 
   // Opens `garden` and goes to its address, unless the address already names it: a new entry
   // when another garden was open, else in the place of the current one.
   function open(garden: SavedGarden) {
-    remember(garden);
+    updateListed(garden);
     openings.current += 1;
     answered.current = garden.id;
     setActive(garden);
@@ -194,7 +194,7 @@ export function useGardens(ownerId: string): GardenList {
     loading,
     error,
     editorVersion,
-    remember,
+    updateListed,
     choose,
     create,
     remove,
@@ -205,7 +205,7 @@ export function useGardens(ownerId: string): GardenList {
 }
 
 // The list with `garden` in the place of the one with its id, or added.
-function withGarden(list: readonly GardenSummary[], garden: SavedGarden): readonly GardenSummary[] {
+function withGarden(list: readonly GardenListItem[], garden: SavedGarden): readonly GardenListItem[] {
   return list.some((item) => item.id === garden.id)
     ? list.map((item) => (item.id === garden.id ? garden : item))
     : [...list, garden];
@@ -215,10 +215,10 @@ function withGarden(list: readonly GardenSummary[], garden: SavedGarden): readon
 // opened, renamed, deleted or left here; it stays as old as its last read.
 function storedListChanged(
   client: QueryClient,
-  change: (current: readonly GardenSummary[]) => readonly GardenSummary[],
+  change: (current: readonly GardenListItem[]) => readonly GardenListItem[],
 ) {
   const updatedAt = client.getQueryState(gardenListKey)?.dataUpdatedAt;
-  client.setQueryData<readonly GardenSummary[]>(gardenListKey, (current) => current && change(current), {
+  client.setQueryData<readonly GardenListItem[]>(gardenListKey, (current) => current && change(current), {
     updatedAt,
   });
 }
@@ -245,14 +245,14 @@ function missingPlace(place: Place, open: SavedGarden | null): GardenList['missi
 // open, unless it is gone or no longer shared, else the first. Gardens deleted meanwhile are
 // left out.
 async function openFirstGarden(
-  ownerId: string,
+  userId: string,
   deleted: ReadonlySet<string>,
   wanted: Wanted,
-): Promise<{ list: GardenSummary[]; garden: SavedGarden | null }> {
+): Promise<{ list: GardenListItem[]; garden: SavedGarden | null }> {
   let list = (await listGardens()).filter((item) => !deleted.has(item.id));
   if (wanted === 'none') return { list, garden: null };
   const linked = typeof wanted === 'object';
-  const firstId = linked ? wanted.id : readActiveGarden(ownerId);
+  const firstId = linked ? wanted.id : readActiveGarden(userId);
   const listed = list.find((item) => item.id === firstId);
   let garden: SavedGarden | null = null;
   if (listed) {

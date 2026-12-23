@@ -1,6 +1,6 @@
 import { useRef } from 'react';
 
-import { noteTargetKindLabels, targetKey } from '@/domain/notes/noteModel';
+import { noteTargetKindLabels, noteTargetKey } from '@/domain/notes/notes';
 import { useGardenNotes } from '@/features/notes/hooks/useGardenNotes';
 import type { NotesDisplay, NotesEvents, NotesGarden, NotesOpening } from '@/features/notes/types/gardenNotes';
 import { useI18n } from '@/shared/i18n/I18nProvider';
@@ -26,22 +26,22 @@ export function GardenNotes({ garden, opening = {}, display = {}, onClose, event
   const { t } = useI18n();
   const heading = useRef<HTMLHeadingElement>(null);
   const scroll = useRef<HTMLDivElement>(null);
-  const notes = useGardenNotes({ garden, opening, display, onClose, events, heading, scroll });
-  const { screen, filters, pending } = notes;
+  const notesScreen = useGardenNotes({ garden, opening, display, onClose, events, heading, scroll });
+  const { screen, filters, pending } = notesScreen;
   const { location, kind, category } = filters.applied;
   const { target } = opening;
-  const { phone } = display;
+  const { phoneLayout } = display;
   const subtitle = target
     ? `${garden.name} · ${'label' in target ? target.label : t(noteTargetKindLabels[target.kind])}`
     : garden.name;
 
   const header = (
     <NotesHeader
-      notes={notes}
+      notesScreen={notesScreen}
       heading={heading}
       subtitle={subtitle}
       backLabel={opening.backLabel}
-      phone={phone}
+      phoneLayout={phoneLayout}
       onClose={onClose}
       onChooseGardens={events.onChooseGardens}
     />
@@ -49,39 +49,41 @@ export function GardenNotes({ garden, opening = {}, display = {}, onClose, event
   const composer = screen && screen.kind !== 'delete' && (
     <NoteForm
       garden={garden}
-      note={notes.note}
-      initialTarget={notes.initialTarget}
+      note={notesScreen.note}
+      initialTarget={notesScreen.initialTarget}
       pending={pending}
-      dirty={notes.dirty}
-      events={notes.formEvents}
-      phone={phone}
+      dirty={notesScreen.dirty}
+      events={notesScreen.formEvents}
+      phoneLayout={phoneLayout}
     />
   );
-  const deletion = screen?.kind === 'delete' && <NoteDeleteConfirm onDelete={notes.remove} onCancel={notes.goBack} />;
+  const deletion = screen?.kind === 'delete' && (
+    <NoteDeleteConfirm onDelete={notesScreen.remove} onCancel={notesScreen.goBack} />
+  );
   const filterFields = (
     <NoteFilterFields
       filters={filters}
       targets={garden.targets}
       fixedTarget={!!target}
-      phone={phone}
-      onRefresh={notes.reload}
+      phoneLayout={phoneLayout}
+      onRefresh={notesScreen.reload}
     />
   );
   const feed = (
     <NotesFeed
-      key={`${location ? targetKey(location) : ''}:${kind}:${category}`}
+      key={`${location ? noteTargetKey(location) : ''}:${kind}:${category}`}
       garden={garden}
-      filters={notes.feedFilters}
-      onAction={notes.openScreen}
-      asked={notes.listRead}
-      phone={phone}
+      filters={notesScreen.feedFilters}
+      onAction={notesScreen.openScreen}
+      asked={notesScreen.listRead}
+      phoneLayout={phoneLayout}
     />
   );
 
-  if (phone) {
+  if (phoneLayout) {
     const page = (
       <PhoneNotesPage
-        notes={notes}
+        notesScreen={notesScreen}
         scroll={scroll}
         header={header}
         screen={composer || deletion}
@@ -108,8 +110,8 @@ export function GardenNotes({ garden, opening = {}, display = {}, onClose, event
           {composer}
           {deletion}
           {/* Kept mounted behind a form, so the feed keeps the pages it has loaded. */}
-          {notes.listShown && (
-            <div className="space-y-5" hidden={notes.screenOpen} inert={notes.screenOpen}>
+          {notesScreen.listShown && (
+            <div className="space-y-5" hidden={notesScreen.screenOpen} inert={notesScreen.screenOpen}>
               {filterFields}
               {feed}
             </div>

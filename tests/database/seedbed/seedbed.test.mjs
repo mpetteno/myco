@@ -65,8 +65,8 @@ after(() => db.close());
 test('draft seedbeds persist with garden permissions and stay out of scheduled and recorded layouts', async () => {
   const id = crypto.randomUUID();
   const link = { bedId: bed.id, areaId: cropArea.id, cropKey: cropArea.pattern.crop.id, transplantOnly: true };
-  const plant = { id: link.cropKey, name: cropArea.pattern.crop.name, typeVersion: 1 };
-  const draftSeedbed = { links: [link], manual: [{ crop: plant, seeds: 4 }] };
+  const crop = { id: link.cropKey, name: cropArea.pattern.crop.name, typeVersion: 1 };
+  const draftSeedbed = { links: [link], manual: [{ crop, seeds: 4 }] };
   const document = { ...gardenDocument, seedbed: draftSeedbed };
   const saveDraft = (version, next, request = crypto.randomUUID()) =>
     row('select * from public.save_garden_draft($1,$2,$3,$4,$5,$6)', [
@@ -82,11 +82,11 @@ test('draft seedbeds persist with garden permissions and stay out of scheduled a
   assert.deepEqual((await saveDraft(null, document)).document.seedbed, draftSeedbed);
   const duplicateLink = { ...document, seedbed: { ...draftSeedbed, links: [link, link] } };
   await rejectsWith(saveDraft(1, duplicateLink), '23514');
-  const fractionalBuffer = { ...document, seedbed: { ...draftSeedbed, manual: [{ crop: plant, seeds: 1.5 }] } };
+  const fractionalBuffer = { ...document, seedbed: { ...draftSeedbed, manual: [{ crop, seeds: 1.5 }] } };
   await rejectsWith(saveDraft(1, fractionalBuffer), '23514');
   await db.as(editor);
   assert.deepEqual((await readDraft()).document.seedbed, draftSeedbed);
-  const changed = { ...draftSeedbed, manual: [{ crop: plant, seeds: 6 }] };
+  const changed = { ...draftSeedbed, manual: [{ crop, seeds: 6 }] };
   const request = crypto.randomUUID();
   const saved = await saveDraft(1, { ...document, seedbed: changed }, request);
   assert.deepEqual(saved.document.seedbed, changed);
@@ -118,15 +118,15 @@ test('recorded seedbed work freezes the draft, deducts actual work, and rejects 
   await db.query('select public.share_garden($1,$2)', [gardenId, 'editor@example.test']);
   const draftId = crypto.randomUUID();
   const cropKey = cropArea.pattern.crop.id;
-  const plant = { id: cropKey, name: cropArea.pattern.crop.name, typeVersion: 1 };
-  const otherCultivar = { ...plant, cultivarId: 'other', cultivarName: 'Other cultivar', cultivarVersion: 1 };
+  const crop = { id: cropKey, name: cropArea.pattern.crop.name, typeVersion: 1 };
+  const otherCultivar = { ...crop, cultivarId: 'other', cultivarName: 'Other cultivar', cultivarVersion: 1 };
   const source = { bedId: bed.id, bedName: bed.name, areaId: cropArea.id, areaNumber: 1, count: 12 };
   const document = {
     ...gardenDocument,
     seedbed: {
       links: [{ bedId: bed.id, areaId: cropArea.id, cropKey, transplantOnly: true }],
       manual: [
-        { crop: plant, seeds: 4 },
+        { crop, seeds: 4 },
         { crop: otherCultivar, seeds: 5 },
       ],
     },
@@ -158,7 +158,7 @@ test('recorded seedbed work freezes the draft, deducts actual work, and rejects 
             activityType: type,
             plannedDate: date,
             title: type,
-            seedbedPlan: lines,
+            seedbedLines: lines,
             ...(type === 'transplant' ? { bedId: bed.id, areaId: cropArea.id, transplantBatch: batch } : {}),
           },
         ],
@@ -166,15 +166,15 @@ test('recorded seedbed work freezes the draft, deducts actual work, and rejects 
       )
     )[0];
   const wantSow = [
-    { crop: plant, planned: 16, buffer: 4, sources: [source] },
+    { crop, planned: 16, buffer: 4, sources: [source] },
     { crop: otherCultivar, planned: 5, buffer: 5, sources: [] },
   ];
-  const wantTransplant = [{ crop: plant, planned: 12, buffer: 0, sources: [source] }];
+  const wantTransplant = [{ crop, planned: 12, buffer: 0, sources: [source] }];
   const positions = ['0:0:0', '0:0:1', '0:0:2', '0:0:3', '0:0:4', '0:0:5'].flatMap((id) => [id, `1${id.slice(1)}`]);
   const batch = { cropKey, source: 'seedbed', positions, seedbedCount: 12 };
   const sowRequestId = crypto.randomUUID();
   const sow = await plan('seedbed_sowing', '2026-03-01', wantSow, sowRequestId);
-  assert.deepEqual(sow.seedbed_plan, wantSow);
+  assert.deepEqual(sow.seedbed_lines, wantSow);
   assert.equal(sow.planned_snapshot.seedbed, undefined);
   assert.equal((await plan('seedbed_sowing', '2026-03-01', wantSow, sowRequestId)).id, sow.id);
   await rejectsWith(plan('seedbed_sowing', '2026-03-01', [{ ...wantSow[0], planned: 15 }, wantSow[1]]), 'P4502');
@@ -193,10 +193,10 @@ test('recorded seedbed work freezes the draft, deducts actual work, and rejects 
     '[]',
   ]);
   const items = (actual, lost = 0, discarded = 0) => ({ actual, lost, discarded });
-  const complete = (task, date, quantities, request = crypto.randomUUID()) =>
+  const complete = (activity, date, quantities, request = crypto.randomUUID()) =>
     row(
       "select (jsonb_populate_record(null::public.garden_activities, public.complete_garden_activity($1,$2,1,$3,$4,'UTC',$5,true,$6)->'activity')).*",
-      [gardenId, task.id, request, date, '', quantities === null ? null : JSON.stringify(quantities)],
+      [gardenId, activity.id, request, date, '', quantities === null ? null : JSON.stringify(quantities)],
     );
   const adjust = (kind, date, count, request = crypto.randomUUID(), crop = cropKey) =>
     row(

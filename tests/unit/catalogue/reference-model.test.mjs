@@ -31,13 +31,13 @@ const cultivar = {
 
 const catalogue = {
   families: [{ id: crop.familyId, name: 'Cucurbitaceae', version: 1 }],
-  plants: [crop],
+  crops: [crop],
   cultivars: [cultivar],
   rules: [],
 };
 
 test('cultivars inherit independently and snapshots retain crop identity, cultivar identity and effective spacing', () => {
-  const snapshot = model.snapshotPlant(crop, catalogue, cultivar);
+  const snapshot = model.snapshotCrop(crop, catalogue, cultivar);
   assert.equal(snapshot.id, crop.id);
   assert.equal(snapshot.name, crop.name);
   assert.equal(snapshot.cultivarId, cultivar.id);
@@ -50,7 +50,7 @@ test('cultivars inherit independently and snapshots retain crop identity, cultiv
   assert.equal(snapshot.cultivarName, 'Crimson Sweet');
 });
 
-test('a crop is grown with its variety’s values, else its own, else its family’s spacing', () => {
+test('a crop is grown with its cultivar’s values, else its own, else its family’s spacing', () => {
   const family = {
     id: 'cucurbits',
     name: 'Cucurbitaceae',
@@ -81,7 +81,7 @@ test('a crop is grown with its variety’s values, else its own, else its family
     livingMulchEnabled: false,
     moonPreference: 'waxing',
   });
-  // A variety's own moon, "any" included, replaces its crop's; an empty one inherits it.
+  // A cultivar's own moon, "any" included, replaces its crop's; an empty one inherits it.
   assert.equal(model.effectiveCrop(own, { ...variety, moonPreference: 'any' }).moonPreference, 'any');
   assert.equal(model.effectiveCrop(own, { ...variety, moonPreference: null }).moonPreference, 'waxing');
   // Nothing set anywhere: no spacing, no living mulch, any moon.
@@ -96,7 +96,7 @@ test('a crop is grown with its variety’s values, else its own, else its family
   assert.throws(() => model.effectiveCrop(own, { ...variety, cropId: 'wrong' }), /does not belong/);
 });
 
-test('a variety’s care inherits each empty value from its crop’s and holds only care values', () => {
+test('a cultivar’s care inherits each empty value from its crop’s and holds only care values', () => {
   const row = (values) => ({
     id: values.cultivar_id ?? 'crop-care',
     version: 1,
@@ -242,22 +242,22 @@ test('linked lists deduplicate inherited targets using the most specific relatio
   };
   const catalogue = {
     families: [],
-    plants: [{ id: 'crop', familyId: 'family', name: 'Crop', notes: '', version: 1 }],
+    crops: [{ id: 'crop', familyId: 'family', name: 'Crop', notes: '', version: 1 }],
     cultivars: [{ id: 'variety', cropId: 'crop', name: 'Variety', notes: '', version: 1 }],
     rules: [
       {
         id: 'broad',
         version: 1,
         first: { kind: 'family', id: 'family' },
-        second: { kind: 'plant', id: 'other' },
+        second: { kind: 'crop', id: 'other' },
         relationship: 'caution',
         notes: '',
       },
       {
         id: 'specific',
         version: 1,
-        first: { kind: 'plant', id: 'crop' },
-        second: { kind: 'plant', id: 'other' },
+        first: { kind: 'crop', id: 'crop' },
+        second: { kind: 'crop', id: 'other' },
         relationship: 'companion',
         notes: '',
       },
@@ -269,16 +269,16 @@ test('linked lists deduplicate inherited targets using the most specific relatio
   assert.equal(draft.rows.filter((row) => row.table === 'rotation_rules').length, 1);
   assert.equal(draft.rows.find((row) => row.table === 'rotation_rules').values.relationship, 'favourable_after');
   const moved = model.linkCropRelationship(draft, draft, 'companion_rules', {
-    target: 'plant:other',
+    target: 'crop:other',
     relationship: 'caution',
   });
   const changes = model.cropChanges(moved, draft, 'crop', 'variety');
   assert.equal(changes.length, 1);
   assert.equal(changes[0].id, null);
   assert.equal(changes[0].source_id, 'specific');
-  assert.equal(changes[0].details.cultivar_a_id, 'variety');
+  assert.equal(changes[0].details.cultivar_b_id, 'variety');
   assert.deepEqual(
-    model.linkCropRelationship(moved, draft, 'companion_rules', { target: 'plant:other', relationship: 'companion' }),
+    model.linkCropRelationship(moved, draft, 'companion_rules', { target: 'crop:other', relationship: 'companion' }),
     draft,
   );
   assert.deepEqual(

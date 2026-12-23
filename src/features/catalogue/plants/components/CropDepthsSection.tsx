@@ -1,4 +1,4 @@
-import type { CropEditorActions, CropEditorView } from '@/features/catalogue/plants/types/cropEditorScope';
+import type { CropEditorActions, CropEditorView } from '@/features/catalogue/plants/types/cropEditorView';
 import type { EditorRow } from '@/features/catalogue/plants/utils/cropEditor';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
@@ -6,13 +6,13 @@ import { CropDepthRow } from './CropDepthRow';
 import { CropEditorSection } from './CropEditorSection';
 
 type Props = {
-  editor: CropEditorView;
+  view: CropEditorView;
   /** The draft's depth rows. */
   rows: readonly EditorRow[];
   actions: CropEditorActions;
 };
 
-export function CropDepthsSection({ editor, rows, actions }: Props) {
+export function CropDepthsSection({ view, rows, actions }: Props) {
   const { t } = useI18n();
   return (
     <CropEditorSection
@@ -22,7 +22,7 @@ export function CropDepthsSection({ editor, rows, actions }: Props) {
     >
       <div className="space-y-3">
         {rows.map((row) => (
-          <CropDepthRow key={row.key} editor={editor} row={row} actions={actions} />
+          <CropDepthRow key={row.key} view={view} row={row} actions={actions} />
         ))}
       </div>
     </CropEditorSection>

@@ -7,10 +7,10 @@ import type { MulchCatalogue } from '@/domain/catalogue/mulchCatalogue';
 import { mulchRead } from '@/features/catalogue/api/queries';
 import { useCatalogueSection } from '@/features/catalogue/hooks/useCatalogueSection';
 import type { CatalogueSectionLoad } from '@/features/catalogue/hooks/useCatalogueSection';
-import { useWithPlants } from '@/features/catalogue/hooks/useWithPlants';
+import { useWithPlantCatalogue } from '@/features/catalogue/hooks/useWithPlantCatalogue';
 
 /** The mulch catalogue; `onReset` runs before each reload the section asks for. */
 export function useMulchCatalogue(onReset: () => void): CatalogueSectionLoad<MulchCatalogue> {
-  const read = useWithPlants(mulchRead);
+  const read = useWithPlantCatalogue(mulchRead);
   return useCatalogueSection(read, onReset);
 }

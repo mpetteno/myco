@@ -6,7 +6,7 @@ import { cleanupModules, loadModule } from '../../support/loader.mjs';
 
 const { listedPlan, reviewedWork, sowingDate } = await loadModule('src/domain/activities/planReview.ts', 'plan-review');
 
-const { rowProblem, rowsEdited, scheduleRowOf, transplantEditsPending } = await loadModule(
+const { rowProblem, rowsEdited, activityToSchedule, transplantEditsPending } = await loadModule(
   'src/domain/activities/planChecks.ts',
   'plan-checks',
 );
@@ -18,10 +18,10 @@ const { calendarItems, groupedPlanItems, groupStatus, visibleGroups } = await lo
 
 const { rowsReadyToSchedule } = await loadModule('src/domain/activities/planPositions.ts', 'plan-ready');
 
-const { seedbedProjection } = await loadModule('src/domain/activities/plannerSeedbed.ts', 'plan-projection');
+const { seedbedProjection } = await loadModule('src/domain/activities/planSeedbed.ts', 'plan-projection');
 
-const { newPlannerRow, pairedCut, withDraftDetails } = await loadModule(
-  'src/domain/activities/planRowFactory.ts',
+const { draftActivityFromProposal, pairedCut, withDraftDetails } = await loadModule(
+  'src/domain/activities/newDraftActivities.ts',
   'plan-row-factory',
 );
 
@@ -67,7 +67,7 @@ test('reviewed work is sorted by what became of it, and done work of another ver
   const work = reviewedWork({ related }, 3);
 
   assert.deepEqual(
-    work.related.map((item) => item.id),
+    work.planned.map((item) => item.id),
     ['planned'],
   );
   assert.deepEqual(
@@ -127,19 +127,19 @@ test('the day of a sowing is the day it was done, else its calendar day, else th
   assert.equal(sowingDate(undefined, byId, rows), '');
 });
 
-test('a row goes to the calendar without its id, suggestion and crop key, with the batch of its position plan', () => {
-  const plain = scheduleRowOf(row('plain', { suggestion: { type: 'other' } }), undefined);
-  assert.equal('id' in plain || 'suggestion' in plain, false);
+test('a row goes to the calendar without its id, proposal and crop key, with the batch of its position plan', () => {
+  const plain = activityToSchedule(row('plain', { proposal: { type: 'other' } }), undefined);
+  assert.equal('id' in plain || 'proposal' in plain, false);
   assert.equal(plain.title, 'plain');
 
-  const transplant = scheduleRowOf(row('transplant', { activityType: 'transplant' }), {
+  const transplant = activityToSchedule(row('transplant', { activityType: 'transplant' }), {
     batch: batch(['a', 'b']),
     available: ['a', 'b'],
   });
   assert.equal('transplantCropKey' in transplant, false);
   assert.deepEqual(transplant.transplantBatch, batch(['a', 'b']));
 
-  const sowing = scheduleRowOf(row('sowing', { greenManureDraft: { profile: 'autumn', cutDate: '' } }), undefined);
+  const sowing = activityToSchedule(row('sowing', { greenManureDraft: { profile: 'autumn', cutDate: '' } }), undefined);
   assert.equal(sowing.greenManureSowing, true);
   assert.equal('greenManureDraft' in sowing, false);
 
@@ -147,8 +147,8 @@ test('a row goes to the calendar without its id, suggestion and crop key, with t
     cutParentId: 'sowing',
     greenManureCut: { profile: 'autumn', sowingId: 'sowing' },
   });
-  assert.equal(scheduleRowOf(cutRow, undefined, new Set(['sowing'])).greenManureCut.sowingId, undefined);
-  assert.equal(scheduleRowOf(cutRow, undefined).greenManureCut.sowingId, 'sowing');
+  assert.equal(activityToSchedule(cutRow, undefined, new Set(['sowing'])).greenManureCut.sowingId, undefined);
+  assert.equal(activityToSchedule(cutRow, undefined).greenManureCut.sowingId, 'sowing');
 });
 
 test('a row is refused for its quantities, its positions, its fields, then for the order of a cut and its sowing', () => {
@@ -162,42 +162,42 @@ test('a row is refused for its quantities, its positions, its fields, then for t
     ...details,
   });
   const line = (planned, sources = []) => ({ crop: leek, planned, buffer: 0, sources });
-  const sowing = (seedbedPlan, details = {}) =>
-    row('sowing', { activityType: 'seedbed_sowing', seedbedPlan, ...details });
+  const sowing = (seedbedLines, details = {}) =>
+    row('sowing', { activityType: 'seedbed_sowing', seedbedLines, ...details });
   const destination = { bedId: 'bed', areaId: 'rows', count: 4 };
 
   assert.equal(rowProblem(row('fine'), check()), undefined);
-  assert.equal(rowProblem(row('undated', { plannedDate: '' }), check()), 'timeline.activityReviewInvalid');
+  assert.equal(rowProblem(row('undated', { plannedDate: '' }), check()), 'planning.invalidDetails');
   assert.equal(
     rowProblem(sowing([line(4, [destination])]), check({ referencesLoaded: false })),
     'seedbed.loadingSurvival',
   );
   assert.equal(rowProblem(sowing([line(1.5)]), check()), 'seedbed.checkQuantities');
-  assert.equal(rowProblem(sowing([]), check()), 'timeline.activityReviewInvalid');
+  assert.equal(rowProblem(sowing([]), check()), 'planning.invalidDetails');
 
   const transplant = row('transplant', {
     activityType: 'transplant',
     transplantCropKey: 'leek',
-    seedbedPlan: [line(2)],
+    seedbedLines: [line(2)],
   });
   const plan = (positions, available = positions) => ({ batch: batch(positions), available });
   assert.equal(rowProblem(transplant, check({ positionPlan: plan(['a']) })), undefined);
-  assert.equal(rowProblem(transplant, check({ positionPlan: plan([]) })), 'timeline.invalidTransplantPositions');
+  assert.equal(rowProblem(transplant, check({ positionPlan: plan([]) })), 'activity.invalidTransplantPositions');
   assert.equal(
     rowProblem({ ...transplant, transplantCropKey: 'kale' }, check({ positionPlan: plan(['a']) })),
-    'timeline.invalidTransplantPositions',
+    'activity.invalidTransplantPositions',
   );
   assert.equal(
     rowProblem(transplant, check({ positionPlan: plan(['a'], ['b']) })),
-    'timeline.invalidTransplantPositions',
+    'activity.invalidTransplantPositions',
   );
 
   const cutRow = row('cut', { cutParentId: 'sowing', greenManureCut: { profile: 'autumn', sowingId: 'sowing' } });
   assert.equal(rowProblem(cutRow, check()), 'greenManure.scheduleSowingFirst');
-  assert.equal(rowProblem(cutRow, check({ record: true })), 'greenManure.waitForSowing');
+  assert.equal(rowProblem(cutRow, check({ recordingDone: true })), 'greenManure.waitForSowing');
   const together = check({ batchIds: new Set(['sowing']) });
   assert.equal(rowProblem(cutRow, together), undefined);
-  assert.equal(rowProblem(cutRow, { ...together, record: true }), 'greenManure.waitForSowing');
+  assert.equal(rowProblem(cutRow, { ...together, recordingDone: true }), 'greenManure.waitForSowing');
   assert.equal(rowProblem(cutRow, { ...together, sowingDate: () => '2026-05-01' }), 'greenManure.cutDateOrder');
 });
 
@@ -223,24 +223,24 @@ test('the plan is edited once a row is new or saves differently; a transplant ed
   assert.equal(rowsEdited([{ ...initial[0], notes: 'more' }, initial[1]], initial), true);
   assert.equal(rowsEdited([...initial, row('c')], initial), true);
 
-  const task = { transplantBatch: batch(['a', 'b']) };
+  const activity = { transplantBatch: batch(['a', 'b']) };
   assert.equal(transplantEditsPending([]), false);
-  assert.equal(transplantEditsPending([{ task, batch: batch(['a', 'b']) }]), false);
-  assert.equal(transplantEditsPending([{ task, batch: batch(['a']) }]), true);
-  assert.equal(transplantEditsPending([{ task, batch: batch(['a', 'b'], { seedbedCount: 1 }) }]), true);
+  assert.equal(transplantEditsPending([{ activity, batch: batch(['a', 'b']) }]), false);
+  assert.equal(transplantEditsPending([{ activity, batch: batch(['a']) }]), true);
+  assert.equal(transplantEditsPending([{ activity, batch: batch(['a', 'b'], { seedbedCount: 1 }) }]), true);
 });
 
 test('a transplant edit that only reorders its positions is not pending', () => {
-  const task = { transplantBatch: batch(['a', 'b', 'c']) };
-  assert.equal(transplantEditsPending([{ task, batch: batch(['c', 'a', 'b']) }]), false);
-  assert.equal(transplantEditsPending([{ task, batch: batch(['c', 'a', 'd']) }]), true);
+  const activity = { transplantBatch: batch(['a', 'b', 'c']) };
+  assert.equal(transplantEditsPending([{ activity, batch: batch(['c', 'a', 'b']) }]), false);
+  assert.equal(transplantEditsPending([{ activity, batch: batch(['c', 'a', 'd']) }]), true);
 });
 
 test('cards stand once in the list; a transplant card has work left while a draft has or can take positions', () => {
   const draft = (id, details = {}) => ({ id, kind: 'draft', row: row(id, details) });
-  const scheduled = (id) => ({ id, kind: 'scheduled', row: activity(id, 'planned') });
+  const scheduled = (id) => ({ id, kind: 'scheduled', activity: activity(id, 'planned') });
   const items = [scheduled('first'), draft('second'), draft('alone'), draft('third')];
-  const card = { id: 'card', kind: 'transplant-card', row: {}, items: [items[0], items[1], items[3]] };
+  const card = { id: 'card', kind: 'transplant-card', proposal: {}, items: [items[0], items[1], items[3]] };
   const transplants = new Map([
     ['first', card],
     ['second', card],
@@ -258,7 +258,7 @@ test('cards stand once in the list; a transplant card has work left while a draf
   assert.equal(groupStatus(items[2], new Map()), 'remaining');
   assert.equal(groupStatus(card, new Map()), 'scheduled');
   assert.equal(groupStatus(card, new Map([['second', { batch: batch([]), available: ['a'] }]])), 'remaining');
-  const sowings = { id: 'sowings', kind: 'sowing-card', row: {}, items: [scheduled('sown')] };
+  const sowings = { id: 'sowings', kind: 'sowing-card', proposal: {}, items: [scheduled('sown')] };
   assert.equal(groupStatus(sowings, new Map()), 'scheduled');
   assert.equal(groupStatus({ ...sowings, items: [draft('to-sow')] }, new Map()), 'remaining');
 
@@ -295,7 +295,7 @@ test('a transplant into an area the planner cannot lay out asks to fix the area 
   const transplant = row('unplaced', {
     activityType: 'transplant',
     areaId: 'rows',
-    seedbedPlan: [{ crop: leek, planned: 2, buffer: 0, sources: [] }],
+    seedbedLines: [{ crop: leek, planned: 2, buffer: 0, sources: [] }],
   });
   const check = {
     gardenId: 'garden',
@@ -333,26 +333,26 @@ test('rows are left alone without seedbed changes, and a transplant added by han
   assert.equal(project(sowing), sowing);
   assert.equal(project(batchRow), batchRow);
   assert.deepEqual(
-    project(manual).seedbedPlan.map((line) => [line.crop.id, line.sources.map((source) => source.areaId)]),
+    project(manual).seedbedLines.map((line) => [line.crop.id, line.sources.map((source) => source.areaId)]),
     [[area.pattern.crop.id, ['rows']]],
   );
 });
 
-const language = { t: (key) => key, locale: 'en', display: { plant: (plant) => plant.name } };
+const language = { t: (key) => key, locale: 'en', display: { crop: (crop) => crop.name } };
 
 const context = {
   source: { garden: { id: 'garden', beds: [] }, version: 3 },
   review: { base: { beds: [] }, related: [] },
 };
 
-test('a new row carries its suggestion only when the review proposed it; saved details never move it', () => {
-  const suggestion = { type: 'seedbed_sowing', seedbedPlan: [{ crop: leek, planned: 4, buffer: 0, sources: [] }] };
+test('a new row carries its proposal only when the review proposed it; saved details never move it', () => {
+  const proposal = { type: 'seedbed_sowing', seedbedLines: [{ crop: leek, planned: 4, buffer: 0, sources: [] }] };
 
-  const proposed = newPlannerRow(suggestion, { automatic: true }, context, language);
-  const byHand = newPlannerRow(suggestion, { automatic: false }, context, language);
+  const proposed = draftActivityFromProposal(proposal, { automatic: true }, context, language);
+  const byHand = draftActivityFromProposal(proposal, { automatic: false }, context, language);
 
-  assert.equal(proposed.suggestion, suggestion);
-  assert.equal(byHand.suggestion, undefined);
+  assert.equal(proposed.proposal, proposal);
+  assert.equal(byHand.proposal, undefined);
   assert.notEqual(proposed.id, byHand.id);
   assert.equal(proposed.activityType, 'seedbed_sowing');
   assert.equal(proposed.bedId, '');
@@ -383,19 +383,19 @@ test('a layout proposal lists one work item for each change, and its recap gives
     { facet: 'area', before: null, after: {} },
     { facet: 'prepare-area', before: {}, after: {} },
   ];
-  const suggestion = { type: 'layout', bedId: '', changes };
+  const proposal = { type: 'layout', bedId: '', changes };
 
-  const { workRecap, workItems } = newPlannerRow(suggestion, { automatic: true }, context, language);
+  const { workRecap, workItems } = draftActivityFromProposal(proposal, { automatic: true }, context, language);
 
   assert.deepEqual(
     workItems.map((item) => item.text),
-    ['timeline.layoutAdd', 'timeline.layoutClear'],
+    ['work.layoutAdd', 'work.layoutClear'],
   );
-  assert.equal(workRecap, 'timeline.layoutAdd\ntimeline.layoutClear');
-  const plain = newPlannerRow({ type: 'layout', bedId: '' }, { automatic: true }, context, language);
+  assert.equal(workRecap, 'work.layoutAdd\nwork.layoutClear');
+  const plain = draftActivityFromProposal({ type: 'layout', bedId: '' }, { automatic: true }, context, language);
   assert.deepEqual(
     plain.workItems.map((item) => item.text),
-    ['timeline.layoutInstructions'],
+    ['work.layoutInstructions'],
   );
 });
 

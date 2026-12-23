@@ -17,7 +17,7 @@ type Props = {
 export function InRowSequenceFields({ pattern, colorFor, onChange }: Props) {
   const { t } = useI18n();
   const display = useCatalogueText();
-  const components = pattern.entries;
+  const components = pattern.components;
   const gap = inRowGapCm(pattern);
   return (
     <>
@@ -34,14 +34,15 @@ export function InRowSequenceFields({ pattern, colorFor, onChange }: Props) {
       </SelectField>
       <div aria-label={t('editor.sequenceExample')} className="rounded-lg bg-stone-100 p-3 text-sm dark:bg-stone-800">
         <ul aria-label={t('editor.cropColors')} className="flex flex-wrap gap-x-3 gap-y-1">
-          {components.map((entry, index) => (
-            <li key={entry.id} className="inline-flex items-center gap-1.5">
+          {components.map((component, index) => (
+            <li key={component.id} className="inline-flex items-center gap-1.5">
               <span
                 aria-hidden="true"
                 className="h-3 w-3 shrink-0 rounded-full"
-                style={{ backgroundColor: colorFor(entry.id) }}
+                style={{ backgroundColor: colorFor(component.id) }}
               />
-              {String.fromCharCode(65 + index)}: {entry.crop.id ? display.plant(entry.crop) : t('editor.chooseCrop')}
+              {String.fromCharCode(65 + index)}:{' '}
+              {component.crop.id ? display.crop(component.crop) : t('editor.chooseCrop')}
             </li>
           ))}
         </ul>

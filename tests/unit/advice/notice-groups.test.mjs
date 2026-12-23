@@ -7,7 +7,7 @@
 import assert from 'node:assert/strict';
 import { after, test } from 'node:test';
 
-import { bounds, input, plan, plant } from '../../support/fixtures/advice.mjs';
+import { bounds, input, plan, cropSnapshot } from '../../support/fixtures/advice.mjs';
 import { patternArea } from '../../support/fixtures/patterns.mjs';
 import { cleanupModules, loadModule } from '../../support/loader.mjs';
 
@@ -21,11 +21,11 @@ const codesOf = (notices) => (notices ?? []).map((notice) => notice.code);
 const growing = {
   ...bounds,
   widthCm: 50,
-  crop: plant('old', 'old-family'),
+  crop: cropSnapshot('old', 'old-family'),
   since: '2025-01-01',
   lastDate: '2025-06-01',
   endedAt: null,
-  eventId: 'old',
+  recordId: 'old',
   order: 1,
 };
 

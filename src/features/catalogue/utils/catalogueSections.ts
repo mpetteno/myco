@@ -24,10 +24,10 @@ export const catalogueGroups = [
     ],
   },
   {
-    label: 'ground.products',
+    label: 'product.products',
     sections: [
-      { id: 'products', label: 'ground.products' },
-      { id: 'product_categories', label: 'ground.categories', admin: true },
+      { id: 'products', label: 'product.products' },
+      { id: 'product_categories', label: 'product.categories', admin: true },
     ],
   },
   { label: 'catalogueTransfer.group', admin: true, sections: [{ id: 'transfer', label: 'catalogueTransfer.section' }] },

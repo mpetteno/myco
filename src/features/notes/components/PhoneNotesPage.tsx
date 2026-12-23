@@ -14,7 +14,7 @@ type PageNotes = Pick<
 >;
 
 type Props = {
-  notes: PageNotes;
+  notesScreen: PageNotes;
   /** The list's scroller, which the notes screen puts back at its top. */
   scroll: RefObject<HTMLDivElement | null>;
   /** The parts of the notes screen, drawn by GardenNotes and placed here: the header, the form
@@ -31,7 +31,7 @@ type Props = {
 
 /** The notes screen on the phone: the list with its filter sheet, and a form over it. */
 export function PhoneNotesPage({
-  notes,
+  notesScreen,
   scroll,
   header,
   screen,
@@ -41,7 +41,7 @@ export function PhoneNotesPage({
   subtitle,
 }: Props) {
   const { t } = useI18n();
-  const { screenOpen, filters } = notes;
+  const { screenOpen, filters } = notesScreen;
 
   return (
     <section
@@ -50,7 +50,7 @@ export function PhoneNotesPage({
     >
       {(!embedded || screenOpen) && header}
       {screen}
-      {notes.listShown && (
+      {notesScreen.listShown && (
         <div
           ref={scroll}
           hidden={screenOpen}
@@ -59,15 +59,15 @@ export function PhoneNotesPage({
         >
           <div className="phone-content space-y-4">
             {!embedded && <p className={`text-sm break-words ${subduedText}`}>{subtitle}</p>}
-            <Button type="button" onClick={() => notes.openScreen({ kind: 'new' })}>
+            <Button type="button" onClick={() => notesScreen.openScreen({ kind: 'new' })}>
               {t('notes.add')}
             </Button>
-            {notes.saved && <StatusText>{t('phone.noteSaved')}</StatusText>}
+            {notesScreen.saved && <StatusText>{t('phone.noteSaved')}</StatusText>}
             <div className="flex flex-wrap gap-2">
               <Button type="button" variant="secondary" width="auto" aria-haspopup="dialog" onClick={filters.openSheet}>
-                {filters.count ? t('phone.activeFilters', { count: filters.count }) : t('workspace.filters')}
+                {filters.count ? t('filters.active', { count: filters.count }) : t('filters.title')}
               </Button>
-              <Button type="button" variant="secondary" width="auto" onClick={notes.reload}>
+              <Button type="button" variant="secondary" width="auto" onClick={notesScreen.reload}>
                 {t('notes.refresh')}
               </Button>
             </div>
@@ -76,7 +76,7 @@ export function PhoneNotesPage({
         </div>
       )}
       {filters.staged && (
-        <FilterSheet onClear={filters.clearSheet} onClose={filters.closeSheet} onApply={notes.applyFilters}>
+        <FilterSheet onClear={filters.clearSheet} onClose={filters.closeSheet} onApply={notesScreen.applyFilters}>
           {filterFields}
         </FilterSheet>
       )}

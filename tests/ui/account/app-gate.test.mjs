@@ -32,7 +32,7 @@ const m = await loadModule('tests/ui/account/app-gate-modules.ts', 'app-gate', {
 // The factory App is given, made as the app makes it.
 const { createQueryClient } = await loadModule('src/app/queryClient.ts', 'query-client');
 
-const createRoot = shellRoot({ createRoot: createReactRoot, createElement: h, WorkspaceShell: m.WorkspaceShell });
+const createRoot = shellRoot({ createRoot: createReactRoot, createElement: h, AppProviders: m.AppProviders });
 after(cleanupModules);
 
 // An account service that answers the session check when a test says so, or fails it.
@@ -156,7 +156,7 @@ test('on a phone, the pages before the workspace offer Help alone in their menu'
 test('a signed-in session gives the menu its Account entry, with no user handed down', async () => {
   const fake = service();
   if (!root) setRoot(createRoot(document.getElementById('root')));
-  const menu = h(m.AuthServiceProvider, { service: fake }, inWorkspace(m, h(m.WorkspaceNav)));
+  const menu = h(m.AuthServiceProvider, { service: fake }, inWorkspace(m, h(m.WorkspaceMenu)));
   await act(async () => root.render(h(m.I18nProvider, { locale: 'en' }, menu)));
   const user = { id: 'gardener', email: 'gardener@example.test', language: 'en', mustChangePassword: false };
   const entries = async () => {
@@ -239,9 +239,7 @@ test('each person signed in on the tab reads into a store of their own', async (
 test('the pages before the workspace draw as src/main.tsx mounts the app, with no store above it', async () => {
   const { createRoot: createPlainRoot } = await import('react-dom/client');
   const container = document.body.appendChild(document.createElement('div'));
-  const alone = shellRoot({ createRoot: createPlainRoot, createElement: h, WorkspaceShell: m.WorkspaceShell })(
-    container,
-  );
+  const alone = shellRoot({ createRoot: createPlainRoot, createElement: h, AppProviders: m.AppProviders })(container);
   const fake = service();
   const app = h(
     m.I18nProvider,

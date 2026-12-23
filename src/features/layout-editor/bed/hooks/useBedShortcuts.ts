@@ -42,7 +42,7 @@ export type BedShortcuts = {
 
 // What a copy or paste said: its message and the area it names.
 type Said = {
-  readonly key: 'keyboard.areaCopied' | 'keyboard.areaNoSpace' | 'keyboard.areaPasted';
+  readonly key: 'editor.areaCopied' | 'editor.areaNoSpace' | 'editor.areaPasted';
   readonly area?: PlanArea;
 };
 
@@ -57,16 +57,16 @@ export function useBedShortcuts(options: BedShortcutOptions): BedShortcuts {
   function copyArea() {
     if (!selected) return;
     areaClipboard.copy(selected);
-    setSaid({ key: 'keyboard.areaCopied', area: selected });
+    setSaid({ key: 'editor.areaCopied', area: selected });
   }
   function pasteArea() {
     const area = areaClipboard.paste(bed, plan.areaPlan);
     if (!area) {
-      setSaid({ key: 'keyboard.areaNoSpace' });
+      setSaid({ key: 'editor.areaNoSpace' });
       return;
     }
     act.pasteArea(area);
-    setSaid({ key: 'keyboard.areaPasted', area });
+    setSaid({ key: 'editor.areaPasted', area });
   }
   useEditorShortcuts({
     enabled,

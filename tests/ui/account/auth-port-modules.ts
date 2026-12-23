@@ -4,7 +4,7 @@ export { PasswordChangeScreen } from '@/features/account/components/PasswordChan
 export { AuthServiceProvider } from '@/features/account/components/AuthServiceProvider';
 export { useSession } from '@/shared/account/SessionProvider';
 export { I18nProvider } from '@/shared/i18n/I18nProvider';
-export { WorkspaceNavigation } from '@/shared/navigation/WorkspaceNavigation';
-export { WorkspaceShell } from '@/app/shell/WorkspaceShell';
+export { WorkspaceNavigationProvider } from '@/shared/navigation/WorkspaceNavigationProvider';
+export { AppProviders } from '@/app/shell/AppProviders';
 export { authTexts } from '@/features/account/api/authErrors';
 export { toDataError } from '@/shared/errors/dataError';

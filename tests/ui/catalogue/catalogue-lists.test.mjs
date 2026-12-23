@@ -15,7 +15,7 @@ import {
   change,
   click,
   fixture,
-  GrowingCalendar,
+  SeasonalGuidance,
   open,
   showCatalogueSection,
   statusText,
@@ -106,7 +106,7 @@ test('with the administrator check failing, Refresh catalogue reads the list and
 test('with the administrator check failing, the growing calendar says why its settings are hidden, and its Refresh reads the guidance without saying it failed', async () => {
   const data = fixture();
   data.adminCheckError = true;
-  await open(GrowingCalendar, {}, data);
+  await open(SeasonalGuidance, {}, data);
   await click('Annual view');
   assert.ok(button('Watermelon'));
   assert.equal(alertText(), checkFailed);
@@ -124,7 +124,7 @@ test('the growing calendar waits for the administrator flag: no calendar without
   const data = fixture();
   const flag = gate();
   data.adminCheckWait = flag.wait;
-  await open(GrowingCalendar, {}, data);
+  await open(SeasonalGuidance, {}, data);
   assert.equal(button('Annual view'), undefined, 'nothing shown while the flag is read');
   await flag.open();
   assert.ok(button('Annual view'));
@@ -133,7 +133,7 @@ test('the growing calendar waits for the administrator flag: no calendar without
 
 test('in Crops, a search may run from the scientific name into the family, as it did', async () => {
   const data = fixture();
-  data.catalogue.plants[0] = { ...data.catalogue.plants[0], scientificName: 'Citrullus lanatus' };
+  data.catalogue.crops[0] = { ...data.catalogue.crops[0], scientificName: 'Citrullus lanatus' };
   await open(CataloguePage, { onBack() {} }, data);
   await showCatalogueSection('plants');
   await change('catalogue-search', 'lanatus cucurbitaceae');
@@ -156,7 +156,7 @@ const reads = [
   ['families', 'catalogueLoadError', 'Edit Cucurbitaceae'],
   ['seed_mixtures', 'mixtureLoadError', 'Edit Cover mix'],
   ['materials', 'mulchLoadError', 'Edit Straw'],
-  ['products', 'groundLoadError', 'Edit Compost tea'],
+  ['products', 'productLoadError', 'Edit Compost tea'],
   ['plant_cultivars', 'referenceLoadError', 'Add entry'],
 ];
 
@@ -179,7 +179,7 @@ test('the products say they load products while they are read', async () => {
   const data = fixture();
   await open(CataloguePage, { onBack() {} }, data);
   const read = gate();
-  data.groundLoadWait = read.wait;
+  data.productLoadWait = read.wait;
   await showCatalogueSection('products');
   assert.match(statusText(), /Loading products…/);
   assert.doesNotMatch(statusText(), /reference guidance/);

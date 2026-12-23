@@ -1,7 +1,7 @@
-import { scopeLabel } from '@/domain/activities/draftActivityPlan';
-import type { PlannerRow } from '@/domain/activities/plannerRows';
-import { plantSelectionKey } from '@/domain/layout/plantingPlan';
-import { isSeedbedPlanType } from '@/domain/seedbed/recordedSeedbed';
+import { scopeLabel } from '@/domain/activities/activityProposals';
+import type { DraftActivity } from '@/domain/activities/draftActivities';
+import { cropSelectionKey } from '@/domain/layout/cropSnapshot';
+import { isSeedbedActivityType } from '@/domain/seedbed/recordedSeedbed';
 import {
   MAX_DESTINATION_SEEDS,
   MAX_MANUAL_SEEDS,
@@ -13,20 +13,20 @@ import { useI18n } from '@/shared/i18n/I18nProvider';
 import { CountField } from '@/shared/ui/CountField';
 
 /** The seeds a sowing takes: a count per destination area, or one quantity for a sowing with no destination. */
-export function DraftRowSeedCounts({ row }: { row: PlannerRow }) {
+export function DraftRowSeedCounts({ row }: { row: DraftActivity }) {
   const { t } = useI18n();
   const { review, garden, reference } = usePlannerView();
   const { changeRow } = usePlannerActions();
-  const seedbed = isSeedbedPlanType(row.activityType) ? row.activityType : undefined;
+  const seedbed = isSeedbedActivityType(row.activityType) ? row.activityType : undefined;
   return (
     <>
       {seedbed === 'seedbed_sowing' &&
-        row.seedbedPlan?.flatMap((line) =>
+        row.seedbedLines?.flatMap((line) =>
           line.sources.map((destination) => {
             const link = {
               bedId: destination.bedId,
               areaId: destination.areaId,
-              cropKey: plantSelectionKey(line.crop),
+              cropKey: cropSelectionKey(line.crop),
             };
             const key = seedbedLinkKey(link);
             const target = destination.transplantTarget;
@@ -34,14 +34,14 @@ export function DraftRowSeedCounts({ row }: { row: PlannerRow }) {
             return (
               <div key={key} className="space-y-1 text-sm">
                 <CountField
-                  label={t('timeline.seedbedSeedsFor', { area: scopeLabel(garden, review.base, destination, t) })}
+                  label={t('planning.seedsFor', { area: scopeLabel(garden, review.base, destination, t) })}
                   count={destination.count}
                   minimum={1}
                   maximum={MAX_DESTINATION_SEEDS}
-                  disabled={!reference.loaded}
+                  disabled={reference.loading}
                   onCount={(count) =>
                     changeRow(row.id, {
-                      seedbedPlan: row.seedbedPlan?.map((value) =>
+                      seedbedLines: row.seedbedLines?.map((value) =>
                         value === line
                           ? {
                               ...line,
@@ -55,22 +55,22 @@ export function DraftRowSeedCounts({ row }: { row: PlannerRow }) {
                     })
                   }
                 />
-                {reference.loaded && recommendation && <p>{t('seedbed.survivalSuggestion', recommendation)}</p>}
+                {!reference.loading && recommendation && <p>{t('seedbed.survivalSuggestion', recommendation)}</p>}
               </div>
             );
           }),
         )}
       {row.sowingBatchId &&
-        row.seedbedPlan
+        row.seedbedLines
           ?.filter((line) => !line.sources.length)
           .map((line) => (
             <CountField
-              key={plantSelectionKey(line.crop)}
-              label={t('timeline.sowingSeedQuantity')}
+              key={cropSelectionKey(line.crop)}
+              label={t('planning.seedsToSow')}
               count={line.buffer}
               minimum={1}
               maximum={MAX_MANUAL_SEEDS}
-              onCount={(count) => changeRow(row.id, { seedbedPlan: [{ ...line, planned: count, buffer: count }] })}
+              onCount={(count) => changeRow(row.id, { seedbedLines: [{ ...line, planned: count, buffer: count }] })}
             />
           ))}
     </>

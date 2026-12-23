@@ -12,7 +12,7 @@ import { tick } from '../../support/async.mjs';
 import { loadModule } from '../../support/loader.mjs';
 import '../../support/ui/dom.mjs';
 
-const garden = { screen: 'garden', gardenId: 'garden-a', page: 'inspect', view: 'layout' };
+const garden = { screen: 'garden', gardenId: 'garden-a', page: 'actualState', view: 'layout' };
 const catalogue = { screen: 'catalogue' };
 
 // Loaded by the first test that needs it.
@@ -257,7 +257,7 @@ test('a held move let through after the person went to another place is dropped:
   await moved(() => {});
   assert.equal(window.location.pathname, '/catalogue');
   // The person chooses another garden while the held move's steps run.
-  const other = { screen: 'garden', gardenId: 'garden-c', page: 'inspect', view: 'layout' };
+  const other = { screen: 'garden', gardenId: 'garden-c', page: 'actualState', view: 'layout' };
   store.navigate(other);
   await moved(() => held());
   assert.equal(window.location.pathname, '/g/garden-c', 'the person stays where they went');
@@ -269,7 +269,7 @@ test('a place a check asks for as it holds the move goes on the entry the move l
   t.after(stop);
   store.navigate(garden);
   store.navigate(catalogue);
-  const other = { screen: 'garden', gardenId: 'garden-b', page: 'inspect', view: 'layout' };
+  const other = { screen: 'garden', gardenId: 'garden-b', page: 'actualState', view: 'layout' };
   let asked = false;
   t.after(
     store.guardLeave(() => {

@@ -44,7 +44,7 @@ test('a second bed opened in the same garden reads no catalogue again', async ()
   // The first bed read each catalogue it shows once, and not the administrator flag: it edits none.
   assert.deepEqual([...reads].sort(), ['mulch', 'plants', 'reference', 'seed-mixtures', 'translations']);
   await click('Back to garden');
-  await act(async () => canvasProps('garden').selection.onSelect('bed-b', { activate: true }));
+  await act(async () => canvasProps('garden').selection.onSelect('bed-b', { openDetails: true }));
   await click('Edit bed');
   assert.match(document.body.textContent, /Second bed/);
   assert.equal(reads.length, 5, `read again: ${reads.slice(5).join(', ')}`);

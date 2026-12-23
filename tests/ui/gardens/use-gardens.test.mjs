@@ -76,7 +76,7 @@ test('failed deletion keeps the active garden; success and late refreshes cannot
     store.gardens.map((g) => g.id),
     ['second'],
   );
-  await act(async () => store.remember(first));
+  await act(async () => store.updateListed(first));
   assert.deepEqual(
     store.gardens.map((g) => g.id),
     ['second'],

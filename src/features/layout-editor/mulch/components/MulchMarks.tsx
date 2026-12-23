@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { Shape } from 'react-konva';
 
 import type { PlanArea } from '@/domain/layout/areaPlan';
-import type { GardenDimensions } from '@/domain/layout/garden';
+import type { SizeCm } from '@/domain/layout/garden';
 import type { PointCm } from '@/domain/layout/geometry';
 import { createMulchSurface } from '@/features/layout-editor/mulch/utils/mulchRendering';
 
@@ -14,7 +14,7 @@ export function MulchMarks({
 }: {
   areas: readonly PlanArea[];
   points: readonly PointCm[];
-  bed: GardenDimensions;
+  bed: SizeCm;
   pixelsPerCm: number;
 }) {
   const { widthCm, lengthCm } = bed;

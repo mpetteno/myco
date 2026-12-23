@@ -59,13 +59,13 @@ test('a draft the app refuses is not sent', async () => {
 
 test('removing a draft sends the version that was loaded', async () => {
   const { requests } = fakeSupabase([{ data: null }]);
-  await repository.removeDraft(summary);
+  await repository.deleteDraft(summary);
   assert.deepEqual(requests[0].body, { p_garden_id: 'garden-1', p_draft_id: 'draft-1', p_expected_version: 3 });
 });
 
 test('removing a draft that changed is a conflict', async () => {
   fakeSupabase([{ data: { code: '40001', message: 'Draft changed' }, status: 409 }]);
-  await assert.rejects(repository.removeDraft(summary), (error) => error.kind === 'conflict');
+  await assert.rejects(repository.deleteDraft(summary), (error) => error.kind === 'conflict');
 });
 
 test('closing a draft returns it closed', async () => {
@@ -154,7 +154,7 @@ test('planner rows are saved whole for the draft version shown, without empty ch
   const { requests } = fakeSupabase([
     { data: functionRow('garden_draft_activities', { draft_id: 'draft-1', activities: kept, version: 1 }) },
   ]);
-  const extra = { cutParentId: 'row-0', greenManureSowing: true, suggestion: { type: 'care' } };
+  const extra = { cutParentId: 'row-0', greenManureSowing: true, proposal: { type: 'care' } };
   const saved = await repository.saveDraftActivities(summary, undefined, [{ ...plannerRow, ...extra }, manureRow], 'r');
   assert.equal(requests[0].url.pathname, '/rest/v1/rpc/save_garden_draft_activities');
   assert.deepEqual(requests[0].body, {

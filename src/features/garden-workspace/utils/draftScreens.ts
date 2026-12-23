@@ -38,38 +38,38 @@ export function draftsScreen(parts: WorkspaceParts, shown: ScreenShown): DraftsS
 
 /** The open draft's editor. */
 export function draftEditorScreen(parts: WorkspaceParts, shown: ScreenShown): DraftEditorScreen {
-  const { metadata, workLoaded } = parts;
+  const { garden, workLoaded } = parts;
   return {
     shown,
     data: {
-      garden: metadata,
+      garden,
       today: parts.today,
       layouts: {
-        gardenId: metadata.id,
-        shown: shown.draftVisible && !parts.chooserOpen && !parts.correction,
+        gardenId: garden.id,
+        shown: shown.draftVisible && !parts.draftListOpen && !parts.correction,
         markedAt: parts.recordsMarkedAt,
       },
-      work: { items: workLoaded ? parts.entries : undefined, error: parts.workError },
-      seedbed: { items: parts.seedbedEvents, error: parts.seedbedError },
-      tasks: parts.tasks,
+      work: { items: workLoaded ? parts.entries : undefined, loadFailed: parts.workError },
+      seedbed: { items: parts.seedbedEvents, loadFailed: parts.seedbedError },
+      activities: parts.activities,
       refreshing: parts.refreshing,
       busy: parts.busy,
-      historyRevision: parts.historyRevision,
+      recordsRevision: parts.recordsRevision,
       editorRevision: parts.editorRevision,
       bedToOpen: parts.bedToOpen,
       phoneBedOrigin: parts.phoneBedEdit?.id,
     },
     commands: {
       settings: parts.settings,
-      bridge: parts.editor,
+      bridge: parts.draftEditor,
       save: parts.draftSave,
       onSaveError: parts.onSaveError,
       returnToBedRecap: parts.returnToPhoneRecap,
-      planActivity: (key) => parts.beginDraft('plan', { activityFocus: key }),
+      planActivity: (key) => parts.openDraftDialog('plan', { activityFocus: key }),
       refreshWork: () => void parts.refresh('keepDay'),
       editorActions: {
         onSaved: parts.draftSaved,
-        onReload: parts.reloadDraft,
+        onReload: parts.reloadEditor,
         onDiscardChanges: parts.props.shell.onDiscardChanges,
         onEditorContextChange: parts.reportEditorContext,
       },
@@ -83,15 +83,15 @@ export function correctionEditorScreen(parts: WorkspaceParts, shown: ScreenShown
   return {
     model: parts.model,
     shown,
-    data: { garden: parts.metadata, busy: parts.busy },
+    data: { garden: parts.garden, busy: parts.busy },
     commands: {
       cancel,
       review: parts.reviewCorrection,
-      bridge: parts.corrector,
+      bridge: parts.correctionEditor,
       hasLocalChanges: parts.isCorrectionDirty,
       editorActions: {
         onSaved: parts.correctionSaved,
-        onReload: parts.reloadDraft,
+        onReload: parts.reloadEditor,
         onDiscardChanges: cancel,
         onEditorContextChange: parts.reportEditorContext,
       },
@@ -106,7 +106,7 @@ export function draftActionsScreen(parts: WorkspaceParts): DraftActionsScreen {
     commands: {
       close: () => parts.send({ type: 'draftActionsClosed' }),
       duplicate: () => parts.beginCopy(undefined, { duplicate: true }),
-      begin: (kind) => parts.beginDraft(kind),
+      begin: (kind) => parts.openDraftDialog(kind),
       setClosed: parts.changeDraftClosed,
     },
   };

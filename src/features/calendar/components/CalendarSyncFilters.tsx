@@ -1,12 +1,14 @@
-import { activityTypes, activityTypeLabels, workStatusLabels, calendarStatuses } from '@/domain/activities/workModel';
-import type { ActivityType, CalendarStatus } from '@/domain/activities/workModel';
-import type { Filters } from '@/features/calendar/types/calendarFeed';
+import { activityTypes, activityTypeLabels } from '@/domain/activities/activities';
+import type { ActivityType } from '@/domain/activities/activities';
+import { workStatusLabels, calendarStatuses } from '@/domain/calendar/calendarEntries';
+import type { CalendarStatus } from '@/domain/calendar/calendarEntries';
+import type { FeedFilters } from '@/features/calendar/types/calendarFeed';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { CheckboxField } from '@/shared/ui/CheckboxField';
 
 type Props = {
-  filters: Filters;
+  filters: FeedFilters;
   onToggleStatus: (status: CalendarStatus) => void;
   onToggleType: (type: ActivityType) => void;
   /** Ticks every type, or none when every one is ticked. */
@@ -48,7 +50,7 @@ export function CalendarSyncFilters({
         ))}
       </fieldset>
       <fieldset disabled={locked} className="grid grid-cols-2 gap-x-3">
-        <legend className="font-semibold">{t('timeline.type')}</legend>
+        <legend className="font-semibold">{t('activity.typeLabel')}</legend>
         <Button variant="link" type="button" className="col-span-2 justify-self-start" onClick={onToggleAllTypes}>
           {t(allTypes ? 'calendarSync.clearTypes' : 'calendarSync.selectTypes')}
         </Button>

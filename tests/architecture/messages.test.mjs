@@ -1,13 +1,13 @@
 /*
- * The message catalogs hold one message per key, in English and in Italian, and
- * every message is used. This test reads the catalogs and src and names: a key
- * no code names, a key missing in one language, a key defined twice, and a key
- * built from a template string, which would hide its use from this test. It
- * also names a setter whose argument holds worded text (`t`, `errorText`,
+ * The message files hold one message per key, in English and in Italian, and
+ * every message is used. This test reads those files and src and names: a key
+ * no code names, a key missing in one language, a key defined twice, a key in
+ * the file of another namespace, and a key built from a template string, which
+ * would hide its use from this test. It also names a setter whose argument holds worded text (`t`, `errorText`,
  * `messageText` or `english`) and a state named as a message that is kept as
  * text, so a message shown is worded again after a language switch.
  * See docs/localization.md, "Fixed frontend messages" and "Text stays in the
- * catalogs".
+ * message files".
  */
 
 import assert from 'node:assert/strict';
@@ -16,7 +16,7 @@ import { join, relative } from 'node:path';
 import { test } from 'node:test';
 
 const root = new URL('../../', import.meta.url).pathname;
-const isCatalog = (path) => path.startsWith('src/shared/i18n/messages/') || path === 'src/shared/i18n/en.ts';
+const isMessages = (path) => path.startsWith('src/shared/i18n/messages/');
 
 // An exported object of messages; the Italian ones are named italian….
 const block = /^export const (\w+)[^=]*= \{\n([\s\S]*?)\n\}/gm;
@@ -43,20 +43,23 @@ function sources(directory) {
 
 const readAll = (paths) => Object.fromEntries(paths.map((path) => [path, readFileSync(join(root, path), 'utf8')]));
 
-/** What is wrong with the catalogs, given the text of every file in src by path. */
-export function catalogProblems(files = readAll(sources(join(root, 'src')))) {
+/** What is wrong with the message files, given the text of every file in src by path. */
+export function messageProblems(files = readAll(sources(join(root, 'src')))) {
   const languages = { English: new Map(), Italian: new Map() };
   const problems = [];
-  for (const [, text] of Object.entries(files).filter(([path]) => isCatalog(path)))
+  for (const [path, text] of Object.entries(files).filter(([path]) => isMessages(path))) {
+    const namespace = /(\w+)Messages\.ts$/.exec(path)?.[1];
     for (const [, name, body] of text.matchAll(block)) {
       const language = name.startsWith('italian') ? 'Italian' : 'English';
       for (const [, key] of body.matchAll(keyLine)) {
         const first = languages[language].get(key);
         if (first) problems.push(`${key} is defined twice in ${language}: ${first} and ${name}`);
         else languages[language].set(key, name);
+        if (key.split('.')[0] !== namespace) problems.push(`${key} belongs in ${key.split('.')[0]}Messages.ts`);
       }
     }
-  const code = Object.entries(files).filter(([path]) => !isCatalog(path));
+  }
+  const code = Object.entries(files).filter(([path]) => !isMessages(path));
   const named = (key) => code.some(([, text]) => text.includes(`'${key}'`) || text.includes(`"${key}"`));
   return [
     ...problems,
@@ -71,15 +74,15 @@ export function catalogProblems(files = readAll(sources(join(root, 'src')))) {
   ];
 }
 
-test('every message is used, exists in both languages and is defined once; no key is built from a template', () => {
+test('every message is used, exists in both languages and is defined once, in the file of its namespace; no key is built from a template', () => {
   assert.deepEqual(
-    catalogProblems(),
+    messageProblems(),
     [],
-    'Delete a message nothing uses. Map a value to its key with a table: see activityTypeLabels in workModel.ts.',
+    'Delete a message nothing uses. Map a value to its key with a table: see activityTypeLabels in activities.ts.',
   );
 });
 
-test('the check catches unused, untranslated, repeated and built keys', () => {
+test('the check catches unused, untranslated, repeated, misplaced and built keys', () => {
   const files = {
     'src/shared/i18n/messages/xMessages.ts': [
       'export const xMessages = {',
@@ -97,7 +100,11 @@ test('the check catches unused, untranslated, repeated and built keys', () => {
       "  'x.onlyItalian': 'Solo italiano',",
       '};',
     ].join('\n'),
-    'src/shared/i18n/en.ts': ['export const en = {', '  ...xMessages,', "  'x.saved': 'Saved again',", '};'].join('\n'),
+    'src/shared/i18n/messages/yMessages.ts': [
+      'export const yMessages = {',
+      "  'x.saved': 'Saved again',",
+      '} as const;',
+    ].join('\n'),
     'src/features/x/Panel.tsx': [
       "<p>{t('x.saved')}</p>",
       "<p>{t(done ? 'x.long' : 'x.onlyEnglish')}</p>",
@@ -105,8 +112,9 @@ test('the check catches unused, untranslated, repeated and built keys', () => {
       '<p>{t(statusLabels[status])}</p>',
     ].join('\n'),
   };
-  assert.deepEqual(catalogProblems(files), [
-    'x.saved is defined twice in English: xMessages and en',
+  assert.deepEqual(messageProblems(files), [
+    'x.saved is defined twice in English: xMessages and yMessages',
+    'x.saved belongs in xMessages.ts',
     'x.onlyEnglish has no Italian',
     'x.onlyItalian has no English',
     'x.unused is used by no code',
@@ -118,7 +126,7 @@ test('the check catches unused, untranslated, repeated and built keys', () => {
 export function keptTranslations(files = readAll(sources(join(root, 'src')))) {
   const line = (text, index) => text.slice(0, index).split('\n').length;
   return Object.entries(files)
-    .filter(([path]) => !isCatalog(path))
+    .filter(([path]) => !isMessages(path))
     .flatMap(([path, text]) => [
       ...[...text.matchAll(setterCall)]
         .filter((found) => translated.test(argument(text, found.index + found[0].length)))

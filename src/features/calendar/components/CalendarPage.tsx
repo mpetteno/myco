@@ -2,8 +2,8 @@ import { useState } from 'react';
 import type { ReactNode } from 'react';
 
 import type { SavedGarden } from '@/domain/gardens/gardenDocument';
-import type { TimelineWorkCalendar } from '@/features/calendar/types/workCalendar';
-import { GrowingCalendar } from '@/features/catalogue/growing-calendar/components/GrowingCalendar';
+import type { CalendarHost } from '@/features/calendar/types/workCalendar';
+import { SeasonalGuidance } from '@/features/catalogue/seasonal-guidance/components/SeasonalGuidance';
 import { useSignedInUser } from '@/shared/account/SessionProvider';
 import { usePhoneLayout } from '@/shared/hooks/usePhoneLayout';
 import { useI18n } from '@/shared/i18n/I18nProvider';
@@ -27,16 +27,16 @@ export function CalendarPage({
   backLabel,
   onBack,
   active,
-  timeline,
+  host,
 }: {
   garden: SavedGarden;
   backLabel: string;
   onBack: () => void;
   active: boolean;
-  timeline: TimelineWorkCalendar & { overlay?: ReactNode };
+  host: CalendarHost & { overlay?: ReactNode };
 }) {
   const { t } = useI18n();
-  const phone = usePhoneLayout();
+  const phoneLayout = usePhoneLayout();
   const [view, setView] = useState<CalendarView>('work'),
     [seasonalVisited, setSeasonalVisited] = useState(false);
   const [syncGardenId, setSyncGardenId] = useState<string>();
@@ -48,22 +48,22 @@ export function CalendarPage({
     if (next === 'seasonal') setSeasonalVisited(true);
     setView(next);
   }
-  const covered = !!timeline.overlay;
+  const covered = !!host.overlay;
   // A detail of the seasonal view takes over Back while it is open.
   const back = (view === 'seasonal' && detailBack) || { label: backLabel, onClick: onBack };
   const views = (
     <nav aria-label={t('calendar.views')} className="grid w-full grid-cols-2 gap-2">
       <Button
         variant={view === 'work' ? 'primary' : 'secondary'}
-        className={phone ? 'py-1!' : undefined}
+        className={phoneLayout ? 'py-1!' : undefined}
         aria-pressed={view === 'work'}
         onClick={() => changeView('work')}
       >
-        {t('calendar.work')}
+        {t('calendar.activities')}
       </Button>
       <Button
         variant={view === 'seasonal' ? 'primary' : 'secondary'}
-        className={phone ? 'py-1!' : undefined}
+        className={phoneLayout ? 'py-1!' : undefined}
         aria-pressed={view === 'seasonal'}
         onClick={() => changeView('seasonal')}
       >
@@ -82,7 +82,7 @@ export function CalendarPage({
                 title={t('editor.calendar')}
                 subtitle={
                   view === 'work'
-                    ? `${garden.name} · ${t('calendar.work')}`
+                    ? `${garden.name} · ${t('calendar.activities')}`
                     : `${garden.name} · ${garden.location?.displayName ?? t('calendar.setLocation')}`
                 }
               />
@@ -90,7 +90,7 @@ export function CalendarPage({
           }
         >
           <div data-page-scroll className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
-            <div className={phone ? 'phone-content space-y-6' : 'mx-auto max-w-5xl space-y-4 p-4 sm:p-6'}>
+            <div className={phoneLayout ? 'phone-content space-y-6' : 'mx-auto max-w-5xl space-y-4 p-4 sm:p-6'}>
               {views}
               <KeptScreen shown={view === 'work'} prefix="hidden-work-">
                 <WorkCalendar
@@ -98,7 +98,7 @@ export function CalendarPage({
                   planRequest={planRequest}
                   visible={active && !covered && view === 'work'}
                   onOpenSync={owner ? () => setSyncGardenId(garden.id) : undefined}
-                  timeline={timeline}
+                  host={host}
                 />
               </KeptScreen>
               <KeptScreen shown={view === 'seasonal'} prefix="hidden-seasonal-">
@@ -108,7 +108,7 @@ export function CalendarPage({
                   defaultLabel={t('calendar.backSeasonal')}
                 >
                   {seasonalVisited && (
-                    <GrowingCalendar
+                    <SeasonalGuidance
                       garden={garden}
                       onPlan={(title) => {
                         setView('work');
@@ -130,7 +130,7 @@ export function CalendarPage({
           onClose={() => setSyncGardenId(undefined)}
         />
       )}
-      {timeline.overlay}
+      {host.overlay}
     </>
   );
 }

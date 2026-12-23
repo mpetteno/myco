@@ -7,29 +7,45 @@
  * (calendarSyncErrors.ts). See docs/activities.md, "Calendar sync".
  */
 
-import type { Action, Filters, Subscription } from '@/features/calendar/types/calendarFeed';
+import type { FeedChange, FeedFilters, FeedSubscription } from '@/features/calendar/types/calendarFeed';
 import { getSupabaseClient } from '@/shared/supabase/client';
 import { resultOf } from '@/shared/supabase/database';
 
 import { calendarSyncTexts } from './calendarSyncErrors';
 
-/** The calendar-sync Edge Function manages the owner's subscription for a garden. */
-export async function subscriptionRequest(
+// What the calendar-sync Edge Function is asked: the feed, or one of its changes.
+type FeedRequest = { gardenId: string; action: 'load' | FeedChange; expectedFeedId?: string } & Partial<FeedFilters>;
+
+/** The garden's feed; null when it has none. */
+export function loadFeed(gardenId: string): Promise<FeedSubscription | null> {
+  return feedRequest({ gardenId, action: 'load' });
+}
+
+/** Changes what the feed syncs, or starts the garden's first feed. */
+export function saveFeed(
   gardenId: string,
-  action: Action,
-  expectedFeedId?: string,
-  filters?: Filters,
-): Promise<Subscription | null> {
-  return resultOf(
-    getSupabaseClient().functions.invoke<Subscription>('calendar-sync', {
-      body: { gardenId, action, expectedFeedId, ...filters },
-    }),
-    calendarSyncTexts,
-  );
+  expectedFeedId: string | undefined,
+  filters: FeedFilters,
+): Promise<FeedSubscription | null> {
+  return feedRequest({ gardenId, action: 'save', expectedFeedId, ...filters });
+}
+
+/** Gives the feed a new address: the old one stops working. */
+export function resetFeed(gardenId: string, expectedFeedId: string | undefined): Promise<FeedSubscription | null> {
+  return feedRequest({ gardenId, action: 'reset', expectedFeedId });
+}
+
+/** Turns the feed off. */
+export function disableFeed(gardenId: string, expectedFeedId: string | undefined): Promise<FeedSubscription | null> {
+  return feedRequest({ gardenId, action: 'disable', expectedFeedId });
 }
 
 /** The public feed address calendar apps subscribe to. The signed token is the credential. */
 export function calendarFeedUrl(token: string): string {
   const base = (import.meta.env.VITE_SUPABASE_URL ?? '').trim().replace(/\/+$/, '');
   return `${base}/functions/v1/calendar-sync/${token}.ics`;
+}
+
+async function feedRequest(body: FeedRequest): Promise<FeedSubscription | null> {
+  return resultOf(getSupabaseClient().functions.invoke<FeedSubscription>('calendar-sync', { body }), calendarSyncTexts);
 }

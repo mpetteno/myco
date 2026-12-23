@@ -30,7 +30,7 @@ type Props = {
 export function LanguageForm({ entry, draft, initialField, readOnly, sourceChanged, onClose, onReload }: Props) {
   const { t, locale } = useI18n();
   const [language, setLanguage] = useState<ContentLanguage>(locale === 'it' ? 'it' : 'en');
-  const { fields, changed, original, pending, error, dirty, submit, formRef } = draft;
+  const { fields, changed, savedRows, pending, error, dirty, submit, formRef } = draft;
   const { close } = useGuardedClose(formRef, onClose);
   return (
     <form
@@ -43,7 +43,7 @@ export function LanguageForm({ entry, draft, initialField, readOnly, sourceChang
       className="space-y-4"
     >
       <h3 className="font-semibold break-words">{entry.label}</h3>
-      <Hint size="sm">{t(sourceChanged ? 'language.sourceChanged' : 'language.dialogHelp')}</Hint>
+      <Hint size="sm">{t(sourceChanged ? 'translation.sourceChanged' : 'translation.dialogHelp')}</Hint>
       <SelectField
         id="translation-language"
         label={t('translation.language')}
@@ -59,7 +59,7 @@ export function LanguageForm({ entry, draft, initialField, readOnly, sourceChang
           </option>
         ))}
       </SelectField>
-      {original[language] && original[language].source_version !== entry.source_version && (
+      {savedRows[language] && savedRows[language].source_version !== entry.source_version && (
         <p className="text-sm">{t('translation.reviewSource')}</p>
       )}
       {Object.entries(entry.source)
@@ -79,7 +79,7 @@ export function LanguageForm({ entry, draft, initialField, readOnly, sourceChang
       {!draft.isAdmin && <p className="text-sm">{t('translation.readOnly')}</p>}
       {draft.conflict && (
         <Button type="button" variant="secondary" disabled={pending} onClick={() => void onReload()}>
-          {t('language.reloadDiscard')}
+          {t('translation.reloadDiscard')}
         </Button>
       )}
       {!readOnly && draft.isAdmin && (
@@ -90,7 +90,7 @@ export function LanguageForm({ entry, draft, initialField, readOnly, sourceChang
         </div>
       )}
       <Button type="button" variant="secondary" disabled={pending} onClick={close}>
-        {t('language.close')}
+        {t('translation.close')}
       </Button>
     </form>
   );

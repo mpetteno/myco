@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-import type { PlantingSuggestion } from '@/domain/advice/suggestionEngine';
+import type { PlantingSuggestion } from '@/domain/advice/suggestionCandidates';
 import { useAdviceText } from '@/features/advice/hooks/useAdviceText';
 import type { TranslationKey } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';

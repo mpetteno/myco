@@ -12,8 +12,8 @@ export type HelpControls = {
   openFrom: (trigger: HTMLButtonElement, screen?: ScreenNavigation | null) => void;
 };
 
-const Context = createContext<HelpControls | null>(null);
-export const useWorkspaceHelp = (): HelpControls | null => useContext(Context);
+const HelpContext = createContext<HelpControls | null>(null);
+export const useWorkspaceHelp = (): HelpControls | null => useContext(HelpContext);
 
 export function WorkspaceHelp({ children }: { children: ReactNode }) {
   const HelpPage = useContext(WorkspacePanelsScope)?.Help;
@@ -39,7 +39,7 @@ export function WorkspaceHelp({ children }: { children: ReactNode }) {
   if (!HelpPage) return children;
   const help: HelpControls = { open, openFrom };
   return (
-    <Context value={help}>
+    <HelpContext value={help}>
       {/* Keep the mounted canvas sized and the editor's scroll containers in place. */}
       <div ref={workspace} inert={open} className={open ? 'invisible contents' : 'contents'}>
         {children}
@@ -49,6 +49,6 @@ export function WorkspaceHelp({ children }: { children: ReactNode }) {
           <HelpPage onBack={() => setOpen(false)} />
         </ScreenNavigationScope>
       )}
-    </Context>
+    </HelpContext>
   );
 }

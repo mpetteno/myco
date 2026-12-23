@@ -4,16 +4,16 @@
  * workspaceTypes.ts can name them without importing the reducer.
  */
 
-import type { PlannedTask } from '@/domain/activities/gardenTimeline';
+import type { Activity } from '@/domain/activities/activities';
 import type { SavedGarden } from '@/domain/gardens/gardenDocument';
-import type { TimelineAction } from '@/features/actual-state/types/timelineAction';
-import type { BedFocus, GardenInspection } from '@/features/actual-state/utils/gardenInspection';
+import type { ChangeAction } from '@/features/actual-state/types/gardenChange';
+import type { BedFocus, ShownState } from '@/features/actual-state/utils/shownState';
 import type { Message } from '@/shared/i18n/i18n';
-import type { GardenPlace, GardenWorkspacePage, GardenWorkspaceView } from '@/shared/navigation/address';
+import type { GardenPlace, WorkspacePage, GardenWorkspaceView } from '@/shared/navigation/address';
 
-/** A dialog of the timeline, and where it opened: in the draft picker, Actual state, the full calendar or a phone. */
+/** A change asked for in a dialog, and where it opened: in the list of drafts, Actual state, the full calendar or a phone. */
 export type WorkspaceAction = {
-  kind: TimelineAction;
+  kind: ChangeAction;
   garden: SavedGarden;
   title: string;
   date: string;
@@ -21,13 +21,13 @@ export type WorkspaceAction = {
   manualTitle?: string;
   manualDate?: string;
   activityFocus?: string;
-  task?: PlannedTask;
-  record?: Extract<GardenInspection, { kind: 'recorded' }>['event'];
+  activity?: Activity;
+  record?: Extract<ShownState, { kind: 'recorded' }>['record'];
   bedId?: string;
-  surface?: 'picker' | 'inspection' | 'full' | 'phone';
+  surface?: 'draftList' | 'actualState' | 'fullCalendar' | 'phone';
 };
 
-export type PhoneInspection = { bedId?: string; composterId?: string };
+export type PhoneFocus = { bedId?: string; composterId?: string };
 
 export type ActivityReturn = { date: string; view: GardenWorkspaceView; bed?: BedFocus };
 
@@ -38,21 +38,21 @@ export type StartingView = Pick<GardenPlace, 'page' | 'view' | 'draftId'>;
 export type RequestedPlan = { date: string; title?: string };
 
 export type WorkspaceModel = {
-  readonly page: GardenWorkspacePage;
+  readonly page: WorkspacePage;
   readonly gardenView: GardenWorkspaceView;
-  readonly inspection: GardenInspection;
-  readonly inspectionBed: BedFocus | undefined;
+  readonly shownState: ShownState;
+  readonly focusedBed: BedFocus | undefined;
   /** The calendar day an activity was opened from, to go back to. */
   readonly activityReturn: ActivityReturn | undefined;
   /** Actual state's calendar is open. */
-  readonly inspectionCalendar: boolean;
-  /** The draft picker is open. */
-  readonly chooserOpen: boolean;
-  /** The bed the next draft chosen in the picker opens on. */
-  readonly pickerBedId: string | undefined;
+  readonly actualStateCalendar: boolean;
+  /** The list of drafts is open. */
+  readonly draftListOpen: boolean;
+  /** The bed the next draft chosen in the list of drafts opens on. */
+  readonly bedIdForNextDraft: string | undefined;
   readonly requestedPlan: RequestedPlan | undefined;
   /** The phone shows a bed, the seedbed or a composter instead of the recap. */
-  readonly phoneInspection: PhoneInspection | undefined;
+  readonly phoneFocus: PhoneFocus | undefined;
   /** The phone bed whose draft is chosen or edited. */
   readonly phoneBedEdit: BedFocus | undefined;
   /** Why the draft chosen for the phone bed did not open, worded where it is shown. */
@@ -63,41 +63,41 @@ export type WorkspaceModel = {
   readonly discard: { readonly run: () => void } | undefined;
 };
 
-type Inspected = { readonly inspection: GardenInspection };
+type WithShownState = { readonly shownState: ShownState };
 
 /** What each event carries, by its type. */
 export type WorkspacePayloads = {
-  /** A read answered: only the inspection changes. */
-  inspected: Inspected;
-  dayShown: Inspected;
-  outcomeRecorded: Inspected;
-  activityShown: Inspected & { activity?: string; keepBedId?: string; fromCalendar?: boolean };
-  calendarDayReturned: Inspected;
-  calendarRecordShown: Inspected;
+  /** A read answered: only the state shown changes. */
+  stateShown: WithShownState;
+  dayShown: WithShownState;
+  outcomeRecorded: WithShownState;
+  activityShown: WithShownState & { activity?: string; keepBedId?: string; fromCalendar?: boolean };
+  calendarDayReturned: WithShownState;
+  calendarRecordShown: WithShownState;
   /** What a dialog saved, shown in Actual state. */
-  resultShown: Inspected;
+  resultShown: WithShownState;
   viewChanged: { view: GardenWorkspaceView };
   bedFocused: { bed: BedFocus | undefined };
-  inspectionCalendarOpened: object;
-  inspectionCalendarClosed: object;
-  inspectPageShown: { bed?: BedFocus; today: string };
+  actualStateCalendarOpened: object;
+  actualStateCalendarClosed: object;
+  actualStatePageShown: { bed?: BedFocus; today: string };
   draftsOpened: { bedId?: string };
   /** The drafts page opened on a bed of the open draft. */
   draftBedEntered: object;
   phoneBedEdited: { bed: BedFocus; inDraft: boolean };
   phoneRecapReturned: object;
   phoneMapOpened: { view: GardenWorkspaceView; bedId?: string; bed?: BedFocus };
-  phoneComposterOpened: Inspected & { composterId: string };
-  phoneInspectionClosed: object;
-  pickerOpened: { bedId?: string };
-  /** The open draft was closed elsewhere: the picker opens to choose another. */
+  phoneComposterOpened: WithShownState & { composterId: string };
+  phoneFocusClosed: object;
+  draftListOpened: { bedId?: string };
+  /** The open draft was closed elsewhere: the list of drafts opens to choose another. */
   draftClosedElsewhere: object;
   bedMissing: { message: Message };
-  /** A draft was chosen in the picker, with the plan asked for earlier opened in it. */
+  /** A draft was chosen in the list of drafts, with the plan asked for earlier opened in it. */
   draftChosen: { plan?: WorkspaceAction };
   draftCopied: object;
-  copyStarted: { action: WorkspaceAction; inPicker: boolean };
-  correctionStarted: Inspected;
+  copyStarted: { action: WorkspaceAction; inDraftList: boolean };
+  correctionStarted: WithShownState;
   correctionEditorClosed: object;
   planRequested: { date: string; title?: string };
   requestedPlanCancelled: object;
@@ -119,11 +119,11 @@ export type WorkspaceEvent<Type extends keyof WorkspacePayloads = keyof Workspac
 
 /** What lies outside the model and changes which screen shows. */
 export type WorkspaceAround = {
-  readonly phone: boolean;
+  readonly phoneLayout: boolean;
   /** No other screen covers the workspace. */
   readonly active: boolean;
   readonly notes: boolean;
-  readonly fullOpen: boolean;
+  readonly fullCalendarOpen: boolean;
   readonly busy: boolean;
   /** The id of the draft open in the editor. */
   readonly draftId: string | undefined;
@@ -132,14 +132,14 @@ export type WorkspaceAround = {
 
 export type WorkspaceShown = {
   /** The plan of the open draft fills the workspace. */
-  readonly standalonePlanner: boolean;
+  readonly draftPlanVisible: boolean;
   readonly phoneVisible: boolean;
-  readonly inspectionVisible: boolean;
+  readonly actualStateVisible: boolean;
   readonly draftVisible: boolean;
-  /** The drafts show their list, not a draft: the picker is open or no draft is, and no record is corrected. */
-  readonly choosingDraft: boolean;
+  /** The drafts show their list, not a draft: the list of drafts is open or no draft is, and no record is corrected. */
+  readonly draftListShown: boolean;
   /** Where a dialog shows inside a screen instead of on its own. */
-  readonly inline: WorkspaceAction['surface'];
+  readonly inlineDialogSurface: WorkspaceAction['surface'];
   readonly editorActive: boolean;
   readonly editorHidden: boolean;
   /** An editor is the screen underneath: Back from the calendar or the catalogue returns to it. */
@@ -153,7 +153,7 @@ export type WorkspaceShown = {
  * another garden.
  */
 export type LeaveMove =
-  | 'inspectPage'
+  | 'actualStatePage'
   | 'draftsPage'
   | 'phoneRecap'
   | 'gardens'

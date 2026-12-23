@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 
-import type { Catalogue } from '@/domain/catalogue/catalogue';
+import type { PlantCatalogue } from '@/domain/catalogue/catalogue';
 import { CatalogueLoadState } from '@/features/catalogue/components/CatalogueLoadState';
 import { usePlantCatalogue } from '@/features/catalogue/plants/hooks/usePlantCatalogue';
 import type { PlantDetailTarget, PlantDetailProps } from '@/features/catalogue/plants/types/plantDetail';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { useWorkspaceNavigation } from '@/shared/navigation/workspaceNavigationContext';
 
-import { CropGuidancePanel } from './CropGuidancePanel';
+import { KeyedCropEditor } from './KeyedCropEditor';
 import { PlantDetailLinks } from './PlantDetailLinks';
 import { PlantEntryForm } from './PlantEntryForm';
 
@@ -33,14 +33,16 @@ export function PlantDetailContent({ initial, siblings: initialSiblings, onBack 
       setTarget(next);
       setSiblings(sequence);
     };
-    navigation.request(action);
+    navigation.requestLeave(action);
   }
-  const links = (data: Catalogue) => <PlantDetailLinks data={data} target={target} siblings={siblings} onOpen={open} />;
+  const links = (catalogue: PlantCatalogue) => (
+    <PlantDetailLinks catalogue={catalogue} target={target} siblings={siblings} onOpen={open} />
+  );
   const key = `${target.kind}:${target.id}`;
   if (target.kind !== 'family')
     return (
       <div ref={container}>
-        <CropGuidancePanel
+        <KeyedCropEditor
           key={key}
           cropId={target.kind === 'cultivar' ? target.cropId : target.id}
           cultivarId={target.kind === 'cultivar' ? target.id : undefined}
@@ -68,7 +70,7 @@ export function PlantDetailContent({ initial, siblings: initialSiblings, onBack 
         />
       ) : (
         <CatalogueLoadState
-          loading="translation.loadingPlants"
+          loading="catalogue.loadingPlants"
           error={error || (catalogue ? t('catalogue.entryUnavailable') : '')}
           onRetry={catalogue ? undefined : reload}
           onBack={onBack}

@@ -28,7 +28,7 @@ export function CatalogueLoadState({ loading, error, onRetry, onBack }: Props) {
       <StatusText alert>{error}</StatusText>
       {error && onRetry && (
         <Button variant="secondary" onClick={onRetry}>
-          {t('translation.retry')}
+          {t('common.retry')}
         </Button>
       )}
     </div>

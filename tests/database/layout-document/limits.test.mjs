@@ -63,7 +63,7 @@ const gardens = {
   server: (beds) => server('valid_scene($1)', { name: 'Garden', dimensions: { widthCm: 500, lengthCm: 500 }, beds }),
 };
 
-const plant = { id: 'type-a', name: 'Type A', typeVersion: 1 };
+const crop = { id: 'type-a', name: 'Type A', typeVersion: 1 };
 const link = { bedId: 'bed-a', areaId: 'area-a', cropKey: 'type-a', transplantOnly: true };
 
 const cases = [
@@ -87,7 +87,7 @@ const cases = [
       patternArea('alternating', {
         rowCount: n,
         widthCm: 600,
-        pattern: { kind: 'alternating', entries: list(n, (i) => component(`c${i}`)) },
+        pattern: { kind: 'alternating', components: list(n, (i) => component(`c${i}`)) },
       }),
     ],
   ],
@@ -106,7 +106,7 @@ const cases = [
   ],
   ['the name of a seed mixture', 'MAX_NAME_LENGTH', plans, (n) => [sown({ name: text(n) })]],
   ['the notes of a seed mixture', 'MAX_NOTES_LENGTH', plans, (n) => [sown({ notes: text(n) })]],
-  ['the density of a sowing', 'MAX_SOWING_DENSITY', plans, (n) => [broadcast({ density: n })]],
+  ['the density of a sowing', 'MAX_SOWING_DENSITY_G_PER_M2', plans, (n) => [broadcast({ density: n })]],
   [
     'the items of a checklist',
     'MAX_WORK_ITEMS',
@@ -125,12 +125,12 @@ const cases = [
     workItems,
     (n) => [{ id: text(n), text: 'Water', done: false }],
   ],
-  ['the seeds sown by hand', 'MAX_MANUAL_SEEDS', seedbed, (n) => ({ links: [], manual: [{ crop: plant, seeds: n }] })],
+  ['the seeds sown by hand', 'MAX_MANUAL_SEEDS', seedbed, (n) => ({ links: [], manual: [{ crop, seeds: n }] })],
   [
     'the name of a crop in the seedbed',
     'MAX_ID_LENGTH',
     seedbed,
-    (n) => ({ links: [], manual: [{ crop: { ...plant, name: text(n) }, seeds: 1 }] }),
+    (n) => ({ links: [], manual: [{ crop: { ...crop, name: text(n) }, seeds: 1 }] }),
   ],
   [
     'the name of a cultivar in the seedbed',
@@ -138,7 +138,7 @@ const cases = [
     seedbed,
     (n) => ({
       links: [],
-      manual: [{ crop: { ...plant, cultivarId: 'c', cultivarName: text(n), cultivarVersion: 1 }, seeds: 1 }],
+      manual: [{ crop: { ...crop, cultivarId: 'c', cultivarName: text(n), cultivarVersion: 1 }, seeds: 1 }],
     }),
   ],
   [

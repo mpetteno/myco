@@ -71,11 +71,11 @@ test('scheduling sends the reviewed draft and base, and the browser’s time zon
 
 test('a scheduled transplant comes back with its batch and source draft', async () => {
   fakeSupabase([{ data: [row()] }]);
-  const [task] = await repository.scheduleDraftActivities({ source, today: '2026-04-01', review }, [], 'request-1');
-  assert.deepEqual(task.transplantBatch, batch);
-  assert.equal(task.sourceDraftId, 'draft-1');
-  assert.equal(task.plannedSourceVersion, 4);
-  assert.equal(task.areaNumber, 1);
+  const [activity] = await repository.scheduleDraftActivities({ source, today: '2026-04-01', review }, [], 'request-1');
+  assert.deepEqual(activity.transplantBatch, batch);
+  assert.equal(activity.sourceDraftId, 'draft-1');
+  assert.equal(activity.plannedSourceVersion, 4);
+  assert.equal(activity.areaNumber, 1);
 });
 
 test('completing seedbed work sends the counts', async () => {
@@ -124,8 +124,8 @@ test('a planned cut is loaded with the day its green manure was sown', async () 
     { data: row({ activity_type: 'planting', green_manure_cut: cut, activity_changes: [] }) },
     { data: { planned_date: '2026-03-01', completed_date: '2026-03-04' } },
   ]);
-  const task = await repository.loadActivity('activity-1');
-  assert.equal(task.greenManureSownOn, '2026-03-04');
+  const activity = await repository.loadActivity('activity-1');
+  assert.equal(activity.greenManureSownOn, '2026-03-04');
   assert.equal(requests[1].url.searchParams.get('id'), 'eq.sowing-1');
 });
 
@@ -147,22 +147,22 @@ test('a review is one request, and says whether its draft version is recorded', 
   assert.equal(result.recorded, true);
 });
 
-test('completing or recording work answers the task and the record it made, from one call', async () => {
+test('completing or recording work answers the activity and the record it made, from one call', async () => {
   const record = functionRow('garden_records', { id: 'record-8', garden_id: garden.id, record_date: '2026-04-03' });
   const { requests } = fakeSupabase([
     { data: { activity: row({ activity_type: 'care', status: 'completed' }), record: null } },
     { data: { activity: row({ activity_type: 'layout', status: 'completed' }), record } },
   ]);
   const completed = await repository.completeActivity(planned(), details, 'request-2');
-  assert.equal(completed.task.id, 'activity-1');
-  assert.equal(completed.task.status, 'completed');
+  assert.equal(completed.activity.id, 'activity-1');
+  assert.equal(completed.activity.status, 'completed');
   assert.equal(completed.record, null);
   const recorded = await repository.recordDraftActivity({ source, review }, { row: {}, details }, 'request-3');
-  assert.equal(recorded.task.activityType, 'layout');
+  assert.equal(recorded.activity.activityType, 'layout');
   assert.equal(recorded.record.id, 'record-8');
   assert.equal(recorded.record.date, '2026-04-03');
-  assert.equal(recorded.record.eventVersion, 1);
-  assert.deepEqual(recorded.record.document, record.scene);
+  assert.equal(recorded.record.version, 1);
+  assert.deepEqual(recorded.record.scene, record.scene);
   assert.equal(requests.length, 2);
 });
 
@@ -194,16 +194,16 @@ test('a completion replayed after its record was deleted answers the work done, 
   });
   fakeSupabase([{ data: { activity: row({ activity_type: 'layout', status: 'completed' }), record: deleted } }]);
   const replayed = await repository.completeActivity(planned(), details, 'request-2');
-  assert.equal(replayed.task.status, 'completed');
+  assert.equal(replayed.activity.status, 'completed');
   assert.equal(replayed.record, null);
 });
 
-test('an activity whose seedbed plan lines have another shape is refused as unreadable', async () => {
+test('an activity whose seedbed lines have another shape is refused as unreadable', async () => {
   fakeSupabase([
-    { data: { activity: row({ activity_type: 'seedbed_sowing', seedbed_plan: [{ planned: 3 }] }), record: null } },
+    { data: { activity: row({ activity_type: 'seedbed_sowing', seedbed_lines: [{ planned: 3 }] }), record: null } },
   ]);
   await assert.rejects(repository.completeActivity(planned(), details, 'request-2'), {
     kind: 'unknown',
-    message: /seedbed_plan/,
+    message: /seedbed_lines/,
   });
 });

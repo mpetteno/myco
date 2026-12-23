@@ -32,14 +32,14 @@ export const clearanceSideNames = {
 export type PlantClearances = Partial<Readonly<Record<ClearanceSide, number>>>;
 
 /** What the clearances of a row depend on: its own values and the smallest distance its crops allow. */
-export type ClearanceArea = { readonly clearancesCm?: PlantClearances; readonly minimumClearanceCm: number };
+export type ClearanceSettings = { readonly clearancesCm?: PlantClearances; readonly minimumClearanceCm: number };
 
-export function effectiveClearances(area: ClearanceArea): Record<ClearanceSide, number> {
+export function clearancesOrMinimum(area: ClearanceSettings): Record<ClearanceSide, number> {
   const side = (name: ClearanceSide): number => area.clearancesCm?.[name] ?? area.minimumClearanceCm;
   return { top: side('top'), right: side('right'), bottom: side('bottom'), left: side('left') };
 }
 
-export function validateClearances(area: ClearanceArea): Message | null {
+export function validateClearances(area: ClearanceSettings): Message | null {
   if (area.clearancesCm === undefined) return null;
   const values = area.clearancesCm,
     minimum = area.minimumClearanceCm;

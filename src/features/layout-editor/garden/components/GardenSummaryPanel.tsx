@@ -5,7 +5,7 @@ import type { Bed } from '@/domain/layout/bed';
 import { InspectorPanel } from '@/features/layout-editor/bed/components/inspector/InspectorPanel';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
-import { GardenRecap } from './GardenRecap';
+import { GardenSummary } from './GardenSummary';
 import { GARDEN_SUMMARY_BUTTON_ID } from './GardenSummaryButton';
 
 export function GardenSummaryPanel({
@@ -27,7 +27,7 @@ export function GardenSummaryPanel({
       focusTarget={GARDEN_SUMMARY_BUTTON_ID}
       onClose={onClose}
     >
-      <GardenRecap
+      <GardenSummary
         scope={bed ? 'bed' : 'garden'}
         afterCrops={afterCrops}
         garden={bed ? { ...garden, name: bed.name, dimensions: bed, beds: [bed] } : garden}

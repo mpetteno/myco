@@ -1,54 +1,54 @@
-import type { Suggestion } from '@/domain/activities/draftActivityPlan';
-import type { ActivityType } from '@/domain/activities/workModel';
+import type { ActivityType } from '@/domain/activities/activities';
+import type { ActivityProposal } from '@/domain/activities/activityProposals';
 import { areaKey } from '@/domain/layout/areaPlan';
-import { plantSelectionKey } from '@/domain/layout/plantingPlan';
-import type { SeedbedPlanLine } from '@/domain/seedbed/recordedSeedbed';
+import { cropSelectionKey } from '@/domain/layout/cropSnapshot';
+import type { SeedbedLine } from '@/domain/seedbed/recordedSeedbed';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import type { TranslationKey } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 
-type Removal = {
+type RemovalLine = {
   id: string;
   title: string;
   activityType: ActivityType;
-  seedbedPlan?: readonly SeedbedPlanLine[];
-  suggestion?: Suggestion;
+  seedbedLines?: readonly SeedbedLine[];
+  proposal?: ActivityProposal;
 };
 
 type Props = {
   id: string;
-  removals: readonly Removal[];
-  pending: boolean;
+  removals: readonly RemovalLine[];
+  busy: boolean;
   onUndo: (id: string) => void;
   onSave: () => void;
 };
 
-export function PlantingRemovalReview({ id, removals, pending, onUndo, onSave }: Props) {
+export function PlantingRemovalReview({ id, removals, busy, onUndo, onSave }: Props) {
   const { t } = useI18n();
   const display = useCatalogueText();
   const heading = `${id}-heading`;
-  const removesTransplants = removals.some((row) => row.activityType === 'transplant' && row.seedbedPlan?.length);
-  const removesSowings = removals.some((row) => row.activityType === 'seedbed_sowing' && row.seedbedPlan?.length);
-  const editsLayout = removals.some((row) => row.activityType === 'layout' && row.suggestion?.changes?.length);
+  const removesTransplants = removals.some((row) => row.activityType === 'transplant' && row.seedbedLines?.length);
+  const removesSowings = removals.some((row) => row.activityType === 'seedbed_sowing' && row.seedbedLines?.length);
+  const editsLayout = removals.some((row) => row.activityType === 'layout' && row.proposal?.changes?.length);
   const editsAreas = removals.some((row) =>
-    row.suggestion?.changes?.some((change) => change.facet === 'crop' || change.facet === 'mulch'),
+    row.proposal?.changes?.some((change) => change.facet === 'crop' || change.facet === 'mulch'),
   );
   const headingKey = removalHeadingKey(removals);
-  const crops = new Map<
+  const removedCrops = new Map<
     string,
     {
-      crop: SeedbedPlanLine['crop'];
+      crop: SeedbedLine['crop'];
       buffer: number;
-      sources: Map<string, SeedbedPlanLine['sources'][number]>;
+      sources: Map<string, SeedbedLine['sources'][number]>;
     }
   >();
-  for (const { crop: plant, buffer, sources } of removals.flatMap((row) => row.seedbedPlan ?? [])) {
-    const key = plantSelectionKey(plant);
-    const crop = crops.get(key) ?? { crop: plant, buffer: 0, sources: new Map() };
-    crop.buffer = Math.max(crop.buffer, buffer);
-    for (const source of sources) crop.sources.set(areaKey(source), source);
-    crops.set(key, crop);
+  for (const { crop, buffer, sources } of removals.flatMap((row) => row.seedbedLines ?? [])) {
+    const key = cropSelectionKey(crop);
+    const removal = removedCrops.get(key) ?? { crop, buffer: 0, sources: new Map() };
+    removal.buffer = Math.max(removal.buffer, buffer);
+    for (const source of sources) removal.sources.set(areaKey(source), source);
+    removedCrops.set(key, removal);
   }
 
   return (
@@ -61,15 +61,15 @@ export function PlantingRemovalReview({ id, removals, pending, onUndo, onSave }:
       <h3 id={heading} className="text-sm font-semibold">
         {t(headingKey)}
       </h3>
-      {removesTransplants && <p className="text-sm">{t('timeline.sowingRemovalHelp')}</p>}
-      {removesTransplants && <p className="text-sm">{t('timeline.transplantRemovalHelp')}</p>}
-      {removesSowings && <p className="text-sm">{t('timeline.unplanSowingHelp')}</p>}
-      {editsLayout && <p className="text-sm">{t('timeline.removeLayoutHelp')}</p>}
-      {editsAreas && !removesTransplants && <p className="text-sm">{t('timeline.removeAreaWorkHelp')}</p>}
+      {removesTransplants && <p className="text-sm">{t('planning.sowingRemovalHelp')}</p>}
+      {removesTransplants && <p className="text-sm">{t('planning.transplantRemovalHelp')}</p>}
+      {removesSowings && <p className="text-sm">{t('planning.unplanSowingHelp')}</p>}
+      {editsLayout && <p className="text-sm">{t('planning.removeLayoutHelp')}</p>}
+      {editsAreas && !removesTransplants && <p className="text-sm">{t('planning.removeAreaWorkHelp')}</p>}
       <ul className="space-y-2 text-sm">
-        {[...crops].map(([key, { crop: plant, buffer, sources }]) => (
+        {[...removedCrops].map(([key, { crop, buffer, sources }]) => (
           <li key={key}>
-            <strong>{display.plant(plant)}</strong>
+            <strong>{display.crop(crop)}</strong>
             {!!sources.size && (
               <ul className="pl-3">
                 {[...sources].map(([id, source]) => (
@@ -83,18 +83,18 @@ export function PlantingRemovalReview({ id, removals, pending, onUndo, onSave }:
                 ))}
               </ul>
             )}
-            {buffer > 0 && <p>{t('timeline.sowingRemovalExtras', { count: buffer })}</p>}
+            {buffer > 0 && <p>{t('planning.sowingRemovalExtras', { count: buffer })}</p>}
           </li>
         ))}
       </ul>
       <div className="flex flex-wrap gap-2 [&>button]:w-auto">
         {removals.map((row) => (
-          <Button key={row.id} type="button" variant="secondary" disabled={pending} onClick={() => onUndo(row.id)}>
-            {t('timeline.undoSowingRemoval', { activity: row.title })}
+          <Button key={row.id} type="button" variant="secondary" disabled={busy} onClick={() => onUndo(row.id)}>
+            {t('planning.undoRemoval', { activity: row.title })}
           </Button>
         ))}
-        <Button type="button" disabled={pending} onClick={onSave}>
-          {t('timeline.saveDraftChanges')}
+        <Button type="button" disabled={busy} onClick={onSave}>
+          {t('planning.saveDraftChanges')}
         </Button>
       </div>
     </section>
@@ -102,9 +102,9 @@ export function PlantingRemovalReview({ id, removals, pending, onUndo, onSave }:
 }
 
 // Sowings only, plantings only, or a mix of activities.
-function removalHeadingKey(removals: readonly Removal[]): TranslationKey {
-  if (removals.every((row) => row.activityType === 'seedbed_sowing')) return 'timeline.sowingRemovals';
+function removalHeadingKey(removals: readonly RemovalLine[]): TranslationKey {
+  if (removals.every((row) => row.activityType === 'seedbed_sowing')) return 'planning.sowingRemovals';
   return removals.every((row) => row.activityType === 'transplant')
-    ? 'timeline.plantingRemovals'
-    : 'timeline.pendingActivityRemovals';
+    ? 'planning.plantingRemovals'
+    : 'planning.activityRemovals';
 }

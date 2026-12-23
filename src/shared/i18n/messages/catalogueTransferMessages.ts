@@ -1,4 +1,4 @@
-/* Messages of the catalogue's export and import section. Each key has English and Italian. */
+/* Messages of the catalogue's export and import section. */
 
 export const catalogueTransferMessages = {
   'catalogueTransfer.group': 'Data',
@@ -39,7 +39,7 @@ export const catalogueTransferMessages = {
   'catalogueTransfer.errorData':
     'The file does not fit this database. Export again from a database at the same or an older version.',
   'catalogueTransfer.errorTimeout': 'The import took too long and was cancelled. Nothing was changed.',
-};
+} as const;
 
 export const italianCatalogueTransferMessages: Record<keyof typeof catalogueTransferMessages, string> = {
   'catalogueTransfer.group': 'Dati',

@@ -14,7 +14,7 @@ import { sameMessage } from '@/shared/i18n/i18n';
 import type { Message } from '@/shared/i18n/i18n';
 
 /** The area and day a bed was opened for from the advice panel. */
-export type BedAdvice = { readonly areaId?: string; readonly date: string };
+export type AdviceOrigin = { readonly areaId?: string; readonly date: string };
 
 /** What the garden editor shows. */
 export type GardenViewState = {
@@ -22,7 +22,7 @@ export type GardenViewState = {
   readonly selectedId: string | null;
   readonly resizingId: string | null;
   readonly editingBedId: string | null;
-  readonly bedAdvice: BedAdvice | undefined;
+  readonly adviceOrigin: AdviceOrigin | undefined;
   /** What the advice panel shows; it outlives the bed opened from it. */
   readonly adviceSelection: CropIdeasSelection | undefined;
   readonly panel: GardenPanel | null;
@@ -36,14 +36,14 @@ export type SelectionTarget = 'bed' | 'composter' | undefined;
 
 /** One thing that happened in the editor. */
 export type GardenViewEvent =
-  // `activate`: chosen on the canvas, so a composter opens its panel.
+  // `openDetails`: chosen on the canvas, so a composter opens its panel.
   | {
       readonly type: 'selected';
       readonly id: string | null;
       readonly target: SelectionTarget;
-      readonly activate: boolean;
+      readonly openDetails: boolean;
     }
-  | { readonly type: 'bedShown'; readonly id: string; readonly advice?: BedAdvice }
+  | { readonly type: 'bedShown'; readonly id: string; readonly advice?: AdviceOrigin }
   | { readonly type: 'bedClosed' }
   | { readonly type: 'bedRemoved' }
   | { readonly type: 'bedRestored'; readonly id: string }
@@ -67,7 +67,7 @@ const viewKeys = [
   'selectedId',
   'resizingId',
   'editingBedId',
-  'bedAdvice',
+  'adviceOrigin',
   'adviceSelection',
   'panel',
   'historyOpen',
@@ -81,7 +81,7 @@ export function startGardenView(bedId: string | null): GardenViewState {
     selectedId: bedId,
     resizingId: null,
     editingBedId: bedId,
-    bedAdvice: undefined,
+    adviceOrigin: undefined,
     adviceSelection: undefined,
     panel: null,
     historyOpen: false,
@@ -115,7 +115,7 @@ function changed(state: GardenViewState, event: GardenViewEvent): GardenViewStat
     case 'historyStepped':
       return selected(
         { ...state, resizingId: null },
-        { type: 'selected', id: null, target: undefined, activate: false },
+        { type: 'selected', id: null, target: undefined, openDetails: false },
       );
     case 'resizeRefused':
       return sameMessage(state.resizeError, event.message) ? state : { ...state, resizeError: event.message };
@@ -130,7 +130,12 @@ function changed(state: GardenViewState, event: GardenViewEvent): GardenViewStat
 function toolChanged(state: GardenViewState, event: GardenViewEvent): GardenViewState {
   switch (event.type) {
     case 'bedClosed':
-      return { ...state, editingBedId: null, panel: state.bedAdvice ? 'advice' : state.panel, bedAdvice: undefined };
+      return {
+        ...state,
+        editingBedId: null,
+        panel: state.adviceOrigin ? 'advice' : state.panel,
+        adviceOrigin: undefined,
+      };
     case 'panelToggled':
       return toggledPanel(state, event.panel);
     case 'panelClosed':
@@ -158,12 +163,12 @@ function toolChanged(state: GardenViewState, event: GardenViewEvent): GardenView
 // summary once it is not a bed, the garden summary and the add panels once something is selected,
 // and a composter's panel for anything else. A composter chosen on the canvas opens its panel.
 function selected(state: GardenViewState, event: Extract<GardenViewEvent, { type: 'selected' }>): GardenViewState {
-  const { id, target, activate } = event;
+  const { id, target, openDetails } = event;
   const other = id !== state.selectedId;
   const { panel } = state;
   const closes =
-    (panel === 'bed-recap' && target !== 'bed') ||
-    (!!id && (panel === 'recap' || panel === 'add' || panel === 'add-composter')) ||
+    (panel === 'bed-summary' && target !== 'bed') ||
+    (!!id && (panel === 'summary' || panel === 'add-bed' || panel === 'add-composter')) ||
     (other && panel === 'composter');
   const next = {
     ...state,
@@ -171,14 +176,14 @@ function selected(state: GardenViewState, event: Extract<GardenViewEvent, { type
     resizingId: other ? null : state.resizingId,
     panel: closes ? null : panel,
   };
-  return activate && id && target === 'composter' ? { ...next, historyOpen: false, panel: 'composter' } : next;
+  return openDetails && id && target === 'composter' ? { ...next, historyOpen: false, panel: 'composter' } : next;
 }
 
 // A bed opened in its editor, with the advice it was opened for, which the advice panel keeps.
-function shown(state: GardenViewState, id: string, advice: BedAdvice | undefined): GardenViewState {
+function shown(state: GardenViewState, id: string, advice: AdviceOrigin | undefined): GardenViewState {
   return {
     ...state,
-    bedAdvice: advice,
+    adviceOrigin: advice,
     adviceSelection: advice ? { bedId: id, ...advice } : state.adviceSelection,
     resizingId: null,
     selectedId: id,
@@ -190,7 +195,7 @@ function shown(state: GardenViewState, id: string, advice: BedAdvice | undefined
 // A panel opened, or closed when it is the one open: it closes the history and ends a resize.
 // Advice starts a new selection; adding drops the selection and stops panning.
 function toggledPanel(state: GardenViewState, panel: GardenPanel): GardenViewState {
-  const adding = panel === 'add' || panel === 'add-composter';
+  const adding = panel === 'add-bed' || panel === 'add-composter';
   return {
     ...state,
     historyOpen: false,

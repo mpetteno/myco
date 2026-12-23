@@ -8,19 +8,19 @@
 import type { DateRange, ReadinessConstraint } from '@/domain/advice/activityTiming';
 import { seedbedGrowingDays } from '@/domain/catalogue/cropGuidance';
 import type { GrowingDays } from '@/domain/catalogue/cropGuidance';
-import type { ReferenceData } from '@/domain/catalogue/referenceModel';
-import { plantSelectionKey } from '@/domain/layout/plantingPlan';
-import type { SeedbedPlanLine } from '@/domain/seedbed/recordedSeedbed';
+import type { ReferenceTablesWithCrops } from '@/domain/catalogue/referenceTables';
+import { cropSelectionKey } from '@/domain/layout/cropSnapshot';
+import type { SeedbedLine } from '@/domain/seedbed/recordedSeedbed';
 import type { TranslationKey } from '@/shared/i18n/i18n';
 import { addDays, FIRST_DAY, LAST_DAY, parseDay } from '@/shared/units/days';
 
-type Destination = SeedbedPlanLine['sources'][number];
+type Destination = SeedbedLine['sources'][number];
 
 export type PlannedSowing = {
   readonly id: string;
   readonly date: string;
   readonly title: string;
-  readonly lines: readonly SeedbedPlanLine[];
+  readonly lines: readonly SeedbedLine[];
   readonly batchId?: string;
 };
 
@@ -33,7 +33,7 @@ export const sowingWindowIssueMessages = {
 export type SowingWindowIssue = keyof typeof sowingWindowIssueMessages;
 
 export type SowingWindow = {
-  readonly crop: SeedbedPlanLine['crop'];
+  readonly crop: SeedbedLine['crop'];
   readonly transplantDate: string;
   readonly window?: DateRange;
   readonly issue?: SowingWindowIssue;
@@ -50,7 +50,7 @@ type SowingOption = Pick<PlannedSowing, 'id' | 'date' | 'title'> & { readonly de
 /** One crop of a transplant at one destination: the sowings that can supply it, and the one chosen. */
 export type TransplantSupply = {
   readonly key: string;
-  readonly crop: SeedbedPlanLine['crop'];
+  readonly crop: SeedbedLine['crop'];
   readonly destination: Destination | undefined;
   readonly options: readonly SowingOption[];
   readonly selected?: SowingOption;
@@ -60,9 +60,9 @@ export type TransplantSupply = {
 
 /** The supplies of a transplant: per crop and destination, the sowings to choose from and the window of the chosen one. */
 export function transplantBatches(
-  lines: readonly SeedbedPlanLine[],
+  lines: readonly SeedbedLine[],
   sowings: readonly PlannedSowing[],
-  references: ReferenceData | null,
+  references: ReferenceTablesWithCrops | null,
   choice: BatchChoice,
 ): TransplantSupply[] {
   return lines.flatMap(({ crop, sources }) => {
@@ -79,12 +79,12 @@ export function transplantBatches(
 
 export function sowingWindowsForTransplant(
   transplantDate: string,
-  lines: readonly SeedbedPlanLine[],
-  references: ReferenceData | null,
+  lines: readonly SeedbedLine[],
+  references: ReferenceTablesWithCrops | null,
 ): SowingWindow[] {
   if (!parseDay(transplantDate)) return [];
-  const plants = new Map(lines.map(({ crop: plant }) => [plantSelectionKey(plant), plant]));
-  return [...plants.values()].map((crop) => {
+  const crops = new Map(lines.map(({ crop }) => [cropSelectionKey(crop), crop]));
+  return [...crops.values()].map((crop) => {
     const sowing = { crop, transplantDate };
     const growingTime = references && seedbedGrowingDays(references, crop.id, crop.cultivarId);
     if (!growingTime) return { ...sowing, issue: 'missingRange' };
@@ -111,7 +111,7 @@ function sowingOptions(sowings: readonly PlannedSowing[], cropKey: string, desti
   const linked: SowingOption[] = [];
   const unassigned: SowingOption[] = [];
   for (const { id, date, title, lines } of sowings) {
-    const crops = lines.filter((line) => plantSelectionKey(line.crop) === cropKey);
+    const crops = lines.filter((line) => cropSelectionKey(line.crop) === cropKey);
     const destinations = crops.flatMap((line) => line.sources);
     if (destination && destinations.some((source) => sameDestination(source, destination))) {
       linked.push({ id, date, title, destinations });
@@ -126,10 +126,10 @@ function sowingOptions(sowings: readonly PlannedSowing[], cropKey: string, desti
 // else the only linked sowing.
 function chooseSowing(
   sowings: readonly PlannedSowing[],
-  { crop: plant, destination }: { crop: SeedbedPlanLine['crop']; destination: Destination | undefined },
+  { crop, destination }: { crop: SeedbedLine['crop']; destination: Destination | undefined },
   { explicitBatchId }: BatchChoice,
 ): { options: readonly SowingOption[]; selected?: SowingOption; requiresSelection: boolean } {
-  const cropKey = plantSelectionKey(plant);
+  const cropKey = cropSelectionKey(crop);
   const { linked, unassigned } = sowingOptions(sowings, cropKey, destination);
   const requiresSelection = linked.length > 1;
   if (explicitBatchId) {
@@ -146,7 +146,7 @@ function batchOptions(sowings: readonly PlannedSowing[], cropKey: string, batchI
   return sowings
     .filter((sowing) => (sowing.batchId ?? sowing.id) === batchId)
     .flatMap(({ id, date, title, lines }) =>
-      lines.some((line) => plantSelectionKey(line.crop) === cropKey)
+      lines.some((line) => cropSelectionKey(line.crop) === cropKey)
         ? [{ id, date, title, destinations: lines.flatMap((line) => line.sources) }]
         : [],
     );
@@ -165,5 +165,5 @@ function withWindow(
   return { ...batch, window: { start, end: addDays(selected.date, growingTime.maxDays) ?? LAST_DAY } };
 }
 
-const seedbedDestinationKey = (plant: SeedbedPlanLine['crop'], destination?: Destination): string =>
-  JSON.stringify([plantSelectionKey(plant), destination?.bedId, destination?.areaId]);
+const seedbedDestinationKey = (crop: SeedbedLine['crop'], destination?: Destination): string =>
+  JSON.stringify([cropSelectionKey(crop), destination?.bedId, destination?.areaId]);

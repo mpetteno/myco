@@ -38,17 +38,17 @@ export function AccountPanel({ beforeSignOut }: { beforeSignOut?: () => Promise<
   return (
     <div className="space-y-4">
       <Hint size="sm">
-        {t('language.signedIn')}{' '}
+        {t('account.signedIn')}{' '}
         <span className="block font-medium break-all text-stone-900 dark:text-stone-100">{user.email}</span>
       </Hint>
       <Hint size="sm" className="leading-relaxed">
-        {t('language.signOutHelp')}
+        {t('account.signOutHelp')}
       </Hint>
       {language && (
         <section className="space-y-2">
           <SelectField
             id="account-interface-language"
-            label={t('language.setting')}
+            label={t('account.language')}
             value={language.preference}
             disabled={pending || language.pending}
             values={interfaceLanguages}
@@ -56,11 +56,11 @@ export function AccountPanel({ beforeSignOut }: { beforeSignOut?: () => Promise<
           >
             {interfaceLanguages.map((value) => (
               <option key={value} value={value}>
-                {value === 'system' ? t('language.system') : languageNames[value]}
+                {value === 'system' ? t('account.browserLanguage') : languageNames[value]}
               </option>
             ))}
           </SelectField>
-          <Hint size="sm">{t('language.help')}</Hint>
+          <Hint size="sm">{t('account.languageHelp')}</Hint>
           {language.failure && <ErrorText role="alert">{t(language.failure)}</ErrorText>}
         </section>
       )}
@@ -72,7 +72,7 @@ export function AccountPanel({ beforeSignOut }: { beforeSignOut?: () => Promise<
         disabled={language?.pending}
         onClick={() => void signOut.run()}
       >
-        {t('language.signOut')}
+        {t('account.signOut')}
       </Button>
     </div>
   );

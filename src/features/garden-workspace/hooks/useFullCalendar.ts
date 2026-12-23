@@ -1,0 +1,96 @@
+/*
+ * The full calendar of the workspace: opened and closed by the app, with the entry selected in it.
+ * An entry is read when it is chosen, and the answer is dropped once another is chosen, the
+ * calendar has closed or the workspace has gone.
+ */
+
+import { useEffect, useRef, useState } from 'react';
+
+import type { CalendarEntry } from '@/domain/calendar/calendarEntries';
+import type { SavedGarden } from '@/domain/gardens/gardenDocument';
+import type {
+  FullCalendarSelection,
+  FullCalendarState,
+  WorkspacePosition,
+  WorkspaceProps,
+  WorkspaceRequests,
+} from '@/features/garden-workspace/types/workspaceTypes';
+import { readEntry, readPhoneActivity } from '@/features/garden-workspace/utils/workspaceReads';
+import { loadGarden } from '@/features/gardens/api/gardenRepository';
+import { useChanged } from '@/shared/hooks/useChanged';
+import { useLatest } from '@/shared/hooks/useLatest';
+import { useWorkspaceNavigation } from '@/shared/navigation/workspaceNavigationContext';
+
+type FullCalendarNeeds = Pick<WorkspaceRequests, 'isAlive'> &
+  Pick<WorkspacePosition, 'send'> & { phoneLayout: boolean; garden: SavedGarden };
+
+/** The full calendar, which the app opens and closes. */
+export function useFullCalendar(
+  props: WorkspaceProps,
+  { phoneLayout, garden, isAlive, send }: FullCalendarNeeds,
+): FullCalendarState {
+  const navigation = useWorkspaceNavigation();
+  const [fullCalendarVisited, setFullCalendarVisited] = useState(false);
+  const [fullCalendarSelection, setFullCalendarSelection] = useState<FullCalendarSelection>();
+  const fullCalendarOpen = props.fullCalendar.active;
+  const fullCalendarOpenRef = useLatest(fullCalendarOpen);
+  const latestEntryRead = useRef(0);
+
+  if (useChanged([fullCalendarOpen]) && !fullCalendarOpen) {
+    send({ type: 'fullCalendarClosed' });
+    setFullCalendarSelection(undefined);
+  }
+  // Leaving the workspace drops the full calendar's late answers. The page is keyed by its garden
+  // (AppShell), so it never sees another one.
+  useEffect(
+    () => () => {
+      latestEntryRead.current++;
+    },
+    [],
+  );
+
+  function openFullCalendar() {
+    setFullCalendarVisited(true);
+    navigation.navigate('calendar');
+  }
+
+  function closeFullCalendar() {
+    latestEntryRead.current++;
+    setFullCalendarSelection(undefined);
+    props.fullCalendar.onBack();
+  }
+
+  function leaveFullCalendar() {
+    latestEntryRead.current++;
+    setFullCalendarSelection(undefined);
+    props.fullCalendar.onShowGarden();
+  }
+
+  async function openFullCalendarEntry(entry: CalendarEntry) {
+    const id = ++latestEntryRead.current;
+    const [value, entryGarden] = await Promise.all([
+      phoneLayout ? readPhoneActivity(entry) : readEntry(entry),
+      entry.gardenId === garden.id ? Promise.resolve(garden) : loadGarden(entry.gardenId),
+    ]);
+    if (isAlive() && fullCalendarOpenRef.current && id === latestEntryRead.current)
+      setFullCalendarSelection({ garden: entryGarden, value, entry });
+  }
+
+  if (fullCalendarOpen && !fullCalendarVisited) setFullCalendarVisited(true);
+  useEffect(() => {
+    // An entry still being read must not be selected in a calendar that has been closed.
+    if (!fullCalendarOpen) latestEntryRead.current++;
+  }, [fullCalendarOpen]);
+
+  return {
+    fullCalendarOpen,
+    fullCalendarVisited,
+    fullCalendarSelection,
+    fullCalendarSelectionShows: (value) => setFullCalendarSelection((current) => current && { ...current, value }),
+    fullCalendarSelectionClosed: () => setFullCalendarSelection(undefined),
+    openFullCalendar,
+    closeFullCalendar,
+    leaveFullCalendar,
+    openFullCalendarEntry,
+  };
+}

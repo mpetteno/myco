@@ -3,36 +3,36 @@ import { useLayoutEffect, useRef } from 'react';
 import { Circle, Group, Rect, Text } from 'react-konva';
 
 import type { LayoutFootprint } from '@/domain/layout/bed';
-import type { BedPosition } from '@/domain/layout/bedMovement';
-import { composterBounds, getComposterMovePosition } from '@/domain/layout/composter';
+import { composterBounds, composterMovePosition } from '@/domain/layout/composter';
 import type { Composter } from '@/domain/layout/composter';
-import type { PlanCamera } from '@/features/canvas/utils/planCamera';
+import type { PointCm } from '@/domain/layout/geometry';
+import type { CanvasCamera } from '@/features/canvas/utils/canvasCamera';
 import { canvasPalette } from '@/shared/theme/canvasPalette';
 
 /** The canvas a composter is drawn on: its colours, camera and width on screen. */
-export type ComposterCanvas = { dark: boolean; view: PlanCamera; widthPx: number };
+export type ComposterCanvas = { dark: boolean; camera: CanvasCamera; widthPx: number };
 
 type Props = {
-  bin: Composter;
+  composter: Composter;
   canvas: ComposterCanvas;
   occupied: readonly LayoutFootprint[];
   selected: boolean;
   movable: boolean;
-  onSelect: (activate: boolean) => void;
-  onMove: (position: BedPosition) => void;
+  onSelect: (openDetails: boolean) => void;
+  onMove: (position: PointCm) => void;
 };
 
-export function ComposterDrawing({ bin, canvas, occupied, selected, movable, onSelect, onMove }: Props) {
-  const { dark, view, widthPx: canvasWidthPx } = canvas;
+export function ComposterDrawing({ composter, canvas, occupied, selected, movable, onSelect, onMove }: Props) {
+  const { dark, camera, widthPx: canvasWidthPx } = canvas;
   const colors = canvasPalette(dark);
   const group = useRef<Konva.Group>(null);
-  const lastValid = useRef<BedPosition>(bin);
-  const bounds = composterBounds(bin);
+  const lastValid = useRef<PointCm>(composter);
+  const bounds = composterBounds(composter);
   const size = bounds.widthCm;
-  const { pixelsPerCm, rotationDeg } = view;
+  const { pixelsPerCm, rotationDeg } = camera;
   const turned = rotationDeg === 90;
   const labelGap = 6 / pixelsPerCm;
-  const labelCenterPx = view.xPx + (turned ? -bin.yCm - size / 2 : bin.xCm + size / 2) * pixelsPerCm;
+  const labelCenterPx = camera.xPx + (turned ? -composter.yCm - size / 2 : composter.xCm + size / 2) * pixelsPerCm;
   const spaceOnEitherSidePx = Math.min(labelCenterPx, canvasWidthPx - labelCenterPx) - 8;
   const labelWidthCm = Math.min(200, 2 * spaceOnEitherSidePx) / pixelsPerCm;
   const style = {
@@ -43,11 +43,11 @@ export function ComposterDrawing({ bin, canvas, occupied, selected, movable, onS
   };
 
   useLayoutEffect(() => {
-    group.current?.position({ x: bin.xCm, y: bin.yCm });
-  }, [bin, movable]);
+    group.current?.position({ x: composter.xCm, y: composter.yCm });
+  }, [composter, movable]);
 
   function constrain(node: Konva.Node) {
-    const next = getComposterMovePosition(bounds, { xCm: node.x(), yCm: node.y() }, occupied) ?? lastValid.current;
+    const next = composterMovePosition(bounds, { xCm: node.x(), yCm: node.y() }, occupied) ?? lastValid.current;
     lastValid.current = next;
     node.position({ x: next.xCm, y: next.yCm });
     return next;
@@ -56,13 +56,13 @@ export function ComposterDrawing({ bin, canvas, occupied, selected, movable, onS
   return (
     <Group
       ref={group}
-      x={bin.xCm}
-      y={bin.yCm}
+      x={composter.xCm}
+      y={composter.yCm}
       draggable={movable}
       onClick={() => onSelect(true)}
       onTap={() => onSelect(true)}
       onDragStart={() => {
-        lastValid.current = bin;
+        lastValid.current = composter;
         onSelect(false);
       }}
       onDragMove={(event) => constrain(event.target)}
@@ -71,10 +71,10 @@ export function ComposterDrawing({ bin, canvas, occupied, selected, movable, onS
         if (movable) onMove(position);
       }}
     >
-      {bin.shape === 'cube' ? (
+      {composter.shape === 'cube' ? (
         <Rect width={size} height={size} {...style} />
       ) : (
-        <Circle x={bin.radiusCm} y={bin.radiusCm} radius={bin.radiusCm} {...style} />
+        <Circle x={composter.radiusCm} y={composter.radiusCm} radius={composter.radiusCm} {...style} />
       )}
       {labelWidthCm > 0 && (
         <Group
@@ -84,7 +84,7 @@ export function ComposterDrawing({ bin, canvas, occupied, selected, movable, onS
           listening={false}
         >
           <Text
-            text={bin.name}
+            text={composter.name}
             x={-labelWidthCm / 2}
             width={labelWidthCm}
             height={18 / pixelsPerCm}

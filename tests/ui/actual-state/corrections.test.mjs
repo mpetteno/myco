@@ -29,10 +29,10 @@ import {
 test('corrections use explicit editor mode, preserve normal draft Undo, and change only the selected record', async () => {
   const early = record('early', '2026-01-01'),
     later = record('later', '2026-02-01');
-  await open({ historyEvents: [early, later] });
+  await open({ records: [early, later] });
   await editDraft();
   await move(50);
-  await switchPage('inspect');
+  await switchPage('actualState');
   await calendar();
   await change(document.querySelector('aside input[type="date"]'), '2026-01-02');
   await inspectAction('Correct record');
@@ -41,15 +41,15 @@ test('corrections use explicit editor mode, preserve normal draft Undo, and chan
   assert.equal(visible('#garden-draft-choice').length, 0);
   assert.equal(button('Draft actions'), undefined);
   await move(125);
-  await switchPage('inspect');
+  await switchPage('actualState');
   assert.match(document.querySelector('dialog').textContent, /Discard/);
   await click('Keep editing');
   await click('Save correction');
   await submit();
-  assert.equal(selectedPage(), 'inspect');
-  assert.equal(f().historyEvents.find((value) => value.id === 'early').document.beds[0].xCm, 125);
+  assert.equal(selectedPage(), 'actualState');
+  assert.equal(f().records.find((value) => value.id === 'early').scene.beds[0].xCm, 125);
   assert.deepEqual(
-    f().historyEvents.find((value) => value.id === 'later'),
+    f().records.find((value) => value.id === 'later'),
     later,
   );
   assert.equal(f().drafts[0].document.beds[0].xCm, 50);
@@ -61,17 +61,17 @@ test('corrections use explicit editor mode, preserve normal draft Undo, and chan
 
 test('cancelling a local correction discards only that correction and restores the unchanged named draft', async () => {
   await open();
-  const before = structuredClone(f().historyEvents);
+  const before = structuredClone(f().records);
   await editDraft();
   await move(50);
-  await switchPage('inspect');
+  await switchPage('actualState');
   await inspectAction('Correct record');
   await move(125);
   await click('Cancel correction');
   assert.match(document.querySelector('dialog').textContent, /Discard/);
   await click('Discard changes');
-  assert.equal(selectedPage(), 'inspect');
-  assert.deepEqual(f().historyEvents, before);
+  assert.equal(selectedPage(), 'actualState');
+  assert.deepEqual(f().records, before);
   await editDraft();
   assert.equal(canvasProps('garden').beds[0].xCm, 50);
 });
@@ -80,8 +80,8 @@ test('a conflicted correction keeps local edits until an explicit reload and nev
   await open();
   await inspectAction('Correct record');
   await move(125);
-  f().historyEvents[0].eventVersion = 2;
-  f().historyEvents[0].document.beds[0].xCm = 225;
+  f().records[0].version = 2;
+  f().records[0].scene.beds[0].xCm = 225;
   await click('Save correction');
   await submit();
   assert.match(document.querySelector('dialog').textContent, /Someone changed this\. Reload and try again\./);
@@ -91,7 +91,7 @@ test('a conflicted correction keeps local edits until an explicit reload and nev
   await click('Reload version');
   await click('Discard changes');
   assert.equal(canvasProps('garden').beds[0].xCm, 225);
-  assert.equal(f().historyEvents[0].eventVersion, 2);
+  assert.equal(f().records[0].version, 2);
 });
 
 test('the menu’s Calendar asks before giving up a changed correction, and Keep editing keeps it', async () => {
@@ -111,7 +111,7 @@ test('the menu’s Calendar asks before giving up a changed correction, and Keep
   assert.equal(visible('[data-workspace-screen="calendar"]').length, 1);
   await clickBack('Back to garden');
   assert.equal(visible('[data-editor-mode="correction"]').length, 0);
-  assert.equal(selectedPage(), 'inspect');
+  assert.equal(selectedPage(), 'actualState');
 });
 
 // The calendar, left for the garden by Back to garden: the browser's Forward goes to it again.
@@ -142,7 +142,7 @@ test("the browser's Forward to the calendar asks before giving up a changed corr
   assert.equal(visible('[data-workspace-screen="calendar"]').length, 1);
   await clickBack('Back to garden');
   assert.equal(visible('[data-editor-mode="correction"]').length, 0);
-  assert.equal(selectedPage(), 'inspect');
+  assert.equal(selectedPage(), 'actualState');
 });
 
 // Waits, a turn at a time, until `done` holds.
@@ -153,7 +153,7 @@ async function until(done) {
 test("the browser's Back to another garden asks before giving up a changed correction, and Keep editing keeps it", async () => {
   const orchard = { ...garden, id: 'garden-b', name: 'Orchard' };
   const orchardRecord = { ...record('orchard', '2026-01-01', orchard), gardenId: orchard.id };
-  await open({ gardens: [garden, orchard], historyEvents: [record('existing', '2026-01-01'), orchardRecord] });
+  await open({ gardens: [garden, orchard], records: [record('existing', '2026-01-01'), orchardRecord] });
   await click('Choose garden. Current garden: Garden.');
   const row = visible('dialog[open] button').find((item) => item.textContent.startsWith('Orchard'));
   await act(async () => row.click());
@@ -187,7 +187,7 @@ test("the browser's Forward to the calendar ends an unchanged correction, as the
   assert.equal(document.querySelector('dialog[open]'), null);
   await clickBack('Back to garden');
   assert.equal(visible('[data-editor-mode="correction"]').length, 0);
-  assert.equal(selectedPage(), 'inspect');
+  assert.equal(selectedPage(), 'actualState');
 });
 
 test("the browser's Forward to the calendar closes the correction's Save dialog when it gives the correction up", async () => {
@@ -223,11 +223,11 @@ test("from the catalogue, the browser's Forward to the calendar opens it over a 
 });
 
 test('record actions in the full calendar close it only once they start, and show their failure there', async () => {
-  await open({ historyEvents: [record('today', day())] });
+  await open({ records: [record('today', day())] });
   await editDraft();
   f().failing('saveDraft');
   await move(75);
-  await switchPage('inspect');
+  await switchPage('actualState');
   await calendar();
   await click('Open full calendar');
   await click('Open history');
@@ -256,15 +256,15 @@ test('while a correction reloads, Delete keeps the selected bed', async () => {
 
 test('a correction refuses a day after today', async (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-02-05T12:00:00Z') });
-  await open({ historyEvents: [record('early', '2026-01-02')] });
-  const before = structuredClone(f().historyEvents);
+  await open({ records: [record('early', '2026-01-02')] });
+  const before = structuredClone(f().records);
   await inspectAction('Correct record');
   await move(125);
   await click('Save correction');
   assert.equal(field('Date').max, '2026-02-05');
   await change(field('Date'), '2026-02-06');
   await submit();
-  assert.deepEqual(f().historyEvents, before);
+  assert.deepEqual(f().records, before);
   assert.match(
     visible('[role="alert"]')
       .map((item) => item.textContent)
@@ -278,7 +278,7 @@ const offered = () => visible('button').map((item) => (item.getAttribute('aria-l
 
 test("a correction of today's record keeps its note and composter actions while the work is read again", async (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: new Date(2026, 11, 10, 12, 0) });
-  await open({ historyEvents: [record('latest', '2026-12-10', garden)] });
+  await open({ records: [record('latest', '2026-12-10', garden)] });
   assert.ok(offered().includes('Add note') && offered().includes('Add composter'), offered().join(', '));
   await inspectAction('Correct record');
   await move(125);
@@ -298,7 +298,7 @@ test("a correction of today's record keeps its note and composter actions while 
 
 test('a correction whose open bed has unfinished area fields asks before the Calendar gives it up', async () => {
   const planted = { ...garden, beds: [{ ...garden.beds[0], areaPlan: areaPlan(rows({ lengthCm: 100 })) }] };
-  await open({ historyEvents: [record('existing', '2026-01-01', planted)] });
+  await open({ records: [record('existing', '2026-01-01', planted)] });
   await inspectAction('Correct record');
   await click('Select fixture bed');
   await click('Edit bed');

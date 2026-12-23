@@ -10,8 +10,8 @@ import { isCancelledError, useQueryClient } from '@tanstack/react-query';
 import { useLayoutEffect, useRef, useState } from 'react';
 import type { RefObject } from 'react';
 
-import { targetKey, wholeGarden } from '@/domain/notes/noteModel';
-import type { Note, NoteTarget } from '@/domain/notes/noteModel';
+import { noteTargetKey, wholeGarden } from '@/domain/notes/notes';
+import type { Note, NoteTarget } from '@/domain/notes/notes';
 import { deleteNote } from '@/features/notes/api/noteRepository';
 import { notesKey } from '@/features/notes/api/queries';
 import { useNoteFilters } from '@/features/notes/hooks/useNoteFilters';
@@ -24,7 +24,7 @@ import type {
   NotesGarden,
   NotesListRead,
   NotesOpening,
-  Screen,
+  NoteScreen,
 } from '@/features/notes/types/gardenNotes';
 import { useOverlayEntry } from '@/shared/navigation/AddressProvider';
 import { useGuardedBack } from '@/shared/navigation/workspaceNavigationContext';
@@ -44,7 +44,7 @@ export type NotesScreenOptions = {
 /** The notes screen's state and what its parts can do. */
 export type NotesScreenState = {
   readonly filters: NoteFilterState;
-  readonly screen: Screen | undefined;
+  readonly screen: NoteScreen | undefined;
   /** The note being edited or deleted. */
   readonly note: Note | undefined;
   /** The place a new or edited note starts on. */
@@ -71,7 +71,7 @@ export type NotesScreenState = {
   readonly feedFilters: NoteListFilters;
   /** Reads the garden's notes again. */
   readonly reload: () => void;
-  readonly openScreen: (next: Screen) => void;
+  readonly openScreen: (next: NoteScreen) => void;
   /** Leaves the open screen; a changed form is asked about first. Answers whether it left at once. */
   readonly goBack: () => boolean;
   /** Before the menu leaves the notes: closes an unchanged screen. A changed form is asked about by the
@@ -92,12 +92,12 @@ export function useGardenNotes({
   heading: headingRef,
   scroll: scrollRef,
 }: NotesScreenOptions): NotesScreenState {
-  const { phone, active = true } = display;
+  const { phoneLayout, active = true } = display;
   const { onScreenChange, onSaved } = events;
   const client = useQueryClient();
   const returnFocus = useRef<HTMLElement>(null);
   const filters = useNoteFilters();
-  const [screen, setScreen] = useState<Screen | undefined>(() =>
+  const [screen, setScreen] = useState<NoteScreen | undefined>(() =>
     opening.startInForm ? { kind: 'new', direct: true } : undefined,
   );
   const [pending, setPending] = useState(false);
@@ -107,19 +107,19 @@ export function useGardenNotes({
   const [reads, setReads] = useState({ running: 0, failed: false });
   const note = screen && 'note' in screen ? screen.note : undefined;
   const original = note?.target ?? filters.applied.location ?? opening.defaultTarget ?? opening.target ?? wholeGarden;
-  const initialTarget = garden.targets.find((option) => targetKey(option) === targetKey(original)) ?? original;
+  const initialTarget = garden.targets.find((option) => noteTargetKey(option) === noteTargetKey(original)) ?? original;
   const screenOpen = !!screen && screen.kind !== 'delete';
   const direct = screen?.kind === 'new' && !!screen.direct;
 
   // On a phone a note screen covers the page: the browser's Back closes it.
-  useOverlayEntry(!!phone && active && screenOpen, goBack);
+  useOverlayEntry(!!phoneLayout && active && screenOpen, goBack);
   const guardedClose = useGuardedBack(closeScreen);
   // On a computer a form takes the place of the list, so each starts at its top.
   // The refs come from the screen and never change; they are named for the hooks' lint.
   useLayoutEffect(() => {
     const list = scrollRef.current;
-    if (!phone && list) list.scrollTop = 0;
-  }, [phone, screenOpen, scrollRef]);
+    if (!phoneLayout && list) list.scrollTop = 0;
+  }, [phoneLayout, screenOpen, scrollRef]);
   useLayoutEffect(() => {
     // The dialog that asks about a delete takes the focus itself.
     if (!active || screen?.kind === 'delete') return;
@@ -127,7 +127,7 @@ export function useGardenNotes({
     if (origin && origin.isConnected) origin.focus({ preventScroll: true });
     else headingRef.current?.focus({ preventScroll: true });
     if (!screen) returnFocus.current = null;
-  }, [active, phone, screen, headingRef]);
+  }, [active, phoneLayout, screen, headingRef]);
 
   // The phone hides its header and tabs while a screen is open, so it is told, before it paints.
   // The screen stays this hook's own: focus and the browser's Back move it, and a screen can be
@@ -146,8 +146,8 @@ export function useGardenNotes({
     );
   }
 
-  function openScreen(next: Screen) {
-    const returns = phone || next.kind === 'delete';
+  function openScreen(next: NoteScreen) {
+    const returns = phoneLayout || next.kind === 'delete';
     if (returns && document.activeElement instanceof HTMLElement) returnFocus.current = document.activeElement;
     setSaved(false);
     setScreen(next);
@@ -182,11 +182,11 @@ export function useGardenNotes({
 
   function noteSaved() {
     void readAgain();
-    if (phone && direct && onSaved) {
+    if (phoneLayout && direct && onSaved) {
       onSaved();
       return;
     }
-    setSaved(!!phone);
+    setSaved(!!phoneLayout);
     showFeed();
   }
 

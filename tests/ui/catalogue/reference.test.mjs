@@ -10,13 +10,13 @@ import { inWorkspace } from '../../support/ui/navigation.mjs';
 
 const {
   ReferenceCataloguePanel,
-  GrowingCalendar,
+  SeasonalGuidance,
   CreateFormWithSave,
   GardenLocationForm,
   I18nProvider,
   gardenErrors,
   toDataError,
-  WorkspaceNavigation,
+  WorkspaceNavigationProvider,
 } = await loadModule('tests/ui/catalogue/reference-modules.ts', 'ui', {
   plugins: [standInPlugin()],
   external: ['react', 'react-dom', 'react/jsx-runtime'],
@@ -57,7 +57,7 @@ const empty = () =>
     ].map((key) => [key, []]),
   );
 
-// The stand-ins' fixture for the rows `data`: its crops, families and varieties, written as columns,
+// The stand-ins' fixture for the rows `data`: its crops, families and cultivars, written as columns,
 // become the plant catalogue as loadCatalogue reads them; the rest are the reference tables.
 function referenceFixture({ isAdmin = false, crops = [], plant_families = [], plant_cultivars = [], ...references }) {
   const catalogue = {
@@ -67,7 +67,7 @@ function referenceFixture({ isAdmin = false, crops = [], plant_families = [], pl
       plantSpacingCm: row.plant_spacing_cm ?? null,
       rowSpacingCm: row.row_spacing_cm ?? null,
     })),
-    plants: crops.map((row) => ({
+    crops: crops.map((row) => ({
       ...row,
       familyId: row.family_id,
       plantSpacingCm: row.plant_spacing_cm ?? null,
@@ -88,7 +88,7 @@ function referenceFixture({ isAdmin = false, crops = [], plant_families = [], pl
 async function open(Component, props, data) {
   globalThis.__fixture = referenceFixture(data);
   setRoot(createRoot(document.getElementById('root')));
-  await act(async () => root.render(inWorkspace({ WorkspaceNavigation }, createElement(Component, props))));
+  await act(async () => root.render(inWorkspace({ WorkspaceNavigationProvider }, createElement(Component, props))));
 }
 
 test('readers browse cultivar guidance without management controls; admin errors preserve overrides', async () => {
@@ -377,7 +377,7 @@ test('changing the session language updates cultivar details, inherited guidance
         createElement(
           I18nProvider,
           { locale },
-          inWorkspace({ WorkspaceNavigation }, createElement(Component, { key, section: 'plant_cultivars' })),
+          inWorkspace({ WorkspaceNavigationProvider }, createElement(Component, { key, section: 'plant_cultivars' })),
         ),
       ),
     );
@@ -393,9 +393,9 @@ test('changing the session language updates cultivar details, inherited guidance
   assert.match(document.getElementById('care-watering_notes').placeholder, /Water regularly\./);
   assert.equal(document.getElementById('calendar-sowing-notes').value, 'Start in a heated seedbed.');
 
-  await render('it', GrowingCalendar, 'seasonal');
+  await render('it', SeasonalGuidance, 'seasonal');
   assert.match(document.body.textContent, /Seminare in un semenzaio riscaldato\./);
-  await render('en', GrowingCalendar, 'seasonal');
+  await render('en', SeasonalGuidance, 'seasonal');
   assert.match(document.body.textContent, /Start in a heated seedbed\./);
 
   // The person becomes an administrator.

@@ -1,6 +1,6 @@
 import type { Bed } from '@/domain/layout/bed';
-import { BedTouchActions } from '@/features/layout-editor/bed/components/BedTouchActions';
-import type { BedClipboard } from '@/features/layout-editor/bed/hooks/useBedClipboard';
+import { BedTouchActions } from '@/features/layout-editor/garden/components/BedTouchActions';
+import type { BedClipboard } from '@/features/layout-editor/garden/hooks/useBedClipboard';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 
@@ -22,7 +22,14 @@ type GardenActionsProps = {
 };
 
 /** The More sheet: reload the version, then the selected bed's actions. */
-export function GardenActions({ selected, clipboard, bedScope, locked, actions, onClose }: GardenActionsProps) {
+export function GardenActions({
+  selected,
+  clipboard,
+  bedScope: correctionBedId,
+  locked,
+  actions,
+  onClose,
+}: GardenActionsProps) {
   const { t } = useI18n();
   const { onReloadVersion } = actions;
   return (
@@ -35,10 +42,10 @@ export function GardenActions({ selected, clipboard, bedScope, locked, actions, 
             onReloadVersion();
           }}
         >
-          {t('timeline.reload')}
+          {t('record.reload')}
         </Button>
       )}
-      {selected && !bedScope && (
+      {selected && !correctionBedId && (
         <section aria-label={t('editor.bedActions')} className="space-y-2">
           <fieldset disabled={locked} className="contents">
             <BedTouchActions
@@ -53,7 +60,7 @@ export function GardenActions({ selected, clipboard, bedScope, locked, actions, 
           </fieldset>
         </section>
       )}
-      {selected && !!bedScope && <p className="text-sm">{t('editor.bedCopyHistory')}</p>}
+      {selected && !!correctionBedId && <p className="text-sm">{t('editor.bedCopyHistory')}</p>}
     </div>
   );
 }

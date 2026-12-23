@@ -1,7 +1,7 @@
 import type { GreenManureArea, GreenManureDraft, GreenManureProfile } from '@/domain/activities/greenManurePlan';
 import { greenManureProfileLabels, greenManureProfiles, greenManureSowHelp } from '@/domain/activities/greenManurePlan';
 import { sowingQuantity } from '@/domain/layout/areaPlan';
-import { plantSelectionKey } from '@/domain/layout/plantingPlan';
+import { cropSelectionKey } from '@/domain/layout/cropSnapshot';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Select } from '@/shared/ui/Select';
@@ -46,10 +46,10 @@ export function GreenManureSowing({
         {t('greenManure.seedWeight', { mixture: display.seed(area.sowing), weight: formatGrams(total, locale, 2) })}
       </p>
       <ul className="list-disc space-y-1 pl-5">
-        {area.mixture.components.map(({ crop: plant }, index) => (
-          <li key={plantSelectionKey(plant)}>
+        {area.mixture.components.map(({ crop }, index) => (
+          <li key={cropSelectionKey(crop)}>
             {t('greenManure.component', {
-              plant: display.plant(plant),
+              crop: display.crop(crop),
               weight: formatGrams(components[index].grams, locale, 2),
             })}
           </li>

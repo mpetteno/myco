@@ -13,7 +13,7 @@ export type SheetPanel = 'account' | 'help';
 /** Renders the menu a full phone sheet shows in its header. */
 export type SheetMenu = (props: { disabled?: boolean }) => ReactNode;
 
-/** Supplied by app/shell/WorkspaceShell.tsx. Outside the shell a full phone sheet shows no menu. */
+/** Supplied by app/shell/AppProviders.tsx. Outside the shell a full phone sheet shows no menu. */
 export const SheetMenuScope = createContext<SheetMenu | null>(null);
 
 /**

@@ -7,15 +7,15 @@
 
 import { effectiveCrop } from '@/domain/catalogue/catalogue';
 import { cropCalendar, regionalCalendar } from '@/domain/catalogue/plantingCalendar';
-import type { CalendarStatus, CropCalendar } from '@/domain/catalogue/plantingCalendar';
-import type { ReferenceData } from '@/domain/catalogue/referenceModel';
+import type { PlantingCalendarStatus, CropCalendar } from '@/domain/catalogue/plantingCalendar';
 import type { CalendarActivity } from '@/domain/catalogue/referenceOptions';
+import type { ReferenceTablesWithCrops } from '@/domain/catalogue/referenceTables';
 import type { GardenLocation } from '@/domain/gardens/gardenLocation';
-import { plantSelectionKey } from '@/domain/layout/plantingPlan';
-import type { PlantSnapshot } from '@/domain/layout/plantingPlan';
+import { cropSelectionKey } from '@/domain/layout/cropSnapshot';
+import type { CropSnapshot } from '@/domain/layout/cropSnapshot';
 import type { TranslationKey } from '@/shared/i18n/i18n';
 import type { Mutable } from '@/shared/types/mutable';
-import { isoDay, isWeekend, LAST_DAY, MAX_YEAR, MILLIS_PER_DAY, parseDay } from '@/shared/units/days';
+import { utcDay, isWeekend, LAST_DAY, MAX_YEAR, MILLIS_PER_DAY, parseDay } from '@/shared/units/days';
 
 import { moonDirectionAtNoon } from './moonCalendar';
 import type { MoonDirection } from './moonCalendar';
@@ -29,8 +29,8 @@ export const plantingActivityLabels = {
   transplant: 'planning.transplant',
 } as const satisfies Record<PlantingActivity, TranslationKey>;
 
-export type TimingPlant = Pick<
-  PlantSnapshot,
+export type TimingCrop = Pick<
+  CropSnapshot,
   'id' | 'cultivarId' | 'name' | 'cultivarName' | 'typeVersion' | 'cultivarVersion'
 >;
 
@@ -40,13 +40,13 @@ export type ReadinessConstraint = { readonly windows: readonly DateRange[]; read
 
 /** Where the garden is and what the catalogue says, the two sources of every timing. */
 export type TimingSource = {
-  readonly references: ReferenceData | null;
+  readonly references: ReferenceTablesWithCrops | null;
   readonly location: GardenLocation | undefined;
 };
 
 /** The crops to start together, how, and from which day; optionally only once seedlings are ready, in some months. */
 export type TimingRequest = {
-  readonly plants: readonly TimingPlant[];
+  readonly crops: readonly TimingCrop[];
   readonly activity: PlantingActivity;
   readonly from: string;
   readonly readiness?: ReadinessConstraint;
@@ -54,7 +54,7 @@ export type TimingRequest = {
 };
 
 type RegionalTiming = {
-  readonly status: CalendarStatus;
+  readonly status: PlantingCalendarStatus;
   readonly windows: readonly DateRange[];
 };
 
@@ -62,7 +62,7 @@ export type ActivityTiming = {
   readonly regional?: DateRange;
   readonly recommended: readonly DateRange[];
   readonly suggestedDay?: string;
-  readonly crops: readonly (RegionalTiming & { readonly crop: TimingPlant })[];
+  readonly crops: readonly (RegionalTiming & { readonly crop: TimingCrop })[];
   readonly issue?: 'incompleteWindow' | 'noSharedWindow' | 'noReadinessOverlap';
   readonly lunar?: 'preferred' | 'conflict' | 'noMatch' | 'unavailable';
   readonly preference?: MoonDirection;
@@ -78,11 +78,11 @@ export const isRegionalDay = (timing: ActivityTiming, day: string): boolean =>
 
 export function regionalGrowingWindow(
   { references, location }: TimingSource,
-  plant: TimingPlant,
+  crop: TimingCrop,
   activity: PlantingActivity,
   from: string,
 ): RegionalTiming {
-  const months = cropCalendar({ references, profileId: regionalCalendar(references, location)?.id }, plant, [activity]);
+  const months = cropCalendar({ references, profileId: regionalCalendar(references, location)?.id }, crop, [activity]);
   return { status: months.status, windows: monthRanges(monthlySegments(from), months) };
 }
 
@@ -93,19 +93,17 @@ export function suggestedDay(range: DateRange): string {
     if (!isWeekend(day)) return nearest;
     return nearest === undefined || Math.abs(index - middle) < Math.abs(nearest - middle) ? index : nearest;
   }, undefined);
-  return isoDay(days[weekend ?? Math.floor(middle)]);
+  return utcDay(days[weekend ?? Math.floor(middle)]);
 }
 
 export function recommendActivityTiming(
   { references, location }: TimingSource,
-  { plants, activity, from, readiness, allowedMonths }: TimingRequest,
+  { crops: chosen, activity, from, readiness, allowedMonths }: TimingRequest,
 ): ActivityTiming {
-  const unique = [
-    ...new Map(plants.filter((plant) => plant.id).map((plant) => [plantSelectionKey(plant), plant])).values(),
-  ];
+  const unique = [...new Map(chosen.filter((crop) => crop.id).map((crop) => [cropSelectionKey(crop), crop])).values()];
   const segments = monthlySegments(from);
   const profile = regionalCalendar(references, location);
-  const months = unique.map((plant) => cropCalendar({ references, profileId: profile?.id }, plant, [activity]));
+  const months = unique.map((crop) => cropCalendar({ references, profileId: profile?.id }, crop, [activity]));
   const crops = unique.map((crop, index) => ({
     crop,
     windows: monthRanges(segments, months[index]),
@@ -145,17 +143,17 @@ function monthlySegments(from: string) {
   const anniversaryMonthEnd = new Date(anniversary);
   anniversaryMonthEnd.setUTCMonth(anniversaryMonthEnd.getUTCMonth() + 1, 0);
   anniversary.setUTCDate(Math.min(start.getUTCDate(), anniversaryMonthEnd.getUTCDate()) - 1);
-  const limit = anniversary.getUTCFullYear() > MAX_YEAR ? LAST_DAY : isoDay(anniversary);
+  const limit = anniversary.getUTCFullYear() > MAX_YEAR ? LAST_DAY : utcDay(anniversary);
   const segments: MonthSegment[] = [];
   for (
     const cursor = new Date(first);
-    cursor.getUTCFullYear() <= MAX_YEAR && isoDay(cursor) <= limit;
+    cursor.getUTCFullYear() <= MAX_YEAR && utcDay(cursor) <= limit;
     cursor.setUTCMonth(cursor.getUTCMonth() + 1)
   ) {
     const next = new Date(cursor);
     next.setUTCMonth(next.getUTCMonth() + 1, 0);
-    const firstDay = isoDay(cursor),
-      lastDay = isoDay(next);
+    const firstDay = utcDay(cursor),
+      lastDay = utcDay(next);
     segments.push({
       month: cursor.getUTCMonth() + 1,
       range: { start: firstDay < from ? from : firstDay, end: lastDay > limit ? limit : lastDay },
@@ -194,15 +192,15 @@ function readyWindow(
 
 // Narrows the eligible days to the moon the crops prefer. Crops that disagree keep every day.
 function lunarTiming(
-  references: ReferenceData | null,
-  plants: readonly TimingPlant[],
+  references: ReferenceTablesWithCrops | null,
+  crops: readonly TimingCrop[],
   eligible: DateRange,
 ): { recommended: DateRange[]; lunar: ActivityTiming['lunar']; preference?: MoonDirection } {
-  const preferences = new Set(plants.flatMap((plant) => moonPreference(references, plant) ?? []));
+  const preferences = new Set(crops.flatMap((crop) => moonPreference(references, crop) ?? []));
   const [preference] = preferences;
   if (preferences.size > 1) return { recommended: [eligible], lunar: 'conflict' };
   if (!preference) return { recommended: [eligible], lunar: undefined };
-  const days = rangeDays(eligible).map(isoDay);
+  const days = rangeDays(eligible).map(utcDay);
   const directions = days.map(moonDirectionAtNoon);
   if (directions.some((direction) => !direction)) return { recommended: [eligible], lunar: 'unavailable', preference };
   const matching: DateRange[] = [];
@@ -228,11 +226,13 @@ function rangeDays(range: DateRange) {
   );
 }
 
-// The moon the crop, or its variety, is sown under; undefined means any moon.
-function moonPreference(references: ReferenceData | null, plant: TimingPlant): MoonDirection | undefined {
-  const crop = references?.plants.plants.find((item) => item.id === plant.id);
-  if (!crop) return undefined;
-  const variety = references?.plants.cultivars?.find((item) => item.id === plant.cultivarId && item.cropId === crop.id);
-  const phase = effectiveCrop(crop, variety).moonPreference;
+// The moon the crop, or its cultivar, is sown under; undefined means any moon.
+function moonPreference(references: ReferenceTablesWithCrops | null, crop: TimingCrop): MoonDirection | undefined {
+  const known = references?.plantCatalogue.crops.find((item) => item.id === crop.id);
+  if (!known) return undefined;
+  const cultivar = references?.plantCatalogue.cultivars?.find(
+    (item) => item.id === crop.cultivarId && item.cropId === known.id,
+  );
+  const phase = effectiveCrop(known, cultivar).moonPreference;
   return phase === 'any' ? undefined : phase;
 }

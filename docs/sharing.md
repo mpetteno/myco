@@ -21,7 +21,7 @@ membership, deletes the garden and manages
 [calendar sync](activities.md#calendar-sync); an editor's Garden settings do not
 offer Rename garden or Garden location.
 
-Members see each other's account emails: the draft picker names each draft's
+Members see each other's account emails: the list of drafts names each draft's
 creator by email, never by a name set in their profile, which anyone could make
 look like someone else's.
 

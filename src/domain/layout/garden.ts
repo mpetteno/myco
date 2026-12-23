@@ -7,7 +7,7 @@
 
 export const GRID_SIZE_CM = 5;
 
-export type GardenDimensions = {
+export type SizeCm = {
   readonly widthCm: number;
   readonly lengthCm: number;
 };

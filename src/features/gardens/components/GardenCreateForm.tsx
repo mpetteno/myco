@@ -68,8 +68,8 @@ export function GardenCreateForm({ create }: { create: Save<NewGarden, void> }) 
     if (!name.trim() || !widthCm || !lengthCm || !validGardenLocation(location)) {
       setProblems({
         name: name.trim() ? undefined : 'editor.gardenNameInvalid',
-        width: widthCm ? undefined : 'workspace.gardenDimensionInvalid',
-        length: lengthCm ? undefined : 'workspace.gardenDimensionInvalid',
+        width: widthCm ? undefined : 'gardens.dimensionInvalid',
+        length: lengthCm ? undefined : 'gardens.dimensionInvalid',
         region: validGardenLocation(location) ? undefined : 'location.required',
       });
       refuse();
@@ -79,7 +79,7 @@ export function GardenCreateForm({ create }: { create: Save<NewGarden, void> }) 
     const fields = JSON.stringify(document);
     if (failedFields.current !== undefined && fields !== failedFields.current && fields !== warnedFields.current) {
       warnedFields.current = fields;
-      setProblems({ form: dataError('workspace.gardenMayExist') });
+      setProblems({ form: dataError('gardens.mayExist') });
       return false;
     }
     if (!pending) setProblems({});
@@ -137,11 +137,11 @@ export function GardenCreateForm({ create }: { create: Save<NewGarden, void> }) 
         disabled={pending}
         error={problems.region && t(problems.region)}
       />
-      <Hint>{t('workspace.newGardenDimensions')}</Hint>
+      <Hint>{t('gardens.newDimensions')}</Hint>
       <div data-phone-form-actions className="space-y-2">
         <ErrorText role="alert">{problems.form && errorText(problems.form, t)}</ErrorText>
-        <Button type="submit" busy={pending} busyLabel={t('workspace.creatingGarden')}>
-          {t('workspace.createGarden')}
+        <Button type="submit" busy={pending} busyLabel={t('gardens.creating')}>
+          {t('gardens.create')}
         </Button>
       </div>
     </form>

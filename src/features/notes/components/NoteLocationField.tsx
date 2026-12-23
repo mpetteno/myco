@@ -1,5 +1,5 @@
-import { targetKey, noteTargetKindLabels } from '@/domain/notes/noteModel';
-import type { NoteTarget } from '@/domain/notes/noteModel';
+import { noteTargetKey, noteTargetKindLabels } from '@/domain/notes/notes';
+import type { NoteTarget } from '@/domain/notes/notes';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { SelectField } from '@/shared/ui/SelectField';
 
@@ -19,22 +19,22 @@ export function NoteLocationField({
   onChange: (value?: NoteTarget) => void;
 }) {
   const { t } = useI18n();
-  const key = value ? targetKey(value) : '';
-  const current = targets.find((target) => targetKey(target) === key);
+  const key = value ? noteTargetKey(value) : '';
+  const current = targets.find((target) => noteTargetKey(target) === key);
   const removed = value && !current ? value : undefined;
   const bed = bedOf(current, targets);
   const seedbed = current?.kind === 'seedbed' || current?.kind === 'seedbed_crop';
   const parent = bed ?? (seedbed ? targets.find((target) => target.kind === 'seedbed') : undefined);
   const children = childrenOf(bed, seedbed, targets);
-  const bins = targets.filter(
+  const composters = targets.filter(
     (target): target is NoteTarget & { id: string; label: string } => target.kind === 'composter',
   );
   const beds = targets.filter((target): target is NoteTarget & { id: string; label: string } => target.kind === 'bed');
 
   function select(key: string) {
     onChange(
-      targets.find((target) => targetKey(target) === key) ??
-        (removed && targetKey(removed) === key ? removed : undefined),
+      targets.find((target) => noteTargetKey(target) === key) ??
+        (removed && noteTargetKey(removed) === key ? removed : undefined),
     );
   }
 
@@ -44,7 +44,7 @@ export function NoteLocationField({
         id={id}
         label={t('notes.target')}
         disabled={disabled}
-        value={parent ? targetKey(parent) : key}
+        value={parent ? noteTargetKey(parent) : key}
         onChange={(event) => select(event.target.value)}
       >
         {allowAll && <option value="">{t('notes.allTargets')}</option>}
@@ -58,16 +58,16 @@ export function NoteLocationField({
         {!!beds.length && (
           <optgroup label={t('notes.beds')}>
             {beds.map((target) => (
-              <option key={target.id} value={targetKey(target)}>
+              <option key={target.id} value={noteTargetKey(target)}>
                 {target.label}
               </option>
             ))}
           </optgroup>
         )}
-        {!!bins.length && (
+        {!!composters.length && (
           <optgroup label={t('notes.composters')}>
-            {bins.map((target) => (
-              <option key={target.id} value={targetKey(target)}>
+            {composters.map((target) => (
+              <option key={target.id} value={noteTargetKey(target)}>
                 {target.label}
               </option>
             ))}
@@ -88,11 +88,11 @@ export function NoteLocationField({
             value={key}
             onChange={(event) => select(event.target.value)}
           >
-            <option value={targetKey(parent)}>{t(bed ? 'notes.entireBed' : 'notes.entireSeedbed')}</option>
+            <option value={noteTargetKey(parent)}>{t(bed ? 'notes.entireBed' : 'notes.entireSeedbed')}</option>
             {children.map(
               (child) =>
                 'label' in child && (
-                  <option key={targetKey(child)} value={targetKey(child)}>
+                  <option key={noteTargetKey(child)} value={noteTargetKey(child)}>
                     {('name' in child && child.name) || child.label}
                   </option>
                 ),

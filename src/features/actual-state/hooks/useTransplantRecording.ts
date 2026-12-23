@@ -5,7 +5,7 @@
 
 import { useMemo, useState } from 'react';
 
-import type { PlannedTask } from '@/domain/activities/gardenTimeline';
+import type { Activity } from '@/domain/activities/activities';
 import { transplantArea } from '@/domain/activities/transplantPositions';
 import type { TransplantArea, TransplantBatch } from '@/domain/activities/transplantPositions';
 import type { SavedGarden } from '@/domain/gardens/gardenDocument';
@@ -27,21 +27,21 @@ export type TransplantRecording = {
   readonly typeHomeGrown: (value: string) => void;
 };
 
-/** The transplant of `task` when it is being recorded as done, with nothing to record otherwise. */
+/** The transplant of `activity` when it is being recorded as done, with nothing to record otherwise. */
 export function useTransplantRecording(
-  task: PlannedTask | undefined,
+  activity: Activity | undefined,
   garden: SavedGarden,
   recording: boolean,
 ): TransplantRecording {
-  const batch = recording ? task?.transplantBatch : undefined;
+  const batch = recording ? activity?.transplantBatch : undefined;
   const [positions, setPositions] = useState<readonly string[]>(() => batch?.positions ?? []);
   const plannedHomeGrown = batch?.seedbedCount ?? 0;
   const [homeGrownText, setHomeGrownText] = useState(String(plannedHomeGrown));
   const [sourcesConfirmed, setSourcesConfirmed] = useState(false);
   // Kept by hand: it lays out the plants of the area.
   const layout = useMemo(
-    () => (batch && task ? transplantArea(task.plannedSnapshot ?? garden, task) : undefined),
-    [batch, task, garden],
+    () => (batch && activity ? transplantArea(activity.plannedSnapshot ?? garden, activity) : undefined),
+    [batch, activity, garden],
   );
   const homeGrown = homeGrownText === '' ? NaN : Number(homeGrownText);
 

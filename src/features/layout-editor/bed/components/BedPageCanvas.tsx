@@ -1,7 +1,7 @@
 import { useState } from 'react';
 
 import type { Bed } from '@/domain/layout/bed';
-import { useCameraHandle } from '@/features/canvas/hooks/useCanvasCamera';
+import { useCameraHandle } from '@/features/canvas/hooks/useCameraControls';
 import { AreaPlanCanvas } from '@/features/layout-editor/area/components/AreaPlanCanvas';
 import type {
   AreaCanvasHandlers,
@@ -40,7 +40,7 @@ export function BedPageCanvas({ bed, plan, act, locked, leaving, tools }: Props)
     },
   };
   const selection: AreaCanvasSelection = { selectedId: plan.selectedId, onSelect: tools.selectArea, keyboard: true };
-  const handlers: AreaCanvasHandlers = { onBounds: act.bounds, onOpenArea: (focus) => handle.focus(focus.id) };
+  const handlers: AreaCanvasHandlers = { onBounds: act.setAreaBounds, onOpenArea: (focus) => handle.focus(focus.id) };
   const mode: AreaCanvasMode = { resizing: plan.resizing && !locked, readOnly: locked };
   return (
     <div className="flex min-h-0 min-w-0 flex-1">

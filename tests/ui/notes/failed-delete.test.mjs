@@ -7,11 +7,11 @@ const note = {
   id: 'note-a',
   version: 1,
   target: { kind: 'garden' },
-  date: '2026-03-01',
+  observedOn: '2026-03-01',
   createdAt: '2026-03-01T08:00:00.000Z',
   body: 'Frost on the lettuce',
   category: 'observation',
-  imagePath: null,
+  photoPath: null,
 };
 
 test('a note that fails to delete says why and stays in the list', async () => {

@@ -7,7 +7,7 @@ import { useI18n } from '@/shared/i18n/I18nProvider';
 import { DateField } from '@/shared/ui/DateField';
 import { EditorSidebar } from '@/shared/ui/EditorSidebar';
 import { SelectField } from '@/shared/ui/SelectField';
-import { dayKey } from '@/shared/units/days';
+import { localDay } from '@/shared/units/days';
 
 import { AdviceTabs } from './AdviceTabs';
 import { BedCropIdeas } from './BedCropIdeas';
@@ -15,7 +15,7 @@ import { UpcomingWork } from './UpcomingWork';
 
 export function GardenAdvice({
   garden,
-  scope,
+  requester,
   selectedBedId,
   selection,
   draft,
@@ -24,9 +24,9 @@ export function GardenAdvice({
 }: GardenAdviceProps) {
   const { t } = useI18n();
   const [view, setView] = useState<AdviceView>(selection ? 'cropIdeas' : 'upcoming');
-  const [date, setDate] = useState(() => selection?.date ?? dayKey());
+  const [date, setDate] = useState(() => selection?.date ?? localDay());
   const [bedChoice, setBedChoice] = useState(selection?.bedId);
-  const { gardenId, revision } = scope;
+  const { gardenId, recordsRevision } = requester;
   const bed = garden.beds.find((bed) => bed.id === (bedChoice ?? selectedBedId));
   return (
     <EditorSidebar id={gardenAdvicePanel} title={t('editor.advice')} focusTarget={gardenAdviceButton} onClose={onClose}>
@@ -34,7 +34,7 @@ export function GardenAdvice({
       {view === 'upcoming' ? (
         <UpcomingWork
           source={draft.source}
-          revision={revision}
+          recordsRevision={recordsRevision}
           saving={draft.saving}
           saveFailed={draft.saveFailed}
           saveConflict={draft.saveConflict}
@@ -47,7 +47,7 @@ export function GardenAdvice({
             label={t('suggestions.date')}
             value={date}
             onDay={setDate}
-            onToday={() => setDate(dayKey())}
+            onToday={() => setDate(localDay())}
           />
           {garden.beds.length ? (
             <>

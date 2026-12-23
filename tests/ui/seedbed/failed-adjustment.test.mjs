@@ -17,26 +17,26 @@ import {
   visible,
 } from '../../support/ui/workspace.mjs';
 
-const plant = patternArea('single').pattern.crop;
+const crop = patternArea('single').pattern.crop;
 
 const sown = {
   id: 'sowing',
-  taskId: 'sowing',
+  activityId: 'sowing',
   order: 1,
   date: '2026-03-01',
   notes: '',
   kind: 'seedbed_sowing',
-  changes: [{ crop: plant, sown: 6, transplanted: 0, lost: 0, discarded: 0 }],
+  changes: [{ crop, sown: 6, transplanted: 0, lost: 0, discarded: 0 }],
 };
 
 test('a seedbed loss that fails to save keeps the form as filled in and says why', async () => {
-  await open({ seedbedEvents: [structuredClone(sown)], historyEvents: [] });
-  await switchPage('inspect');
+  await open({ seedbedEvents: [structuredClone(sown)], records: [] });
+  await switchPage('actualState');
   await switchView('seedbed');
   await click('Record loss or discard');
   await change(field('Date'), '2026-03-14');
   await change(field('Activity'), 'seedbed_loss');
-  await change(field('Crop'), plant.id);
+  await change(field('Crop'), crop.id);
   await change(field('Lost'), '2');
   f().failing('saveSeedbedAdjustment');
   await submit();
@@ -47,13 +47,13 @@ test('a seedbed loss that fails to save keeps the form as filled in and says why
 
 test('a seedbed loss refuses a day after today', async (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-03-10T12:00:00Z') });
-  await open({ seedbedEvents: [structuredClone(sown)], historyEvents: [] });
-  await switchPage('inspect');
+  await open({ seedbedEvents: [structuredClone(sown)], records: [] });
+  await switchPage('actualState');
   await switchView('seedbed');
   await click('Record loss or discard');
   assert.equal(field('Date').max, '2026-03-10');
   await change(field('Date'), '2026-03-11');
-  await change(field('Crop'), plant.id);
+  await change(field('Crop'), crop.id);
   await change(field('Lost'), '2');
   // The browser's own check on the date stops the save and says why.
   assert.equal(field('Date').validity.rangeOverflow, true);
@@ -63,8 +63,8 @@ test('a seedbed loss refuses a day after today', async (t) => {
 
 test('a loss form opened on a later day and left untouched has nothing to lose', async (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: new Date(2026, 2, 10, 12) });
-  await open({ seedbedEvents: [structuredClone(sown)], historyEvents: [] });
-  await switchPage('inspect');
+  await open({ seedbedEvents: [structuredClone(sown)], records: [] });
+  await switchPage('actualState');
   await switchView('seedbed');
   await calendar();
   await change(visible('aside[aria-label="Calendar"] input[type="date"]')[0], '2026-03-12');
@@ -78,11 +78,11 @@ test('a loss form opened on a later day and left untouched has nothing to lose',
 test('a loss form left open through midnight accepts the new day', async (t) => {
   const evening = new Date(2026, 2, 10, 23, 30);
   t.mock.timers.enable({ apis: ['Date'], now: evening });
-  await open({ seedbedEvents: [structuredClone(sown)], historyEvents: [] });
-  await switchPage('inspect');
+  await open({ seedbedEvents: [structuredClone(sown)], records: [] });
+  await switchPage('actualState');
   await switchView('seedbed');
   await click('Record loss or discard');
-  await change(field('Crop'), plant.id);
+  await change(field('Crop'), crop.id);
   await change(field('Lost'), '2');
   assert.equal(field('Date').max, '2026-03-10');
 
@@ -95,14 +95,14 @@ test('a loss form left open through midnight accepts the new day', async (t) => 
 });
 
 test('a seedbed loss whose answer was lost, its form closed and filled in again, is one loss', async () => {
-  await open({ seedbedEvents: [structuredClone(sown)], historyEvents: [] });
-  await switchPage('inspect');
+  await open({ seedbedEvents: [structuredClone(sown)], records: [] });
+  await switchPage('actualState');
   await switchView('seedbed');
   const fillIn = async () => {
     await click('Record loss or discard');
     await change(field('Date'), '2026-03-14');
     await change(field('Activity'), 'seedbed_loss');
-    await change(field('Crop'), plant.id);
+    await change(field('Crop'), crop.id);
     await change(field('Lost'), '2');
   };
   await fillIn();
@@ -117,5 +117,5 @@ test('a seedbed loss whose answer was lost, its form closed and filled in again,
   await submit();
   assert.equal(currentForm(), undefined, 'saved and closed');
   assert.equal(f().seedbedEvents.length, 2);
-  assert.equal(f().tasks.length, 1);
+  assert.equal(f().activities.length, 1);
 });

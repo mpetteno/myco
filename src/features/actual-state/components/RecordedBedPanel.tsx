@@ -24,7 +24,7 @@ export function RecordedBedPanel({ hidden, open, showingArea, onClose, onNotes, 
         title={t(showingArea ? 'workspace.areaDetails' : 'editor.bedSummary')}
         open={hidden ? false : open}
         onClose={onClose}
-        focusTarget={showingArea ? 'bed-area-canvas' : 'bed-tool-recap'}
+        focusTarget={showingArea ? 'bed-area-canvas' : 'bed-tool-summary'}
       >
         {onNotes && (
           <Button type="button" variant="secondary" disabled={notesDisabled} onClick={onNotes}>

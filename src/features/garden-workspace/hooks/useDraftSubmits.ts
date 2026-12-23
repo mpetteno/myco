@@ -4,29 +4,29 @@
  * the same dialog again, even from a dialog opened again, is recognised as the same request.
  */
 
-import { documentOf } from '@/domain/activities/gardenTimeline';
-import type { GardenDraft } from '@/domain/activities/gardenTimeline';
-import type { TaskDetails } from '@/domain/activities/workModel';
+import type { ActivityDetails } from '@/domain/activities/activities';
+import type { GardenDraft } from '@/domain/activities/drafts';
+import { documentOf } from '@/domain/gardens/gardenDocument';
 import type { SavedGarden } from '@/domain/gardens/gardenDocument';
-import type { GardenEventDetails } from '@/domain/records/gardenHistory';
+import type { RecordDetails } from '@/domain/records/records';
 import type { SeedbedActual } from '@/domain/seedbed/recordedSeedbed';
 import type { WorkspaceAction } from '@/features/garden-workspace/types/workspaceModel';
 import type { WorkspaceChange, WorkspaceState, WorkspaceSteps } from '@/features/garden-workspace/types/workspaceTypes';
-import { removeDraft, saveDraft } from '@/features/records/api/draftRepository';
+import { deleteDraft, saveDraft } from '@/features/records/api/draftRepository';
 import { recordDraft } from '@/features/records/api/recordingRepository';
 
-import type { InspectionMoves } from './useInspectionMoves';
+import type { ActualStateMoves } from './useActualStateMoves';
 
 // The parts of the workspace this hook reads.
 type Parts = Pick<
   WorkspaceState,
   | 'draftListed'
   | 'draftUnlisted'
-  | 'editor'
-  | 'metadata'
+  | 'draftEditor'
+  | 'garden'
   | 'openDraftGone'
   | 'openDraftSaved'
-  | 'pickerBed'
+  | 'bedForNextDraft'
   | 'send'
   | 'userId'
 > &
@@ -37,8 +37,8 @@ export type SubmitInput = {
   action: WorkspaceAction;
   current: SavedGarden;
   selected: GardenDraft | undefined;
-  details: TaskDetails;
-  event: GardenEventDetails;
+  details: ActivityDetails;
+  recordDetails: RecordDetails;
   actual?: readonly SeedbedActual[];
 };
 
@@ -54,23 +54,23 @@ export type DraftSubmits = {
 };
 
 /** Saves the dialogs on drafts. */
-export function useDraftSubmits(ws: Parts, { showResult }: InspectionMoves): DraftSubmits {
-  const { metadata } = ws;
+export function useDraftSubmits(workspace: Parts, { showResult }: ActualStateMoves): DraftSubmits {
+  const { garden } = workspace;
 
   function copy({ current, details }: SubmitInput, opened: (draft: GardenDraft) => void): WorkspaceChange {
     const document = documentOf(current);
     return {
-      key: JSON.stringify(['copy', metadata.id, details.title, document]),
+      key: JSON.stringify(['copy', garden.id, details.title, document]),
       // The new draft's id, then the request's.
       ids: 2,
       send: async ([draftId, requestId]) => {
         const value = await saveDraft(
-          metadata.id,
+          garden.id,
           { id: draftId, currentVersion: undefined, title: details.title, document },
           requestId,
         );
-        ws.adoptDraft(value, ws.pickerBed());
-        ws.send({ type: 'draftCopied' });
+        workspace.adoptDraft(value, workspace.bedForNextDraft());
+        workspace.send({ type: 'draftCopied' });
         opened(value);
       },
     };
@@ -83,20 +83,20 @@ export function useDraftSubmits(ws: Parts, { showResult }: InspectionMoves): Dra
       send: async ([requestId]) => {
         if (!selected) return;
         const value = await saveDraft(
-          metadata.id,
+          garden.id,
           { id: selected.id, currentVersion: current.version, title: details.title, document },
           requestId,
         );
-        ws.openDraftSaved(value);
-        ws.draftListed(value);
-        ws.editor.current?.adopt?.({ ...current, version: value.version });
+        workspace.openDraftSaved(value);
+        workspace.draftListed(value);
+        workspace.draftEditor.current?.adopt?.({ ...current, version: value.version });
       },
     };
   }
 
-  function recordFromDraft({ action, current, selected, details, event }: SubmitInput): WorkspaceChange {
+  function recordFromDraft({ action, current, selected, details, recordDetails }: SubmitInput): WorkspaceChange {
     return {
-      key: JSON.stringify(['record draft', selected?.id, current.version, event, details.bedId]),
+      key: JSON.stringify(['record draft', selected?.id, current.version, recordDetails, details.bedId]),
       // The new record's id, then the request's.
       ids: 2,
       send: async ([recordId, requestId]) => {
@@ -107,8 +107,8 @@ export function useDraftSubmits(ws: Parts, { showResult }: InspectionMoves): Dra
           garden: current,
         };
         if (!source) return;
-        const recorded = await recordDraft(source, event, { bedId: details.bedId, recordId, requestId });
-        showResult({ kind: 'recorded', date: recorded.date, event: recorded }, action.surface);
+        const recorded = await recordDraft(source, recordDetails, { bedId: details.bedId, recordId, requestId });
+        showResult({ kind: 'recorded', date: recorded.date, record: recorded }, action.surface);
       },
     };
   }
@@ -118,9 +118,9 @@ export function useDraftSubmits(ws: Parts, { showResult }: InspectionMoves): Dra
     return {
       send: async () => {
         if (!selected) return;
-        await removeDraft({ ...selected, version: current.version });
-        ws.openDraftGone();
-        ws.draftUnlisted(selected.id);
+        await deleteDraft({ ...selected, version: current.version });
+        workspace.openDraftGone();
+        workspace.draftUnlisted(selected.id);
       },
     };
   }

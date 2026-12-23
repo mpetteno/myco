@@ -98,14 +98,14 @@ test('the measurements of a row area read it from a preview', () => {
   const preview = model.previewPlan(plan, bed);
   const shown = (measurements) =>
     measurements.map(({ id, distanceCm, recommendedCm }) => [id, distanceCm, recommendedCm]);
-  assert.deepEqual(shown(model.getAreaMeasurements(first, preview)), [
+  assert.deepEqual(shown(model.areaMeasurements(first, preview)), [
     ['row-start', 30, 15],
     ['row-end', 30, 15],
     ['plant-start', 20, 15],
     ['plant-end', 20, 15],
     ['row-gap-1', 40, 40],
   ]);
-  assert.deepEqual(shown(model.getEditorAreaMeasurements(first, preview, plan.areas)), [
+  assert.deepEqual(shown(model.rowAreaGapGuides(first, preview, plan.areas)), [
     ['row-start', 30, 15],
     ['row-end', 30, 15],
     ['plant-start', 20, 15],
@@ -124,9 +124,9 @@ test("plant totals count the plants and the areas of each crop, in the plan's or
   const left = rows({ id: 'area-a', widthCm: 50, lengthCm: 100 }),
     right = rows({ id: 'area-c', xCm: 50, widthCm: 50, lengthCm: 100 });
   const preview = model.previewPlan(areaPlan(left, second, right), bed);
-  const key = (crop) => model.plantSelectionKey(crop);
+  const key = (crop) => model.cropSelectionKey(crop);
   assert.deepEqual(
-    model.plantTotalsByType(preview, (crop) => crop.name.toUpperCase()),
+    model.plantTotalsByCrop(preview, (crop) => crop.name.toUpperCase()),
     [
       { id: key(snapshot), name: 'TYPE A', plants: 12, areas: 2 },
       { id: key(component('a').crop), name: 'CROP A', plants: 4, areas: 1 },
@@ -141,11 +141,11 @@ test("plant totals count the plants and the areas of each crop, in the plan's or
     rowCount: 3,
     pattern: {
       kind: 'alternating',
-      entries: [component('a'), component('b'), component('c', { crop: component('a').crop })],
+      components: [component('a'), component('b'), component('c', { crop: component('a').crop })],
     },
   });
   assert.deepEqual(
-    model.plantTotalsByType(model.previewPlan(areaPlan(twice), bed), (crop) => crop.name),
+    model.plantTotalsByCrop(model.previewPlan(areaPlan(twice), bed), (crop) => crop.name),
     [
       { id: key(component('a').crop), name: 'Crop a', plants: 7, areas: 1 },
       { id: key(component('b').crop), name: 'Crop b', plants: 3, areas: 1 },

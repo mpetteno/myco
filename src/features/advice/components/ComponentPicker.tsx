@@ -23,11 +23,11 @@ export function ComponentPicker({
       value={value}
       onChange={(event) => onChange(event.target.value)}
     >
-      {pattern.entries.map((entry, index) => (
+      {pattern.components.map((entry, index) => (
         <option key={entry.id} value={entry.id}>
           {t(pattern.kind === 'in-row' ? 'suggestions.sequenceEntry' : 'suggestions.rowEntry', {
             number: index + 1,
-            plant: display.plant(entry.crop) || '—',
+            crop: display.crop(entry.crop) || '—',
           })}
         </option>
       ))}

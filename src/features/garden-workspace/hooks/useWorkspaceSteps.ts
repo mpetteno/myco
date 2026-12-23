@@ -1,11 +1,11 @@
 /*
  * The steps every action of the garden workspace is made of. A move to another screen asks
- * first when a form has unsaved changes (the leave prompt of WorkspaceNavigation.tsx), and
+ * first when a form has unsaved changes (the leave prompt of WorkspaceNavigationProvider.tsx), and
  * an action on the drafts saves the open draft first. A move that leaves a page, a dialog or
  * a correction takes the steps its row of `leaveSteps` names, in that order.
  */
 
-import type { GardenDraft } from '@/domain/activities/gardenTimeline';
+import type { GardenDraft } from '@/domain/activities/drafts';
 import type { LeaveMove, LeaveStep } from '@/features/garden-workspace/types/workspaceModel';
 import type { WorkspaceState, WorkspaceSteps } from '@/features/garden-workspace/types/workspaceTypes';
 import { leaveSteps } from '@/features/garden-workspace/utils/workspaceModel';
@@ -22,36 +22,36 @@ type Parts = Pick<
   | 'correctionUnsaved'
   | 'draftListed'
   | 'draftOpened'
-  | 'editor'
+  | 'draftEditor'
   | 'reportUnopenedDraft'
   | 'restoreDone'
-  | 'run'
+  | 'runExclusive'
   | 'send'
 >;
 
 /** Asks before leaving, saves the draft first, and opens a loaded draft. */
-export function useWorkspaceSteps(ws: Parts): WorkspaceSteps {
+export function useWorkspaceSteps(workspace: Parts): WorkspaceSteps {
   const navigation = useWorkspaceNavigation();
-  const { editor, run, clearError } = ws;
+  const { draftEditor, runExclusive, clearError } = workspace;
 
   // A failed save of the open draft stops what asked as a refusal, in the save's own words,
   // whatever made it fail: a dialog that offers a reload on a conflict would save the draft
   // again and fail the same way.
   async function flushDraft() {
-    const problem = await editor.current?.beforeLeaving();
+    const problem = await draftEditor.current?.beforeLeaving();
     if (problem)
       throw new DataError('refused', { messageKey: problem.messageKey, values: problem.values, cause: problem });
-    return editor.current?.getCurrent();
+    return draftEditor.current?.lastSavedGarden();
   }
 
-  function request(operation: () => void) {
-    navigation.request(operation);
+  function whenLeaveAllowed(operation: () => void) {
+    navigation.requestLeave(operation);
   }
 
-  function guarded(operation: () => Promise<void>) {
-    request(
+  function saveDraftThen(operation: () => Promise<void>) {
+    whenLeaveAllowed(
       () =>
-        void run(async () => {
+        void runExclusive(async () => {
           await flushDraft();
           await operation();
         }),
@@ -59,7 +59,7 @@ export function useWorkspaceSteps(ws: Parts): WorkspaceSteps {
   }
 
   function leave(move: LeaveMove, then: () => void | Promise<void> = () => {}) {
-    void follow(leaveSteps(move, { dialog: !!ws.action, correction: !!ws.correctionRef.current }), then);
+    void follow(leaveSteps(move, { dialog: !!workspace.action, correction: !!workspace.correctionRef.current }), then);
   }
 
   function browserLeave(move: LeaveMove, go: () => void): boolean {
@@ -81,17 +81,17 @@ export function useWorkspaceSteps(ws: Parts): WorkspaceSteps {
     const next = () => follow(rest, then);
     switch (step) {
       case 'forms':
-        return request(() => void next());
+        return whenLeaveAllowed(() => void next());
       case 'dialog':
-        ws.send({ type: 'dialogClosed' });
+        workspace.send({ type: 'dialogClosed' });
         return next();
       case 'correction':
         return giveUpCorrection(next);
       case 'actualState':
-        ws.send({ type: 'correctionEditorClosed' });
+        workspace.send({ type: 'correctionEditorClosed' });
         return next();
       case 'saveDraft':
-        return run(async () => {
+        return runExclusive(async () => {
           await flushDraft();
           await next();
         });
@@ -103,21 +103,22 @@ export function useWorkspaceSteps(ws: Parts): WorkspaceSteps {
   // Ends the correction, after asking when it has changes, then goes on.
   function giveUpCorrection(next: () => void | Promise<void>) {
     const end = () => {
-      ws.clearCorrection();
+      workspace.clearCorrection();
       void next();
     };
-    if (ws.correctionRef.current && ws.correctionUnsaved()) ws.send({ type: 'discardAsked', run: end });
+    if (workspace.correctionRef.current && workspace.correctionUnsaved())
+      workspace.send({ type: 'discardAsked', run: end });
     else end();
   }
 
   function adoptDraft(value: GardenDraft, bedId?: string) {
     clearError();
     // Any draft opened replaces the one the tab remembered.
-    ws.restoreDone();
-    ws.reportUnopenedDraft();
-    ws.draftOpened(value, bedId);
-    ws.draftListed(value);
+    workspace.restoreDone();
+    workspace.reportUnopenedDraft();
+    workspace.draftOpened(value, bedId);
+    workspace.draftListed(value);
   }
 
-  return { request, guarded, leave, browserLeave, flushDraft, adoptDraft };
+  return { whenLeaveAllowed, saveDraftThen, leave, browserLeave, flushDraft, adoptDraft };
 }

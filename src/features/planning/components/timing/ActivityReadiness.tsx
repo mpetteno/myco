@@ -1,6 +1,6 @@
-import type { ActivityReview, Suggestion } from '@/domain/activities/draftActivityPlan';
+import type { ActivityReview, ActivityProposal } from '@/domain/activities/activityProposals';
 import { seedbedShortages, needsGroundPreparation, plantingActivity } from '@/domain/activities/draftActivityTiming';
-import { plantSelectionKey } from '@/domain/layout/plantingPlan';
+import { cropSelectionKey } from '@/domain/layout/cropSnapshot';
 import type { SeedbedEvent } from '@/domain/seedbed/recordedSeedbed';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import { useI18n } from '@/shared/i18n/I18nProvider';
@@ -8,13 +8,13 @@ import { warningText, mutedText } from '@/shared/ui/classNames';
 
 export function ActivityReadiness({
   review,
-  row,
+  proposal: row,
   events,
   today,
   outdoor = false,
 }: {
   review: ActivityReview;
-  row: Suggestion;
+  proposal: ActivityProposal;
   events?: readonly SeedbedEvent[];
   today: string;
   outdoor?: boolean;
@@ -29,10 +29,10 @@ export function ActivityReadiness({
   return (
     <ul className="space-y-1 text-xs">
       {prepare && <li className={warningText}>{t('planning.prepareGround')}</li>}
-      {shortages.map(({ crop: plant, available, needed }) => (
-        <li key={plantSelectionKey(plant)} className={warningText}>
+      {shortages.map(({ crop, available, needed }) => (
+        <li key={cropSelectionKey(crop)} className={warningText}>
           {t('planning.seedbedShortage', {
-            plant: display.plant(plant),
+            crop: display.crop(crop),
             available: available.toLocaleString(locale),
             needed: needed.toLocaleString(locale),
           })}

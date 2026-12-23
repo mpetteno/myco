@@ -9,8 +9,8 @@
 import { useRef, useState } from 'react';
 import type { FormEvent, RefObject } from 'react';
 
-import type { Note, NoteCategory, NoteTarget } from '@/domain/notes/noteModel';
-import { saveNote, stageNoteImage } from '@/features/notes/api/noteRepository';
+import type { Note, NoteCategory, NoteTarget } from '@/domain/notes/notes';
+import { saveNote, stageNotePhoto } from '@/features/notes/api/noteRepository';
 import { mayHaveWritten } from '@/shared/errors/dataError';
 import { useSave } from '@/shared/hooks/useSave';
 import { useToday } from '@/shared/hooks/useToday';
@@ -76,7 +76,7 @@ export type NoteFormDraft = {
 type NoteSend = {
   readonly fields: {
     readonly target: NoteTarget;
-    readonly date: string;
+    readonly observedOn: string;
     readonly body: string;
     readonly category: NoteCategory | null;
   };
@@ -89,7 +89,7 @@ type PhotoKey = 'kept' | 'removed' | readonly [string, number, number, string];
 export function useNoteForm({ gardenId, note, initialTarget, pending, dirty, events }: NoteFormOptions): NoteFormDraft {
   const today = useToday();
   const [target, setTarget] = useState(initialTarget);
-  const [date, setDate] = useState(note?.date ?? today);
+  const [date, setDate] = useState(note?.observedOn ?? today);
   const [body, setBody] = useState(note?.body ?? '');
   const [category, setCategory] = useState<NoteCategory | ''>(note?.category ?? '');
   const photo = usePhotoDraft();
@@ -104,14 +104,14 @@ export function useNoteForm({ gardenId, note, initialTarget, pending, dirty, eve
     // A new note's id, the request's, then the photo's; a note that exists keeps its own id.
     requestIds: 3,
     key: (sent) => JSON.stringify([gardenId, note?.id, note?.version, sent]),
-    save: async ({ fields }, [newId, requestId, imageId]) => {
+    save: async ({ fields }, [newId, requestId, photoId]) => {
       events.onPending(true);
       const id = note?.id ?? sentAs.current ?? newId;
       tried.current = id;
-      const stage = (photoId: string, file: File) => stageNoteImage(gardenId, photoId, file);
-      const photoPath = await photo.resolve(stage, imageId);
-      const path = photoPath === undefined ? (note?.imagePath ?? null) : photoPath;
-      await saveNote(gardenId, { id, ...fields, imagePath: path }, note?.version ?? null, requestId);
+      const stage = (photoId: string, file: File) => stageNotePhoto(gardenId, photoId, file);
+      const photoPath = await photo.resolve(stage, photoId);
+      const path = photoPath === undefined ? (note?.photoPath ?? null) : photoPath;
+      await saveNote(gardenId, { id, ...fields, photoPath: path }, note?.version ?? null, requestId);
     },
   });
   const form = useFormLeave({ dirty: dirty || pending, pending, submit, discard: events.onDiscard });
@@ -137,7 +137,7 @@ export function useNoteForm({ gardenId, note, initialTarget, pending, dirty, eve
     }
     setInvalid(undefined);
     const sent: NoteSend = {
-      fields: { target, date, body: trimmed, category: category || null },
+      fields: { target, observedOn: date, body: trimmed, category: category || null },
       photo: photoKey(photo.value),
     };
     const outcome = await saving.run(sent);

@@ -18,7 +18,7 @@ const m = await loadModule('tests/ui/catalogue/translation-modules.ts', 'transla
   supabaseClient: 'globalThis.__translationClient',
 });
 
-const createRoot = shellRoot({ createRoot: createReactRoot, createElement: h, WorkspaceShell: m.WorkspaceShell });
+const createRoot = shellRoot({ createRoot: createReactRoot, createElement: h, AppProviders: m.AppProviders });
 let fixture;
 
 after(cleanupModules);
@@ -37,8 +37,8 @@ const crop = {
   scientificName: 'Daucus carota',
 };
 
-const catalogue = { families: [family], plants: [crop], cultivars: [], rules: [] };
-const snapshot = m.snapshotPlant(crop, catalogue);
+const catalogue = { families: [family], crops: [crop], cultivars: [], rules: [] };
+const snapshot = m.snapshotCrop(crop, catalogue);
 
 const entry = {
   entity: 'crops',
@@ -155,7 +155,7 @@ function Probe() {
   return h(
     'div',
     null,
-    h('p', { id: 'saved-reference' }, text.plant(snapshot)),
+    h('p', { id: 'saved-reference' }, text.crop(snapshot)),
     h('button', { onClick: () => nav.navigate('gardens') }, 'Leave catalogue'),
   );
 }
@@ -173,7 +173,7 @@ async function render(locale = 'it', extras = {}) {
           'div',
           null,
           h(
-            m.WorkspaceNavigation,
+            m.WorkspaceNavigationProvider,
             {
               destination: 'catalogue',
               onNavigate: () => {
@@ -181,7 +181,7 @@ async function render(locale = 'it', extras = {}) {
               },
             },
             h(m.PlantEntryForm, {
-              kind: 'plant',
+              kind: 'crop',
               families: catalogue.families,
               current: extras.newEntry ? undefined : crop,
               readOnly: !fixture.admin,
@@ -244,15 +244,15 @@ test('translated choices and saved references preserve canonical snapshots and d
   assert.equal(document.getElementById('saved-reference').textContent, 'Carota');
   const text = m.catalogueText(fixture.data, 'it-IT');
   assert.equal(
-    text.plant({ ...snapshot, typeVersion: 1 }),
+    text.crop({ ...snapshot, typeVersion: 1 }),
     'Carota',
     'same captured source text permits spacing-only revisions',
   );
-  assert.equal(text.plant({ ...snapshot, name: 'An older name', typeVersion: 1 }), 'An older name');
+  assert.equal(text.crop({ ...snapshot, name: 'An older name', typeVersion: 1 }), 'An older name');
   assert.equal(text.field('crops', { id: 'missing', version: 1 }, 'name', 'Saved removed crop'), 'Saved removed crop');
   assert.equal(text.field('crops', { id: crop.id, version: 4 }, 'notes', 'Original note'), 'Nota italiana');
   assert.deepEqual(catalogue, before);
-  assert.deepEqual(m.snapshotPlant(crop, catalogue), saved);
+  assert.deepEqual(m.snapshotCrop(crop, catalogue), saved);
   assert.equal(fixture.calls.length, 0);
 });
 
@@ -454,11 +454,11 @@ test('translation reads paginate both views and preserve source fields', async (
 
 test('language and translation messages have Italian text and identical interpolation fields', () => {
   const placeholders = (text) => [...text.matchAll(/\{(\w+)\}/g)].map((match) => match[1]).sort();
-  for (const [key, value] of Object.entries(m.catalogues.en).filter(
+  for (const [key, value] of Object.entries(m.messageTables.en).filter(
     ([key]) => key.startsWith('translation.') || key.startsWith('language.'),
   )) {
-    assert.ok(m.catalogues.it[key], key);
-    assert.deepEqual(placeholders(value), placeholders(m.catalogues.it[key]), key);
+    assert.ok(m.messageTables.it[key], key);
+    assert.deepEqual(placeholders(value), placeholders(m.messageTables.it[key]), key);
   }
 });
 

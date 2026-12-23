@@ -16,12 +16,12 @@ type EditorScreenProps = {
 
 export function EditorScreen({ header, feedback, children, toolbar, scroll = false }: EditorScreenProps) {
   const viewport = useVisualViewport();
-  const phone = usePhoneLayout();
+  const phoneLayout = usePhoneLayout();
   return (
     <main
       style={{
         height: `var(--editor-height, ${viewport.heightPx}px)`,
-        top: phone ? `var(--editor-top, ${viewport.topPx}px)` : undefined,
+        top: phoneLayout ? `var(--editor-top, ${viewport.topPx}px)` : undefined,
       }}
       className="relative flex min-h-0 flex-col overflow-hidden bg-stone-50 pt-[var(--editor-safe-top,env(safe-area-inset-top))] pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)] font-sans text-stone-900 dark:bg-stone-950 dark:text-stone-100"
     >

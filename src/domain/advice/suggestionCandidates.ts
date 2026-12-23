@@ -1,5 +1,5 @@
 /*
- * The crops, varieties and seed mixtures offered for an area, each with its reasons and the
+ * The crops, cultivars and seed mixtures offered for an area, each with its reasons and the
  * action that plants it, and the order they are offered in. See docs/suggestions.md,
  * "Choosing plants and green manure".
  */
@@ -8,18 +8,19 @@ import type { PlantingSeason } from '@/domain/catalogue/plantingCalendar';
 import type { SeedMixture } from '@/domain/catalogue/seedMixture';
 import { snapshotSeedMixture } from '@/domain/catalogue/seedMixture';
 import type { AreaPurpose, PlanArea } from '@/domain/layout/areaPlan';
-import { pickerKey, plantLabel, snapshotPlant } from '@/domain/layout/plantingPlan';
-import type { PlantSnapshot } from '@/domain/layout/plantingPlan';
+import { cropLabel, snapshotCrop } from '@/domain/layout/cropSnapshot';
+import type { CropSnapshot } from '@/domain/layout/cropSnapshot';
+import { pickerKey } from '@/domain/layout/pickerKey';
 
 import { replacePatternCrop } from './patternReplacement';
-import { addPatternWarnings, evaluatePlants, seasonWeight } from './suggestionReasons';
+import { addPatternWarnings, evaluateCrops, seasonWeight } from './suggestionReasons';
 import type { SuggestionReason, SuggestionScope } from './suggestionReasons';
 
 export type PlantingSuggestion = {
   readonly id: string;
   readonly category: 'planting' | 'green_manure';
   readonly label: string;
-  readonly plants: readonly PlantSnapshot[];
+  readonly crops: readonly CropSnapshot[];
   readonly areaId: string;
   readonly reasons: readonly SuggestionReason[];
   readonly season: PlantingSeason;
@@ -33,12 +34,12 @@ export type PlantingSuggestion = {
 
 export function cropCandidates(scope: SuggestionScope, selected: PlanArea): PlantingSuggestion[] {
   const { catalogue } = scope;
-  return catalogue.plants.flatMap((crop) =>
+  return catalogue.crops.flatMap((crop) =>
     [undefined, ...(catalogue.cultivars ?? []).filter((cultivar) => cultivar.cropId === crop.id)].map((cultivar) =>
       cropCandidate(
         scope,
         selected,
-        snapshotPlant(crop, catalogue, cultivar),
+        snapshotCrop(crop, catalogue, cultivar),
         cultivar ? pickerKey('cultivar', cultivar.id) : pickerKey('crop', crop.id),
       ),
     ),
@@ -54,8 +55,8 @@ export function mixtureCandidates(
     const snapshot = snapshotSeedMixture(mixture, scope.catalogue);
     // A mixture that cannot be put together from the catalogue is left out.
     if ('error' in snapshot) return [];
-    const plants = snapshot.mixture.components.map((component) => component.crop);
-    const evaluated = evaluatePlants(scope, plants, { mixture: true }),
+    const crops = snapshot.mixture.components.map((component) => component.crop);
+    const evaluated = evaluateCrops(scope, crops, { isMixture: true }),
       id = pickerKey('mixture', mixture.id);
     return [
       {
@@ -63,7 +64,7 @@ export function mixtureCandidates(
         category: 'green_manure' as const,
         areaId: selected.id,
         label: mixture.name,
-        plants,
+        crops,
         ...evaluated,
         reasons: [...evaluated.reasons, { code: 'suggestions.density' as const }],
         ...(evaluated.season !== 'unavailable'
@@ -84,21 +85,16 @@ export function sortCandidates(candidates: PlantingSuggestion[]): void {
   );
 }
 
-function cropCandidate(
-  scope: SuggestionScope,
-  selected: PlanArea,
-  plant: PlantSnapshot,
-  id: string,
-): PlantingSuggestion {
+function cropCandidate(scope: SuggestionScope, selected: PlanArea, crop: CropSnapshot, id: string): PlantingSuggestion {
   const { mixed, component } = scope;
-  const evaluated = evaluatePlants(scope, [plant]);
+  const evaluated = evaluateCrops(scope, [crop]);
   const replacement =
     mixed && component
-      ? replacePatternCrop(scope.plan, scope.bed, { areaId: selected.id, componentId: component.id, crop: plant })
+      ? replacePatternCrop(scope.plan, scope.bed, { areaId: selected.id, componentId: component.id, crop })
       : undefined;
   if (replacement?.issue && replacement.issue !== 'suggestions.patternIncomplete')
     evaluated.reasons.push({ code: replacement.issue, caution: replacement.issue !== 'suggestions.alreadySelected' });
-  if (mixed && (!plant.plantSpacingCm || !plant.rowSpacingCm))
+  if (mixed && (!crop.plantSpacingCm || !crop.rowSpacingCm))
     evaluated.reasons.push({ code: 'suggestions.spacingUnknown' });
   addPatternWarnings(evaluated.reasons, replacement?.preview, { areaId: selected.id, componentId: component?.id });
   const actionable = evaluated.season !== 'unavailable' && (!mixed || !!replacement?.plan);
@@ -107,8 +103,8 @@ function cropCandidate(
     id,
     category: 'planting',
     areaId: selected.id,
-    label: plantLabel(plant),
-    plants: [plant],
+    label: cropLabel(crop),
+    crops: [crop],
     ...evaluated,
     ...(actionable ? { action: { selectionKey: id, purpose: 'crop' as const, ...patternAction } } : {}),
   };

@@ -1,0 +1,15 @@
+import type { ComponentProps } from 'react';
+
+import { cropSelectionKey } from '@/domain/layout/cropSnapshot';
+
+import { CropEditor } from './CropEditor';
+
+type Props = ComponentProps<typeof CropEditor>;
+
+/**
+ * The editor starts afresh for each crop and cultivar: nothing typed for one entry carries over
+ * to another.
+ */
+export function KeyedCropEditor(props: Props) {
+  return <CropEditor key={cropSelectionKey({ id: props.cropId, cultivarId: props.cultivarId })} {...props} />;
+}

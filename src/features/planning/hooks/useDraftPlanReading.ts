@@ -7,11 +7,11 @@
 
 import { useEffect, useState } from 'react';
 
-import type { ActivityReview } from '@/domain/activities/draftActivityPlan';
-import type { DraftSource } from '@/domain/activities/gardenTimeline';
+import type { ActivityReview } from '@/domain/activities/activityProposals';
+import type { DraftSource } from '@/domain/activities/drafts';
 import { reviewDraftActivities } from '@/features/records/api/activityRepository';
 import { loadDraftActivities } from '@/features/records/api/draftRepository';
-import type { DraftActivities } from '@/features/records/api/draftRepository';
+import type { SavedDraftActivities } from '@/features/records/api/draftRepository';
 import type { DataError } from '@/shared/errors/dataError';
 import { errorText, toDataError } from '@/shared/errors/dataError';
 import { useI18n } from '@/shared/i18n/I18nProvider';
@@ -20,7 +20,7 @@ import { useI18n } from '@/shared/i18n/I18nProvider';
 export type DraftPlanReading = {
   /** What was read, with the draft it was read for. */
   readonly opened:
-    | { readonly source: DraftSource; readonly review: ActivityReview; readonly stored: DraftActivities }
+    | { readonly source: DraftSource; readonly review: ActivityReview; readonly stored: SavedDraftActivities }
     | undefined;
   readonly error: string;
   /** Reads both again for the same draft, after a failure. */
@@ -29,7 +29,7 @@ export type DraftPlanReading = {
   readonly readAt: (source: DraftSource) => void;
 };
 
-const noRows: DraftActivities = { version: undefined, rows: [] };
+const noRows: SavedDraftActivities = { version: undefined, rows: [] };
 
 /** Reads what the plan of `source` opens with, once; the source is the one the plan opened for, until a reload names another. */
 export function useDraftPlanReading(source: DraftSource): DraftPlanReading {

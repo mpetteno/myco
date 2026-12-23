@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { KeyboardEvent } from 'react';
 
+import type { WorkItem } from '@/domain/activities/activityWork';
 import {
   addAmendmentTodo,
   amendmentKind,
@@ -11,7 +12,6 @@ import {
   hasAmendmentAdvice,
 } from '@/domain/activities/preparationAmendments';
 import type { AmendmentAdvice, AmendmentTarget } from '@/domain/activities/preparationAmendments';
-import type { WorkItem } from '@/domain/activities/taskWork';
 import { formatAmount, validAmount, amendmentReferenceLabels } from '@/domain/catalogue/productCatalogue';
 import type { ProductCategory } from '@/domain/catalogue/productCatalogue';
 import { MAX_NAME_LENGTH } from '@/domain/fieldLimits';
@@ -49,8 +49,8 @@ export function AmendmentEntry({
   const target = advice?.target ?? targets.find((target) => (target.areaId ?? '') === areaId) ?? targets[0];
   const rate = amendmentRate(category);
   const grams = target && estimatedAmendmentGrams(rate, target.bounds);
-  const amountState = useAmendmentAmount(grams);
-  const { amount, unit, unitFactor, invalid, added } = amountState;
+  const editedAmount = useAmendmentAmount(grams);
+  const { amount, unit, unitFactor, invalid, added } = editedAmount;
   const kind = category && amendmentKind(category);
   const material = kind && rate === amendmentStarterRates[kind] ? t(amendmentReferenceLabels[kind]) : undefined;
   const applied = !!advice && items.some((item) => item.id === advice.id);
@@ -59,7 +59,7 @@ export function AmendmentEntry({
   function add() {
     if (!category || !target || !hasSpace) return;
     if (!validAmount(Number(amount) * unitFactor)) {
-      amountState.refuse();
+      editedAmount.refuse();
       return;
     }
     const name = display.productCategory(category);
@@ -70,7 +70,7 @@ export function AmendmentEntry({
     });
     onChange(addAmendmentTodo(items, text, advice?.id));
     if (!advice) setProductName('');
-    amountState.markAdded(true);
+    editedAmount.markAdded(true);
   }
 
   function addOnEnter(event: KeyboardEvent<HTMLInputElement>) {
@@ -85,16 +85,16 @@ export function AmendmentEntry({
       {!advice && (
         <div className="grid gap-2 sm:grid-cols-2">
           <label>
-            {t('ground.category')}
+            {t('product.category')}
             <Select
               className="mt-1 w-full"
               value={categoryId}
               onChange={(event) => {
                 setCategoryId(event.target.value);
-                amountState.reset();
+                editedAmount.reset();
               }}
             >
-              <option value="">{t('ground.none')}</option>
+              <option value="">{t('product.none')}</option>
               {categories.map((category) => (
                 <option key={category.id} value={category.id}>
                   {display.productCategory(category)}
@@ -109,7 +109,7 @@ export function AmendmentEntry({
               value={target?.areaId ?? ''}
               onChange={(event) => {
                 setAreaId(event.target.value);
-                amountState.reset();
+                editedAmount.reset();
               }}
             >
               {targets.map((target) => (
@@ -128,7 +128,7 @@ export function AmendmentEntry({
               onKeyDown={addOnEnter}
               onChange={(event) => {
                 setProductName(event.target.value);
-                amountState.markAdded(false);
+                editedAmount.markAdded(false);
               }}
             />
           </label>
@@ -139,7 +139,7 @@ export function AmendmentEntry({
           target={target}
           rate={rate}
           material={material}
-          amount={amountState}
+          amount={editedAmount}
           onEnter={addOnEnter}
         />
       )}

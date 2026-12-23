@@ -7,16 +7,16 @@ import { dangerText } from '@/shared/ui/classNames';
 type Props = {
   row: EditorRow;
   label: string;
-  initial: CropDraft;
+  initialDraft: CropDraft;
   /** Whether the row can be removed: the person is an administrator and the row is the entry's own. */
   removable: boolean;
   disabled: boolean;
   onRemove: () => void;
 };
 
-export function EditorRowHeader({ row, label, initial, removable, disabled, onRemove }: Props) {
+export function EditorRowHeader({ row, label, initialDraft, removable, disabled, onRemove }: Props) {
   const { t } = useI18n();
-  const overridden = rowStatus(row, initial) === 'overridden';
+  const overridden = rowStatus(row, initialDraft) === 'overridden';
   return (
     <div className="flex flex-wrap items-center justify-between gap-2">
       <span className="text-sm font-medium">

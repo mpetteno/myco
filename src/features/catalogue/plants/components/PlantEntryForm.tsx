@@ -22,7 +22,7 @@ import { CropTraitFields } from './CropTraitFields';
 import { SpacingFields } from './SpacingFields';
 
 type PlantEntryFormProps = {
-  kind: 'family' | 'plant';
+  kind: 'family' | 'crop';
   families: readonly PlantFamily[];
   current?: PlantEntry;
   onSaved?: (entry: PlantEntry, readAgain: boolean) => void;
@@ -48,7 +48,7 @@ export function PlantEntryForm({
   // The entry as saved last, which the catalogue may not show yet.
   const current = save.entry;
   const { fields, change, pending, formRef } = save;
-  const { name, notes, familyId, plant, row, border } = fields;
+  const { name, notes, familyId, plantSpacingCm: plant, rowSpacingCm: row, borderDistanceCm: border } = fields;
   const table = kind === 'family' ? 'plant_families' : 'crops';
   // A translatable field of this entry, which its language button opens.
   const languageTarget = (field: string, label: string, sourceValue: string): CatalogueLanguageTarget => ({
@@ -77,7 +77,7 @@ export function PlantEntryForm({
           onChange={(event) => change({ name: event.target.value })}
         />
       </CatalogueLanguageField>
-      {kind === 'plant' && (
+      {kind === 'crop' && (
         <SelectField
           id="catalogue-family"
           label={t('catalogue.label.family')}
@@ -86,7 +86,7 @@ export function PlantEntryForm({
           disabled={pending || readOnly}
           onChange={(event) => change({ familyId: event.target.value })}
         >
-          <option value="">{t('translation.chooseFamily')}</option>
+          <option value="">{t('catalogue.chooseFamily')}</option>
           {families.map((family) => (
             <option key={family.id} value={family.id}>
               {display.name('plant_families', family)}
@@ -94,31 +94,31 @@ export function PlantEntryForm({
           ))}
         </SelectField>
       )}
-      {kind === 'plant' && <CropTraitFields fields={fields} disabled={pending || readOnly} onChange={change} />}
+      {kind === 'crop' && <CropTraitFields fields={fields} disabled={pending || readOnly} onChange={change} />}
       <SpacingFields
-        plant={plant}
-        row={row}
-        onPlant={(value) => change({ plant: value })}
-        onRow={(value) => change({ row: value })}
+        plantSpacingCm={plant}
+        rowSpacingCm={row}
+        onPlantSpacing={(value) => change({ plantSpacingCm: value })}
+        onRowSpacing={(value) => change({ rowSpacingCm: value })}
         disabled={pending || readOnly}
-        inherits={kind === 'plant'}
+        inherits={kind === 'crop'}
       />
-      {kind === 'plant' && (
+      {kind === 'crop' && (
         <NumberField
           id="catalogue-border-distance"
-          label={t('translation.minimumBorder')}
+          label={t('catalogue.minimumBorder')}
           min={GRID_SIZE_CM}
           step={GRID_SIZE_CM}
           required
           value={border}
           disabled={pending || readOnly}
-          onChange={(event) => change({ border: event.target.value })}
+          onChange={(event) => change({ borderDistanceCm: event.target.value })}
         />
       )}
-      <CatalogueLanguageField target={languageTarget('notes', t('translation.notesOptional'), notes)}>
+      <CatalogueLanguageField target={languageTarget('notes', t('catalogue.notesOptional'), notes)}>
         <TextField
           id="catalogue-entry-notes"
-          label={t('translation.notesOptional')}
+          label={t('catalogue.notesOptional')}
           maxLength={MAX_NOTES_LENGTH}
           value={readOnly && current ? display.field(table, { id: current.id }, 'notes', notes) : notes}
           disabled={pending || readOnly}
@@ -132,7 +132,7 @@ export function PlantEntryForm({
       {!readOnly && (
         <div data-phone-form-actions>
           <Button type="submit" disabled={pending || readOnly}>
-            {pending ? t('translation.savingEntry') : t('translation.saveEntry')}
+            {pending ? t('catalogue.savingEntry') : t('catalogue.saveEntry')}
           </Button>
         </div>
       )}

@@ -14,7 +14,7 @@ export function PhoneGardenActionsSheet({ onClose, onDrafts, onSettings }: Props
     <Sheet title={t('phone.gardenActions')} onClose={onClose}>
       <div className="grid gap-2">
         <Button variant="secondary" onClick={onDrafts}>
-          {t('workspace.drafts')}
+          {t('draft.list')}
         </Button>
         <Button variant="secondary" onClick={onSettings}>
           {t('workspace.settings')}

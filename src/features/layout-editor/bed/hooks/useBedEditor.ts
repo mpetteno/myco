@@ -9,20 +9,20 @@
 
 import { useEffect, useMemo, useReducer, useRef } from 'react';
 
-import { planAdvice } from '@/domain/advice/plantingAdvice';
-import type { PlantingSuggestion } from '@/domain/advice/suggestionEngine';
-import type { Catalogue } from '@/domain/catalogue/catalogue';
+import { areaCompanionAdvice } from '@/domain/advice/bedCompanions';
+import type { CompanionPair } from '@/domain/advice/bedCompanions';
+import type { PlantingSuggestion } from '@/domain/advice/suggestionCandidates';
+import type { PlantCatalogue } from '@/domain/catalogue/catalogue';
 import type { MulchCatalogue } from '@/domain/catalogue/mulchCatalogue';
 import type { SeedMixture } from '@/domain/catalogue/seedMixture';
-import type { PatternRowArea, BedAreaPlan, PlanArea } from '@/domain/layout/areaPlan';
+import type { PatternRowArea, AreaPlan, PlanArea } from '@/domain/layout/areaPlan';
 import { areaPlanFromBed, rowAreas } from '@/domain/layout/areaPlan';
 import { validateAreaPlan } from '@/domain/layout/areaPlanValidation';
 import type { Bed, BedPlanSave } from '@/domain/layout/bed';
 import type { CropColorMap } from '@/domain/layout/cropColors';
-import type { GardenDimensions } from '@/domain/layout/garden';
+import type { SizeCm } from '@/domain/layout/garden';
 import { previewPlan } from '@/domain/layout/planPreview';
 import type { PlanPreview } from '@/domain/layout/planPreview';
-import type { PlantingAdvice } from '@/domain/layout/plantingPlan';
 import type { SuggestionContext } from '@/features/advice/hooks/useBedSuggestions';
 import { useBedSuggestions } from '@/features/advice/hooks/useBedSuggestions';
 import type { BedAdvice } from '@/features/advice/types/bedAdvice';
@@ -33,7 +33,7 @@ import {
   steppedPlan,
 } from '@/features/layout-editor/bed/utils/bedPlanState';
 import type { BedPlanEvent, BedPlanState, HistoryDirection } from '@/features/layout-editor/bed/utils/bedPlanState';
-import { useGardenCropColors } from '@/features/layout-editor/planting/hooks/CropColorContext';
+import { useGardenCropColors } from '@/features/layout-editor/planting/hooks/CropColorIndexContext';
 import { errorText, invalidError } from '@/shared/errors/dataError';
 import type { DataError } from '@/shared/errors/dataError';
 import { messageText } from '@/shared/i18n/i18n';
@@ -50,15 +50,15 @@ import { useSuggestionComponent } from './useSuggestionComponent';
 
 /** The plan as the editor shows it, and what is worked out from it. */
 export type BedPlanView = {
-  readonly areaPlan: BedAreaPlan;
+  readonly areaPlan: AreaPlan;
   readonly selected: PlanArea | undefined;
   readonly selectedId: string | null;
   readonly rows: readonly PatternRowArea[];
   readonly preview: PlanPreview;
   readonly cropColors: CropColorMap;
-  readonly advice: readonly PlantingAdvice[];
+  readonly advice: readonly CompanionPair[];
   /** Why the plan cannot be saved, or null. */
-  readonly validation: string | null;
+  readonly validationError: string | null;
   /** Why the last action was refused, or empty. */
   readonly error: string;
   /** The plan shown is not the one the garden last took. */
@@ -69,7 +69,7 @@ export type BedPlanView = {
 
 /** What the pickers offer, and whether it loaded. */
 export type BedCatalogues = {
-  readonly catalogue: Catalogue | null;
+  readonly catalogue: PlantCatalogue | null;
   readonly mixtures: readonly SeedMixture[];
   readonly mulch: MulchCatalogue | null;
   readonly loading: boolean;
@@ -124,7 +124,7 @@ export type BedPlanEditor = {
 /** The bed to edit, where its plan is saved, and how the editor goes back. */
 export type BedEditorOptions = {
   bed: Bed;
-  onSavePlan: (plans: BedPlanSave, size?: GardenDimensions) => Message | null;
+  onSavePlan: (plans: BedPlanSave, size?: SizeCm) => Message | null;
   beforeLeaving: () => Promise<DataError | null>;
   onBack: () => void;
   suggestionContext?: SuggestionContext;
@@ -165,7 +165,7 @@ export function useBedEditor({
   }
   // Runs one event; a new plan it makes that is not saved goes to the garden when it fits the
   // bed, at `size` when it is restored across a resize, and the garden's answer is shown.
-  function send(event: BedPlanEvent, size?: GardenDimensions) {
+  function send(event: BedPlanEvent, size?: SizeCm) {
     const before = latest().history.present;
     const next = run(event);
     const made = next.history.present;
@@ -192,9 +192,9 @@ export function useBedEditor({
   const rows = rowAreas(plan);
   const preview = previewPlan(plan, bed);
   // Kept by hand: the advice compares every pair of crops in the plan.
-  const advice = useMemo(() => (catalogue ? planAdvice(plan, catalogue) : []), [plan, catalogue]);
+  const advice = useMemo(() => (catalogue ? areaCompanionAdvice(plan, catalogue) : []), [plan, catalogue]);
   // Kept by hand: the check lays out every row of the plan.
-  const validation = useMemo(() => {
+  const validationError = useMemo(() => {
     const problem = validateAreaPlan(plan, bed);
     return problem && messageText(t, problem);
   }, [plan, bed, t]);
@@ -238,7 +238,7 @@ export function useBedEditor({
       preview,
       cropColors,
       advice,
-      validation,
+      validationError,
       error: error ? errorText(error, t) : '',
       dirty,
       resizing: !!resizingId && resizingId === selectedId && plan.areas.some((area) => area.id === resizingId),

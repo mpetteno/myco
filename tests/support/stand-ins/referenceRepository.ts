@@ -1,12 +1,12 @@
 /*
  * The stand-in for referenceRepository in the UI tests: the reference rows are the fixture's
  * `references` (or what `referenceLoad` answers), and a save is logged in `writes` and kept
- * among those rows, a variety's in the fixture's `catalogue`; `losing('saveCatalogueEntry')`
+ * among those rows, a cultivar's in the fixture's `catalogue`; `losing('saveCatalogueEntry')`
  * loses the answer of the next one.
  */
 
-import type { Catalogue, PlantCultivar } from '@/domain/catalogue/catalogue';
-import type { ReferenceRow } from '@/domain/catalogue/referenceModel';
+import type { PlantCatalogue, PlantCultivar } from '@/domain/catalogue/catalogue';
+import type { ReferenceRow } from '@/domain/catalogue/referenceTables';
 import { catalogueTexts } from '@/features/catalogue/api/catalogueErrors';
 import type * as Real from '@/features/catalogue/reference/api/referenceRepository';
 import { toDataError } from '@/shared/errors/dataError';
@@ -24,13 +24,13 @@ const noReferences = {
   rotation_rules: [],
   mulch_categories: [],
   calendar_windows: [],
-} satisfies Awaited<ReturnType<typeof Real.loadReferenceData>>;
+} satisfies Awaited<ReturnType<typeof Real.loadReferenceTables>>;
 
-export const loadReferenceData: typeof Real.loadReferenceData = async () => {
+export const loadReferenceTables: typeof Real.loadReferenceTables = async () => {
   noteRead('reference');
   const data = fixture();
   if (data.referenceLoadError) throw toDataError(offline, catalogueTexts);
-  if (data.referenceLoad) return (await data.referenceLoad()) as Awaited<ReturnType<typeof Real.loadReferenceData>>;
+  if (data.referenceLoad) return (await data.referenceLoad()) as Awaited<ReturnType<typeof Real.loadReferenceTables>>;
   return clone(data.references ?? noReferences);
 };
 
@@ -50,10 +50,10 @@ export const saveReference: typeof Real.saveReference = async (table, details, c
   return row;
 };
 
-// A variety is read with the plant catalogue: what the next read answers is the saved one there,
+// A cultivar is read with the plant catalogue: what the next read answers is the saved one there,
 // in the order of the names, under the app's names. The row the save answers stays as it is.
 function keepCultivar(row: ReferenceRow): ReferenceRow {
-  const catalogue = fixture().catalogue as Mutable<Catalogue> | undefined;
+  const catalogue = fixture().catalogue as Mutable<PlantCatalogue> | undefined;
   if (!catalogue) return row;
   const value = (column: string) => (row[column] ?? null) as never;
   const cultivar: PlantCultivar = {
@@ -75,4 +75,4 @@ function keepCultivar(row: ReferenceRow): ReferenceRow {
   return row;
 }
 
-standsInFor<typeof Real>({ loadReferenceData, saveReference });
+standsInFor<typeof Real>({ loadReferenceTables, saveReference });

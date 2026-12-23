@@ -53,8 +53,8 @@ const save = (
     image,
   ]);
 
-const stage = async (gardenId, imageId) =>
-  (await row('select public.stage_note_photo($1,$2) as ready', [gardenId, imageId])).ready;
+const stage = async (gardenId, photoId) =>
+  (await row('select public.stage_note_photo($1,$2) as ready', [gardenId, photoId])).ready;
 
 const upload = (path, bucket = notesBucket) =>
   db.query('insert into storage.objects(bucket_id,name) values($1,$2)', [bucket, path]);
@@ -162,18 +162,18 @@ test('recorded beds, areas and compost bins are valid targets and notes survive 
     lengthCm: 100,
     areaPlan: { version: 6, respectAreaSpacing: false, areas: [area] },
   };
-  const bin = { id: crypto.randomUUID(), name: 'Compost', xCm: 150, yCm: 0, sideCm: 50, shape: 'cube' };
+  const composter = { id: crypto.randomUUID(), name: 'Compost', xCm: 150, yCm: 0, sideCm: 50, shape: 'cube' };
   await db.as(null);
-  await scene(gardenId, '2020-06-01', [bed], [bin]);
+  await scene(gardenId, '2020-06-01', [bed], [composter]);
   await db.as(owner);
   const forBed = { kind: 'bed', target: bed.id, label: bed.name };
   const forArea = { kind: 'area', target: area.id, bed: bed.id, label: 'Perennials › Herbs' };
-  const forBin = { kind: 'composter', target: bin.id, label: bin.name };
-  for (const target of [forBed, forArea, forBin])
+  const forComposter = { kind: 'composter', target: composter.id, label: composter.name };
+  for (const target of [forBed, forArea, forComposter])
     assert.equal((await save(gardenId, target)).target_label, target.label);
   await rejectsWith(save(gardenId, { ...forArea, bed: 'another-bed' }), 'P4630');
   await rejectsWith(save(gardenId, { ...forBed, target: 'another-bed' }), 'P4630');
-  await rejectsWith(save(gardenId, { ...forBin, target: crypto.randomUUID() }), 'P4630');
+  await rejectsWith(save(gardenId, { ...forComposter, target: crypto.randomUUID() }), 'P4630');
   await rejectsWith(save(gardenId, { ...forBed, label: null }), '23514');
   await rejectsWith(save(gardenId, { kind: 'garden', label: 'Unexpected' }), '23514');
   const saved = await save(gardenId, forArea);
@@ -298,23 +298,21 @@ test('seedbed notes use the current garden crop balance and survive after a grou
   await db.as(owner);
   const gardenId = await garden();
   const otherGarden = await garden();
-  const plant = { id: 'tomato', name: 'Tomato', cultivarId: 'roma', cultivarName: 'Roma', typeVersion: 1 };
+  const crop = { id: 'tomato', name: 'Tomato', cultivarId: 'roma', cultivarName: 'Roma', typeVersion: 1 };
   const stock = { kind: 'seedbed_crop', target: 'tomato:roma', label: 'Tomato Roma' };
   const addEvent = async (date, action, sown, discarded) => {
     const id = crypto.randomUUID();
     await db.as(null);
     await db.query(
       `insert into public.garden_activities(id,garden_id,activity_type,planned_date,title,status,
-      completed_date,last_request_id,seedbed_plan,planned_snapshot,source_draft_version)
+      completed_date,last_request_id,seedbed_lines,planned_snapshot,source_draft_version)
       values($1,$2,$3,$4,'Seedbed stock','completed',$4,$1,$5,$6, case when $6::jsonb is null then null else 1 end)`,
       [
         id,
         gardenId,
         action,
         date,
-        action === 'seedbed_discard'
-          ? null
-          : JSON.stringify([{ crop: plant, buffer: sown, planned: sown, sources: [] }]),
+        action === 'seedbed_discard' ? null : JSON.stringify([{ crop, buffer: sown, planned: sown, sources: [] }]),
         action === 'seedbed_discard'
           ? null
           : { name: 'Notebook', dimensions: { widthCm: 500, lengthCm: 500 }, beds: [] },
@@ -323,7 +321,7 @@ test('seedbed notes use the current garden crop balance and survive after a grou
     await db.query(
       `insert into public.garden_seedbed_events(id,garden_id,activity_id,event_date,kind,notes,changes)
       values($1,$2,$1,$3,$4,'',$5)`,
-      [id, gardenId, date, action, JSON.stringify([{ crop: plant, sown, transplanted: 0, lost: 0, discarded }])],
+      [id, gardenId, date, action, JSON.stringify([{ crop, sown, transplanted: 0, lost: 0, discarded }])],
     );
     await db.as(owner);
   };

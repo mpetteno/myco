@@ -33,9 +33,9 @@ export const {
   BedShape,
   BedForm,
   PlantEntryForm,
-  WorkspaceNavigation,
+  WorkspaceNavigationProvider,
   useWorkspaceNavigation,
-  WorkspaceShell,
+  AppProviders,
   AuthServiceProvider,
   supabaseAuth,
   SessionProvider,
@@ -45,7 +45,7 @@ export const {
 export const createRoot = shellRoot({
   createRoot: createReactRoot,
   createElement,
-  WorkspaceShell,
+  AppProviders,
   AuthServiceProvider,
   supabaseAuth,
   SessionProvider,
@@ -73,7 +73,7 @@ export const click = async (label) => {
 export async function deselectBed() {
   const garden = canvasProps('garden');
   assert.ok(garden, 'deselectBed needs the garden canvas on screen');
-  await act(async () => garden.selection.onSelect(null, { activate: false }));
+  await act(async () => garden.selection.onSelect(null, { openDetails: false }));
 }
 
 export async function type(id, value) {
@@ -146,7 +146,7 @@ export async function openBed(currentBed = bed, options = {}) {
     mulchCatalogue: { types: [straw, chips] },
     catalogue: {
       families: [{ id: 'family-a', name: 'Family A', notes: '', version: 1, plantSpacingCm: 30, rowSpacingCm: 40 }],
-      plants: [
+      crops: [
         {
           id: 'type-a',
           familyId: 'family-a',
@@ -166,7 +166,7 @@ export async function openBed(currentBed = bed, options = {}) {
   prepare?.(globalThis.__fixture);
   setRoot(createRoot(document.getElementById('root')));
   const editorPage = inWorkspace(
-    { WorkspaceNavigation },
+    { WorkspaceNavigationProvider },
     createElement(GardenPage, {
       garden: {
         id: 'garden-a',
@@ -179,7 +179,7 @@ export async function openBed(currentBed = bed, options = {}) {
         updatedAt: '2026-01-01',
         location,
       },
-      actions: {
+      screenCallbacks: {
         onSaved: () => {},
         onReload: onReload ?? (async () => {}),
         onDiscardChanges: () => {},
@@ -200,7 +200,7 @@ export const mixedOptions = () => ({
   catalogue: {
     rules: [],
     families: [{ id: 'family-a', name: 'Family A', notes: '', version: 1, plantSpacingCm: 30, rowSpacingCm: 40 }],
-    plants: [
+    crops: [
       {
         id: 'type-a',
         name: 'Type A',
@@ -230,7 +230,7 @@ export const latestPlan = () => globalThis.__fixture.saves.at(-1).beds[0].areaPl
 
 export const replacementOptions = () => {
   const options = mixedOptions();
-  options.catalogue.plants.push({
+  options.catalogue.crops.push({
     id: 'type-c',
     name: 'Type C',
     familyId: 'family-a',
@@ -258,7 +258,7 @@ export const replacementOptions = () => {
 
 export const replacementArea = (kind = 'alternating') => {
   const area = patternArea(kind);
-  area.pattern.entries.forEach((entry, index) => {
+  area.pattern.components.forEach((entry, index) => {
     entry.crop = {
       ...snapshot,
       id: index ? 'type-b' : 'type-a',

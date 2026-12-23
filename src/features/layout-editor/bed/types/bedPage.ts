@@ -1,5 +1,5 @@
 /*
- * What the garden hands the bed editor page: the garden around the bed, the workspace session it
+ * What the garden hands the bed editor page: the garden around the bed, the editor host it
  * runs in, the frame it sits in, and what it saves. See docs/areas.md, "Editor".
  */
 
@@ -7,12 +7,12 @@ import type { ReactNode, Ref } from 'react';
 
 import type { SavedGarden } from '@/domain/gardens/gardenDocument';
 import type { Bed, BedDetails, BedPlanSave } from '@/domain/layout/bed';
-import type { GardenDimensions } from '@/domain/layout/garden';
+import type { SizeCm } from '@/domain/layout/garden';
 import type { AdviceDraft } from '@/features/advice/types/gardenAdvice';
 import type { GardenSaveStatus } from '@/features/gardens/utils/GardenSaveQueue';
 import type { AreaClipboard } from '@/features/layout-editor/area/hooks/useAreaClipboard';
 import type { EditorHeaderRenderer } from '@/features/layout-editor/garden/types/editorHeader';
-import type { DraftHistoryScope } from '@/features/layout-editor/garden/types/gardenSession';
+import type { DraftHistoryScope } from '@/features/layout-editor/garden/types/gardenEditorHost';
 import type { DataError } from '@/shared/errors/dataError';
 import type { Message } from '@/shared/i18n/i18n';
 
@@ -30,7 +30,7 @@ export type BedDraftHistory = {
 /** The garden around the bed: whose it is, its saved state, and the areas copied in it. */
 export type BedPageGarden = {
   gardenId: string;
-  getCurrent: () => SavedGarden;
+  lastSavedGarden: () => SavedGarden;
   status: GardenSaveStatus;
   /** The garden changed elsewhere: every edit waits for Reload, while the camera still moves. */
   locked: boolean;
@@ -39,19 +39,19 @@ export type BedPageGarden = {
   areaClipboard: AreaClipboard;
 };
 
-/** The workspace session the bed editor runs in: whether it is shown, busy, or opened for advice. */
-export type BedPageSession = {
+/** The host the bed editor runs in: whether it is shown, busy, or opened for advice. */
+export type BedPageHost = {
   /** Defaults to true. */
   active?: boolean;
-  initialAdvice?: { areaId?: string; date: string };
+  adviceOrigin?: { areaId?: string; date: string };
   planning?: BedAdvicePlanning;
   draftHistory?: BedDraftHistory;
   /** Defaults to false. */
   workflowBusy?: boolean;
   workflowActions?: ReactNode;
-  historyRevision?: string;
+  recordsRevision?: string;
   /** Whether the garden shows a version from its history; defaults to false. */
-  historyDraft?: boolean;
+  correctingRecord?: boolean;
   /** Whether Back returns to the bed's recap on a phone. */
   returnToBedRecap?: boolean;
 };
@@ -73,7 +73,7 @@ export type BedPageFrame = {
 export type BedPageActions = {
   onSaveDetails: (details: BedDetails) => Message | null;
   /** Saves the plan; with a size, the bed takes that size in the same change (Undo across a resize). */
-  onSavePlan: (plans: BedPlanSave, size?: GardenDimensions) => Message | null;
+  onSavePlan: (plans: BedPlanSave, size?: SizeCm) => Message | null;
   onPosition?: (position: { xCm: number; yCm: number }) => Message | null;
   beforeLeaving: () => Promise<DataError | null>;
   onBack: () => void;
@@ -86,7 +86,7 @@ export type BedPageActions = {
 export type BedPageInput = {
   bed: Bed;
   garden: BedPageGarden;
-  session: BedPageSession;
+  host: BedPageHost;
   frame: BedPageFrame;
   actions: BedPageActions;
 };

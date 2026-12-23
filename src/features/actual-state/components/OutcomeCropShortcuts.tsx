@@ -1,10 +1,10 @@
-import type { PlantOutcome } from '@/features/actual-state/hooks/usePlantOutcome';
+import type { PlantOutcomeRecording } from '@/features/actual-state/hooks/usePlantOutcome';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { SelectField } from '@/shared/ui/SelectField';
 
-type Props = { outcome: PlantOutcome; disabled?: boolean };
+type Props = { outcome: PlantOutcomeRecording; disabled?: boolean };
 
 /** Picks or drops every plant of one crop of the picked area. */
 export function OutcomeCropShortcuts({ outcome, disabled }: Props) {
@@ -21,9 +21,9 @@ export function OutcomeCropShortcuts({ outcome, disabled }: Props) {
         onChange={(event) => outcome.chooseCrop(event.target.value)}
       >
         <option value="">{t('editor.chooseCrop')}</option>
-        {[...crops].map(([key, { crop: plant }]) => (
+        {[...crops].map(([key, { crop }]) => (
           <option key={key} value={key}>
-            {display.plant(plant)}
+            {display.crop(crop)}
           </option>
         ))}
       </SelectField>

@@ -1,17 +1,9 @@
 import { Rect } from 'react-konva';
 
-import type { BedAreaPlan } from '@/domain/layout/areaPlan';
+import type { AreaPlan } from '@/domain/layout/areaPlan';
 import { canvasPalette } from '@/shared/theme/canvasPalette';
 
-export function AreaSurfaceMarks({
-  plan,
-  pixelsPerCm,
-  dark,
-}: {
-  plan?: BedAreaPlan;
-  pixelsPerCm: number;
-  dark: boolean;
-}) {
+export function AreaSurfaceMarks({ plan, pixelsPerCm, dark }: { plan?: AreaPlan; pixelsPerCm: number; dark: boolean }) {
   const palette = canvasPalette(dark);
   return (
     <>

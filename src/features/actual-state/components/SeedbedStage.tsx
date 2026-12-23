@@ -1,54 +1,54 @@
-import { useInspectionCommands, useInspectionShown } from '@/features/actual-state/hooks/inspectionContext';
-import type { InspectionControls } from '@/features/actual-state/types/inspectionPage';
+import { useActualStateCommands, useActualStateShown } from '@/features/actual-state/hooks/actualStateContext';
+import type { ActualStateControls } from '@/features/actual-state/types/actualStatePage';
 import { PhoneNoteActions } from '@/features/notes/components/PhoneNoteActions';
 import { RecordedSeedbed } from '@/features/seedbed/components/RecordedSeedbed';
-import { SeedbedPlanPreview } from '@/features/seedbed/components/SeedbedPlanPreview';
+import { SeedbedLinesPreview } from '@/features/seedbed/components/SeedbedLinesPreview';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
-import { InspectionSidebar } from './InspectionSidebar';
+import { ActualStateSidebar } from './ActualStateSidebar';
 
-type Props = { controls: InspectionControls };
+type Props = { controls: ActualStateControls };
 
 /** Actual state on the seedbed: a planned sowing, or the seedbed as recorded on the day. */
 export function SeedbedStage({ controls }: Props) {
   const { t } = useI18n();
-  const scene = useInspectionShown();
-  const { chooseSeedbedCrop } = useInspectionCommands();
-  const { inspection, screen, calendar, seedbed, onNotes } = scene.props;
-  const { sowingPlan, panels, cropNotes } = scene;
+  const shown = useActualStateShown();
+  const { chooseSeedbedCrop } = useActualStateCommands();
+  const { shownState, screen, calendar, seedbed, onNotes } = shown.props;
+  const { sowingActivity, panels, seedbedCropNotes } = shown;
   const record = {
     events: seedbed.events,
-    error: seedbed.error ? t('seedbed.recordedLoadFailed') : undefined,
+    error: seedbed.loadFailed ? t('seedbed.recordedLoadFailed') : undefined,
     onRefresh: seedbed.onRefresh,
   };
-  const cropSelection = cropNotes
-    ? { selected: panels.seedbedCrop, onSelect: chooseSeedbedCrop, onNotes: cropNotes }
+  const cropSelection = seedbedCropNotes
+    ? { selected: panels.seedbedCrop, onSelect: chooseSeedbedCrop, onNotes: seedbedCropNotes }
     : undefined;
-  const noteActions = screen.phone && !calendar.reviewing && onNotes && (
+  const noteActions = screen.phoneLayout && !calendar.reviewing && onNotes && (
     <PhoneNoteActions
       target={{ kind: 'seedbed' }}
       onOpen={(target, mode, origin) => onNotes(target, mode === 'create' ? 'new' : undefined, origin)}
     />
   );
-  if (sowingPlan)
+  if (sowingActivity)
     return (
       <section className="min-h-0 flex-1 space-y-3 overflow-y-auto p-4">
         {noteActions}
         <h2 className="font-semibold">
-          {t('timeline.seedbed_sowing')} · {sowingPlan.title}
+          {t('activity.type.seedbed_sowing')} · {sowingActivity.title}
         </h2>
-        <SeedbedPlanPreview type="seedbed_sowing" lines={sowingPlan.seedbedPlan ?? []} />
+        <SeedbedLinesPreview type="seedbed_sowing" lines={sowingActivity.seedbedLines ?? []} />
       </section>
     );
   return (
     <div className="flex min-h-0 flex-1">
-      {!screen.phone && <InspectionSidebar seedbed controls={controls} />}
+      {!screen.phoneLayout && <ActualStateSidebar seedbed controls={controls} />}
       <RecordedSeedbed
-        record={record}
-        day={inspection.date}
+        seedbedLoad={record}
+        day={shownState.date}
         noteActions={noteActions}
         cropSelection={cropSelection}
-        selectedTaskId={scene.seedbedSelection?.id}
+        selectedActivityId={shown.seedbedSelection?.id}
         disabled={screen.busy}
         onAdjust={seedbed.onSaveAdjustment}
       />

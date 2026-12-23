@@ -285,7 +285,7 @@ the app explains with a specific message.
 | `57014` | refused | The statement ran past its time limit, as a catalogue import that is too large does |
 | `P4501`, `P4502` | refused | Seedbed balance exceeded; seedbed quantities invalid (a bad title, note or request id is `22023`) |
 | `P4503` | refused | A bed record conflicts with the recorded garden on that date |
-| `P4510`–`P4513` | refused | An activity's changes no longer fit the recorded garden, a newer layout is recorded, or the work is already planned (also a sowing batch id already used, even by a cancelled sowing; the timeline gives a `23505` the same message) |
+| `P4510`–`P4513` | refused | An activity's changes no longer fit the recorded garden, a newer layout is recorded, or the work is already planned (also a sowing batch id already used, even by a cancelled sowing; the app gives a `23505` the same message) |
 | `P4514` | refused | This draft version has already been recorded |
 | `P4515`–`P4519` | refused | Green manure: sowing not recorded, cut still linked, no room for the cuttings layer, sowing or material unavailable, cut before sowing |
 | `P4522` | refused | A date after today, in the time zone the request sends: every writer of a dated row checks it with `private.check_not_future` |
@@ -339,12 +339,12 @@ the same limit first, to explain it. The app declares each limit once:
 | --- | --- |
 | Lengths shared by every record: names 100, titles 120, identifiers 128, notes 2000; the largest `integer` | `src/domain/fieldLimits.ts` |
 | Areas in a bed, sowing density, plan format number | `src/domain/layout/areaPlan.ts` |
-| Plants in a plan, rows in an area | `src/domain/layout/plantingPlan.ts` |
+| Plants in a plan, rows in an area | `src/domain/layout/areaRows.ts` |
 | Crops in a row pattern; mulch layers; amendment doses | `rowPattern.ts`, `mulchPlan.ts`, `groundWork.ts` in `src/domain/layout/` |
 | Crops in a seed mixture; month windows of a calendar entry; scientific name | `seedMixture.ts`, `calendarMonths.ts`, `catalogue.ts` in `src/domain/catalogue/` |
-| Checklist items, their text, the recap | `src/domain/activities/taskWork.ts` |
+| Checklist items, their text, the recap | `src/domain/activities/activityWork.ts` |
 | Seeds and text in the seedbed | `src/domain/seedbed/seedbed.ts` |
-| Note text and the name of what a note is about | `src/domain/notes/noteModel.ts` |
+| Note text and the name of what a note is about | `src/domain/notes/notes.ts` |
 
 The migrations write the shared lengths and numbers once too, in
 `0001_foundation`: `private.valid_name`, `valid_title`, `valid_id`,

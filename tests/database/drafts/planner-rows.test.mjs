@@ -93,7 +93,7 @@ const sowing = (values = {}) => ({
   activityType: 'seedbed_sowing',
   bedId: '',
   sowingBatchId: '44444444-4444-4444-8444-444444444444',
-  sowingPlan: [sowingLine],
+  sowingLines: [sowingLine],
   ...values,
 });
 
@@ -201,10 +201,10 @@ test("planner rows are checked with the schedule's types and limits", async () =
     transplant({ transplantBatch: { ...transplant().transplantBatch, positions: ['first'] } }),
     transplant({ transplantBatch: { ...transplant().transplantBatch, seedbedCount: 3 } }),
     transplant({ transplantBatch: { ...transplant().transplantBatch, source: 'shop' } }),
-    sowing({ sowingPlan: undefined }),
-    sowing({ sowingPlan: [sowingLine, sowingLine] }),
-    sowing({ sowingPlan: [{ ...sowingLine, planned: 0 }] }),
-    sowing({ sowingPlan: [{ ...sowingLine, crop: { id: 'crop' } }] }),
+    sowing({ sowingLines: undefined }),
+    sowing({ sowingLines: [sowingLine, sowingLine] }),
+    sowing({ sowingLines: [{ ...sowingLine, planned: 0 }] }),
+    sowing({ sowingLines: [{ ...sowingLine, crop: { id: 'crop' } }] }),
     sowing({ activityType: 'care' }),
     care('row-1', { greenManureDraft: { profile: 'summer', cutDate: '' } }),
     care('row-1', {

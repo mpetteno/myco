@@ -27,8 +27,8 @@ function harvestFixture() {
   references.plant_calendar_entries = [{ ...references.plant_calendar_entries[0], activity: 'harvest' }];
   references.calendar_windows[0] = { ...references.calendar_windows[0], start_month: 12, end_month: 1 };
   const area = patternArea('single', { lengthCm: 100 });
-  const plant = area.pattern.crop;
-  Object.assign(plant, { cultivarId: 'winter', cultivarName: 'Winter', cultivarVersion: 1 });
+  const crop = area.pattern.crop;
+  Object.assign(crop, { cultivarId: 'winter', cultivarName: 'Winter', cultivarVersion: 1 });
   const rows = { ...garden.beds[0], name: 'Crop bed', areaPlan: patternPlan(area) };
   const cover = {
     ...garden.beds[0],
@@ -41,8 +41,8 @@ function harvestFixture() {
         material: {
           id: 'living:cultivar:winter',
           name: 'Type A · Winter',
-          cropId: plant.id,
-          cultivarId: plant.cultivarId,
+          cropId: crop.id,
+          cultivarId: crop.cultivarId,
           categoryCode: 'living',
           notes: '',
           version: 1,
@@ -59,7 +59,7 @@ function harvestFixture() {
     saved,
     references,
     rows,
-    historyEvents: [record('before', '2026-12-01', garden), record('installed', '2026-12-05', saved)],
+    records: [record('before', '2026-12-01', garden), record('installed', '2026-12-05', saved)],
   };
 }
 
@@ -82,13 +82,13 @@ test('Actual state bed Calendar scopes the agenda and month grid to the bed and 
     order: 1,
   });
   await open({
-    tasks: [
+    activities: [
       activity('Herb bed', herbs),
       { ...activity('Herb area', herbs), areaId: 'area-a' },
       activity('Flower bed', flowers),
       activity('Whole garden'),
     ],
-    historyEvents: [
+    records: [
       { ...record('herbs', today, layout), kind: 'bed', bedId: herbs.id },
       { ...record('flowers', today, layout), kind: 'bed', bedId: flowers.id },
     ],
@@ -121,7 +121,7 @@ test('Actual state bed Calendar scopes the agenda and month grid to the bed and 
 
 test('both calendars show daily harvest guidance with bed scope and future record context', async (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-12-20T12:00:00Z') });
-  const { saved, references, rows, historyEvents } = harvestFixture();
+  const { saved, references, rows, records } = harvestFixture();
   const uncovered = {
     ...saved,
     id: 'other-garden',
@@ -133,12 +133,12 @@ test('both calendars show daily harvest guidance with bed scope and future recor
     garden: saved,
     gardens: [saved, uncovered],
     references,
-    historyEvents,
+    records,
     historyLoad: (id) => {
       snapshotReads.push(id);
-      return structuredClone(f().historyEvents.find((event) => event.id === id));
+      return structuredClone(f().records.find((record) => record.id === id));
     },
-    tasks: [
+    activities: [
       {
         id: 'future-planting',
         title: 'Plant another crop',
@@ -183,7 +183,7 @@ test('both calendars show daily harvest guidance with bed scope and future recor
   assert.match(dateButton('2026-12-21').getAttribute('aria-label'), /2 entries in harvest season$/);
   assert.match(visible('section[aria-label="Month calendar"]')[0].textContent, /Amber: planned.*In harvest season/);
   assert.equal(button('All dates').getAttribute('aria-pressed'), 'true');
-  assert.match(visible('section[aria-label="Work agenda"]')[0].textContent, /Plant another crop/);
+  assert.match(visible('section[aria-label="Activities agenda"]')[0].textContent, /Plant another crop/);
   await click('Whole month');
   assert.match(harvest().textContent, /Harvest guidance for December 2026/);
   assert.equal(harvest().querySelectorAll('li').length, 2);
@@ -208,15 +208,15 @@ test('both calendars show daily harvest guidance with bed scope and future recor
   await act(async () => dateButton('2027-01-03').click());
   assert.equal(harvest().querySelectorAll('li').length, 2);
   assert.match(harvest().textContent, /Dec 5, 2026 record/);
-  f().historyEvents[1] = {
-    ...f().historyEvents[1],
-    eventVersion: 2,
-    document: documentOf({ ...saved, beds: [rows] }),
+  f().records[1] = {
+    ...f().records[1],
+    version: 2,
+    scene: documentOf({ ...saved, beds: [rows] }),
   };
   await click('Refresh calendar');
   assert.equal(harvest().querySelectorAll('li').length, 1);
   assert.doesNotMatch(harvest().textContent, /Living mulch/);
-  f().historyEvents.push({ ...record('other-record', '2026-12-06', uncovered), gardenId: uncovered.id });
+  f().records.push({ ...record('other-record', '2026-12-06', uncovered), gardenId: uncovered.id });
   await change(visible('#work-gardens')[0], 'all');
   assert.equal(harvest().querySelectorAll('li').length, 1);
   assert.match(harvest().textContent, /Regional harvest guidance is unavailable for Other garden/);
@@ -239,16 +239,16 @@ test('Italian harvest guidance works in the compact calendar and recovers when r
   t.after(() => {
     window.innerWidth = width;
   });
-  const { saved, references, historyEvents } = harvestFixture();
+  const { saved, references, records } = harvestFixture();
   const snapshotReads = [];
   let canLoad = false;
   await open({
     garden: saved,
-    historyEvents,
+    records,
     locale: 'it',
     historyLoad: (id) => {
       snapshotReads.push(id);
-      return structuredClone(f().historyEvents.find((event) => event.id === id));
+      return structuredClone(f().records.find((record) => record.id === id));
     },
     referenceLoad: async () => {
       if (!canLoad) throw Error('Fixture reference failure');
@@ -288,7 +288,7 @@ test('garden calendar marks the first completed activity and identifies the sele
   const second = { ...record('second', first.date), order: 2 };
   const latest = record('latest', '2026-02-03');
   const layoutOnly = { ...record('setup', '2026-01-01'), layoutOnly: true };
-  const task = {
+  const activity = {
     id: 'later-plan',
     gardenId: garden.id,
     bedId: '',
@@ -302,8 +302,8 @@ test('garden calendar marks the first completed activity and identifies the sele
     plannedSnapshot: documentOf(garden),
   };
   await open({
-    historyEvents: [second, layoutOnly, latest, first],
-    tasks: [task, { ...task, id: 'old-plan', plannedDate: layoutOnly.date }],
+    records: [second, layoutOnly, latest, first],
+    activities: [activity, { ...activity, id: 'old-plan', plannedDate: layoutOnly.date }],
   });
   await calendar();
   const version = visible('section[aria-label="Selected version"]')[0];
@@ -343,9 +343,9 @@ test('garden calendar marks the first completed activity and identifies the sele
   assert.equal(date.value, first.date);
   assert.equal(document.activeElement, version.querySelector('h3'));
   assert.equal(button('Back to day view'), undefined);
-  await act(async () => row(task.title).click());
+  await act(async () => row(activity.title).click());
   assert.match(version.textContent, /Water the garden.*Planned · 2026-01-02/);
-  assert.equal(row(task.title).getAttribute('aria-current'), 'true');
+  assert.equal(row(activity.title).getAttribute('aria-current'), 'true');
   assert.equal(date.value, first.date);
   assert.equal(monthDay(first.date).getAttribute('aria-pressed'), 'true');
   await click('Today');
@@ -357,7 +357,7 @@ test('garden calendar marks the first completed activity and identifies the sele
 });
 
 test('garden calendar distinguishes an empty activity history from an available layout', async () => {
-  await open({ historyEvents: [{ ...record('setup', '2026-01-01'), layoutOnly: true }] });
+  await open({ records: [{ ...record('setup', '2026-01-01'), layoutOnly: true }] });
   await calendar();
   assert.match(visible('section[aria-label="Selected version"]')[0].textContent, /Garden layout/);
   assert.match(visible('aside[aria-label="Calendar"]')[0].textContent, /No completed activities yet/);
@@ -365,7 +365,7 @@ test('garden calendar distinguishes an empty activity history from an available 
 
 test('Record done from the calendar refuses a day after today', async (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-02-05T12:00:00Z') });
-  const task = {
+  const activity = {
     id: 'plan',
     gardenId: garden.id,
     bedId: '',
@@ -378,7 +378,7 @@ test('Record done from the calendar refuses a day after today', async (t) => {
     status: 'planned',
     plannedSnapshot: documentOf(garden),
   };
-  await open({ historyEvents: [record('first', '2026-01-02')], tasks: [task] });
+  await open({ records: [record('first', '2026-01-02')], activities: [activity] });
   await calendar();
   await act(async () => agenda()[0].click());
   await click('Record done');
@@ -386,7 +386,7 @@ test('Record done from the calendar refuses a day after today', async (t) => {
   await change(field('Date'), '2026-02-06');
   await act(async () => field('I confirm').click());
   await submit();
-  assert.equal(f().tasks[0].status, 'planned');
+  assert.equal(f().activities[0].status, 'planned');
   const alert = visible('[role="alert"]')
     .map((item) => item.textContent)
     .join(' ');
@@ -395,7 +395,7 @@ test('Record done from the calendar refuses a day after today', async (t) => {
 });
 
 test('a form opened in the garden calendar starts at the top of the panel', async () => {
-  const task = {
+  const activity = {
     id: 'plan',
     gardenId: garden.id,
     bedId: '',
@@ -408,7 +408,7 @@ test('a form opened in the garden calendar starts at the top of the panel', asyn
     status: 'planned',
     plannedSnapshot: documentOf(garden),
   };
-  await open({ tasks: [task] });
+  await open({ activities: [activity] });
   await calendar();
   await act(async () => agenda()[0].click());
   const scroller = visible('aside[aria-label="Calendar"] [data-panel-scroll]')[0];

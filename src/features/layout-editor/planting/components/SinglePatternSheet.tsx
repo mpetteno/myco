@@ -7,14 +7,14 @@ import { Sheet } from '@/shared/ui/Sheet';
 
 type Props = {
   components: readonly RowComponent[];
-  retained: string;
-  onRetain: (id: string) => void;
+  keptComponentId: string;
+  onKeep: (id: string) => void;
   onConfirm: () => void;
   onClose: () => void;
 };
 
 /** Asks which crop a mixed pattern keeps before it becomes a single crop. */
-export function SinglePatternSheet({ components, retained, onRetain, onConfirm, onClose }: Props) {
+export function SinglePatternSheet({ components, keptComponentId, onKeep, onConfirm, onClose }: Props) {
   const { t } = useI18n();
   const display = useCatalogueText();
   return (
@@ -24,12 +24,12 @@ export function SinglePatternSheet({ components, retained, onRetain, onConfirm, 
         <SelectField
           id="pattern-retained-crop"
           label={t('editor.retainCrop')}
-          value={retained}
-          onChange={(event) => onRetain(event.target.value)}
+          value={keptComponentId}
+          onChange={(event) => onKeep(event.target.value)}
         >
-          {components.map((entry, index) => (
-            <option key={entry.id} value={entry.id}>
-              {index + 1}. {entry.crop.id ? display.plant(entry.crop) : t('editor.chooseCrop')}
+          {components.map((component, index) => (
+            <option key={component.id} value={component.id}>
+              {index + 1}. {component.crop.id ? display.crop(component.crop) : t('editor.chooseCrop')}
             </option>
           ))}
         </SelectField>

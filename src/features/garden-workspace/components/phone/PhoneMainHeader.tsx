@@ -24,7 +24,7 @@ export function PhoneMainHeader({ tab, gardenName, headingRef, onChooseGarden, o
     <PageHeader
       back={
         <BackButton
-          label={t(recap ? 'catalogue.backToGardens' : 'phone.backToRecap')}
+          label={t(recap ? 'gardens.back' : 'phone.backToRecap')}
           onClick={recap ? onChooseGarden : onRecap}
         />
       }

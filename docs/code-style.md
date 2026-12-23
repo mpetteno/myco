@@ -88,13 +88,16 @@ are sorted. `db/`, `docs/`, `dist/`, Markdown, workflow files and
   has its own. Where an area has many components, `components` groups them
   one level deeper by topic: `planning/components/cards`, `rows`, `timing`
   and `work`; `garden-workspace/components/screens`, `phone` and `header`;
-  `layout-editor/bed/components/drawing` and `inspector`. `domain` and
+  `layout-editor/bed/components/inspector`. `domain` and
   `shared` are not split this way. Every file of an area sits in one of these
   folders. A `use….ts` file goes in `hooks`, a `…Repository.ts` or
   `…Errors.ts` file in `api`, only `.tsx` files go in `components`, and a file
   in `types` exports nothing but types. [`feature-folders.test.mjs`]
 - One exported component to a file, named like the file; see [React](#react).
   [lint: `react-budgets/component-file`]
+- No two files export the same name, whether a value, a component or a type: an
+  import suggestion offers both. A name is exported where it is declared, never
+  passed on from another file. [`unique-names.test.mjs`]
 - Exports are named. `src` has no default export, no file that only re-exports
   others and no `console` call. [lint]
 - Every file is reached from `src/main.tsx`, and every value a file exports
@@ -110,7 +113,8 @@ are sorted. `db/`, `docs/`, `dist/`, Markdown, workflow files and
   what both need into a third file, or pass it in. [lint: `import/no-cycle`]
 - Types are written with `type` and imported with `import type`. [lint]
 - A name says what the value is and carries its unit: `widthCm`,
-  `GRID_SIZE_CM`. No abbreviations, except `t` for the translator.
+  `GRID_SIZE_CM`. No abbreviations, except `t` for the translator, `a` and `b` for the two
+  values a sort compares, and `e` for the event of a handler on one line.
 
 ## Inside a file
 
@@ -257,7 +261,7 @@ not add them. [lint: `file-layout/blank-lines`, which fixes it]
     actions and has a `PageTitle` inside; `Sheet` has its `SheetTools`
     inside; `EditorSidebar` has one `header` slot, for a `SidebarSubtitle`
     or for controls (a subtitle takes its look from where the slot stands, a
-    panel's header or a page's row of tools, not from the window's width); `WorkMonthGrid` has `MonthSteps` or `RecordSteps`,
+    panel's header or a page's row of tools, not from the window's width); `MonthGrid` has `MonthSteps` or `RecordSteps`,
     `MonthDays` and the legend inside. An option nobody uses is deleted,
     not passed along.
   - The rule reads types by their text, through aliases, `@/` and relative
@@ -434,7 +438,7 @@ not add them. [lint: `file-layout/blank-lines`, which fixes it]
   that still have one of the others are on four lists that may only get
   shorter. Two files keep a button of their own for
   good, each named in the check with its reason: the menu button
-  (`WorkspaceNav`) and the theme chip (`ThemeToggle`). [`kit.test.mjs`]
+  (`WorkspaceMenu`) and the theme chip (`ThemeToggle`). [`kit.test.mjs`]
 - A page header that ends with the theme chip and the menu draws
   `shared/navigation/HeaderMenu.tsx`. Three place the two themselves: the
   sign-in shell, whose menu is optional; a phone's full sheet, whose menu
@@ -476,7 +480,7 @@ lists what breaks them.
      through midnight and woke without telling the page. It is the one other
      file that listens for focus.
      [`today.test.mjs`, `server-reads.test.mjs`] A part does not call
-     `dayKey()` while it renders: the React Compiler may keep the answer, so
+     `localDay()` while it renders: the React Compiler may keep the answer, so
      the day would stay on yesterday. No check holds this yet: the
      workspace and Actual state still do, until their rebuilds, and are
      listed in the follow-ups. A request, or the handler of a press, works
@@ -505,7 +509,7 @@ lists what breaks them.
    its requests one at a time through `usePlanRunner`, one `useSave` that
    asks for no ids; each save inside a run takes its ids from
    `sendWithKeptIds`, by the same rule, under a key made in the run, some
-   from what it first reads again (a task's version). The open garden document
+   from what it first reads again (an activity's version). The open garden document
    is the exception: its session (`features/gardens/utils/GardenDocumentSession.ts`)
    saves every change it takes through its `GardenSaveQueue.ts`.
 4. **A draft has one owner.** What a person is editing, a form or the open
@@ -556,7 +560,7 @@ lists what breaks them.
     need. The hook that reads a context throws when no provider is above it,
     and no component adds a fallback provider. A frame may also share the
     values it is given with the parts placed inside it, through a context
-    that only those parts read (`WorkMonthGrid`, `monthGridContext.ts`): the
+    that only those parts read (`MonthGrid`, `monthGridContext.ts`): the
     screen then says each value once.
 11. **No store library without a measured need.** A store comes only where a
     profile shows readers rendering too often after the rules above. It is
@@ -588,14 +592,14 @@ Beside these:
 ## Values
 
 - **Text.** No sentence, label or option name is written outside the message
-  catalogs and the guide's content; logic passes a message key and the screen
+  files and the guide's content; logic passes a message key and the screen
   translates it. See
-  [Text stays in the catalogs](localization.md#text-stays-in-the-catalogs).
+  [Text stays in the message files](localization.md#text-stays-in-the-message-files).
   [`text.test.mjs`, `messages.test.mjs`]
 - **Sets of values.** A set is defined once, as an `as const` list with its
   type derived from the list, and a table gives each value its message. The
   list is in `src/domain`, in `shared/units` for a unit (`massUnits`), or
-  beside the one screen that offers it (the work calendar's
+  beside the one screen that offers it (the activities calendar's
   `calendarScopes`). A value of a set is typed by the set, never `string`; a
   select hands one over through `values` and `onChoose` (see [React](#react)).
   No `enum`, no class of static members. See
@@ -619,9 +623,9 @@ Beside these:
   what happens then. The first and last day are `FIRST_DAY` and `LAST_DAY`.
   [`days.test.mjs`]
 - **Keys.** A key that names a thing by text is built by one function, and
-  read back by its partner when it is read at all: `plantSelectionKey` (a
-  crop and its variety), `pickerKey` and `parsePickerKey` (a picker's options
-  and a suggestion's choice; a picker hands back the crop itself), `targetKey` and `parseTargetKey` (a family, a crop or a variety of
+  read back by its partner when it is read at all: `cropSelectionKey` (a
+  crop and its cultivar), `pickerKey` and `parsePickerKey` (a picker's options
+  and a suggestion's choice; a picker hands back the crop itself), `companionTargetKey` and `parseCompanionTargetKey` (a family, a crop or a cultivar of
   the catalogue, in the database's words), `areaKey` (an area of a bed).
   Code that looks a thing up by such a key, compares two or reads one back
   uses these, and does not write the key with a template or cut it with

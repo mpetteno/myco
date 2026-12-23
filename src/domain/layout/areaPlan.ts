@@ -10,14 +10,16 @@ import type { Translator } from '@/shared/i18n/i18n';
 import { CM2_PER_M2 } from '@/shared/units/area';
 import { FULL_PERCENT } from '@/shared/units/percent';
 
+import type { RowDirection } from './areaRows';
 import type { RowLayoutArea } from './balancedAreaLayout';
-import type { Bed, BedBounds } from './bed';
-import type { GardenDimensions } from './garden';
+import type { Bed } from './bed';
+import type { CropSnapshot } from './cropSnapshot';
+import { cropLabel } from './cropSnapshot';
+import type { SizeCm } from './garden';
+import type { RectCm } from './geometry';
 import { contains } from './geometry';
 import type { MulchLayer } from './mulchPlan';
-import type { ClearanceArea, PlantClearances } from './plantClearances';
-import type { PlantSnapshot, RowDirection } from './plantingPlan';
-import { plantLabel } from './plantingPlan';
+import type { ClearanceSettings, PlantClearances } from './plantClearances';
 import { patternComponents } from './rowPattern';
 import type { MixedPattern, RowPattern } from './rowPattern';
 
@@ -27,7 +29,7 @@ export const MAX_AREAS = 12;
 export const AREA_PLAN_FORMAT = 6;
 
 /** The most seed an area can be sown with, in grams per square metre. */
-export const MAX_SOWING_DENSITY = 1_000_000;
+export const MAX_SOWING_DENSITY_G_PER_M2 = 1_000_000;
 
 /** How a planted area is planted. */
 export const areaKinds = ['rows', 'broadcast'] as const;
@@ -40,10 +42,10 @@ export const areaPurposes = ['crop', 'green_manure'] as const;
 export type AreaPurpose = (typeof areaPurposes)[number];
 
 export type SeedSelection =
-  | { readonly kind: 'crop'; readonly crop: PlantSnapshot }
+  | { readonly kind: 'crop'; readonly crop: CropSnapshot }
   | { readonly kind: 'mixture'; readonly mixture: SeedMixtureSnapshot };
 
-type AreaBase = BedBounds & {
+type AreaBase = RectCm & {
   readonly id: string;
   readonly name: string;
   readonly purpose: AreaPurpose;
@@ -72,7 +74,7 @@ export type UnplantedArea = AreaBase & { readonly kind: 'unplanted'; readonly pr
 
 export type PlanArea = PatternRowArea | BroadcastArea | UnplantedArea;
 
-export type BedAreaPlan = {
+export type AreaPlan = {
   readonly version: typeof AREA_PLAN_FORMAT;
   readonly respectAreaSpacing: false;
   readonly areas: readonly PlanArea[];
@@ -86,10 +88,10 @@ export type AreaScope = { readonly bedId?: string; readonly areaId?: string };
 /** One text for a bed and an area of it, to group and to look up by: the same for the same place. */
 export const areaKey = ({ bedId, areaId }: AreaScope): string => JSON.stringify([bedId, areaId]);
 
-export const emptyAreaPlan = (): BedAreaPlan => ({ version: AREA_PLAN_FORMAT, respectAreaSpacing: false, areas: [] });
+export const emptyAreaPlan = (): AreaPlan => ({ version: AREA_PLAN_FORMAT, respectAreaSpacing: false, areas: [] });
 
 export const seedLabel = (selection: SeedSelection, t: Translator = english): string =>
-  selection.kind === 'crop' ? plantLabel(selection.crop) : selection.mixture.name || t('editor.chooseMixture');
+  selection.kind === 'crop' ? cropLabel(selection.crop) : selection.mixture.name || t('editor.chooseMixture');
 
 export const emptyMixtureSelection = (): SeedSelection => ({
   kind: 'mixture',
@@ -97,7 +99,7 @@ export const emptyMixtureSelection = (): SeedSelection => ({
 });
 
 /** The row areas of a plan, in order. A preview numbers its counts and points by this list. */
-export function rowAreas(plan: BedAreaPlan | undefined): PatternRowArea[] {
+export function rowAreas(plan: AreaPlan | undefined): PatternRowArea[] {
   return plan?.areas.filter((area): area is PatternRowArea => area.kind === 'rows') ?? [];
 }
 
@@ -108,7 +110,7 @@ export function mixedPattern(area?: PlanArea): MixedPattern | undefined {
 }
 
 /** The plan with every row area laid out in full, whatever was planted or harvested. */
-export function plannedLayout(plan: BedAreaPlan): BedAreaPlan {
+export function plannedLayout(plan: AreaPlan): AreaPlan {
   return {
     ...plan,
     areas: plan.areas.map((area) => {
@@ -120,35 +122,37 @@ export function plannedLayout(plan: BedAreaPlan): BedAreaPlan {
 }
 
 /** The smallest distance from the border that every crop of a row allows. */
-export function patternMinimum(area: PatternRowArea): number {
+export function minimumBorderCm(area: PatternRowArea): number {
   return Math.max(
-    ...patternComponents(area.pattern).map((entry) => entry.crop.borderDistanceCm ?? DEFAULT_BORDER_DISTANCE_CM),
+    ...patternComponents(area.pattern).map(
+      (component) => component.crop.borderDistanceCm ?? DEFAULT_BORDER_DISTANCE_CM,
+    ),
   );
 }
 
 /** The clearances a row asks for and the smallest its crops allow. */
-export const rowClearances = (area: PatternRowArea): ClearanceArea => ({
+export const rowClearanceSettings = (area: PatternRowArea): ClearanceSettings => ({
   clearancesCm: area.clearancesCm,
-  minimumClearanceCm: patternMinimum(area),
+  minimumClearanceCm: minimumBorderCm(area),
 });
 
 /** How a row of one crop is laid out, from its own settings alone. */
 export const singleRowLayout = (area: PatternRowArea, crop: SingleCrop): RowLayoutArea => ({
   ...area,
   plantSpacingCm: crop.plantSpacingCm,
-  minimumClearanceCm: patternMinimum(area),
+  minimumClearanceCm: minimumBorderCm(area),
   cropName: crop.crop.name,
 });
 
 /** The areas of a plan that have mulch, in order: what the drawing, the estimate and the work read. */
-export const mulchedAreas = (plan: BedAreaPlan | undefined): readonly PlanArea[] =>
+export const mulchedAreas = (plan: AreaPlan | undefined): readonly PlanArea[] =>
   plan?.areas.filter((area) => area.mulch.length > 0) ?? [];
 
-export function areaPlanFromBed(bed: Bed): BedAreaPlan {
+export function areaPlanFromBed(bed: Bed): AreaPlan {
   return bed.areaPlan ? structuredClone(bed.areaPlan) : emptyAreaPlan();
 }
 
-export function areasFit(plan: BedAreaPlan | undefined, bed: GardenDimensions): boolean {
+export function areasFit(plan: AreaPlan | undefined, bed: SizeCm): boolean {
   return !plan || plan.areas.every((area) => contains(bed, area));
 }
 
@@ -162,14 +166,14 @@ export function sowingQuantity(area: BroadcastArea): {
     components:
       area.sowing.kind === 'mixture'
         ? area.sowing.mixture.components.map((item) => ({
-            name: plantLabel(item.crop),
+            name: cropLabel(item.crop),
             grams: (total * item.percentage) / FULL_PERCENT,
           }))
         : [],
   };
 }
 
-export function copyAreaPlan(plan: BedAreaPlan): BedAreaPlan {
+export function copyAreaPlan(plan: AreaPlan): AreaPlan {
   const copy = structuredClone(plan);
   return {
     ...copy,
@@ -183,6 +187,6 @@ export function copyAreaPlan(plan: BedAreaPlan): BedAreaPlan {
 
 function withNewComponentIds(area: PlanArea): PlanArea {
   if (area.kind !== 'rows' || area.pattern.kind === 'single') return area;
-  const entries = area.pattern.entries.map((entry) => ({ ...entry, id: crypto.randomUUID() }));
-  return { ...area, pattern: { ...area.pattern, entries } };
+  const components = area.pattern.components.map((component) => ({ ...component, id: crypto.randomUUID() }));
+  return { ...area, pattern: { ...area.pattern, components } };
 }

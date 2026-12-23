@@ -3,7 +3,7 @@ import { after, test } from 'node:test';
 
 import { cleanupModules, loadModule } from '../../support/loader.mjs';
 
-const { plannedEstablishment } = await loadModule('src/domain/activities/plannerSeedbed.ts', 'planned-establishment');
+const { plannedEstablishment } = await loadModule('src/domain/activities/planSeedbed.ts', 'planned-establishment');
 after(cleanupModules);
 
 const basil = { id: 'basil', name: 'Basil' };
@@ -19,7 +19,7 @@ const handSowing = {
   notes: '',
   plannedDate: '2027-03-01',
   sowingBatchId: 'sowing',
-  seedbedPlan: [{ crop: basil, planned: 10, buffer: 0, sources: [{ ...area, count: 10 }] }],
+  seedbedLines: [{ crop: basil, planned: 10, buffer: 0, sources: [{ ...area, count: 10 }] }],
 };
 
 const choice = (method) => ({ ...area, cropKeys: ['basil'], method });
@@ -44,7 +44,7 @@ test('a sowing by hand marks only the links of the area being switched', () => {
 
 test('a sowing by hand for another area leaves the switched area to the review', () => {
   const elsewhere = { bedId: 'bed-b', areaId: 'area-b', count: 10 };
-  const sowing = { ...handSowing, seedbedPlan: [{ ...handSowing.seedbedPlan[0], sources: [elsewhere] }] };
+  const sowing = { ...handSowing, seedbedLines: [{ ...handSowing.seedbedLines[0], sources: [elsewhere] }] };
   const back = plannedEstablishment({ links: [], manual: [] }, choice('transplant'), [sowing]);
   assert.deepEqual(back.links, [{ ...area, cropKey: 'basil', transplantOnly: true }]);
 });

@@ -4,18 +4,17 @@
  * draft; otherwise the draft is saved and the rows are rebuilt from the new version.
  */
 
-import type { Suggestion } from '@/domain/activities/draftActivityPlan';
-import { documentOf, sameDocument } from '@/domain/activities/gardenTimeline';
-import { draftRowKey, savedRow } from '@/domain/activities/plannerRows';
-import { plannedEstablishment } from '@/domain/activities/plannerSeedbed';
+import type { ActivityProposal } from '@/domain/activities/activityProposals';
+import { draftRowKey, savedRow } from '@/domain/activities/draftActivities';
+import { plannedEstablishment } from '@/domain/activities/planSeedbed';
 import { removeDraftPlanting } from '@/domain/activities/removeDraftPlanting';
 import { undoDraftActivityChanges } from '@/domain/activities/undoDraftActivityChanges';
-import { validateGarden } from '@/domain/gardens/gardenDocument';
-import { plantSelectionKey } from '@/domain/layout/plantingPlan';
-import { isSeedbedPlanType } from '@/domain/seedbed/recordedSeedbed';
+import { documentOf, sameDocument, validateGarden } from '@/domain/gardens/gardenDocument';
+import { cropSelectionKey } from '@/domain/layout/cropSnapshot';
+import { isSeedbedActivityType } from '@/domain/seedbed/recordedSeedbed';
 import { emptySeedbed } from '@/domain/seedbed/seedbed';
 import type { DraftSeedbed } from '@/domain/seedbed/seedbed';
-import type { Plan, RefreshContext } from '@/features/planning/types/planDraftTypes';
+import type { DraftPlanState, PendingRefresh } from '@/features/planning/types/draftPlan';
 import { saveDraft } from '@/features/records/api/draftRepository';
 import { invalidError } from '@/shared/errors/dataError';
 
@@ -26,29 +25,29 @@ export type DraftSave = {
    * Saves the draft, with `seedbedOverride` as its seedbed when given, and focuses the planting row
    * of `focus` once the plan is rebuilt. Resolves to whether it was saved.
    */
-  savePlan: (seedbedOverride?: DraftSeedbed, focus?: RefreshContext['focus']) => Promise<boolean>;
-  chooseEstablishment: (scope: Suggestion, method: 'direct' | 'transplant') => void;
+  savePlan: (seedbedOverride?: DraftSeedbed, focus?: PendingRefresh['focus']) => Promise<boolean>;
+  chooseEstablishment: (scope: ActivityProposal, method: 'direct' | 'transplant') => void;
 };
 
 /** Saves the draft behind the plan, then rebuilds the plan from it. */
-export function useDraftSave(plan: Plan, { refreshSavedPlan }: DraftRefresh): DraftSave {
-  const { source, garden, context, stagedRemovals, editableRows, seedbedEdited, edit } = plan;
+export function useDraftSave(plan: DraftPlanState, { refreshSavedPlan }: DraftRefresh): DraftSave {
+  const { source, garden, reviewed, stagedRemovals, projectedRows, seedbedEdited, edit } = plan;
 
-  function savePlan(seedbedOverride?: DraftSeedbed, focus?: RefreshContext['focus']) {
+  function savePlan(seedbedOverride?: DraftSeedbed, focus?: PendingRefresh['focus']) {
     const { draftId } = source;
-    if (plan.refreshContext || plan.reviewRefreshNeeded || !draftId) return Promise.resolve(false);
+    if (plan.pendingRefresh || plan.reviewRefreshNeeded || !draftId) return Promise.resolve(false);
     return plan.run(() => sendPlan(draftId, seedbedOverride, focus));
   }
 
-  async function sendPlan(draftId: string, seedbedOverride: DraftSeedbed | undefined, focus: RefreshContext['focus']) {
+  async function sendPlan(draftId: string, seedbedOverride: DraftSeedbed | undefined, focus: PendingRefresh['focus']) {
     const { document, current, keepSowings } = plannedDocument(plan, seedbedOverride);
     const removedKeys = new Set([
-      ...plan.removedLocalBatches,
+      ...plan.removedStoredRowKeys,
       ...stagedRemovals.map(({ row }) => draftRowKey(savedRow(row))),
     ]);
     if (sameDocument(document, current)) {
       const positionsOnly = stagedRemovals.some((removal) => removal.positionsOnly);
-      const nextRows = [...editableRows, ...(positionsOnly ? plan.missingPositionRows(editableRows, context) : [])];
+      const nextRows = [...projectedRows, ...(positionsOnly ? plan.missingPositionRows(projectedRows, reviewed) : [])];
       await plan.persistPlan(source, nextRows, plan.activityFocus, removedKeys);
       edit({ type: 'draftKept', rows: nextRows });
       return true;
@@ -69,22 +68,22 @@ export function useDraftSave(plan: Plan, { refreshSavedPlan }: DraftRefresh): Dr
       source: nextSource,
       keepSowings,
       removedKeys,
-      editedRows: seedbedEdited ? plan.baseRows : editableRows,
+      editedRows: seedbedEdited ? plan.plannedRows : projectedRows,
       focus,
     };
     edit({ type: 'refreshStarted', refresh: next });
     return await refreshSavedPlan(next);
   }
 
-  function chooseEstablishment(scope: Suggestion, method: 'direct' | 'transplant') {
+  function chooseEstablishment(scope: ActivityProposal, method: 'direct' | 'transplant') {
     if (!scope.bedId || !scope.areaId) return;
-    const cropKeys = plan.scopedTransplantOptions(scope).map((line) => plantSelectionKey(line.crop));
+    const cropKeys = plan.scopedTransplantOptions(scope).map((line) => cropSelectionKey(line.crop));
     if (!cropKeys.length) return;
     void savePlan(
       plannedEstablishment(
         garden.seedbed ?? emptySeedbed,
         { bedId: scope.bedId, areaId: scope.areaId, cropKeys, method },
-        plan.baseRows,
+        plan.plannedRows,
       ),
       { bedId: scope.bedId, areaId: scope.areaId },
     );
@@ -95,11 +94,11 @@ export function useDraftSave(plan: Plan, { refreshSavedPlan }: DraftRefresh): Dr
 
 // The document the plan saves: the draft without the plantings and changes of the staged
 // removals, with the seedbed being saved. The sowings are kept when the seedbed or a transplant changes.
-function plannedDocument(plan: Plan, seedbedOverride: DraftSeedbed | undefined) {
+function plannedDocument(plan: DraftPlanState, seedbedOverride: DraftSeedbed | undefined) {
   const { source, review, garden, stagedRemovals, seedbedEdited } = plan;
   const removals = stagedRemovals.flatMap(({ row, positionsOnly }) =>
-    !positionsOnly && isSeedbedPlanType(row.activityType) && row.seedbedPlan?.length
-      ? [{ activityType: row.activityType, seedbedPlan: row.seedbedPlan }]
+    !positionsOnly && isSeedbedActivityType(row.activityType) && row.seedbedLines?.length
+      ? [{ activityType: row.activityType, seedbedLines: row.seedbedLines }]
       : [],
   );
   const current = documentOf(source.garden);
@@ -108,7 +107,7 @@ function plannedDocument(plan: Plan, seedbedOverride: DraftSeedbed | undefined) 
   const preview = seedbedOverride || seedbedEdited ? documentOf(edited) : current;
   const planting = removals.length ? removeDraftPlanting(preview, removals) : preview;
   const edits = stagedRemovals.flatMap(({ row }) =>
-    isSeedbedPlanType(row.activityType) ? [] : (row.suggestion?.changes ?? []),
+    isSeedbedActivityType(row.activityType) ? [] : (row.proposal?.changes ?? []),
   );
   return {
     document: undoDraftActivityChanges(planting, review.base, edits),

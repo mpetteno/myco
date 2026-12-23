@@ -1,9 +1,9 @@
+import { companionCrop, itemDetails, itemProposal, rowProposal } from '@/domain/activities/draftActivities';
+import type { PlanItem } from '@/domain/activities/draftActivities';
 import { plantingActivity } from '@/domain/activities/draftActivityTiming';
 import { groupStatus } from '@/domain/activities/planCards';
 import type { PlanGroup } from '@/domain/activities/planCards';
-import { companionCrop, itemActivity, rowActivity } from '@/domain/activities/plannerRows';
-import type { PlanItem } from '@/domain/activities/plannerRows';
-import type { PlanListPart } from '@/features/planning/types/planScreen';
+import type { PlanListPart } from '@/features/planning/types/draftPlanScreen';
 import type { TranslationKey, Translator } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
@@ -16,9 +16,9 @@ import { DraftActivityGroups } from './DraftActivityGroups';
 import type { GroupReaders } from './DraftActivityGroups';
 
 const statusLabels = {
-  scheduled: 'timeline.activityScheduled',
-  completed: 'timeline.completed',
-  cancelled: 'timeline.cancelled',
+  scheduled: 'planning.scheduled',
+  completed: 'activity.status.completed',
+  cancelled: 'activity.status.cancelled',
 } as const satisfies Record<Exclude<PlanItem['kind'], 'draft'>, TranslationKey>;
 
 /** The activities of a plan draft by bed, each as its card. */
@@ -27,21 +27,21 @@ export function PlanActivityList({ list }: { list: PlanListPart }) {
   const { positionPlans, reference } = list;
   const readers: GroupReaders<PlanGroup> = {
     activityFor: (item) =>
-      item.kind === 'transplant-card' || item.kind === 'sowing-card' ? item.row : itemActivity(item),
+      item.kind === 'transplant-card' || item.kind === 'sowing-card' ? item.proposal : itemProposal(item),
     statusFor: (item) => groupStatus(item, positionPlans),
     cropFor: (item) =>
       item.kind === 'transplant-card' || item.kind === 'sowing-card'
-        ? item.items.map((member) => companionCrop(itemActivity(member))).find(Boolean)
-        : companionCrop(itemActivity(item)),
+        ? item.items.map((member) => companionCrop(itemProposal(member))).find(Boolean)
+        : companionCrop(itemProposal(item)),
   };
   return (
     <>
       {!list.visibleRows.length && (
-        <p className="text-sm">{t(list.staleFocus ? 'planning.staleActivity' : 'timeline.activityNoneSelected')}</p>
+        <p className="text-sm">{t(list.staleFocus ? 'planning.staleActivity' : 'planning.noneSelected')}</p>
       )}
-      {reference.error &&
-        list.editableRows.some(
-          (row) => row.activityType === 'seedbed_sowing' || plantingActivity(rowActivity(row)),
+      {reference.loadFailed &&
+        list.projectedRows.some(
+          (row) => row.activityType === 'seedbed_sowing' || plantingActivity(rowProposal(row)),
         ) && (
           <div className="space-y-2">
             <p role="status" className="text-sm">
@@ -70,7 +70,7 @@ function PlanGroupCard({ item }: { item: PlanGroup }) {
   if (item.kind === 'transplant-card') return <TransplantCard card={item} />;
   if (item.kind === 'sowing-card') return <SowingCard card={item} />;
   return (
-    <DraftActivityDisclosure title={item.row.title} summary={itemSummary(item, t)}>
+    <DraftActivityDisclosure title={itemDetails(item).title} summary={itemSummary(item, t)}>
       <PlanItemCard item={item} />
     </DraftActivityDisclosure>
   );
@@ -78,6 +78,6 @@ function PlanGroupCard({ item }: { item: PlanGroup }) {
 
 // A draft shows its planned day; a scheduled, done or cancelled activity its day and status.
 function itemSummary(item: PlanItem, t: Translator): string {
-  if (item.kind === 'draft') return item.row.plannedDate || t('timeline.calendarUndated');
-  return `${item.row.completedDate ?? item.row.date} · ${t(statusLabels[item.kind])}`;
+  if (item.kind === 'draft') return item.row.plannedDate || t('planning.undated');
+  return `${item.activity.completedDate ?? item.activity.date} · ${t(statusLabels[item.kind])}`;
 }

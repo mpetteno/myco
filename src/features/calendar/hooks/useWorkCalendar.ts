@@ -13,10 +13,10 @@ import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { QueryObserverResult } from '@tanstack/react-query';
 import { useReducer, useState } from 'react';
 
-import { combineWork, filterWork } from '@/domain/activities/workModel';
-import type { WorkEntry } from '@/domain/activities/workModel';
-import type { GardenSummary, SavedGarden } from '@/domain/gardens/gardenDocument';
-import type { CalendarDates, TimelineWorkCalendar, WorkFilterState } from '@/features/calendar/types/workCalendar';
+import { combineWork, filterWork } from '@/domain/calendar/calendarEntries';
+import type { CalendarEntry } from '@/domain/calendar/calendarEntries';
+import type { GardenListItem, SavedGarden } from '@/domain/gardens/gardenDocument';
+import type { CalendarDates, CalendarHost, WorkFilterState } from '@/features/calendar/types/workCalendar';
 import {
   activeFilterCount,
   gardenFilters,
@@ -43,24 +43,24 @@ import { usePlanRequest } from './usePlanRequest';
 export type WorkCalendarScope = {
   readonly garden: SavedGarden;
   readonly visible: boolean;
-  readonly timeline: TimelineWorkCalendar;
+  readonly host: CalendarHost;
   readonly planRequest?: { readonly title: string; readonly revision: number };
 };
 
 /** Everything the calendar draws, and what its controls do. */
-export type WorkCalendar = {
+export type ShownWorkCalendar = {
   readonly dates: CalendarDates;
   readonly filters: WorkFilterState;
   /** Every garden the person can open, for the choice of gardens. */
-  readonly gardens: readonly GardenSummary[];
+  readonly gardens: readonly GardenListItem[];
   /** The gardens the calendar covers. */
-  readonly covered: readonly GardenSummary[];
+  readonly covered: readonly GardenListItem[];
   /** The filters choose no garden. */
   readonly noneChosen: boolean;
   /** The entries of the month grid: every date of the covered gardens' filtered work. */
-  readonly monthEntries: readonly WorkEntry[];
+  readonly monthEntries: readonly CalendarEntry[];
   /** The entries of the agenda's range, the latest first. */
-  readonly agendaEntries: readonly WorkEntry[];
+  readonly agendaEntries: readonly CalendarEntry[];
   readonly beds: ReadonlyMap<string, { readonly gardenId: string; readonly name: string }>;
   readonly gardenName: (id: string) => string;
   readonly harvest: HarvestCalendar;
@@ -72,16 +72,21 @@ export type WorkCalendar = {
     readonly opening: boolean;
     readonly error: string;
   };
-  readonly open: (entry: WorkEntry) => void;
+  readonly open: (entry: CalendarEntry) => void;
   readonly refresh: () => void;
   /** Opens the planner on the day shown, or today. */
   readonly plan: () => void;
 };
 
 // The filters that choose the gardens.
-type CoveredFilters = { readonly scope: CalendarScope; readonly selected: readonly string[] };
+type CoveredFilters = { readonly scope: CalendarScope; readonly selectedGardenIds: readonly string[] };
 
-export function useWorkCalendar({ garden, visible, timeline, planRequest }: WorkCalendarScope): WorkCalendar {
+export function useWorkCalendar({
+  garden,
+  visible,
+  host: timeline,
+  planRequest,
+}: WorkCalendarScope): ShownWorkCalendar {
   const { t } = useI18n();
   const userId = useSignedInUser().id;
   const today = useToday();
@@ -92,7 +97,7 @@ export function useWorkCalendar({ garden, visible, timeline, planRequest }: Work
   const day = shownDay(range);
   const read = useCoveredWork(garden, filters, visible);
   const refresh = useRefresh(read.keys);
-  const opening = useSave({ name: 'calendar entry', save: (entry: WorkEntry) => timeline.onEntry(entry) });
+  const opening = useSave({ name: 'calendar entry', save: (entry: CalendarEntry) => timeline.onEntry(entry) });
   usePlanRequest({
     visible,
     request: planRequest,
@@ -101,17 +106,17 @@ export function useWorkCalendar({ garden, visible, timeline, planRequest }: Work
     failed: read.failed,
     onPlan: (title) => timeline.onPlan(day || today, title),
   });
-  const entries = combineWork(read.tasks, read.events, today);
-  const shown = { gardenIds: read.ids, bed: filters.bed, status: filters.status, activity: filters.activity, month };
+  const entries = combineWork(read.activities, read.records, today);
+  const shown = { gardenIds: read.ids, bed: filters.bedKey, status: filters.status, activity: filters.activity, month };
   const harvest = useHarvestCalendar({
     userId,
     visible: visible && read.loaded,
     gardens: read.covered,
-    events: read.events,
+    records: read.records,
     month,
     day,
     today,
-    bedKey: filters.bed,
+    bedKey: filters.bedKey,
   });
   const beds = new Map(
     entries
@@ -204,7 +209,7 @@ function useCoveredWork(garden: SavedGarden, filters: CoveredFilters, visible: b
 // guidance that reads it needs (tests/unit/calendar/kept-choice.test.mjs).
 function useCoveredGardens(garden: SavedGarden, filters: CoveredFilters, visible: boolean) {
   const { data, isFetching, isError, error } = useQuery({ ...gardenListQuery, enabled: visible });
-  const choice = gardenChoice(data, garden, filters.scope, filters.selected);
+  const choice = gardenChoice(data, garden, filters.scope, filters.selectedGardenIds);
   const failure = data === undefined && isError && !isFetching ? error : null;
   return { ...choice, list: { read: data !== undefined, reading: isFetching, failed: isError, failure } };
 }
@@ -213,7 +218,7 @@ function useCoveredGardens(garden: SavedGarden, filters: CoveredFilters, visible
 // person's gardens once read, else the workspace's own. The workspace's garden is open, so it
 // is never gone, even from a list read before it was made or shared.
 function gardenChoice(
-  listed: readonly GardenSummary[] | undefined,
+  listed: readonly GardenListItem[] | undefined,
   garden: SavedGarden,
   scope: CalendarScope,
   selected: readonly string[],
@@ -225,12 +230,12 @@ function gardenChoice(
   return { gardens, chosen, gone, ids, covered: gardens.filter((item) => ids.includes(item.id)) };
 }
 
-// The covered gardens' work as one: their tasks and records, and the state of their reads. A read
+// The covered gardens' work as one: their activities and records, and the state of their reads. A read
 // that fails while work is shown is no failure to say: the store made it on its own.
 function coveredWork(results: readonly QueryObserverResult<GardenWork>[]) {
   return {
-    tasks: results.flatMap((result) => result.data?.tasks ?? []),
-    events: results.flatMap((result) => result.data?.events ?? []),
+    activities: results.flatMap((result) => result.data?.activities ?? []),
+    records: results.flatMap((result) => result.data?.records ?? []),
     loaded: results.every((result) => result.data !== undefined),
     reading: results.some((result) => result.isFetching),
     failed: results.some((result) => result.isError),

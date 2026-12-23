@@ -22,7 +22,7 @@ after(cleanupModules);
 
 const catalogue = {
   format: 'myco-catalogue',
-  formatVersion: 3,
+  formatVersion: 1,
   exportedAt: '2026-12-13T09:30:00.000Z',
   schemaVersion: '202612130082',
   tables: {

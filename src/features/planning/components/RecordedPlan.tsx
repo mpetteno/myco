@@ -1,6 +1,6 @@
-import type { ActivityReview, RelatedActivity } from '@/domain/activities/draftActivityPlan';
-import type { DraftSource } from '@/domain/activities/gardenTimeline';
-import { committedGroupStatus, companionCrop, sowingCrop } from '@/domain/activities/plannerRows';
+import type { ActivityReview, RelatedActivity } from '@/domain/activities/activityProposals';
+import { committedGroupStatus, companionCrop, sowingCrop } from '@/domain/activities/draftActivities';
+import type { DraftSource } from '@/domain/activities/drafts';
 import { planCalendarEntry } from '@/features/planning/utils/planCalendarEntry';
 import type { TranslationKey } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
@@ -13,21 +13,21 @@ import { DraftCalendar } from './DraftCalendar';
 type RecordedKind = 'scheduled' | 'completed' | 'cancelled';
 
 const kindLabels = {
-  completed: 'timeline.completed',
-  scheduled: 'timeline.activityScheduled',
-  cancelled: 'timeline.cancelled',
+  completed: 'activity.status.completed',
+  scheduled: 'planning.scheduled',
+  cancelled: 'activity.status.cancelled',
 } as const satisfies Record<RecordedKind, TranslationKey>;
 
-type RecordedItem = { id: string; row: RelatedActivity; kind: RecordedKind };
+type RecordedItem = { id: string; activity: RelatedActivity; kind: RecordedKind };
 
-type RecordedGroup = { id: string; row: RelatedActivity; items: RecordedItem[] };
+type RecordedGroup = { id: string; activity: RelatedActivity; items: RecordedItem[] };
 
 type Props = { source: DraftSource; review: ActivityReview; today: string; showHeading: boolean };
 
 // A recorded group reads its first activity, and stands where its activities stand.
 const recordedReaders: GroupReaders<RecordedGroup> = {
-  activityFor: (item) => item.row,
-  cropFor: (item) => companionCrop(item.row),
+  activityFor: (item) => item.activity,
+  cropFor: (item) => companionCrop(item.activity),
   statusFor: (item) => committedGroupStatus(item.items),
 };
 
@@ -41,19 +41,19 @@ export function RecordedPlan({ source, review, today, showHeading }: Props) {
         row.sourceVersion === source.version ||
         (row.type === 'seedbed_sowing' && row.status === 'completed'),
     )
-    .map((row) => ({ id: row.id, row, kind: recordedKind(row) }));
+    .map((activity) => ({ id: activity.id, activity, kind: recordedKind(activity) }));
   const groups = new Map<string, RecordedGroup>();
   for (const item of items) {
-    const key = groupKey(item.row);
-    const group = groups.get(key) ?? { id: key, row: item.row, items: [] };
+    const key = groupKey(item.activity);
+    const group = groups.get(key) ?? { id: key, activity: item.activity, items: [] };
     group.items.push(item);
     groups.set(key, group);
   }
   const documents = { garden: source.garden, base: review.base };
   return (
     <section className="space-y-3">
-      {showHeading && <h3 className="font-semibold">{t('timeline.plan')}</h3>}
-      <p role="status">{t('timeline.draftVersionRecorded')}</p>
+      {showHeading && <h3 className="font-semibold">{t('planning.title')}</h3>}
+      <p role="status">{t('planning.versionRecorded')}</p>
       <div className="grid min-w-0 items-start gap-4 lg:grid-cols-[minmax(0,4fr)_minmax(0,5fr)]">
         <DraftCalendar today={today} entries={items.map((item) => planCalendarEntry(item, { ...documents, t }))} />
         <div className="space-y-3">
@@ -61,11 +61,11 @@ export function RecordedPlan({ source, review, today, showHeading }: Props) {
             items={[...groups.values()]}
             readers={recordedReaders}
             documents={documents}
-            render={({ row, items }) => (
-              <DraftActivityDisclosure title={row.title}>
-                {items.map(({ row, kind }) => (
-                  <p key={row.id} id={row.id} tabIndex={-1} className="text-sm">
-                    {row.completedDate ?? row.date} · {t(kindLabels[kind])}
+            render={({ activity, items }) => (
+              <DraftActivityDisclosure title={activity.title}>
+                {items.map(({ id, activity, kind }) => (
+                  <p key={id} id={id} tabIndex={-1} className="text-sm">
+                    {activity.completedDate ?? activity.date} · {t(kindLabels[kind])}
                   </p>
                 ))}
               </DraftActivityDisclosure>
@@ -78,15 +78,15 @@ export function RecordedPlan({ source, review, today, showHeading }: Props) {
 }
 
 // A planned activity is scheduled; one that is neither planned nor completed was cancelled.
-function recordedKind(row: RelatedActivity): RecordedKind {
-  if (row.status === 'planned') return 'scheduled';
-  return row.status === 'completed' ? 'completed' : 'cancelled';
+function recordedKind(activity: RelatedActivity): RecordedKind {
+  if (activity.status === 'planned') return 'scheduled';
+  return activity.status === 'completed' ? 'completed' : 'cancelled';
 }
 
 // Transplants of one batch, and sowings of one crop, share a group; anything else stands alone.
-function groupKey(row: RelatedActivity): string {
-  const batch = row.transplantBatch;
-  if (batch) return JSON.stringify([row.bedId, row.areaId, batch.cropKey]);
-  const sowing = sowingCrop(row);
-  return sowing ? `sowing:${sowing}` : row.id;
+function groupKey(activity: RelatedActivity): string {
+  const batch = activity.transplantBatch;
+  if (batch) return JSON.stringify([activity.bedId, activity.areaId, batch.cropKey]);
+  const sowing = sowingCrop(activity);
+  return sowing ? `sowing:${sowing}` : activity.id;
 }

@@ -142,7 +142,7 @@ test('the menu of a sheet that fills a phone marks the entry its scope names', a
         { value: panels },
         h(
           m.SheetMenuScope,
-          { value: (props) => h(m.WorkspaceNav, props) },
+          { value: (props) => h(m.WorkspaceMenu, props) },
           h(m.SheetPanelScope, { value: panel }, h(m.Sheet, { title: 'A page', onClose() {}, full: true }, 'text')),
         ),
       ),

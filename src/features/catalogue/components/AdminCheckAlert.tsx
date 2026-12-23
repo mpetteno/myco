@@ -12,7 +12,7 @@ export function AdminCheckAlert() {
     <div className="space-y-2">
       <StatusText alert>{t('catalogue.adminCheckFailed')}</StatusText>
       <Button variant="secondary" width="auto" onClick={admin.retry}>
-        {t('translation.retry')}
+        {t('common.retry')}
       </Button>
     </div>
   );

@@ -8,9 +8,9 @@
 import { useState } from 'react';
 
 import type { SuggestionResult } from '@/domain/advice/suggestionEngine';
-import type { ReferenceData } from '@/domain/catalogue/referenceModel';
+import type { ReferenceTablesWithCrops } from '@/domain/catalogue/referenceTables';
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
-import type { BedAreaPlan, PlanArea } from '@/domain/layout/areaPlan';
+import type { AreaPlan, PlanArea } from '@/domain/layout/areaPlan';
 import { mixedPattern } from '@/domain/layout/areaPlan';
 import type { Bed } from '@/domain/layout/bed';
 import type { MixedPattern } from '@/domain/layout/rowPattern';
@@ -22,7 +22,7 @@ import { useIdeaCatalogues } from './useIdeaCatalogues';
 /** The area the ideas are for, in its bed and plan, on the advice date, in the garden. */
 export type CropIdeasScope = {
   readonly bed: Bed;
-  readonly plan: BedAreaPlan;
+  readonly plan: AreaPlan;
   readonly area: PlanArea;
   readonly date: string;
   readonly location: GardenDocument['location'];
@@ -36,7 +36,7 @@ export type CropIdeas = {
   readonly componentId: string | undefined;
   readonly selectComponent: (id: string) => void;
   readonly result: SuggestionResult | null;
-  readonly references: ReferenceData | null;
+  readonly references: ReferenceTablesWithCrops | null;
   readonly status: {
     readonly loading: boolean;
     /** The catalogue or the mixtures could not be read, as the catalogue words it. */
@@ -51,7 +51,7 @@ export function useCropIdeas({ bed, plan, area, date, location, gardenId }: Crop
   const [componentId, setComponentId] = useState<string>();
   const catalogues = useIdeaCatalogues();
   const pattern = mixedPattern(area);
-  const component = pattern?.entries.find((entry) => entry.id === componentId) ?? pattern?.entries[0];
+  const component = pattern?.components.find((entry) => entry.id === componentId) ?? pattern?.components[0];
   const advice = useBedSuggestions(
     { gardenId, enabled: !!gardenId, location, initialDate: date },
     {

@@ -7,17 +7,18 @@
 
 import type { RefObject } from 'react';
 
-import type { GardenDraftSummary, PlannedTask } from '@/domain/activities/gardenTimeline';
-import type { WorkEntry } from '@/domain/activities/workModel';
+import type { Activity } from '@/domain/activities/activities';
+import type { DraftListItem } from '@/domain/activities/drafts';
+import type { CalendarEntry } from '@/domain/calendar/calendarEntries';
 import type { SavedGarden } from '@/domain/gardens/gardenDocument';
 import type { SeedbedEvent } from '@/domain/seedbed/recordedSeedbed';
 import type { LayoutsRead, LoadedRecords } from '@/features/drafts/types/historyPanel';
 import type { WorkspaceModel } from '@/features/garden-workspace/types/workspaceModel';
 import type { ScreenShown } from '@/features/garden-workspace/types/workspaceScreens';
 import type { WorkspaceCorrection, WorkspaceDraft } from '@/features/garden-workspace/types/workspaceTypes';
-import type { HistoryDraftBridge } from '@/features/layout-editor/garden/types/editorBridge';
-import type { GardenEditorActions } from '@/features/layout-editor/garden/types/gardenEditorActions';
-import type { GardenSession } from '@/features/layout-editor/garden/types/gardenSession';
+import type { EditorBridge } from '@/features/layout-editor/garden/types/editorBridge';
+import type { GardenEditorHost } from '@/features/layout-editor/garden/types/gardenEditorHost';
+import type { GardenScreenCallbacks } from '@/features/layout-editor/garden/types/gardenScreenCallbacks';
 import type { GardenSettingsOptions } from '@/features/layout-editor/garden/types/gardenSettings';
 import type { DataError } from '@/shared/errors/dataError';
 
@@ -25,7 +26,7 @@ import type { DataError } from '@/shared/errors/dataError';
 export type DraftsData = {
   readonly draft: WorkspaceDraft['draft'];
   readonly correction: WorkspaceCorrection['correction'];
-  readonly drafts: readonly GardenDraftSummary[];
+  readonly drafts: readonly DraftListItem[];
   /** The list has answered, and the draft to open again has opened or said why not. */
   readonly loaded: boolean;
   /** Why the list could not be read, worded; empty when nothing is to be said. */
@@ -41,7 +42,7 @@ export type DraftsData = {
 /** What the list of drafts does. */
 export type DraftsCommands = {
   readonly retryList: () => void;
-  readonly setClosed: (draft: GardenDraftSummary, closed: boolean) => void;
+  readonly setClosed: (draft: DraftListItem, closed: boolean) => void;
   readonly choose: (id: string) => void;
   /** Starts a new draft, named in a dialog. */
   readonly newDraft: () => void;
@@ -62,14 +63,14 @@ export type DraftEditorData = {
   /** The recorded layouts the history reads while the editor shows. */
   readonly layouts: LayoutsRead;
   /** The calendar's work, once it has loaded. */
-  readonly work: LoadedRecords<WorkEntry>;
+  readonly work: LoadedRecords<CalendarEntry>;
   readonly seedbed: LoadedRecords<SeedbedEvent>;
-  readonly tasks: readonly PlannedTask[];
+  readonly activities: readonly Activity[];
   /** A refresh is reading the work. */
   readonly refreshing: boolean;
   /** A change is being sent. */
   readonly busy: boolean;
-  readonly historyRevision: string;
+  readonly recordsRevision: string;
   /** Counts the drafts opened: the editor starts again on each. */
   readonly editorRevision: number;
   readonly bedToOpen: { id: string } | undefined;
@@ -81,15 +82,15 @@ export type DraftEditorData = {
 export type DraftEditorCommands = {
   readonly settings: GardenSettingsOptions;
   /** What the workspace reads the editor through. */
-  readonly bridge: RefObject<HistoryDraftBridge | null>;
-  readonly save: GardenSession['save'];
+  readonly bridge: RefObject<EditorBridge | null>;
+  readonly save: GardenEditorHost['save'];
   readonly onSaveError: (failure: DataError | null) => void;
   readonly returnToBedRecap: () => void;
   /** Opens the planner on an activity the advice names. */
   readonly planActivity: (key: string) => void;
   /** Reads the work again, and leaves the day as it is. */
   readonly refreshWork: () => void;
-  readonly editorActions: GardenEditorActions;
+  readonly editorActions: GardenScreenCallbacks;
 };
 
 /** The open draft in the layout editor, with its history and the advice on its plan. */
@@ -112,9 +113,9 @@ export type CorrectionEditorCommands = {
   readonly cancel: () => void;
   /** Opens the dialog that saves the correction. */
   readonly review: () => void;
-  readonly bridge: RefObject<HistoryDraftBridge | null>;
+  readonly bridge: RefObject<EditorBridge | null>;
   readonly hasLocalChanges: () => boolean;
-  readonly editorActions: GardenEditorActions;
+  readonly editorActions: GardenScreenCallbacks;
 };
 
 /** A record of the garden opened in the layout editor to correct it. */
@@ -137,6 +138,6 @@ export type DraftActionsScreen = {
     readonly close: () => void;
     readonly duplicate: () => void;
     readonly begin: (kind: 'rename' | 'done' | 'remove') => void;
-    readonly setClosed: (draft: GardenDraftSummary, closed: boolean) => void;
+    readonly setClosed: (draft: DraftListItem, closed: boolean) => void;
   };
 };

@@ -8,7 +8,7 @@
  */
 
 import { MAX_NAME_LENGTH } from '@/domain/fieldLimits';
-import type { GardenDocument, GardenSummary, SavedGarden } from '@/domain/gardens/gardenDocument';
+import type { GardenDocument, GardenListItem, SavedGarden } from '@/domain/gardens/gardenDocument';
 import { validateGarden } from '@/domain/gardens/gardenDocument';
 import { supportedRegions, validGardenLocation } from '@/domain/gardens/gardenLocation';
 import type { GardenLocation, RegionCode } from '@/domain/gardens/gardenLocation';
@@ -17,7 +17,7 @@ import { getSupabaseClient } from '@/shared/supabase/client';
 import { call, dataOf, readOne } from '@/shared/supabase/database';
 import { readAll } from '@/shared/supabase/paging';
 import { integer, rowOf, text } from '@/shared/supabase/rows';
-import type { Row } from '@/shared/supabase/rows';
+import type { DatabaseRow } from '@/shared/supabase/rows';
 
 import {
   gardenCreateTexts,
@@ -29,7 +29,7 @@ import {
 
 const columns = 'id,owner_id,name,width_cm,length_cm,version,updated_at,location';
 
-export async function listGardens(): Promise<GardenSummary[]> {
+export async function listGardens(): Promise<GardenListItem[]> {
   const client = getSupabaseClient();
   const rows = await readAll(
     (from, to) =>
@@ -110,7 +110,7 @@ export async function saveGardenName(current: SavedGarden, name: string): Promis
 }
 
 // The location is JSON the database checked when it was saved; one that fails the app's check is left out.
-const summary = (row: Row): GardenSummary => ({
+const summary = (row: DatabaseRow): GardenListItem => ({
   id: text(row, 'id'),
   ownerId: text(row, 'owner_id'),
   name: text(row, 'name'),
@@ -120,7 +120,7 @@ const summary = (row: Row): GardenSummary => ({
   ...(validGardenLocation(row.location) ? { location: row.location } : {}),
 });
 
-function saved(row: Row): SavedGarden {
+function saved(row: DatabaseRow): SavedGarden {
   return { ...summary(row), beds: [] };
 }
 

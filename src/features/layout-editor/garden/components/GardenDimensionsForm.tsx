@@ -2,7 +2,7 @@ import { useState } from 'react';
 import type { FormEvent } from 'react';
 
 import { GRID_SIZE_CM, parseDimensionCm } from '@/domain/layout/garden';
-import type { GardenDimensions } from '@/domain/layout/garden';
+import type { SizeCm } from '@/domain/layout/garden';
 import { useChanged } from '@/shared/hooks/useChanged';
 import { messageText } from '@/shared/i18n/i18n';
 import type { Message, TranslationKey } from '@/shared/i18n/i18n';
@@ -14,8 +14,8 @@ import { Hint } from '@/shared/ui/Hint';
 import { NumberField } from '@/shared/ui/NumberField';
 
 type GardenDimensionsFormProps = {
-  onApply: (dimensions: GardenDimensions) => Message | null;
-  dimensions: GardenDimensions;
+  onApply: (dimensions: SizeCm) => Message | null;
+  dimensions: SizeCm;
   /** Called after a size is applied exactly as typed. A rounded size keeps the form open so its message is seen. */
   onApplied?: () => void;
 };

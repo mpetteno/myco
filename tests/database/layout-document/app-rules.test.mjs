@@ -32,13 +32,13 @@ const server = async (call, ...values) =>
   ).rows[0].answer;
 
 test('the app and the database build the same key for a crop choice', async () => {
-  for (const plant of [{ id: 'tomato' }, { id: 'tomato', cultivarId: 'san-marzano' }])
-    assert.equal(await server('seedbed_crop_key($1)', plant), app.plantSelectionKey(plant), JSON.stringify(plant));
+  for (const crop of [{ id: 'tomato' }, { id: 'tomato', cultivarId: 'san-marzano' }])
+    assert.equal(await server('seedbed_crop_key($1)', crop), app.cropSelectionKey(crop), JSON.stringify(crop));
 });
 
 const bed = { id: 'bed-a', xCm: 100, yCm: 100, widthCm: 100, lengthCm: 200 };
-const binId = '0f0e2a52-6d43-4c2b-9d6e-4c1d2f3a4b5c';
-const cube = { id: binId, name: 'Compost', shape: 'cube', sideCm: 50, xCm: 0, yCm: 0 };
+const composterId = '0f0e2a52-6d43-4c2b-9d6e-4c1d2f3a4b5c';
+const cube = { id: composterId, name: 'Compost', shape: 'cube', sideCm: 50, xCm: 0, yCm: 0 };
 
 const cylinder = {
   id: 'a1b2c3d4-0000-4000-8000-000000000001',
@@ -59,9 +59,9 @@ const composters = [
   ['a name of 100 characters', [{ ...cube, name: 'x'.repeat(100) }], true],
   ['the smallest cylinder', [{ ...cylinder, radiusCm: 2.5, heightCm: 1 }], true],
   ['composters that are not a list', { cube }, false],
-  ['an id that is not a lowercase uuid', [{ ...cube, id: binId.toUpperCase() }], false],
+  ['an id that is not a lowercase uuid', [{ ...cube, id: composterId.toUpperCase() }], false],
   ['an id that is not a uuid', [{ ...cube, id: 'compost' }], false],
-  ['the same id twice', [cube, { ...cylinder, id: binId }], false],
+  ['the same id twice', [cube, { ...cylinder, id: composterId }], false],
   ['the id of a bed', [{ ...cube, id: bed.id }], false],
   ['a blank name', [{ ...cube, name: '  ' }], false],
   ['a name of 101 characters', [{ ...cube, name: 'x'.repeat(101) }], false],
@@ -78,10 +78,10 @@ const composters = [
 
 test('the app and the database accept the same composters', async () => {
   const disagreements = [];
-  for (const [what, bins, accepted] of composters) {
+  for (const [what, layout, accepted] of composters) {
     const answers = {
-      app: app.validateComposters(bins, [bed]) === null,
-      database: await server('valid_composters(1000, 1000, $1, $2)', [bed], bins),
+      app: app.validateComposters(layout, [bed]) === null,
+      database: await server('valid_composters(1000, 1000, $1, $2)', [bed], layout),
     };
     if (answers.app !== accepted || answers.database !== accepted) disagreements.push({ what, accepted, ...answers });
   }

@@ -5,32 +5,32 @@
  * and a bed carried over opens in the draft when the draft has it.
  */
 
-import type { BedFocus } from '@/features/actual-state/utils/gardenInspection';
+import type { BedFocus } from '@/features/actual-state/utils/shownState';
 import type { WorkspaceState, WorkspaceSteps } from '@/features/garden-workspace/types/workspaceTypes';
 import { firstPage } from '@/shared/navigation/address';
-import type { GardenWorkspacePage, Place } from '@/shared/navigation/address';
+import type { WorkspacePage, Place } from '@/shared/navigation/address';
 import { useAddress } from '@/shared/navigation/AddressProvider';
 import { useWorkspaceLeaveCheck } from '@/shared/navigation/workspaceNavigationContext';
-import { dayKey } from '@/shared/units/days';
+import { localDay } from '@/shared/units/days';
 
+import type { ActualStateMoves } from './useActualStateMoves';
 import type { DraftChoice } from './useDraftChoice';
-import type { InspectionMoves } from './useInspectionMoves';
 
 // The parts of the workspace this hook reads.
 type Parts = Pick<
   WorkspaceState,
   | 'bedOpened'
   | 'clearError'
-  | 'editor'
+  | 'draftEditor'
   | 'gardenView'
   | 'leaveFullCalendar'
   | 'openFullCalendar'
   | 'page'
   | 'props'
-  | 'selectedDraft'
+  | 'savedDraft'
   | 'send'
 > &
-  Pick<WorkspaceSteps, 'browserLeave' | 'guarded' | 'leave'>;
+  Pick<WorkspaceSteps, 'browserLeave' | 'saveDraftThen' | 'leave'>;
 
 export type WorkspaceMoves = {
   editPhoneBed: (bed: BedFocus) => void;
@@ -40,18 +40,18 @@ export type WorkspaceMoves = {
    * Goes to Actual state or to the drafts, once the open forms and dialog are answered. With a
    * bed, the drafts open on it when the open draft has it, else the draft chosen next opens on it.
    */
-  changePage: (next: GardenWorkspacePage, bed?: BedFocus) => void;
+  changePage: (next: WorkspacePage, bed?: BedFocus) => void;
   chooseGardens: () => void;
   /** Plans on a day of the full calendar, in the open draft or in one chosen first. */
-  planFromFull: (date: string, title?: string) => void;
+  planFromFullCalendar: (date: string, title?: string) => void;
   openCalendarFromMenu: () => void;
 };
 
-type Moves = { inspection: InspectionMoves; choice: DraftChoice };
+type MoveSteps = { actualState: ActualStateMoves; choice: DraftChoice };
 
 /** Moves between screens. */
-export function useWorkspaceMoves(ws: Parts, { inspection, choice }: Moves): WorkspaceMoves {
-  const { props, editor, guarded, leave, send, bedOpened } = ws;
+export function useWorkspaceMoves(workspace: Parts, { actualState, choice }: MoveSteps): WorkspaceMoves {
+  const { props, draftEditor, saveDraftThen, leave, send, bedOpened } = workspace;
 
   const address = useAddress();
   const otherGarden = (to: Place) =>
@@ -59,7 +59,7 @@ export function useWorkspaceMoves(ws: Parts, { inspection, choice }: Moves): Wor
   // The browser's Back or Forward to an entry of another garden takes this garden's steps first, as its list does.
   // Behind the catalogue the steps could not ask: this garden shows again, in the entry the move left.
   useWorkspaceLeaveCheck(
-    (to, go) => !otherGarden(to) || ws.browserLeave('browserGarden', go),
+    (to, go) => !otherGarden(to) || workspace.browserLeave('browserGarden', go),
     (to) => {
       if (!otherGarden(to)) return true;
       address.navigate(firstPage(props.garden.id), 'replace');
@@ -68,8 +68,8 @@ export function useWorkspaceMoves(ws: Parts, { inspection, choice }: Moves): Wor
   );
 
   function editPhoneBed(bed: BedFocus) {
-    guarded(async () => {
-      const current = editor.current?.getCurrent() ?? ws.selectedDraft()?.document;
+    saveDraftThen(async () => {
+      const current = draftEditor.current?.lastSavedGarden() ?? workspace.savedDraft()?.document;
       const inDraft = !!current?.beds.some((item) => item.id === bed.id);
       bedOpened(inDraft ? bed.id : undefined);
       send({ type: 'phoneBedEdited', bed, inDraft });
@@ -78,7 +78,7 @@ export function useWorkspaceMoves(ws: Parts, { inspection, choice }: Moves): Wor
 
   function returnToPhoneRecap() {
     bedOpened();
-    ws.clearError();
+    workspace.clearError();
     send({ type: 'phoneRecapReturned' });
   }
 
@@ -86,47 +86,47 @@ export function useWorkspaceMoves(ws: Parts, { inspection, choice }: Moves): Wor
     leave('phoneRecap', returnToPhoneRecap);
   }
 
-  function changePage(next: GardenWorkspacePage, bed?: BedFocus) {
+  function changePage(next: WorkspacePage, bed?: BedFocus) {
     const navigate = () => {
       if (next === 'drafts') {
-        const current = editor.current?.getCurrent() ?? ws.selectedDraft()?.document;
+        const current = draftEditor.current?.lastSavedGarden() ?? workspace.savedDraft()?.document;
         if (bed && current?.beds.some((value) => value.id === bed.id)) {
           const enterDraftBed = () => {
             bedOpened(bed.id);
             send({ type: 'draftBedEntered' });
           };
-          const editingBedId = editor.current?.getEditingBedId?.();
-          if (editingBedId && editingBedId !== bed.id) guarded(async () => enterDraftBed());
+          const editingBedId = draftEditor.current?.getEditingBedId?.();
+          if (editingBedId && editingBedId !== bed.id) saveDraftThen(async () => enterDraftBed());
           else enterDraftBed();
         } else send({ type: 'draftsOpened', bedId: bed?.id });
       } else {
-        const today = dayKey();
-        send({ type: 'inspectPageShown', bed, today });
-        if (bed) inspection.showDate(today);
+        const today = localDay();
+        send({ type: 'actualStatePageShown', bed, today });
+        if (bed) actualState.showDate(today);
       }
     };
-    leave(next === 'drafts' ? 'draftsPage' : 'inspectPage', navigate);
+    leave(next === 'drafts' ? 'draftsPage' : 'actualStatePage', navigate);
   }
 
   function chooseGardens() {
     leave('gardens', props.shell.onChooseGardens);
   }
 
-  function planFromFull(date: string, title?: string) {
-    if (ws.selectedDraft()) {
+  function planFromFullCalendar(date: string, title?: string) {
+    if (workspace.savedDraft()) {
       const bedId =
-        ws.page === 'drafts' && ws.gardenView === 'layout'
-          ? (editor.current?.getEditingBedId?.() ?? undefined)
+        workspace.page === 'drafts' && workspace.gardenView === 'layout'
+          ? (draftEditor.current?.getEditingBedId?.() ?? undefined)
           : undefined;
-      choice.beginDraft('plan', { date, bedId, title, surface: 'full', manualDate: date });
+      choice.openDraftDialog('plan', { date, bedId, title, surface: 'fullCalendar', manualDate: date });
     } else {
       send({ type: 'planRequested', date, title });
-      ws.leaveFullCalendar();
+      workspace.leaveFullCalendar();
     }
   }
 
   function openCalendarFromMenu() {
-    leave('calendar', ws.openFullCalendar);
+    leave('calendar', workspace.openFullCalendar);
   }
 
   return {
@@ -135,7 +135,7 @@ export function useWorkspaceMoves(ws: Parts, { inspection, choice }: Moves): Wor
     backFromPhoneDraft,
     changePage,
     chooseGardens,
-    planFromFull,
+    planFromFullCalendar,
     openCalendarFromMenu,
   };
 }

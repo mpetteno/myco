@@ -23,7 +23,11 @@ const coverage = {
   region_code: 'IT-25',
 };
 
-const data = { calendar_profiles: [profile], calendar_coverage: [coverage], plants: { plants: [], cultivars: [] } };
+const data = {
+  calendar_profiles: [profile],
+  calendar_coverage: [coverage],
+  plantCatalogue: { crops: [], cultivars: [] },
+};
 
 const display = text.catalogueText(
   {
@@ -43,7 +47,7 @@ const display = text.catalogueText(
   'it',
 );
 
-const view = (section) => ({ data, section, t: (key) => key, display, locale: 'it' });
+const view = (section) => ({ references: data, section, t: (key) => key, display, locale: 'it' });
 
 test('a calendar profile is titled and searched by its name and notes in the reader’s language', () => {
   assert.equal(rows.referenceRowTitle(view('calendar_profiles'), profile), 'Italia centrale');

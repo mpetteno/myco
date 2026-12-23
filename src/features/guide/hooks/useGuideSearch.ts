@@ -12,7 +12,7 @@ import type { GuideTopic } from '@/features/guide/utils/guideContent.en';
 /** `onSearch` is called when the search text changes: the screen shows the top of what is found. */
 export function useGuideSearch(
   guideTopics: Record<string, GuideTopic>,
-  phone: boolean,
+  phoneLayout: boolean,
   onSearch: () => void,
 ): GuideSearch {
   const [query, setQuery] = useState('');
@@ -26,7 +26,7 @@ export function useGuideSearch(
 
   function updateSearch(value: string) {
     setQuery(value);
-    if (!phone && value.trim()) setIndexOpen(true);
+    if (!phoneLayout && value.trim()) setIndexOpen(true);
     onSearch();
   }
 

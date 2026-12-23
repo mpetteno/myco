@@ -5,8 +5,8 @@ import type { ActivityTiming } from '@/domain/advice/activityTiming';
 import { isRecommendedDay, isRegionalDay } from '@/domain/advice/activityTiming';
 import { moonPhaseLabels, moonPhaseOn } from '@/domain/advice/moonCalendar';
 import { MonthDays } from '@/features/calendar/components/MonthDays';
+import { MonthGrid } from '@/features/calendar/components/MonthGrid';
 import { MonthSteps } from '@/features/calendar/components/MonthSteps';
-import { WorkMonthGrid } from '@/features/calendar/components/WorkMonthGrid';
 import { phaseSymbols } from '@/features/planning/utils/moonSymbols';
 import type { Translator } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
@@ -37,10 +37,10 @@ export function ActivityCalendar({ timing, date, today, month, limits, onMonth, 
   return (
     <details className="space-y-2" open={open} onToggle={(event) => setOpen(event.currentTarget.open)}>
       <summary ref={summaryRef} className="min-h-11 cursor-pointer content-center text-sm font-medium">
-        {label ?? t('timeline.calendar')}
+        {label ?? t('calendar.title')}
       </summary>
       {open && (
-        <WorkMonthGrid month={month} minDay={minDay}>
+        <MonthGrid month={month} minDay={minDay}>
           {/* Today is offered only while it can be chosen. */}
           <MonthSteps
             onMonth={onMonth}
@@ -55,7 +55,7 @@ export function ActivityCalendar({ timing, date, today, month, limits, onMonth, 
             }}
           />
           <CalendarLegend timing={timing} />
-        </WorkMonthGrid>
+        </MonthGrid>
       )}
     </details>
   );

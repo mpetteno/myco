@@ -9,30 +9,30 @@
 import { DataError } from '@/shared/errors/dataError';
 
 /** A row as it arrives: nothing is known about a column until a reader has checked it. */
-export type Row = Readonly<Record<string, unknown>>;
+export type DatabaseRow = Readonly<Record<string, unknown>>;
 
 /** An answer that is one row. */
-export function rowOf(value: unknown): Row {
+export function rowOf(value: unknown): DatabaseRow {
   if (isRow(value)) return value;
   throw unreadable(`A row was expected, not ${described(value)}.`);
 }
 
 /** An answer that is a list of rows; no answer is no rows. */
-export function rowsOf(value: unknown): Row[] {
+export function rowsOf(value: unknown): DatabaseRow[] {
   if (value === null || value === undefined) return [];
   if (!Array.isArray(value)) throw unreadable(`A list of rows was expected, not ${described(value)}.`);
   return value.map(rowOf);
 }
 
 /** A column that always holds text. */
-export function text(row: Row, column: string): string {
+export function text(row: DatabaseRow, column: string): string {
   const value = row[column];
   if (typeof value === 'string') return value;
   throw wrongColumn(column, 'text', value);
 }
 
 /** A text column that may be empty: null, or not read at all, is undefined. */
-export function optionalText(row: Row, column: string): string | undefined {
+export function optionalText(row: DatabaseRow, column: string): string | undefined {
   const value = row[column];
   if (value === null || value === undefined) return undefined;
   if (typeof value === 'string') return value;
@@ -40,26 +40,26 @@ export function optionalText(row: Row, column: string): string | undefined {
 }
 
 /** A column that always holds a whole number. */
-export function integer(row: Row, column: string): number {
+export function integer(row: DatabaseRow, column: string): number {
   const value = row[column];
   if (typeof value === 'number' && Number.isSafeInteger(value)) return value;
   throw wrongColumn(column, 'a whole number', value);
 }
 
 /** A whole-number column that may be empty: null, or not read at all, is undefined. */
-export function optionalInteger(row: Row, column: string): number | undefined {
+export function optionalInteger(row: DatabaseRow, column: string): number | undefined {
   return row[column] === null || row[column] === undefined ? undefined : integer(row, column);
 }
 
 /** A column that always holds a number, whole or not. */
-export function number(row: Row, column: string): number {
+export function number(row: DatabaseRow, column: string): number {
   const value = row[column];
   if (typeof value === 'number' && Number.isFinite(value)) return value;
   throw wrongColumn(column, 'a number', value);
 }
 
 /** A column that always holds yes or no. */
-export function boolean(row: Row, column: string): boolean {
+export function boolean(row: DatabaseRow, column: string): boolean {
   const value = row[column];
   if (typeof value === 'boolean') return value;
   throw wrongColumn(column, 'yes or no', value);
@@ -69,12 +69,16 @@ export function boolean(row: Row, column: string): boolean {
  * A column that may hold null: null when it does, else what `read` reads in it. A column the
  * select list forgot is not null and fails as `read` fails.
  */
-export function nullable<Value>(row: Row, column: string, read: (row: Row, column: string) => Value): Value | null {
+export function nullable<Value>(
+  row: DatabaseRow,
+  column: string,
+  read: (row: DatabaseRow, column: string) => Value,
+): Value | null {
   return row[column] === null ? null : read(row, column);
 }
 
 /** A column whose value `guard` accepts: one of a few words, or JSON of a known shape. */
-export function checked<Value>(row: Row, column: string, guard: (value: unknown) => value is Value): Value {
+export function checked<Value>(row: DatabaseRow, column: string, guard: (value: unknown) => value is Value): Value {
   const value = row[column];
   if (guard(value)) return value;
   throw wrongColumn(column, 'a value its check accepts', value);
@@ -90,7 +94,7 @@ export function oneOf<Value>(values: readonly Value[]): (value: unknown) => valu
   return (value): value is Value => values.some((item) => item === value);
 }
 
-function isRow(value: unknown): value is Row {
+function isRow(value: unknown): value is DatabaseRow {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 

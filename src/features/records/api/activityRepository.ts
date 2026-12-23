@@ -1,58 +1,58 @@
 /*
  * Reads one activity, and calls the database functions that review, schedule, revise, unplan,
- * complete and record a draft's activities. Completing or recording answers the task and the
+ * complete and record a draft's activities. Completing or recording answers the activity and the
  * record it made, from one call. Every column of an activity or a record is checked as it is
  * read; the draft review is taken whole, as the database composes it. See docs/database.md,
  * "Functions the app calls".
  */
 
-import { validActivityChanges } from '@/domain/activities/draftActivityPlan';
-import type { ActivityReview, ScheduleRow } from '@/domain/activities/draftActivityPlan';
-import type { DraftSource, PlannedTask } from '@/domain/activities/gardenTimeline';
+import type { ActivityDetails, Activity } from '@/domain/activities/activities';
+import { validActivityChanges } from '@/domain/activities/activityProposals';
+import type { ActivityReview, ActivityToSchedule } from '@/domain/activities/activityProposals';
+import type { DraftSource } from '@/domain/activities/drafts';
 import type { TransplantBatch } from '@/domain/activities/transplantPositions';
-import type { TaskDetails } from '@/domain/activities/workModel';
 import { validDocumentShape } from '@/domain/gardens/gardenDocument';
-import type { GardenEventDetails, GardenEventSnapshot } from '@/domain/records/gardenHistory';
-import { isSeedbedPlanType } from '@/domain/seedbed/recordedSeedbed';
+import type { RecordDetails, RecordWithScene } from '@/domain/records/records';
+import { isSeedbedActivityType } from '@/domain/seedbed/recordedSeedbed';
 import type { SeedbedActual } from '@/domain/seedbed/recordedSeedbed';
 import { getSupabaseClient } from '@/shared/supabase/client';
 import { call, dataOf, readOne } from '@/shared/supabase/database';
 import { checked, isTextList, optionalInteger, optionalText, rowOf, rowsOf } from '@/shared/supabase/rows';
-import type { Row } from '@/shared/supabase/rows';
+import type { DatabaseRow } from '@/shared/supabase/rows';
 import { browserTimeZone } from '@/shared/supabase/timeZone';
 import type { Mutable } from '@/shared/types/mutable';
 
+import { activityTexts } from './activityErrors';
+import { activityFromRow, draftSourceFromRow } from './activityListRepository';
 import { recordWithSceneFromRow } from './recordRepository';
-import { activityFromRow, draftSourceFromRow } from './taskRepository';
-import { timelineTexts } from './timelineErrors';
 
 /** What a completed activity actually used: seedbed counts, or an amount of product. */
 export type ActualResult = { readonly actual?: readonly SeedbedActual[] };
 
-/** A task done, and the record it made: none for work that changes no layout. */
-export type Completion = { readonly task: PlannedTask; readonly record: GardenEventSnapshot | null };
+/** An activity done, and the record it made: none for work that changes no layout. */
+export type Completion = { readonly activity: Activity; readonly record: RecordWithScene | null };
 
 /** A draft version and the review of its activities that the person saw on a given day. */
 export type ReviewedDraft = { readonly source: DraftSource; readonly review: ActivityReview };
 
 /** One activity of a reviewed draft, recorded as done. */
 export type ActivityRecord = {
-  readonly row: ScheduleRow;
-  readonly details: GardenEventDetails;
+  readonly row: ActivityToSchedule;
+  readonly details: RecordDetails;
   readonly actual?: readonly SeedbedActual[];
 };
 
 // Everything a planned or completed activity needs to be opened, revised or completed.
 const activityColumns =
-  'id,garden_id,activity_order,bed_id,bed_name,area_id,area_number,activity_type,planned_date,title,notes,status,version,completed_date,completed_notes,completion_record_id,work_recap,work_items,planned_snapshot,activity_changes,source_draft_id,source_draft_version,seedbed_plan,sowing_batch_id,green_manure_sowing,green_manure_cut,completed_transplant_positions,completed_transplant_seedbed_count';
+  'id,garden_id,activity_order,bed_id,bed_name,area_id,area_number,activity_type,planned_date,title,notes,status,version,completed_date,completed_notes,completion_record_id,work_recap,work_items,planned_snapshot,activity_changes,source_draft_id,source_draft_version,seedbed_lines,sowing_batch_id,green_manure_sowing,green_manure_cut,completed_transplant_positions,completed_transplant_seedbed_count';
 
-export async function loadActivity(id: string): Promise<PlannedTask> {
+export async function loadActivity(id: string): Promise<Activity> {
   const client = getSupabaseClient();
   const row = await readOne(
     client.from('garden_activities').select(activityColumns).eq('id', id).maybeSingle(),
-    timelineTexts,
+    activityTexts,
   );
-  const selected: Mutable<PlannedTask> = plannedActivityFromRow(row);
+  const selected: Mutable<Activity> = plannedActivityFromRow(row);
   if (selected.greenManureCut && selected.status === 'planned') {
     const sowing = await dataOf(
       client
@@ -60,7 +60,7 @@ export async function loadActivity(id: string): Promise<PlannedTask> {
         .select('planned_date,completed_date')
         .eq('id', selected.greenManureCut.sowingId)
         .maybeSingle(),
-      timelineTexts,
+      activityTexts,
     );
     const dates = sowing ? rowOf(sowing) : undefined;
     selected.greenManureSownOn =
@@ -69,19 +69,19 @@ export async function loadActivity(id: string): Promise<PlannedTask> {
   return selected;
 }
 
-export const reviseActivity = (current: PlannedTask, details: TaskDetails, requestId: string): Promise<PlannedTask> =>
+export const reviseActivity = (current: Activity, details: ActivityDetails, requestId: string): Promise<Activity> =>
   reviseOrCancel(current, details, { requestId, cancel: false });
 
 /** Cancels a planned activity. The details are saved with it, as the person left them in the dialog. */
-export const cancelActivity = (current: PlannedTask, details: TaskDetails, requestId: string): Promise<PlannedTask> =>
+export const cancelActivity = (current: Activity, details: ActivityDetails, requestId: string): Promise<Activity> =>
   reviseOrCancel(current, details, { requestId, cancel: true });
 
 export async function reviseTransplantBatch(
-  current: PlannedTask,
+  current: Activity,
   batch: TransplantBatch,
   date: string,
   requestId: string,
-): Promise<PlannedTask> {
+): Promise<Activity> {
   const data = await call(
     'revise_garden_transplant',
     {
@@ -92,19 +92,19 @@ export async function reviseTransplantBatch(
       p_planned_date: date,
       p_batch: batch,
     },
-    { oneRow: true, texts: timelineTexts },
+    { oneRow: true, texts: activityTexts },
   );
   return plannedActivityFromRow(rowOf(data));
 }
 
 export async function completeActivity(
-  current: PlannedTask,
-  details: GardenEventDetails,
+  current: Activity,
+  details: RecordDetails,
   requestId: string,
   { actual }: ActualResult = {},
 ): Promise<Completion> {
   // The server knows the kind of activity; the actual result is seedbed counts, or nothing.
-  const seedbed = isSeedbedPlanType(current.activityType);
+  const seedbed = isSeedbedActivityType(current.activityType);
   const data = await call(
     'complete_garden_activity',
     {
@@ -118,7 +118,7 @@ export async function completeActivity(
       p_confirmed: true,
       p_actual: seedbed ? (actual ?? []) : null,
     },
-    { texts: timelineTexts },
+    { texts: activityTexts },
   );
   return completionOf(data);
 }
@@ -133,7 +133,7 @@ export async function reviewDraftActivities(source: DraftSource): Promise<Activi
       p_version: source.version,
       p_time_zone: browserTimeZone(),
     },
-    { texts: timelineTexts },
+    { texts: activityTexts },
   );
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the database composes the review and the planner reads it whole; a guard would be a second model of it (question 6ze-2)
   return data as ActivityReview;
@@ -141,9 +141,9 @@ export async function reviewDraftActivities(source: DraftSource): Promise<Activi
 
 export async function scheduleDraftActivities(
   { source, review }: ReviewedDraft,
-  activities: readonly ScheduleRow[],
+  activities: readonly ActivityToSchedule[],
   requestId: string,
-): Promise<PlannedTask[]> {
+): Promise<Activity[]> {
   const data = await call(
     'schedule_garden_activities',
     {
@@ -156,7 +156,7 @@ export async function scheduleDraftActivities(
       p_request_id: requestId,
       p_activities: activities,
     },
-    { texts: timelineTexts },
+    { texts: activityTexts },
   );
   return rowsOf(data).map(plannedActivityFromRow);
 }
@@ -182,12 +182,12 @@ export async function recordDraftActivity(
       p_confirmed: true,
       p_actual: actual ?? null,
     },
-    { texts: timelineTexts },
+    { texts: activityTexts },
   );
   return completionOf(data);
 }
 
-export async function unplanDraftActivity(source: DraftSource, current: PlannedTask): Promise<void> {
+export async function unplanDraftActivity(source: DraftSource, current: Activity): Promise<void> {
   await call(
     'unplan_garden_activity',
     {
@@ -197,16 +197,16 @@ export async function unplanDraftActivity(source: DraftSource, current: PlannedT
       p_activity_id: current.id,
       p_activity_version: current.version,
     },
-    { texts: timelineTexts },
+    { texts: activityTexts },
   );
 }
 
 // One database function revises and cancels: `p_cancel` says which.
 async function reviseOrCancel(
-  current: PlannedTask,
-  details: TaskDetails,
+  current: Activity,
+  details: ActivityDetails,
   { requestId, cancel }: { requestId: string; cancel: boolean },
-): Promise<PlannedTask> {
+): Promise<Activity> {
   const data = await call(
     'revise_garden_activity',
     {
@@ -221,7 +221,7 @@ async function reviseOrCancel(
       p_work_items: details.workItems ?? [],
       p_cancel: cancel,
     },
-    { oneRow: true, texts: timelineTexts },
+    { oneRow: true, texts: activityTexts },
   );
   return plannedActivityFromRow(rowOf(data));
 }
@@ -232,12 +232,12 @@ function completionOf(data: unknown): Completion {
   const answer = rowOf(data);
   const record = answer.record == null ? undefined : rowOf(answer.record);
   return {
-    task: plannedActivityFromRow(rowOf(answer.activity)),
+    activity: plannedActivityFromRow(rowOf(answer.activity)),
     record: record === undefined || record.deleted_at != null ? null : recordWithSceneFromRow(record),
   };
 }
 
-function plannedActivityFromRow(row: Row): PlannedTask {
+function plannedActivityFromRow(row: DatabaseRow): Activity {
   const activityChanges =
     row.activity_changes == null ? undefined : checked(row, 'activity_changes', validActivityChanges);
   return {

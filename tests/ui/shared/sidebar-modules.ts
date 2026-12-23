@@ -2,4 +2,4 @@ export { InspectorPanel } from '@/features/layout-editor/bed/components/inspecto
 export { EditorSidebar } from '@/shared/ui/EditorSidebar';
 export { SidebarPanel } from '@/shared/ui/SidebarPanel';
 export { SidebarSubtitle } from '@/shared/ui/SidebarSubtitle';
-export { WorkspaceNavigation } from '@/shared/navigation/WorkspaceNavigation';
+export { WorkspaceNavigationProvider } from '@/shared/navigation/WorkspaceNavigationProvider';

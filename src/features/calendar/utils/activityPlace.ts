@@ -14,6 +14,6 @@ export type ActivityPlace = {
 
 /** "Bed A · Area 2", "Recorded bed" or "Whole garden". */
 export function activityPlaceLabel({ bedName, bedId, areaNumber }: ActivityPlace, t: Translator): string {
-  const bed = bedName ?? (bedId ? t('calendar.recordedBed') : t('timeline.whole'));
+  const bed = bedName ?? (bedId ? t('calendar.recordedBed') : t('activity.wholeGarden'));
   return areaNumber ? `${bed} · ${t('editor.areaNumber', { number: areaNumber })}` : bed;
 }

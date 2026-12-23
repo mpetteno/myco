@@ -27,19 +27,19 @@ export function PhoneWorkspaceHeader({ view, parts, headingRef, toolsOpen, onToo
   const { onName } = view.controls;
   const header = (
     <PageHeader
-      tone={view.correction ? 'draft' : 'default'}
+      tone={view.isCorrection ? 'draft' : 'default'}
       back={<BackButton label={back.label} onClick={back.go} disabled={busy} />}
       // The plain header has never turned the menu's Calendar off while the workspace is busy.
-      actions={<HeaderMenu phoneMenu onChooseGardens={view.onChooseGardens} calendarDisabled={!view.plain && busy} />}
+      actions={<HeaderMenu phoneMenu onChooseGardens={view.onChooseGardens} calendarDisabled={!view.isPlain && busy} />}
     >
-      {view.plain ? (
+      {view.isPlain ? (
         <PageTitle title={title} subtitle={subtitle} />
       ) : (
         <PageTitle ref={headingRef} title={title} control={view.stateBesideTitle ? stateSelector : undefined} />
       )}
     </PageHeader>
   );
-  if (view.plain) return header;
+  if (view.isPlain) return header;
   return (
     <>
       {header}
@@ -76,8 +76,8 @@ export function PhoneWorkspaceHeader({ view, parts, headingRef, toolsOpen, onToo
                 {t('editor.chooseGardenTitle')}
               </Button>
             )}
-            {!view.bed && viewSelector}
-            {!view.correction && !view.stateBesideTitle && stateSelector}
+            {!view.isBed && viewSelector}
+            {!view.isCorrection && !view.stateBesideTitle && stateSelector}
             {planAction && notesAction}
             {actions}
           </div>

@@ -74,10 +74,10 @@ test('a rectangle fits a size from its corner, to the edge and no further', () =
 
 test('a rectangle faces a side where it lies in front of it and the two share a stretch along it', () => {
   const bed = rect(100, 100, 50, 50);
-  assert.deepEqual(model.facing(bed, rect(20, 120, 30, 100), 'left'), { gapCm: 50, start: 120, end: 150 });
-  assert.deepEqual(model.facing(bed, rect(150, 90, 10, 20), 'right'), { gapCm: 0, start: 100, end: 110 });
-  assert.deepEqual(model.facing(bed, rect(110, 0, 10, 60), 'top'), { gapCm: 40, start: 110, end: 120 });
-  assert.deepEqual(model.facing(bed, rect(0, 170, 400, 5), 'bottom'), { gapCm: 20, start: 100, end: 150 });
+  assert.deepEqual(model.facing(bed, rect(20, 120, 30, 100), 'left'), { gapCm: 50, startCm: 120, endCm: 150 });
+  assert.deepEqual(model.facing(bed, rect(150, 90, 10, 20), 'right'), { gapCm: 0, startCm: 100, endCm: 110 });
+  assert.deepEqual(model.facing(bed, rect(110, 0, 10, 60), 'top'), { gapCm: 40, startCm: 110, endCm: 120 });
+  assert.deepEqual(model.facing(bed, rect(0, 170, 400, 5), 'bottom'), { gapCm: 20, startCm: 100, endCm: 150 });
   assert.equal(model.facing(bed, rect(20, 150, 30, 10), 'left'), null, 'only a corner meets');
   assert.equal(model.facing(bed, rect(120, 120, 50, 5), 'right'), null, 'it overlaps, so it is not in front');
   assert.equal(model.facing(bed, rect(200, 120, 10, 10), 'left'), null, 'it is on the other side');
@@ -87,19 +87,19 @@ test('the frame of an area runs along its rows and across them, both ways', () =
   const alongLength = model.rowFrame(area);
   assert.deepEqual(alongLength, {
     alongWidth: false,
-    alongOrigin: 20,
-    acrossOrigin: 10,
-    alongSize: 200,
-    acrossSize: 100,
+    alongOriginCm: 20,
+    acrossOriginCm: 10,
+    alongSizeCm: 200,
+    acrossSizeCm: 100,
   });
   assert.deepEqual(model.framePoint(alongLength, 50, 30), { xCm: 30, yCm: 50 });
   const alongWidth = model.rowFrame({ ...area, rowDirection: 'width' });
   assert.deepEqual(alongWidth, {
     alongWidth: true,
-    alongOrigin: 10,
-    acrossOrigin: 20,
-    alongSize: 100,
-    acrossSize: 200,
+    alongOriginCm: 10,
+    acrossOriginCm: 20,
+    alongSizeCm: 100,
+    acrossSizeCm: 200,
   });
   assert.deepEqual(model.framePoint(alongWidth, 50, 30), { xCm: 50, yCm: 30 });
 });
@@ -107,12 +107,15 @@ test('the frame of an area runs along its rows and across them, both ways', () =
 test('the rows of an area lie across it inside its clearances, with no crop needed', () => {
   const positions = model.rowPositions(area);
   assert.deepEqual(positions.frame, model.rowFrame(area));
-  assert.deepEqual([positions.rows, positions.rowStep, [0, 1, 2].map(positions.rowPosition)], [3, 30, [30, 60, 90]]);
+  assert.deepEqual(
+    [positions.rows, positions.rowStepCm, [0, 1, 2].map(positions.rowPositionCm)],
+    [3, 30, [30, 60, 90]],
+  );
   assert.deepEqual(
     [positions.row, positions.planted],
     [
-      { start: 20, end: 220 },
-      { start: 30, lengthCm: 180 },
+      { startCm: 20, endCm: 220 },
+      { startCm: 30, lengthCm: 180 },
     ],
   );
   // One to a grid step: 80 cm across the clearances, 180 cm along.
@@ -121,38 +124,51 @@ test('the rows of an area lie across it inside its clearances, with no crop need
 });
 
 test('plants spread over a stretch at their spacing on the grid, centred; none on a stretch too short', () => {
-  assert.deepEqual(model.spread(25, { start: 30, lengthCm: 180 }), { start: 35, end: 210, step: 25, count: 8 });
-  assert.deepEqual(model.spread(12.5, { start: 0, lengthCm: 30 }), { start: 0, end: 30, step: 15, count: 3 });
-  assert.equal(model.spread(25, { start: 30, lengthCm: -5 }).count, 0);
+  assert.deepEqual(model.spread(25, { startCm: 30, lengthCm: 180 }), {
+    firstPlantCm: 35,
+    lastPlantCm: 210,
+    stepCm: 25,
+    count: 8,
+  });
+  assert.deepEqual(model.spread(12.5, { startCm: 0, lengthCm: 30 }), {
+    firstPlantCm: 0,
+    lastPlantCm: 30,
+    stepCm: 15,
+    count: 3,
+  });
+  assert.equal(model.spread(25, { startCm: 30, lengthCm: -5 }).count, 0);
 });
 
 // The layout of one crop, with the positions of its first rows.
 function layoutOf(input) {
   const layout = model.balancedAreaLayout(input);
-  return { ...layout, rowPosition: Array.from({ length: Math.min(layout.rows, 5) }, (_, i) => layout.rowPosition(i)) };
+  return {
+    ...layout,
+    rowPositionCm: Array.from({ length: Math.min(layout.rows, 5) }, (_, i) => layout.rowPositionCm(i)),
+  };
 }
 
 test('one crop is laid out with the values of the layout before the split', () => {
   assert.deepEqual(layoutOf(area), {
     alongWidth: false,
-    alongStart: 35,
-    alongEnd: 210,
+    alongStartCm: 35,
+    alongEndCm: 210,
     columns: 8,
     rows: 3,
-    rowPosition: [30, 60, 90],
-    plantStep: 25,
-    rowStep: 30,
+    rowPositionCm: [30, 60, 90],
+    plantStepCm: 25,
+    rowStepCm: 30,
     error: null,
   });
   assert.deepEqual(layoutOf({ ...area, lengthCm: 15, rowCount: 2 }), {
     alongWidth: false,
-    alongStart: 40,
-    alongEnd: 15,
+    alongStartCm: 40,
+    alongEndCm: 15,
     columns: 0,
     rows: 2,
-    rowPosition: [45, 75],
-    plantStep: 25,
-    rowStep: 30,
+    rowPositionCm: [45, 75],
+    plantStepCm: 25,
+    rowStepCm: 30,
     error: {
       key: 'planting.validation.fit',
       values: { name: 'Lettuce', rows: { key: 'planting.validation.withRows', values: { count: 2 } } },
@@ -176,13 +192,13 @@ test('clearances off the grid, as a draft holds them while they are typed, are m
   };
   assert.deepEqual(layoutOf(draft), {
     alongWidth: true,
-    alongStart: 15.3,
-    alongEnd: 15.3,
+    alongStartCm: 15.3,
+    alongEndCm: 15.3,
     columns: 1,
     rows: 5,
-    rowPosition: [15, 35, 50, 70, 85],
-    plantStep: 30,
-    rowStep: 15,
+    rowPositionCm: [15, 35, 50, 70, 85],
+    plantStepCm: 30,
+    rowStepCm: 15,
     error: null,
   });
 });
@@ -191,15 +207,15 @@ test('a mixed row fits when one grid position does, whatever the first crop spac
   for (const kind of ['alternating', 'in-row']) {
     // 30 cm along the rows less 15 cm each end: no room to spare, and a spacing that rounds to 0.
     const area = patternArea(kind, { widthCm: 30, rowDirection: 'width', rowCount: null, clearancesCm: {} });
-    const [first, second] = area.pattern.entries;
-    const pattern = { ...area.pattern, entries: [{ ...first, plantSpacingCm: 5e-324 }, second] };
+    const [first, second] = area.pattern.components;
+    const pattern = { ...area.pattern, components: [{ ...first, plantSpacingCm: 5e-324 }, second] };
     const { error } = model.layoutRowAreas([{ ...area, pattern }]);
     assert.deepEqual(error, { key: 'planting.validation.componentFit' }, kind);
   }
 });
 
 test('the rows of a mixed pattern carry only what its crops make of them', () => {
-  for (const [kind, candidates, inRow] of [
+  for (const [kind, plantCount, inRow] of [
     ['alternating', 15, null],
     ['in-row', 12, [6, 45]],
   ]) {
@@ -208,18 +224,22 @@ test('the rows of a mixed pattern carry only what its crops make of them', () =>
     const [layout] = layouts;
     assert.deepEqual(
       Object.keys(layout).sort(),
-      ['bands', 'candidates', 'error', 'frame', 'inRowBand', 'rowPosition', 'rows'],
+      ['bands', 'error', 'frame', 'inRowBand', 'plantCount', 'rowPositionCm', 'rows'],
       kind,
     );
-    assert.deepEqual([layout.rows, [0, 1].map(layout.rowPosition), layout.candidates], [2, [40, 80], candidates], kind);
     assert.deepEqual(
-      layout.bands.map((band) => [band.count, band.start, band.end, band.step]),
+      [layout.rows, [0, 1].map(layout.rowPositionCm), layout.plantCount],
+      [2, [40, 80], plantCount],
+      kind,
+    );
+    assert.deepEqual(
+      layout.bands.map((band) => [band.count, band.firstPlantCm, band.lastPlantCm, band.stepCm]),
       [
         [9, 40, 200, 20],
         [6, 45, 195, 30],
       ],
       kind,
     );
-    assert.deepEqual(layout.inRowBand && [layout.inRowBand.count, layout.inRowBand.start], inRow, kind);
+    assert.deepEqual(layout.inRowBand && [layout.inRowBand.count, layout.inRowBand.firstPlantCm], inRow, kind);
   }
 });

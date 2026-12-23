@@ -9,33 +9,33 @@ import type { CropColorMap } from '@/domain/layout/cropColors';
 import type { AdviceDraft } from '@/features/advice/types/gardenAdvice';
 import type { CameraHandle } from '@/features/canvas/utils/cameraHandle';
 import type { AreaClipboard } from '@/features/layout-editor/area/hooks/useAreaClipboard';
-import type { BedClipboard } from '@/features/layout-editor/bed/hooks/useBedClipboard';
 import type { BedPageHandle } from '@/features/layout-editor/bed/types/bedPage';
+import type { BedClipboard } from '@/features/layout-editor/garden/hooks/useBedClipboard';
 import type { SettingsSave } from '@/features/layout-editor/garden/hooks/useSettingsSave';
-import type { GardenLayout, GardenPersistence } from '@/features/layout-editor/garden/types/gardenLayout';
 import type {
-  CorrectionGardenSession,
-  DraftGardenSession,
+  CorrectionEditorHost,
+  DraftEditorHost,
   DraftHistoryScope,
-  GardenSession,
-} from '@/features/layout-editor/garden/types/gardenSession';
+  GardenEditorHost,
+} from '@/features/layout-editor/garden/types/gardenEditorHost';
+import type { GardenLayout, GardenPersistence } from '@/features/layout-editor/garden/types/gardenLayout';
 import type { GardenViewEvent, GardenViewState } from '@/features/layout-editor/garden/utils/gardenView';
 
-import type { GardenEditorActions } from './gardenEditorActions';
+import type { GardenScreenCallbacks } from './gardenScreenCallbacks';
 
 /** What the editor is opened with. */
 export type GardenEditorInput = {
-  readonly session: GardenSession;
+  readonly host: GardenEditorHost;
   /** Whether the editor is the screen shown; defaults to true. */
   readonly active?: boolean;
   readonly garden: SavedGarden;
-  readonly actions: GardenEditorActions;
+  readonly screenCallbacks: GardenScreenCallbacks;
 };
 
 /** The editor's actions that change the layout as well as the view, or read it to name the event. */
 export type GardenViewActions = {
-  /** Selects a bed or a composter; `activate`, as on the canvas, opens a composter's panel. */
-  readonly select: (id: string | null, options?: { activate: boolean }) => void;
+  /** Selects a bed or a composter; `openDetails`, as on the canvas, opens a composter's panel. */
+  readonly select: (id: string | null, options?: { openDetails: boolean }) => void;
   readonly editBed: (id: string) => void;
   readonly undo: () => void;
   readonly redo: () => void;
@@ -53,17 +53,17 @@ export type GardenEditorFlags = {
   readonly summaryOpen: boolean;
   readonly settingsOpen: boolean;
   readonly adviceOpen: boolean;
-  readonly addOpen: boolean;
+  readonly addBedOpen: boolean;
 };
 
 /** Everything the garden editor's parts draw from. */
 export type GardenEditorModel = GardenEditorInput & {
   readonly active: boolean;
   /** The draft open in the editor, when it is one. */
-  readonly draft: DraftGardenSession | undefined;
+  readonly draft: DraftEditorHost | undefined;
   /** The record corrected in the editor, when it is one. */
-  readonly correction: CorrectionGardenSession | undefined;
-  readonly phone: boolean;
+  readonly correction: CorrectionEditorHost | undefined;
+  readonly phoneLayout: boolean;
   readonly layout: GardenLayout;
   readonly persistence: GardenPersistence;
   readonly cropColors: CropColorMap;
@@ -81,12 +81,12 @@ export type GardenEditorModel = GardenEditorInput & {
   readonly canEdit: boolean;
   /** The handle the open bed page answers through: whether its plan is unsaved. */
   readonly bedPage: RefObject<BedPageHandle | null>;
-  readonly scopeBed: string | undefined;
+  readonly correctionBedId: string | undefined;
   readonly selectedBed: Bed | undefined;
   readonly shownSelection: Bed | undefined;
   readonly selectedComposter: Composter | undefined;
   readonly editingBed: Bed | undefined;
-  readonly bedRecap: Bed | undefined;
+  readonly summaryBed: Bed | undefined;
   readonly historyScope: DraftHistoryScope;
   /** The garden as last saved, with its place. */
   readonly savedGarden: () => SavedGarden;
@@ -94,5 +94,5 @@ export type GardenEditorModel = GardenEditorInput & {
   readonly advicePlanning: AdviceDraft | undefined;
   readonly flags: GardenEditorFlags;
   readonly onGardenSettings: (() => void) | undefined;
-  readonly handlers: GardenViewActions;
+  readonly viewActions: GardenViewActions;
 };

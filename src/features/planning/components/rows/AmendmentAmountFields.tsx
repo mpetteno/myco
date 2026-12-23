@@ -49,7 +49,7 @@ export function AmendmentAmountFields({ target, rate, material, amount, onEnter 
           />
         </label>
         <label>
-          {t('ground.unit')}
+          {t('product.unit')}
           <Select className="mt-1 w-full" value={amount.unit} values={massUnits} onChoose={amount.changeUnit}>
             <option>g</option>
             <option>kg</option>

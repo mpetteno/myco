@@ -1,5 +1,5 @@
-import { referenceSections } from '@/domain/catalogue/referenceModel';
-import type { ReferenceData, ReferenceRow } from '@/domain/catalogue/referenceModel';
+import { referenceSections } from '@/domain/catalogue/referenceTables';
+import type { ReferenceTablesWithCrops, ReferenceRow } from '@/domain/catalogue/referenceTables';
 import { CatalogueBack } from '@/features/catalogue/components/CatalogueBack';
 import { useReferenceDraft } from '@/features/catalogue/reference/hooks/useReferenceDraft';
 import { useReferenceSave } from '@/features/catalogue/reference/hooks/useReferenceSave';
@@ -15,19 +15,19 @@ import { ReferenceFieldInput } from './ReferenceFieldInput';
 
 type Props = {
   table: SharedReferenceTable;
-  data: ReferenceData;
+  references: ReferenceTablesWithCrops;
   /** The entry to edit; a new entry when absent. */
   current?: ReferenceRow;
   onCancel: () => void;
   onSaved: (row: ReferenceRow) => void;
 };
 
-export function ReferenceForm({ table, data, current, onCancel, onSaved }: Props) {
+export function ReferenceForm({ table, references, current, onCancel, onSaved }: Props) {
   const { t } = useI18n();
   const { fields, label } = referenceSections[table];
   const draft = useReferenceDraft({ fields, source: current });
   const photo = usePhotoDraft();
-  const save = useReferenceSave({ table, fields, draft, photo, current, onSaved });
+  const save = useReferenceSave({ table, fields, draft, photo, editedEntry: current, onSaved });
   const { pending } = save;
   const formRef = useFormLeave({
     dirty: draft.dirty || photo.dirty,
@@ -45,16 +45,16 @@ export function ReferenceForm({ table, data, current, onCancel, onSaved }: Props
           key={field.key}
           field={field}
           table={table}
-          data={data}
+          references={references}
           values={draft.values}
-          savedEntry={save.savedEntry}
+          editedEntry={save.editedEntry}
           disabled={pending}
           onChange={draft.change}
         />
       ))}
       {table === 'plant_cultivars' && (
         <PhotoField
-          path={typeof save.savedEntry?.photo_path === 'string' ? save.savedEntry.photo_path : null}
+          path={typeof save.editedEntry?.photo_path === 'string' ? save.editedEntry.photo_path : null}
           value={photo.value}
           onChange={(value) => {
             save.clearMessage();

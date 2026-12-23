@@ -11,16 +11,16 @@ import { useI18n } from '@/shared/i18n/I18nProvider';
 
 export function SeedbedRecordPreview({
   gardenId,
-  taskId,
+  activityId,
   events,
 }: {
   gardenId: string;
-  taskId: string;
+  activityId: string;
   events?: readonly SeedbedEvent[];
 }) {
   const { t } = useI18n();
   const read = useGardenSeedbed(gardenId, !events);
-  const event = (events ?? read.events)?.find((item) => item.taskId === taskId);
+  const event = (events ?? read.events)?.find((item) => item.activityId === activityId);
   return (
     <div className="min-h-0 overflow-y-auto p-4">
       {event ? (

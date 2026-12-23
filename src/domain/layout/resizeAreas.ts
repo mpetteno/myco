@@ -2,32 +2,27 @@
  * Moving or resizing one area of a bed. A growing edge takes space from the areas on that
  * side, which keep their far edges; a move onto another area is refused and a shrink leaves
  * free space. The change is all or nothing: null when any area would no longer fit.
- * See docs/planting.md, "Using the planner".
+ * See docs/planting.md, "Using the bed editor".
  */
 
-import type { BedAreaPlan, PlanArea } from './areaPlan';
+import type { AreaPlan, PlanArea } from './areaPlan';
 import { validateAreaPlan } from './areaPlanValidation';
-import type { BedBounds } from './bed';
-import { canResizeBed } from './bedResize';
-import type { GardenDimensions } from './garden';
+import { fitsWhereItStands } from './bedResize';
+import type { SizeCm } from './garden';
+import type { RectCm } from './geometry';
 import { overlaps } from './geometry';
 
-type Area = BedBounds & { readonly id: string };
+type Area = RectCm & { readonly id: string };
 
 /**
  * An expanding edge takes space from neighbours on that side. Their opposite
  * edges stay fixed; shrinking never moves an unrelated area or creates a gap.
  */
-export function resizeAreas<T extends Area>(
-  areas: readonly T[],
-  id: string,
-  bounds: BedBounds,
-  bed: GardenDimensions,
-): T[] | null {
+export function resizeAreas<T extends Area>(areas: readonly T[], id: string, bounds: RectCm, bed: SizeCm): T[] | null {
   const source = areas.find((area) => area.id === id);
   if (!source) return null;
   const next = { ...source, xCm: bounds.xCm, yCm: bounds.yCm, widthCm: bounds.widthCm, lengthCm: bounds.lengthCm };
-  if (!canResizeBed({ ...next, name: '' }, bed, [])) return null;
+  if (!fitsWhereItStands({ ...next, name: '' }, bed, [])) return null;
   const moving = next.widthCm === source.widthCm && next.lengthCm === source.lengthCm;
   const result: T[] = [];
   for (const area of areas) {
@@ -51,19 +46,14 @@ export function resizeAreas<T extends Area>(
     if (next.yCm + next.lengthCm > source.yCm + source.lengthCm && top >= source.yCm + source.lengthCm)
       top = next.yCm + next.lengthCm;
     const smaller = { ...area, xCm: left, yCm: top, widthCm: right - left, lengthCm: bottom - top };
-    if (!canResizeBed({ ...smaller, name: '' }, bed, []) || overlaps(next, smaller)) return null;
+    if (!fitsWhereItStands({ ...smaller, name: '' }, bed, []) || overlaps(next, smaller)) return null;
     result.push(smaller);
   }
   return result;
 }
 
 /** The areas of a plan after one is resized, or null when the result could not be saved. */
-export function resizePlanAreas(
-  plan: BedAreaPlan,
-  id: string,
-  bounds: BedBounds,
-  bed: GardenDimensions,
-): PlanArea[] | null {
+export function resizePlanAreas(plan: AreaPlan, id: string, bounds: RectCm, bed: SizeCm): PlanArea[] | null {
   const areas = resizeAreas(plan.areas, id, bounds, bed);
   if (!areas) return null;
   return validateAreaPlan({ ...plan, areas }, bed) ? null : areas;

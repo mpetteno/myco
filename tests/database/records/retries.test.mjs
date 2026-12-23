@@ -104,21 +104,21 @@ test('a record write repeated with other content or by another member is refused
 test('composters and fill readings repeated with other content or by another member are refused', async () => {
   const garden = await sharedGarden();
   const seen = await one('select id,version from public.garden_records where garden_id=$1', [garden]);
-  const bin = { id: id(), name: 'Bin', shape: 'cube', sideCm: 50, xCm: 250, yCm: 0 };
+  const composter = { id: id(), name: 'Bin', shape: 'cube', sideCm: 50, xCm: 250, yCm: 0 };
   const recordId = id();
-  const saveBins = (bins) =>
+  const saveComposters = (composters) =>
     one("select * from public.save_garden_composters($1,$2,$3,$4,'UTC','Composters',$5)", [
       garden,
       seen.id,
       seen.version,
       recordId,
-      JSON.stringify(bins),
+      JSON.stringify(composters),
     ]);
-  const withBin = await saveBins([bin]);
-  assert.deepEqual(await saveBins([bin]), withBin);
-  await rejectsWith(saveBins([{ ...bin, xCm: 300 }]), '22023');
+  const withComposter = await saveComposters([composter]);
+  assert.deepEqual(await saveComposters([composter]), withComposter);
+  await rejectsWith(saveComposters([{ ...composter, xCm: 300 }]), '22023');
   await rejectsWith(
-    asEditor(() => saveBins([bin])),
+    asEditor(() => saveComposters([composter])),
     '22023',
   );
 
@@ -127,7 +127,7 @@ test('composters and fill readings repeated with other content or by another mem
     one(
       `select * from public.record_garden_composter_reading($1,$2,$3,$4,$5,$6,$7,
           (now() at time zone 'UTC')::date,'UTC')`,
-      [garden, bin.id, withBin.id, withBin.version, expected, request, percent],
+      [garden, composter.id, withComposter.id, withComposter.version, expected, request, percent],
     );
   const reading = await read(40);
   assert.deepEqual(await read(40), reading);
@@ -143,7 +143,7 @@ test('another member repeating the request id of planned work is refused', async
   const draft = await save(garden, base);
   const info = await review(draft);
   const row = { activityType: 'care', plannedDate: '2026-03-20', title: 'Water', bedId: bed.id };
-  const [task] = (
+  const [activity] = (
     await db.query("select * from public.schedule_garden_activities($1,$2,$3,'UTC',$4,$5,$6,$7)", [
       garden,
       draft.id,
@@ -158,8 +158,8 @@ test('another member repeating the request id of planned work is refused', async
   const revise = () =>
     one("select * from public.revise_garden_activity($1,$2,$3,$4,'2026-03-21','Water','','','[]',false)", [
       garden,
-      task.id,
-      task.version,
+      activity.id,
+      activity.version,
       request,
     ]);
   const revised = await revise();
@@ -170,7 +170,7 @@ test('another member repeating the request id of planned work is refused', async
   const complete = () =>
     one(
       "select (jsonb_populate_record(null::public.garden_activities, public.complete_garden_activity($1,$2,$3,$4,'2026-03-21','UTC','',true,null)->'activity')).*",
-      [garden, task.id, revised.version, done],
+      [garden, activity.id, revised.version, done],
     );
   const completed = await complete();
   assert.deepEqual(await complete(), completed);
@@ -181,15 +181,15 @@ test('a record or reading id used in another garden is not yours', async () => {
   const [first, second] = [await createGarden(), await createGarden()];
   const seen = async (garden) =>
     one('select id,version from public.garden_records where garden_id=$1 order by record_order desc limit 1', [garden]);
-  const bin = { id: id(), name: 'Bin', shape: 'cube', sideCm: 50, xCm: 250, yCm: 0 };
-  const saveBins = async (garden, recordId) => {
+  const composter = { id: id(), name: 'Bin', shape: 'cube', sideCm: 50, xCm: 250, yCm: 0 };
+  const saveComposters = async (garden, recordId) => {
     const latest = await seen(garden);
     return one("select * from public.save_garden_composters($1,$2,$3,$4,'UTC','Composters',$5)", [
       garden,
       latest.id,
       latest.version,
       recordId,
-      JSON.stringify([bin]),
+      JSON.stringify([composter]),
     ]);
   };
   const read = async (garden, request) => {
@@ -197,14 +197,14 @@ test('a record or reading id used in another garden is not yours', async () => {
     return one(
       `select * from public.record_garden_composter_reading($1,$2,$3,$4,null,$5,40,
             (now() at time zone 'UTC')::date,'UTC')`,
-      [garden, bin.id, latest.id, latest.version, request],
+      [garden, composter.id, latest.id, latest.version, request],
     );
   };
-  const recorded = await saveBins(first, id());
-  await saveBins(second, id());
+  const recorded = await saveComposters(first, id());
+  await saveComposters(second, id());
   const reading = await read(first, id());
 
-  await rejectsWith(saveBins(second, recorded.id), '42501');
+  await rejectsWith(saveComposters(second, recorded.id), '42501');
   await rejectsWith(read(second, reading.id), '42501');
   const latest = await seen(second);
   await rejectsWith(

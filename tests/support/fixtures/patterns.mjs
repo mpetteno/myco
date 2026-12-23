@@ -24,7 +24,7 @@ export const patternArea = (kind = 'alternating', values = {}) => ({
   pattern:
     kind === 'single'
       ? { kind, crop: { ...snapshot }, plantSpacingCm: 30 }
-      : { kind, ...(kind === 'in-row' ? { sequence: 'repeat' } : {}), entries: [component('a'), component('b')] },
+      : { kind, ...(kind === 'in-row' ? { sequence: 'repeat' } : {}), components: [component('a'), component('b')] },
   ...values,
 });
 

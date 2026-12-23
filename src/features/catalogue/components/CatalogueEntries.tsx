@@ -1,4 +1,4 @@
-import type { Catalogue, PlantFamily, PlantType } from '@/domain/catalogue/catalogue';
+import type { PlantCatalogue, PlantFamily, Crop } from '@/domain/catalogue/catalogue';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import { searchEntries } from '@/features/catalogue/utils/catalogueList';
 import { useI18n } from '@/shared/i18n/I18nProvider';
@@ -11,10 +11,10 @@ import { CatalogueEntryRow } from './CatalogueEntryRow';
 export type PlantListKind = 'families' | 'plants';
 
 /** An entry of one of those lists. */
-export type PlantListEntry = PlantFamily | PlantType;
+export type PlantListEntry = PlantFamily | Crop;
 
 type Props = {
-  readonly data: Catalogue;
+  readonly catalogue: PlantCatalogue;
   readonly kind: PlantListKind;
   readonly search: string;
   readonly isAdmin: boolean;
@@ -27,20 +27,20 @@ type Props = {
  * The families or the crops that the search finds, in the order of their names in the reader's
  * language, each with View or Edit and, for an administrator, Remove.
  */
-export function CatalogueEntries({ data, kind, search, isAdmin, onOpen, onRemove }: Props) {
+export function CatalogueEntries({ catalogue, kind, search, isAdmin, onOpen, onRemove }: Props) {
   const { t, locale } = useI18n();
   const display = useCatalogueText();
   const table = kind === 'families' ? 'plant_families' : 'crops';
   const nameOf = (entry: PlantListEntry) => display.name(table, entry);
   const shown: readonly PlantListEntry[] =
     kind === 'families'
-      ? searchEntries(data.families, {
+      ? searchEntries(catalogue.families, {
           search,
           locale,
           name: nameOf,
           texts: (item) => [item.name, nameOf(item), display.field(table, { id: item.id }, 'notes', item.notes)],
         })
-      : searchEntries(data.plants, {
+      : searchEntries(catalogue.crops, {
           search,
           locale,
           name: nameOf,
@@ -49,11 +49,10 @@ export function CatalogueEntries({ data, kind, search, isAdmin, onOpen, onRemove
             nameOf(item),
             display.field(table, { id: item.id }, 'notes', item.notes),
             item.scientificName,
-            data.families.find((family) => family.id === item.familyId)?.name,
+            catalogue.families.find((family) => family.id === item.familyId)?.name,
           ],
         });
-  if (!shown.length)
-    return <Hint size="sm">{search ? t('translation.noMatches') : t('translation.noEntriesYet')}</Hint>;
+  if (!shown.length) return <Hint size="sm">{search ? t('catalogue.noMatches') : t('catalogue.noEntriesYet')}</Hint>;
   return (
     <ul className="space-y-3">
       {shown.map((entry) => {
@@ -67,10 +66,10 @@ export function CatalogueEntries({ data, kind, search, isAdmin, onOpen, onRemove
                 <Button
                   variant="secondary"
                   data-detail-entry={entry.id}
-                  aria-label={t(isAdmin ? 'translation.editNamed' : 'translation.viewNamed', { name: title })}
+                  aria-label={t(isAdmin ? 'catalogue.editNamed' : 'catalogue.viewNamed', { name: title })}
                   onClick={() => onOpen(entry, shown)}
                 >
-                  {t(isAdmin ? 'catalogue.edit' : 'translation.view')}
+                  {t(isAdmin ? 'catalogue.edit' : 'catalogue.view')}
                 </Button>
                 {isAdmin && (
                   <Button

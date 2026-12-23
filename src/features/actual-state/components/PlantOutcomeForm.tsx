@@ -20,7 +20,7 @@ import { ErrorText } from '@/shared/ui/ErrorText';
 import { focusFirstInvalid } from '@/shared/ui/focusFirstInvalid';
 import { Sheet } from '@/shared/ui/Sheet';
 import { TextField } from '@/shared/ui/TextField';
-import { dayKey, FIRST_DAY, parseDay } from '@/shared/units/days';
+import { localDay, FIRST_DAY, parseDay } from '@/shared/units/days';
 
 export const outcomeActionLabels = {
   picked: 'plants.recordPicking',
@@ -71,7 +71,7 @@ export function PlantOutcomeForm({ kind, layout, crops: groups, fields, onFields
 
   async function save() {
     if (conflict || !groups.size) return false;
-    if (!parseDay(fields.date) || fields.date > dayKey()) return refuse('plants.invalidDate');
+    if (!parseDay(fields.date) || fields.date > localDay()) return refuse('plants.invalidDate');
     const selected = outcomeGroups(groups, fields.weights, kind);
     if (!selected) return refuse('plants.weightInvalid');
     setRefused(null);
@@ -99,7 +99,7 @@ export function PlantOutcomeForm({ kind, layout, crops: groups, fields, onFields
         <p className="text-sm">{t(kind === 'picked' ? 'plants.keepPlants' : 'plants.retirePlants')}</p>
         <ul className="space-y-2 text-sm">
           {[...groups.entries()].map(([key, group], index) => {
-            const crop = display.plant(group.crop);
+            const crop = display.crop(group.crop);
             const count = group.positions.length;
             return (
               <li key={key} className="space-y-1">
@@ -189,7 +189,7 @@ function outcomeGroups(
 // opening, then closes it.
 function discarding(onFields: (fields: OutcomeFields) => void, onClose: () => void): () => void {
   return () => {
-    onFields({ date: dayKey(), notes: '', weights: {} });
+    onFields({ date: localDay(), notes: '', weights: {} });
     onClose();
   };
 }

@@ -5,7 +5,7 @@
 
 import { MAX_TITLE_LENGTH } from '@/domain/fieldLimits';
 
-import type { ActivityType } from './workModel';
+import type { ActivityType } from './activities';
 
 export function isPreparationActivity(type: ActivityType): type is 'layout' {
   return type === 'layout';

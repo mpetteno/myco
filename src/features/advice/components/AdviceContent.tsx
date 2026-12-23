@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 
-import type { SuggestionResult, PlantingSuggestion } from '@/domain/advice/suggestionEngine';
+import type { PlantingSuggestion } from '@/domain/advice/suggestionCandidates';
+import type { SuggestionResult } from '@/domain/advice/suggestionEngine';
 import type { PlanArea } from '@/domain/layout/areaPlan';
 import { useAdviceText } from '@/features/advice/hooks/useAdviceText';
 import { useI18n } from '@/shared/i18n/I18nProvider';

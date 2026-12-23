@@ -8,13 +8,13 @@
 import { useEffect, useRef, useState } from 'react';
 
 import { GardenEditor } from '@/features/layout-editor/garden/components/GardenEditor';
-import type { HistoryDraftBridge } from '@/features/layout-editor/garden/types/editorBridge';
+import type { EditorBridge } from '@/features/layout-editor/garden/types/editorBridge';
 import type { EditorHeaderContext, EditorHeaderRenderer } from '@/features/layout-editor/garden/types/editorHeader';
 import type { GardenEditorInput } from '@/features/layout-editor/garden/types/gardenEditor';
-import type { GardenSession } from '@/features/layout-editor/garden/types/gardenSession';
-import { draftSaveTexts } from '@/features/records/api/timelineErrors';
+import type { GardenEditorHost } from '@/features/layout-editor/garden/types/gardenEditorHost';
+import { draftSaveTexts } from '@/features/records/api/activityErrors';
 import { dataErrorOfKind } from '@/shared/errors/dataError';
-import { WorkspaceNav } from '@/shared/navigation/WorkspaceNav';
+import { WorkspaceMenu } from '@/shared/navigation/WorkspaceMenu';
 import { ThemeToggle } from '@/shared/theme/ThemeToggle';
 
 import { wordedBy } from './stand-ins/failures';
@@ -45,16 +45,16 @@ function PlainHeader({ context }: { context: EditorHeaderContext }) {
       )}
       {actions}
       <ThemeToggle />
-      <WorkspaceNav />
+      <WorkspaceMenu />
     </header>
   );
 }
 
 const plainHeader: EditorHeaderRenderer = (context) => <PlainHeader context={context} />;
 
-export function TestGardenPage(props: Omit<GardenEditorInput, 'session'>) {
-  const bridge = useRef<HistoryDraftBridge>(null);
-  const [session] = useState<GardenSession>(() => ({
+export function TestGardenPage(props: Omit<GardenEditorInput, 'host'>) {
+  const bridge = useRef<EditorBridge>(null);
+  const [host] = useState<GardenEditorHost>(() => ({
     kind: 'draft',
     bridge,
     renderHeader: plainHeader,
@@ -70,5 +70,5 @@ export function TestGardenPage(props: Omit<GardenEditorInput, 'session'>) {
       return next;
     },
   }));
-  return <GardenEditor {...props} session={session} />;
+  return <GardenEditor {...props} host={host} />;
 }

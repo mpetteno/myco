@@ -70,7 +70,7 @@ begin
     kind := item->>'activityType';
     if jsonb_typeof(item) is distinct from 'object'
       or item - array['id', 'activityType', 'activityKey', 'bedId', 'areaId', 'plannedDate', 'title', 'notes',
-        'workRecap', 'workItems', 'transplantCropKey', 'transplantBatch', 'sowingBatchId', 'sowingPlan',
+        'workRecap', 'workItems', 'transplantCropKey', 'transplantBatch', 'sowingBatchId', 'sowingLines',
         'greenManureDraft', 'greenManureCut'] <> '{}'::jsonb
       or jsonb_typeof(item->'id') is distinct from 'string' or not private.valid_id(item->>'id')
       or item->>'id' = any(ids)
@@ -86,10 +86,10 @@ begin
       or (item ? 'activityKey' and (jsonb_typeof(item->'activityKey') is distinct from 'string' or item->>'activityKey' = ''))
       or (item ? 'transplantCropKey' and (kind <> 'transplant' or jsonb_typeof(item->'transplantCropKey') is distinct from 'string'
         or length(item->>'transplantCropKey') not between 1 and 257))
-      or (item ? 'sowingPlan') <> (item ? 'sowingBatchId')
+      or (item ? 'sowingLines') <> (item ? 'sowingBatchId')
       or (item ? 'sowingBatchId' and (kind <> 'seedbed_sowing' or jsonb_typeof(item->'sowingBatchId') is distinct from 'string'
         or not private.valid_id(item->>'sowingBatchId')
-        or jsonb_typeof(item->'sowingPlan') is distinct from 'array' or jsonb_array_length(item->'sowingPlan') <> 1)) then
+        or jsonb_typeof(item->'sowingLines') is distinct from 'array' or jsonb_array_length(item->'sowingLines') <> 1)) then
       return false;
     end if;
     ids := array_append(ids, item->>'id');
@@ -114,7 +114,7 @@ begin
     end if;
 
     -- The one seedbed line of a sowing batch.
-    line := item#>'{sowingPlan,0}';
+    line := item#>'{sowingLines,0}';
     if line is not null and (not private.valid_crop_identity(line->'crop')
       or jsonb_typeof(line->'planned') is distinct from 'number' or (line->>'planned')::numeric <> trunc((line->>'planned')::numeric)
       or (line->>'planned')::numeric not between 1 and private.max_integer()
@@ -310,7 +310,7 @@ create table public.garden_activities (
   source_draft_version bigint check (source_draft_version > 0),
   planned_snapshot jsonb,
   activity_changes jsonb,
-  seedbed_plan jsonb,
+  seedbed_lines jsonb,
   -- Identifies one dated sowing of a crop, so transplants can name the sowing they draw from.
   sowing_batch_id uuid,
   green_manure_sowing boolean not null default false,
@@ -341,9 +341,9 @@ create table public.garden_activities (
     (area_id is null and area_number is null)
     or (area_id is not null and area_number > 0 and bed_id is not null and activity_changes is not null), false)),
   constraint garden_activities_snapshot_source check ((planned_snapshot is null) = (source_draft_version is null)),
-  constraint garden_activities_seedbed_plan check (
-    (seedbed_plan is not null) = (activity_type in ('seedbed_sowing', 'transplant'))
-    and (seedbed_plan is null or (jsonb_typeof(seedbed_plan) = 'array' and planned_snapshot is not null))
+  constraint garden_activities_seedbed_lines check (
+    (seedbed_lines is not null) = (activity_type in ('seedbed_sowing', 'transplant'))
+    and (seedbed_lines is null or (jsonb_typeof(seedbed_lines) = 'array' and planned_snapshot is not null))
     -- Losses and discards are recorded directly, never planned.
     and (activity_type not in ('seedbed_loss', 'seedbed_discard') or status = 'completed')),
   constraint garden_activities_green_manure_cut check (green_manure_cut is not null or green_manure_sowing_id is null)

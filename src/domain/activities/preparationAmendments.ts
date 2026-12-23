@@ -6,28 +6,29 @@
  */
 
 import type { GroundObservation } from '@/domain/advice/groundHistory';
-import { areaPlants, groundHistory, precedingCrops } from '@/domain/advice/groundHistory';
+import { areaCrops, groundHistory, precedingCrops } from '@/domain/advice/groundHistory';
 import { effectiveGuidance } from '@/domain/catalogue/cropGuidance';
 import type { MulchRole } from '@/domain/catalogue/mulchCatalogue';
 import { validAmount } from '@/domain/catalogue/productCatalogue';
-import type { AmendmentKind, GroundCatalogue, ProductCategory } from '@/domain/catalogue/productCatalogue';
-import type { ReferenceData } from '@/domain/catalogue/referenceModel';
+import type { AmendmentKind, ProductCatalogue, ProductCategory } from '@/domain/catalogue/productCatalogue';
+import type { ReferenceTablesWithCrops } from '@/domain/catalogue/referenceTables';
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
 import { areaPlanFromBed, mulchedAreas } from '@/domain/layout/areaPlan';
 import type { PlanArea } from '@/domain/layout/areaPlan';
-import type { Bed, BedBounds } from '@/domain/layout/bed';
+import type { Bed } from '@/domain/layout/bed';
+import type { CropSnapshot } from '@/domain/layout/cropSnapshot';
+import { cropSelectionKey } from '@/domain/layout/cropSnapshot';
+import type { RectCm } from '@/domain/layout/geometry';
 import { areaCm2, intersect } from '@/domain/layout/geometry';
 import { absoluteFootprint, doseTotal } from '@/domain/layout/groundWork';
-import type { PlantSnapshot } from '@/domain/layout/plantingPlan';
-import { plantSelectionKey } from '@/domain/layout/plantingPlan';
-import { compareEvents } from '@/domain/records/gardenHistory';
-import type { GardenEventSnapshot } from '@/domain/records/gardenHistory';
-import type { SeedbedPlant } from '@/domain/seedbed/seedbed';
+import { compareRecords } from '@/domain/records/records';
+import type { RecordWithScene } from '@/domain/records/records';
+import type { SeedbedCrop } from '@/domain/seedbed/seedbed';
 import { GRAMS_PER_KG } from '@/shared/units/mass';
 
-import type { Suggestion } from './draftActivityPlan';
-import { MAX_WORK_ITEMS, MAX_WORK_ITEM_LENGTH } from './taskWork';
-import type { TaskWork, WorkItem } from './taskWork';
+import type { ActivityProposal } from './activityProposals';
+import { MAX_WORK_ITEMS, MAX_WORK_ITEM_LENGTH } from './activityWork';
+import type { ActivityWork, WorkItem } from './activityWork';
 
 /** In grams per square metre. */
 export const amendmentStarterRates: Record<AmendmentKind, number> = {
@@ -50,12 +51,12 @@ export type AmendmentScope = {
   readonly areas: readonly { readonly area: PlanArea; readonly number: number }[];
 };
 
-type AmendmentCrop = { readonly crop: SeedbedPlant; readonly transplant: boolean };
+type AmendmentCrop = { readonly crop: SeedbedCrop; readonly transplant: boolean };
 
 export type AmendmentTarget = {
   readonly areaId?: string;
   readonly number?: number;
-  readonly bounds: BedBounds;
+  readonly bounds: RectCm;
   readonly crops: readonly AmendmentCrop[];
 };
 
@@ -69,7 +70,7 @@ export type AmendmentAdvice = {
 
 type AmendmentHistory = {
   readonly crops: readonly GroundObservation[];
-  readonly organicCover: readonly BedBounds[];
+  readonly organicCover: readonly RectCm[];
 };
 
 // An estimate is shown to this precision, which hides the noise of the arithmetic.
@@ -81,7 +82,10 @@ export const amendmentKind = (category: ProductCategory): AmendmentKind | undefi
 
 export const hasAmendmentAdvice = (items: readonly WorkItem[]): boolean => items.some(isAdvice);
 
-export function preparationAmendmentScope(garden: GardenDocument, activity: Suggestion): AmendmentScope | undefined {
+export function preparationAmendmentScope(
+  garden: GardenDocument,
+  activity: ActivityProposal,
+): AmendmentScope | undefined {
   const bed = garden.beds.find((bed) => bed.id === activity.bedId);
   if (!bed || activity.type !== 'layout') return;
   const changes = (activity.changes ?? []).filter((change) => change.bed === bed.id);
@@ -103,12 +107,12 @@ export function preparationAmendmentScope(garden: GardenDocument, activity: Sugg
   if (wholeBed || areas.length) return { bed, wholeBed, areas };
 }
 
-export function amendmentTargets(scope: AmendmentScope, transplants: readonly Suggestion[]): AmendmentTarget[] {
+export function amendmentTargets(scope: AmendmentScope, transplants: readonly ActivityProposal[]): AmendmentTarget[] {
   const { bed } = scope;
   const areas = scope.areas.map(({ area, number }) => {
     const crops: AmendmentCrop[] = [];
     if (area.purpose === 'crop' && area.kind === 'rows') {
-      crops.push(...areaPlants(area).map((crop) => ({ crop, transplant: false })));
+      crops.push(...areaCrops(area).map((crop) => ({ crop, transplant: false })));
       crops.push(...seedbedTransplants(transplants, bed.id, area.id));
     } else if (area.purpose === 'crop' && area.kind === 'broadcast' && area.sowing.kind === 'crop') {
       crops.push({ crop: area.sowing.crop, transplant: false });
@@ -121,10 +125,12 @@ export function amendmentTargets(scope: AmendmentScope, transplants: readonly Su
   return [{ bounds: absoluteFootprint(bed), crops }, ...areas];
 }
 
-export function amendmentHistory(events: readonly GardenEventSnapshot[], through: string): AmendmentHistory {
-  const recorded = events.filter((event) => event.status !== 'planned' && event.date <= through).sort(compareEvents);
+export function amendmentHistory(records: readonly RecordWithScene[], through: string): AmendmentHistory {
+  const recorded = records
+    .filter((record) => record.status !== 'planned' && record.date <= through)
+    .sort(compareRecords);
   const latest = recorded.at(-1);
-  const organicCover = (latest?.document.beds ?? []).flatMap((bed) =>
+  const organicCover = (latest?.scene.beds ?? []).flatMap((bed) =>
     mulchedAreas(bed.areaPlan)
       .filter((area) => area.mulch.some(({ material }) => material.role && organicCoverRoles.includes(material.role)))
       .map((area) => absoluteFootprint(bed, area)),
@@ -132,20 +138,20 @@ export function amendmentHistory(events: readonly GardenEventSnapshot[], through
   return { crops: groundHistory(recorded, through), organicCover };
 }
 
-export const priorAmendmentCrops = (history: AmendmentHistory | undefined, target: AmendmentTarget): PlantSnapshot[] =>
+export const priorAmendmentCrops = (history: AmendmentHistory | undefined, target: AmendmentTarget): CropSnapshot[] =>
   history ? precedingCrops(history.crops, target.bounds).crops.map(({ observation }) => observation.crop) : [];
 
 export function amendmentAdvice(
   targets: readonly AmendmentTarget[],
-  catalogue: GroundCatalogue,
-  references: ReferenceData | null,
+  catalogue: ProductCatalogue,
+  references: ReferenceTablesWithCrops | null,
   history?: AmendmentHistory,
 ): AmendmentAdvice | undefined {
   const categories = catalogue.categories.filter(amendmentKind);
   const candidates = targets.flatMap((target) => {
     if (!target.crops.length) return [];
-    const guidance = target.crops.map(({ crop: plant }) => {
-      const care = references && effectiveGuidance(references, plant.id, plant.cultivarId);
+    const guidance = target.crops.map(({ crop }) => {
+      const care = references && effectiveGuidance(references, crop.id, crop.cultivarId);
       return {
         care,
         categories: new Set(
@@ -153,8 +159,8 @@ export function amendmentAdvice(
             .filter(
               (rate) =>
                 rate.category_id &&
-                rate.crop_id === plant.id &&
-                (rate.cultivar_id === null || rate.cultivar_id === plant.cultivarId),
+                rate.crop_id === crop.id &&
+                (rate.cultivar_id === null || rate.cultivar_id === crop.cultivarId),
             )
             .map((rate) => rate.category_id),
         ),
@@ -190,7 +196,7 @@ export function amendmentRate(category: ProductCategory | undefined): number | u
   return validAmount(grams) ? grams : undefined;
 }
 
-export function estimatedAmendmentGrams(rate: number | undefined, bounds: BedBounds): number | undefined {
+export function estimatedAmendmentGrams(rate: number | undefined, bounds: RectCm): number | undefined {
   if (rate === undefined) return;
   const amount = doseTotal({ basis: 'area', unit: 'g', amount: rate }, bounds);
   return validAmount(amount) ? Number(amount.toPrecision(AMOUNT_SIGNIFICANT_DIGITS)) : undefined;
@@ -207,7 +213,7 @@ export function addAmendmentTodo(items: readonly WorkItem[], text: string, advic
   ];
 }
 
-export function retainAmendmentTodos(work: TaskWork, previous: readonly WorkItem[]): TaskWork {
+export function retainAmendmentTodos(work: ActivityWork, previous: readonly WorkItem[]): ActivityWork {
   const amendments = previous.filter(isAmendment);
   return { ...work, workItems: [...work.workItems.slice(0, MAX_WORK_ITEMS - amendments.length), ...amendments] };
 }
@@ -224,16 +230,16 @@ function uniqueCrops(crops: readonly AmendmentCrop[]) {
   const unique = new Map<string, AmendmentCrop>();
   for (const crop of crops) {
     if (!crop.crop.id) continue;
-    const key = plantSelectionKey(crop.crop);
+    const key = cropSelectionKey(crop.crop);
     if (!unique.has(key) || crop.transplant) unique.set(key, crop);
   }
   return [...unique.values()];
 }
 
 // The crops the seedbed transplants send to this area.
-function seedbedTransplants(transplants: readonly Suggestion[], bedId: string, areaId: string): AmendmentCrop[] {
+function seedbedTransplants(transplants: readonly ActivityProposal[], bedId: string, areaId: string): AmendmentCrop[] {
   return transplants.flatMap((activity) =>
-    (activity.seedbedPlan ?? [])
+    (activity.seedbedLines ?? [])
       .filter(({ sources }) => sources.some((source) => source.bedId === bedId && source.areaId === areaId))
       .map(({ crop }) => ({ crop, transplant: true })),
   );

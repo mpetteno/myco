@@ -1,4 +1,5 @@
-import { activityTypeLabels, activityTypes, workStatusLabels, workStatuses } from '@/domain/activities/workModel';
+import { activityTypeLabels, activityTypes } from '@/domain/activities/activities';
+import { workStatusLabels, workStatuses } from '@/domain/calendar/calendarEntries';
 import type { CalendarFilters } from '@/features/calendar/types/workCalendar';
 import { calendarScopeLabels, calendarScopes } from '@/features/calendar/utils/workScope';
 import { useI18n } from '@/shared/i18n/I18nProvider';
@@ -12,20 +13,20 @@ type Props = {
   values: CalendarFilters;
   beds: ReadonlyMap<string, { gardenId: string; name: string }>;
   gardenName: (id: string) => string;
-  phone: boolean;
+  phoneLayout: boolean;
   onChange: (change: Partial<CalendarFilters>) => void;
 };
 
-export function WorkFilterFields({ values, beds, gardenName, phone, onChange }: Props) {
+export function WorkFilterFields({ values, beds, gardenName, phoneLayout, onChange }: Props) {
   const { t } = useI18n();
   return (
-    <div className={`grid gap-3 ${phone ? '' : 'sm:grid-cols-2 lg:grid-cols-4'}`}>
+    <div className={`grid gap-3 ${phoneLayout ? '' : 'sm:grid-cols-2 lg:grid-cols-4'}`}>
       <SelectField
         id="work-gardens"
-        label={t('workspace.gardens')}
+        label={t('gardens.title')}
         value={values.scope}
         values={calendarScopes}
-        onChoose={(scope) => onChange({ scope, bed: '' })}
+        onChoose={(scope) => onChange({ scope, bedKey: '' })}
       >
         {calendarScopes.map((scope) => (
           <option key={scope} value={scope}>
@@ -35,12 +36,12 @@ export function WorkFilterFields({ values, beds, gardenName, phone, onChange }: 
       </SelectField>
       <SelectField
         id="work-bed"
-        label={t('record.bedLabel')}
-        value={values.bed}
-        onChange={(event) => onChange({ bed: event.target.value })}
+        label={t('calendar.bed')}
+        value={values.bedKey}
+        onChange={(event) => onChange({ bedKey: event.target.value })}
       >
         <option value="">{t('calendar.allBeds')}</option>
-        {values.bed && !beds.has(values.bed) && <option value={values.bed}>{t('editor.bed')}</option>}
+        {values.bedKey && !beds.has(values.bedKey) && <option value={values.bedKey}>{t('editor.bed')}</option>}
         {[...beds].map(([key, location]) => (
           <option key={key} value={key}>
             {gardenName(location.gardenId)} · {location.name}
@@ -63,7 +64,7 @@ export function WorkFilterFields({ values, beds, gardenName, phone, onChange }: 
       </SelectField>
       <SelectField
         id="work-type"
-        label={t('timeline.type')}
+        label={t('activity.typeLabel')}
         value={values.activity}
         values={activityChoices}
         onChoose={(activity) => onChange({ activity })}

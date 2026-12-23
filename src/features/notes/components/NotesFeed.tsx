@@ -1,6 +1,6 @@
-import { targetKey, noteTargetKindLabels, noteCategoryLabels } from '@/domain/notes/noteModel';
+import { noteTargetKey, noteTargetKindLabels, noteCategoryLabels } from '@/domain/notes/notes';
 import { useNotesList } from '@/features/notes/hooks/useNotesList';
-import type { NoteListFilters, NotesGarden, NotesListRead, Screen } from '@/features/notes/types/gardenNotes';
+import type { NoteListFilters, NotesGarden, NotesListRead, NoteScreen } from '@/features/notes/types/gardenNotes';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { subduedText } from '@/shared/ui/classNames';
@@ -12,23 +12,23 @@ import { NotePhoto } from './NotePhoto';
 type Props = {
   garden: NotesGarden;
   filters: NoteListFilters;
-  onAction: (screen: Screen) => void;
-  phone?: boolean;
+  onAction: (screen: NoteScreen) => void;
+  phoneLayout?: boolean;
   /** The reads of the notes the screen asked for. */
   asked: NotesListRead;
 };
 
 /** One list of the notes: each note with its place, its day and what can be done with it. */
-export function NotesFeed({ garden, filters, onAction, phone, asked }: Props) {
+export function NotesFeed({ garden, filters, onAction, phoneLayout, asked }: Props) {
   const { t, locale } = useI18n();
   const { id: gardenId, targets, locationsUnavailable } = garden;
   const { notes: items, hasMore, loading, error, more } = useNotesList(gardenId, filters, asked);
 
-  const currentTargets = new Map(targets.map((item) => [targetKey(item), item]));
+  const currentTargets = new Map(targets.map((item) => [noteTargetKey(item), item]));
   return (
     <div className="grid items-start gap-4 lg:grid-cols-2">
       {items.map((note) => {
-        const current = currentTargets.get(targetKey(note.target));
+        const current = currentTargets.get(noteTargetKey(note.target));
         const location = current ?? note.target;
         return (
           <article
@@ -42,11 +42,11 @@ export function NotesFeed({ garden, filters, onAction, phone, asked }: Props) {
               {!locationsUnavailable && !current && 'label' in location && ` · ${t('notes.removed')}`}
             </p>
             <p className={`text-sm ${subduedText}`}>
-              <time dateTime={note.date}>{formatDay(note.date, locale)}</time>
+              <time dateTime={note.observedOn}>{formatDay(note.observedOn, locale)}</time>
               {note.category && ` · ${t(noteCategoryLabels[note.category])}`}
             </p>
             <p className="break-words whitespace-pre-wrap">{note.body}</p>
-            <NotePhoto path={note.imagePath} lazy={phone} />
+            <NotePhoto path={note.photoPath} lazy={phoneLayout} />
             <div className="grid grid-cols-2 gap-2 sm:max-w-xs">
               <Button type="button" variant="secondary" onClick={() => onAction({ kind: 'edit', note })}>
                 {t('notes.edit')}

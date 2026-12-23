@@ -40,11 +40,11 @@ A plan is checked and drawn along one path, in three files of `src/domain/layout
 - `areaPlanValidation.ts` holds `validateAreaPlan`, the one check
   a plan passes to be saved. It checks the plan's fields, each area and what it
   holds, then asks the layout whether the rows fit. Every crop a plan holds, in
-  a row pattern or in a sowing, passes the same `validPlantSnapshot`.
+  a row pattern or in a sowing, passes the same `validCropSnapshot`.
 
 `previewPlan(plan, bed)` (`planPreview.ts`) is the one preview every canvas,
-summary, recap, work text and piece of advice reads. It runs the same check on
-the plan's rows and draws them (`patternGeometry.ts`) from the same layouts,
+bed and garden summary, work text and piece of advice reads. It runs the same check on
+the plan's rows and draws them (`planPreviewRows.ts`) from the same layouts,
 so a plan that can be saved can always be drawn. It looks at the rows only, so
 a problem in a broadcast area, in the mulch or in the plan's own fields does
 not hide the plants; whether a plan can be saved stays `validateAreaPlan`'s
@@ -55,7 +55,7 @@ position of the layout, planted or not, as the clearances measure it. A
 preview is kept for the plan object and bed size it was made for, so a plan is
 never changed in place: a change makes a new plan. The measurements
 (`areaMeasurements.ts`, `areaGapMeasurements.ts`) read one area of a preview,
-and `plantTotalsByType` counts plants and areas by crop for both recaps.
+and `plantTotalsByCrop` counts plants and areas by crop for both summaries.
 
 A bed has one `areaPlan` document. The editor always saves format 6, and the
 database accepts no other version:
@@ -145,7 +145,7 @@ Top, Right, Bottom and Left follow the bed axes regardless of view rotation or
 row direction. Each uses 5 cm increments and defaults to the saved crop minimum
 (15 cm when the snapshot has none). Overrides cannot go below that minimum.
 The controls show actual gaps, which may be larger after balanced placement.
-They and the bed recap measure the planned layout, every position, whether
+They and the bed summary measure the planned layout, every position, whether
 planted or cleared; when a row of the bed cannot be laid out, neither
 shows a value.
 Reset clearances removes all overrides. Broadcast sowing still uses the full area.
@@ -210,7 +210,7 @@ Mulch belongs to the area and has no independent rectangle. Zero to eight layers
 run bottom to top; deleting the final layer is allowed. The top layer renders
 across the area with 5 cm clearance around individual row plants. Broadcast
 areas render as a filled surface, without fabricating individual plant positions.
-Seed quantities appear separately from row plant counts in bed and garden recaps.
+Seed quantities appear separately from row plant counts in the bed and garden summaries.
 
 The 5 cm grid, non-overlap, neighbour resizing, autosave, pending-save navigation
 and invalid-draft protection apply across all methods. Up to twelve areas fit
@@ -262,7 +262,7 @@ invented composition; the edit stays an unsaved draft until a mixture is
 chosen. Broadcast densities are always in g/m².
 
 Every area carries a `name` string, which the format requires. Labels for
-planted areas do not use it: editor titles, area lists, canvas labels, recaps
+planted areas do not use it: editor titles, area lists, canvas labels, summaries
 and derived mulch labels use the selected planting reference. An unplanted
 area is called by its saved name when it has one, on every screen, and
 "Unplanted" otherwise. The app saves an empty name, so only an area from

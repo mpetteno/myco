@@ -1,17 +1,18 @@
-import { activityTypeLabels, workStatusLabels } from '@/domain/activities/workModel';
-import type { WorkEntry, WorkStatus } from '@/domain/activities/workModel';
-import { TaskWorkPreview } from '@/features/calendar/components/TaskWorkPreview';
+import { activityTypeLabels } from '@/domain/activities/activities';
+import { workStatusLabels } from '@/domain/calendar/calendarEntries';
+import type { CalendarEntry, WorkStatus } from '@/domain/calendar/calendarEntries';
+import { ActivityWorkPreview } from '@/features/calendar/components/ActivityWorkPreview';
 import { activityPlaceLabel } from '@/features/calendar/utils/activityPlace';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { faintText, warningText } from '@/shared/ui/classNames';
 
 type Props = {
-  entry: WorkEntry;
+  entry: CalendarEntry;
   gardenName: (id: string) => string;
   loading: boolean;
   disabled: boolean;
-  onOpen: (entry: WorkEntry) => void;
+  onOpen: (entry: CalendarEntry) => void;
 };
 
 // The colour of the status line.
@@ -29,21 +30,21 @@ export function WorkEntryCard({ entry, gardenName, loading, disabled, onOpen }: 
       <h3 className="font-semibold break-words">{entry.title}</h3>
       <p className={`font-medium ${statusClasses[entry.status]}`}>
         {t(workStatusLabels[entry.status])} · {entry.date} · {t(activityTypeLabels[entry.activityType])}
-        {(entry.event?.eventVersion ?? 0) > 1 && ` · ${t('calendar.corrected')}`}
+        {(entry.record?.version ?? 0) > 1 && ` · ${t('calendar.corrected')}`}
       </p>
       <p className="break-words">
         {gardenName(entry.gardenId)} ·{' '}
-        {activityPlaceLabel({ bedName: entry.bedName, bedId: entry.bedId, areaNumber: entry.task?.areaNumber }, t)}
+        {activityPlaceLabel({ bedName: entry.bedName, bedId: entry.bedId, areaNumber: entry.activity?.areaNumber }, t)}
       </p>
       {entry.status === 'completed' && entry.plannedDate && (
         <p className={faintText}>{t('calendar.plannedFor', { date: entry.plannedDate })}</p>
       )}
       {entry.notes && <p className="break-words whitespace-pre-wrap">{entry.notes}</p>}
-      {entry.task && <TaskWorkPreview work={entry.task} />}
+      {entry.activity && <ActivityWorkPreview work={entry.activity} />}
       {entry.historyRemoved && !loading && <p className={faintText}>{t('calendar.removedHistory')}</p>}
-      {(entry.event || (entry.task && !entry.historyRemoved)) && (
+      {(entry.record || (entry.activity && !entry.historyRemoved)) && (
         <Button variant="secondary" disabled={disabled} onClick={() => onOpen(entry)}>
-          {t(entry.event ? 'calendar.openHistory' : 'calendar.openActivity')}
+          {t(entry.record ? 'calendar.openHistory' : 'calendar.openActivity')}
         </Button>
       )}
     </li>

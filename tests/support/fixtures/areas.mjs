@@ -14,14 +14,14 @@ export const unplanted = (values = {}) => ({
   ...values,
 });
 
-/** A row of one crop. `plant` and `plantSpacingCm` are shorthand for its pattern. */
-export const rows = ({ crop: plant = { ...snapshot }, plantSpacingCm = 30, ...values } = {}) =>
+/** A row of one crop. `crop` and `plantSpacingCm` are shorthand for its pattern. */
+export const rows = ({ crop = { ...snapshot }, plantSpacingCm = 30, ...values } = {}) =>
   unplanted({
     kind: 'rows',
     rowDirection: 'length',
     rowCount: 2,
     rowSpacingCm: 40,
-    pattern: { kind: 'single', crop: plant, plantSpacingCm },
+    pattern: { kind: 'single', crop, plantSpacingCm },
     ...values,
   });
 

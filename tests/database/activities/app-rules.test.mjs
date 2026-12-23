@@ -50,14 +50,14 @@ const scheduleCare = async (workRecap) => {
   ]);
 };
 
-const reviseRecap = (task, recap) =>
+const reviseRecap = (activity, recap) =>
   one('select * from public.revise_garden_activity($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)', [
-    task.garden_id,
-    task.id,
-    task.version,
+    activity.garden_id,
+    activity.id,
+    activity.version,
     id(),
-    task.planned_date,
-    task.title,
+    activity.planned_date,
+    activity.title,
     '',
     recap,
     '[]',
@@ -76,8 +76,8 @@ test('the app and the database agree on the length of a work recap when scheduli
 
 test('the app and the database agree on the length of a work recap when revising', async () => {
   const limit = app.MAX_WORK_RECAP_LENGTH;
-  const task = await scheduleCare('');
-  const revised = await reviseRecap(task, recapAt(limit));
+  const activity = await scheduleCare('');
+  const revised = await reviseRecap(activity, recapAt(limit));
   assert.equal(revised.work_recap.length, limit);
   await rejectsWith(reviseRecap(revised, recapAt(limit + 1)), '22023');
 });

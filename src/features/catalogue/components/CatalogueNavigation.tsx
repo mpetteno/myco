@@ -16,7 +16,7 @@ export function CatalogueNavigation({ shown, group, section, admin, onChoose }: 
   return (
     <>
       <nav
-        aria-label={t('translation.groups')}
+        aria-label={t('catalogue.groups')}
         className={`grid gap-2 ${shown.length > 3 ? 'grid-cols-4' : 'grid-cols-3'}`}
       >
         {shown.map((item) => (
@@ -30,7 +30,7 @@ export function CatalogueNavigation({ shown, group, section, admin, onChoose }: 
           </Button>
         ))}
       </nav>
-      <nav aria-label={t('translation.sections')} className="flex flex-wrap gap-2">
+      <nav aria-label={t('catalogue.sections')} className="flex flex-wrap gap-2">
         {group.sections
           .filter((item) => !('admin' in item) || admin)
           .map((item) => (
@@ -41,9 +41,7 @@ export function CatalogueNavigation({ shown, group, section, admin, onChoose }: 
               aria-current={item.id === section ? 'page' : undefined}
               onClick={() => onChoose(item.id)}
             >
-              {'admin' in item
-                ? t('translation.configure', { name: t(item.label).toLocaleLowerCase() })
-                : t(item.label)}
+              {'admin' in item ? t('catalogue.configure', { name: t(item.label).toLocaleLowerCase() }) : t(item.label)}
             </Button>
           ))}
       </nav>

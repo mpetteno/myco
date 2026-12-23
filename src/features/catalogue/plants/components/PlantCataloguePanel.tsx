@@ -24,14 +24,14 @@ import { PlantRemovalDialog } from './PlantRemovalDialog';
 
 // The button that adds an entry to each section.
 const addLabels = {
-  families: 'translation.addFamily',
-  plants: 'translation.addCrop',
+  families: 'catalogue.addFamily',
+  plants: 'catalogue.addCrop',
 } as const satisfies Record<PlantListKind, TranslationKey>;
 
 /** The families or the crops: the list, a new entry's form, or an entry's page. */
 export function PlantCataloguePanel({ section }: { section: PlantListKind }) {
   const { t } = useI18n();
-  const phone = usePhoneLayout();
+  const phoneLayout = usePhoneLayout();
   const [view, setView] = useState<CatalogueListView<{ current?: PlantListEntry }>>({ kind: 'list' });
   const [removing, setRemoving] = useState<PlantListEntry>();
   const [search, setSearch] = useState('');
@@ -43,7 +43,7 @@ export function PlantCataloguePanel({ section }: { section: PlantListKind }) {
     setMessage(null);
   });
   const detailScroll = useDetailScroll(view.kind === 'list' && !!data);
-  if (!data) return <CatalogueLoadState loading="translation.loadingPlants" error={error} onRetry={reload} />;
+  if (!data) return <CatalogueLoadState loading="catalogue.loadingPlants" error={error} onRetry={reload} />;
   if (view.kind === 'plant')
     return (
       <PlantDetailContent
@@ -59,7 +59,7 @@ export function PlantCataloguePanel({ section }: { section: PlantListKind }) {
     return (
       <PlantEntryForm
         readOnly={!isAdmin}
-        kind={section === 'families' ? 'family' : 'plant'}
+        kind={section === 'families' ? 'family' : 'crop'}
         families={data.families}
         current={view.editor.current}
         onCancel={() => setView({ kind: 'list' })}
@@ -101,15 +101,15 @@ export function PlantCataloguePanel({ section }: { section: PlantListKind }) {
           }}
         />
       )}
-      {!phone && description}
+      {!phoneLayout && description}
       <TextField
         id="catalogue-search"
-        label={t('translation.searchCatalogue')}
+        label={t('catalogue.searchCatalogue')}
         type="search"
         value={search}
         onChange={(event) => setSearch(event.target.value)}
       />
-      {phone && description}
+      {phoneLayout && description}
       {isAdmin && (
         <Button
           disabled={cannotAdd}
@@ -121,10 +121,10 @@ export function PlantCataloguePanel({ section }: { section: PlantListKind }) {
           {t(addLabels[section])}
         </Button>
       )}
-      {isAdmin && cannotAdd && <Hint size="sm">{t('translation.familyFirst')}</Hint>}
+      {isAdmin && cannotAdd && <Hint size="sm">{t('catalogue.familyFirst')}</Hint>}
       <SuccessText role="status">{message && t(message)}</SuccessText>
       <CatalogueEntries
-        data={data}
+        catalogue={data}
         kind={section}
         search={search}
         isAdmin={isAdmin}

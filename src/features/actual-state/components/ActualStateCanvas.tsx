@@ -1,0 +1,58 @@
+import type { GardenDocument } from '@/domain/gardens/gardenDocument';
+import { useActualStateCommands, useActualStateShown } from '@/features/actual-state/hooks/actualStateContext';
+import type { ActualStateControls } from '@/features/actual-state/types/actualStatePage';
+import { CanvasNavigation } from '@/features/canvas/components/CanvasNavigation';
+import { GardenCanvas } from '@/features/layout-editor/garden/components/GardenCanvas';
+
+type Props = { scene: GardenDocument; controls: ActualStateControls };
+
+// The garden canvas of a record: read-only, but a bed opens and today's composters move.
+const readOnlyMode = {
+  showDimensions: true,
+  readOnly: true,
+  allowReadOnlyOpen: true,
+  allowReadOnlyComposterMove: true,
+};
+
+/** The garden as recorded on the day; on today's record its composters can be moved. */
+export function ActualStateCanvas({ scene, controls }: Props) {
+  const shown = useActualStateShown();
+  const commands = useActualStateCommands();
+  const { panels } = shown;
+  const busy = shown.props.screen.busy;
+  const canMove = shown.saveComposters && !busy && !shown.settingsPending && !shown.composterFormOpen;
+  const selection = { selectedId: panels.selected, onSelect: commands.selectGardenObject };
+  const camera = { handle: commands.camera, panning: panels.panning, togglePan: commands.togglePan };
+  const handlers = { onMoveComposter: canMove ? commands.moveComposter : undefined, onEditBed: commands.inspectBed };
+  return (
+    <div className="flex min-h-0 flex-1">
+      <CanvasNavigation
+        scope="garden"
+        disabled={false}
+        camera={camera}
+        focusId={shown.selectedBed?.id ?? shown.selectedComposter?.id}
+        actions={
+          (controls.note || controls.composter) && (
+            <>
+              {controls.note}
+              {controls.composter}
+            </>
+          )
+        }
+        composterSelected={!!shown.selectedComposter}
+      />
+      <div className="min-w-0 flex-1">
+        <GardenCanvas
+          key={shown.key}
+          dimensions={scene.dimensions}
+          beds={scene.beds}
+          composters={scene.composters}
+          selection={selection}
+          camera={camera}
+          handlers={handlers}
+          mode={readOnlyMode}
+        />
+      </div>
+    </div>
+  );
+}

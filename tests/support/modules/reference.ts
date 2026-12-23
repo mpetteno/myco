@@ -1,9 +1,11 @@
-export * from '@/domain/catalogue/referenceModel';
+export * from '@/domain/catalogue/referenceTables';
 export * from '@/domain/catalogue/cropGuidance';
 export * from '@/domain/catalogue/plantingCalendar';
 export * from '@/features/catalogue/reference/api/referenceRepository';
 export * from '@/domain/catalogue/catalogue';
-export * from '@/domain/layout/plantingPlan';
+export * from '@/domain/layout/areaRows';
+export * from '@/domain/layout/cropSnapshot';
+export * from '@/domain/layout/pickerKey';
 export * from '@/domain/catalogue/mulchCatalogue';
 export * from '@/domain/gardens/gardenLocation';
 

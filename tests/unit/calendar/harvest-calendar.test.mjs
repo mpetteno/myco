@@ -7,7 +7,7 @@ import { patternArea, patternPlan } from '../../support/fixtures/patterns.mjs';
 import { bed, snapshot } from '../../support/fixtures/planting.mjs';
 import { loadModule, cleanupModules } from '../../support/loader.mjs';
 
-const { harvestMatches, harvestSnapshotsByDay } = await loadModule(
+const { harvestMatches, harvestRecordsByDay } = await loadModule(
   'tests/support/modules/work-calendar.ts',
   'harvest-calendar-model',
 );
@@ -49,7 +49,7 @@ test('seasonal matches preserve cultivar overrides, mixed crops and both growing
     notes: '',
   };
   const mixed = patternArea();
-  mixed.pattern.entries[1].crop = late;
+  mixed.pattern.components[1].crop = late;
   const beds = [
     { ...bed, id: 'mixed', name: 'Mixed', areaPlan: patternPlan(mixed) },
     {
@@ -74,7 +74,7 @@ test('seasonal matches preserve cultivar overrides, mixed crops and both growing
     },
     { ...bed, id: 'cover', areaPlan: areaPlan(broadcast()) },
   ];
-  const record = { date, document: { beds } };
+  const record = { date, scene: { beds } };
   const simplify = (matches) =>
     matches.map((match) => [
       match.role,
@@ -99,7 +99,7 @@ test('seasonal matches preserve cultivar overrides, mixed crops and both growing
 });
 
 test('daily snapshot selection honors record order, removals, separate gardens and today’s future cutoff', () => {
-  const event = (id, date, values = {}) => ({
+  const record = (id, date, values = {}) => ({
     id,
     date,
     gardenId: garden.id,
@@ -108,17 +108,17 @@ test('daily snapshot selection honors record order, removals, separate gardens a
     deleted: false,
     ...values,
   });
-  const events = [
-    event('removed plants', '2026-12-05', { order: 4 }),
-    event('first', '2026-12-02'),
-    event('same day correction', '2026-12-02', { order: 2 }),
-    event('deleted', '2026-12-06', { deleted: true }),
-    event('planned', '2026-12-07', { status: 'planned' }),
-    event('future record', '2026-12-15'),
-    event('elsewhere', '2026-12-03', { gardenId: 'other' }),
+  const records = [
+    record('removed plants', '2026-12-05', { order: 4 }),
+    record('first', '2026-12-02'),
+    record('same day correction', '2026-12-02', { order: 2 }),
+    record('deleted', '2026-12-06', { deleted: true }),
+    record('planned', '2026-12-07', { status: 'planned' }),
+    record('future record', '2026-12-15'),
+    record('elsewhere', '2026-12-03', { gardenId: 'other' }),
   ];
   const days = ['2026-12-01', '2026-12-02', '2026-12-04', '2026-12-07', '2026-12-20'];
-  const snapshots = harvestSnapshotsByDay([garden.id, 'other'], events, days, date);
+  const snapshots = harvestRecordsByDay([garden.id, 'other'], records, days, date);
   assert.deepEqual(
     [...snapshots.values()].map((records) => records.map((record) => record.id)),
     [

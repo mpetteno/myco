@@ -2,7 +2,7 @@
  * Which editor screen Back from the calendar or the catalogue returns to. The editors report
  * whether they show the garden or a bed while they are active; only the workspace knows whether
  * an editor is the screen underneath at all, so it tells the shell "garden" whenever another
- * screen is (Actual state, the draft picker, the seedbed). A new garden starts at "garden".
+ * screen is (Actual state, the list of drafts, the seedbed). A new garden starts at "garden".
  */
 
 import { useEffect, useState } from 'react';

@@ -1,7 +1,7 @@
-import { TimelineDialog } from '@/features/actual-state/components/TimelineDialog';
+import { GardenChangeDialog } from '@/features/actual-state/components/GardenChangeDialog';
 import type { ActionFormScreen } from '@/features/garden-workspace/types/workspaceScreens';
-import { DraftActivityPlanner } from '@/features/planning/components/DraftActivityPlanner';
-import type { RecordDialogProps } from '@/features/planning/types/planDraftTypes';
+import { DraftPlanPage } from '@/features/planning/components/DraftPlanPage';
+import type { RecordDialogProps } from '@/features/planning/types/draftPlan';
 
 type Props = ActionFormScreen;
 
@@ -12,12 +12,12 @@ export function WorkspaceActionForm({ model, shown, data, commands }: Props) {
   if (action?.kind === 'plan') {
     if (!draft) return null;
     return (
-      <DraftActivityPlanner
+      <DraftPlanPage
         key={`${draft.id}:${action.garden.version}`}
         source={{ draftId: draft.id, version: action.garden.version, title: draft.title, garden: action.garden }}
         openedFor={action}
         seedbedEvents={seedbedEvents}
-        showHeading={!shown.standalonePlanner}
+        showHeading={!shown.draftPlanVisible}
         events={commands}
         recordDialog={planRecordDialog}
       />
@@ -25,20 +25,20 @@ export function WorkspaceActionForm({ model, shown, data, commands }: Props) {
   }
   if (!action) return null;
   return (
-    <TimelineDialog
+    <GardenChangeDialog
       key={JSON.stringify([
         action.kind,
         action.garden.id,
         action.date,
         action.garden.version,
-        action.task?.id,
+        action.activity?.id,
         action.record?.id,
       ])}
       action={action.kind}
       garden={action.garden}
       start={{ title: action.title, date: action.date, notes: action.notes, bedId: action.bedId }}
-      task={action.task}
-      inline={!!shown.inline}
+      activity={action.activity}
+      inline={!!shown.inlineDialogSurface}
       onClose={commands.close}
       onSubmit={commands.submit}
     />
@@ -46,15 +46,15 @@ export function WorkspaceActionForm({ model, shown, data, commands }: Props) {
 }
 
 // The planner's Record done opens the dialog that records the work everywhere else.
-function planRecordDialog({ garden, task, date, onClose, onSubmit }: RecordDialogProps) {
+function planRecordDialog({ garden, activity, date, onClose, onSubmit }: RecordDialogProps) {
   return (
-    <TimelineDialog
+    <GardenChangeDialog
       action="done"
       garden={garden}
-      task={task}
-      start={{ date, title: task.title, notes: task.notes }}
+      activity={activity}
+      start={{ date, title: activity.title, notes: activity.notes }}
       onClose={onClose}
-      onSubmit={({ event, actual }) => onSubmit(event, actual)}
+      onSubmit={({ recordDetails, actual }) => onSubmit(recordDetails, actual)}
     />
   );
 }

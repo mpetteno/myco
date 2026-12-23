@@ -1,10 +1,10 @@
 /* The garden document an open editor lays out, and its save: what the editor's parts call on them. */
 
 import type { GardenDocument, SavedGarden } from '@/domain/gardens/gardenDocument';
-import type { Bed, BedBounds, BedCopy, BedDetails, BedPlanSave } from '@/domain/layout/bed';
-import type { BedPosition } from '@/domain/layout/bedMovement';
+import type { Bed, BedCopy, BedDetails, BedPlanSave } from '@/domain/layout/bed';
 import type { ComposterDetails } from '@/domain/layout/composter';
-import type { GardenDimensions } from '@/domain/layout/garden';
+import type { SizeCm } from '@/domain/layout/garden';
+import type { RectCm, PointCm } from '@/domain/layout/geometry';
 import type { GardenSaveStatus } from '@/features/gardens/utils/GardenSaveQueue';
 import type { DataError } from '@/shared/errors/dataError';
 import type { Message } from '@/shared/i18n/i18n';
@@ -16,18 +16,18 @@ export type GardenLayout = GardenDocument & {
   redo: () => void;
   canUndo: boolean;
   canRedo: boolean;
-  applyDimensions: (next: GardenDimensions) => Message | null;
+  applyDimensions: (next: SizeCm) => Message | null;
   saveBed: (details: BedDetails, bedId?: string, onCreated?: (id: string) => void) => Message | null;
-  moveBed: (bedId: string, proposed: BedPosition) => void;
-  positionBed: (bedId: string, position: BedPosition) => Message | null;
-  resizeBed: (bedId: string, bounds: BedBounds) => void;
+  moveBed: (bedId: string, proposed: PointCm) => void;
+  positionBed: (bedId: string, position: PointCm) => Message | null;
+  resizeBed: (bedId: string, bounds: RectCm) => void;
   pasteBed: (copied: BedCopy) => Bed | null;
   deleteBed: (bedId: string) => void;
   renameGarden: (name: string) => Message | null;
   /** Saves a bed's plan; with a size, the bed takes it in the same change. */
-  saveBedPlan: (bedId: string, plans: BedPlanSave, size?: GardenDimensions) => Message | null;
+  saveBedPlan: (bedId: string, plans: BedPlanSave, size?: SizeCm) => Message | null;
   saveComposter: (details: ComposterDetails, id?: string, onCreated?: (id: string) => void) => Message | null;
-  moveComposter: (id: string, proposed: BedPosition) => void;
+  moveComposter: (id: string, proposed: PointCm) => void;
   deleteComposter: (id: string) => void;
 };
 
@@ -44,6 +44,6 @@ export type GardenPersistence = {
   readonly beforeLeaving: () => Promise<DataError | null>;
   /** Drops what a failed save left waiting. */
   readonly discard: () => void;
-  readonly getCurrent: () => SavedGarden;
+  readonly lastSavedGarden: () => SavedGarden;
   readonly adopt: (garden: SavedGarden) => void;
 };

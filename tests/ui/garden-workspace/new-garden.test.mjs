@@ -30,7 +30,7 @@ const allRegions = [
 
 const exported = {
   format: 'myco-catalogue',
-  formatVersion: 3,
+  formatVersion: 1,
   exportedAt: '2026-12-13T09:30:00.000Z',
   schemaVersion: '202612130082',
   tables: { calendar_profiles: [{ id: 'profile-a', name: 'Central and northern Italy' }] },
@@ -38,7 +38,7 @@ const exported = {
 
 const rpc = (request) => request.url.pathname.replace('/rest/v1/rpc/', '');
 const sheet = () => document.querySelector('dialog[open]');
-const administrator = { catalogueAdmin: true, catalogue: { families: [], plants: [], rules: [] } };
+const administrator = { catalogueAdmin: true, catalogue: { families: [], crops: [], rules: [] } };
 
 const text = () => document.getElementById('root').textContent;
 const noCalendar = /No region has a planting calendar yet, so no garden can be created\./;

@@ -1,6 +1,6 @@
-import { MAX_SOWING_DENSITY, sowingQuantity } from '@/domain/layout/areaPlan';
+import { MAX_SOWING_DENSITY_G_PER_M2, sowingQuantity } from '@/domain/layout/areaPlan';
 import type { BroadcastArea } from '@/domain/layout/areaPlan';
-import { plantSelectionKey } from '@/domain/layout/plantingPlan';
+import { cropSelectionKey } from '@/domain/layout/cropSnapshot';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import { CropCultivarFields } from '@/features/catalogue/plants/components/CropCultivarFields';
 import type { BedCatalogues, BedPlanActions } from '@/features/layout-editor/bed/hooks/useBedEditor';
@@ -85,7 +85,7 @@ export function BroadcastFields({
         label={t('editor.sowingDensity')}
         unit="g/m²"
         min={SMALLEST_POSITIVE_AMOUNT}
-        max={MAX_SOWING_DENSITY}
+        max={MAX_SOWING_DENSITY_G_PER_M2}
         step="any"
         required
         value={area.density || ''}
@@ -103,12 +103,12 @@ export function BroadcastFields({
           {area.sowing.kind === 'mixture' && (
             <fieldset className="space-y-3">
               <legend className="text-sm font-medium">{t('editor.mixtureComponents')}</legend>
-              {keyedByText(area.sowing.mixture.components, (component) => plantSelectionKey(component.crop)).map(
+              {keyedByText(area.sowing.mixture.components, (component) => cropSelectionKey(component.crop)).map(
                 ({ key, item: component }, index) => (
                   <NumberField
                     key={key}
                     id={`broadcast-component-${index}`}
-                    label={`${display.plant(component.crop)} · ${component.percentage}%`}
+                    label={`${display.crop(component.crop)} · ${component.percentage}%`}
                     unit="g"
                     readOnly
                     value={Math.round(quantity.components[index].grams)}

@@ -1,7 +1,7 @@
 import { useEffect, useEffectEvent, useState } from 'react';
 import type { ReactNode } from 'react';
 
-import type { GardenDocument, GardenSummary } from '@/domain/gardens/gardenDocument';
+import type { GardenDocument, GardenListItem } from '@/domain/gardens/gardenDocument';
 import { useCoveredRegions } from '@/features/gardens/hooks/useCoveredRegions';
 import type { NewGarden } from '@/features/gardens/types/newGarden';
 import { useSignedInUser } from '@/shared/account/SessionProvider';
@@ -20,7 +20,7 @@ import { StatusText } from '@/shared/ui/StatusText';
 import { GardenCreateForm } from './GardenCreateForm';
 
 type GardensPickerProps = {
-  gardens: readonly GardenSummary[];
+  gardens: readonly GardenListItem[];
   currentId?: string;
   /** What the list shows: the gardens, or the form for a new one. */
   list: 'gardens' | 'newGarden';
@@ -104,12 +104,12 @@ export function GardensPicker({
     setAttempt((value) => value + 1);
   }
   let content: ReactNode;
-  if (read.status === 'reading') content = <StatusText>{t('workspace.refreshingGardens')}</StatusText>;
+  if (read.status === 'reading') content = <StatusText>{t('gardens.refreshing')}</StatusText>;
   else if (creating)
     content = (
       <div className="space-y-4">
         {gardens.length > 0 && (
-          <PageBack label={t('catalogue.backToGardens')} disabled={pending} onBack={() => onList('gardens')} />
+          <PageBack label={t('gardens.back')} disabled={pending} onBack={() => onList('gardens')} />
         )}
         <ErrorText role="alert">{error}</ErrorText>
         <GardenCreateForm create={create} />
@@ -123,7 +123,7 @@ export function GardensPicker({
             <li key={garden.id}>
               <ListRow
                 title={garden.name}
-                detail={`${garden.dimensions.widthCm} × ${garden.dimensions.lengthCm} cm · ${t(garden.ownerId === userId ? 'workspace.ownGarden' : 'workspace.sharedGarden')}`}
+                detail={`${garden.dimensions.widthCm} × ${garden.dimensions.lengthCm} cm · ${t(garden.ownerId === userId ? 'gardens.own' : 'gardens.shared')}`}
                 disabled={pending}
                 aria-pressed={currentId === garden.id}
                 onClick={() => void choosing.run(garden.id)}
@@ -136,17 +136,17 @@ export function GardensPicker({
           withoutCalendars
         ) : (
           <Button disabled={pending} onClick={() => onList('newGarden')}>
-            {t('workspace.createAnotherGarden')}
+            {t('gardens.createAnother')}
           </Button>
         )}
         <Button variant="secondary" disabled={pending} onClick={readAgain}>
-          {t('workspace.refreshGardens')}
+          {t('gardens.refresh')}
         </Button>
       </div>
     );
   return (
     <Sheet
-      title={t(creating ? 'workspace.createGarden' : 'workspace.yourGardens')}
+      title={t(creating ? 'gardens.create' : 'gardens.yours')}
       dismissible={!pending}
       onClose={() => onList('closed')}
       full={creating}

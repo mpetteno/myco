@@ -11,7 +11,7 @@ import {
   root,
   setRoot,
   type,
-  WorkspaceNavigation,
+  WorkspaceNavigationProvider,
 } from '../../support/ui/layout-editor.mjs';
 import { inWorkspace } from '../../support/ui/navigation.mjs';
 
@@ -30,12 +30,15 @@ const saved = () => globalThis.__fixture.writes.map((write) => write.details);
 const render = (kind) =>
   act(async () =>
     root.render(
-      inWorkspace({ WorkspaceNavigation }, createElement(PlantEntryForm, { key: kind, kind, families, onCancel() {} })),
+      inWorkspace(
+        { WorkspaceNavigationProvider },
+        createElement(PlantEntryForm, { key: kind, kind, families, onCancel() {} }),
+      ),
     ),
   );
 
 test('a border distance off the 5 cm grid shows the app message', async () => {
-  await render('plant');
+  await render('crop');
   await type('catalogue-entry-name', 'Lettuce');
   await choose('catalogue-family', 'family-a');
   await type('catalogue-border-distance', '12');
@@ -55,8 +58,8 @@ test('a spacing the browser cannot read refuses the save with the app message an
   assert.equal(document.activeElement, spacing);
 });
 
-test('the plant-type catalogue form loads, validates and submits its border-distance property', async () => {
-  await render('plant');
+test('the crop form loads, validates and submits its border-distance property', async () => {
+  await render('crop');
   assert.equal(document.getElementById('catalogue-border-distance').value, '15');
   await type('catalogue-entry-name', 'Lettuce');
   await choose('catalogue-family', 'family-a');

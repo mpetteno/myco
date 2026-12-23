@@ -16,7 +16,7 @@ export function PhoneNotesTab({ shown, notes, active, onScreenChange, onClose }:
     <KeptScreen shown={shown} prefix="hidden-phone-feed-" className="flex min-h-0 flex-1 flex-col">
       <GardenNotes
         garden={notes.garden}
-        display={{ phone: true, embedded: true, active: active && shown }}
+        display={{ phoneLayout: true, embedded: true, active: active && shown }}
         onClose={onClose}
         events={{ onScreenChange, onChooseGardens: notes.onChooseGardens }}
       />

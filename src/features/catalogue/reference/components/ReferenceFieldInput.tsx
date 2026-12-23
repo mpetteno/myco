@@ -1,5 +1,5 @@
 import { moonPreferenceLabels, moonPreferences } from '@/domain/catalogue/catalogue';
-import type { Field, ReferenceData, ReferenceRow } from '@/domain/catalogue/referenceModel';
+import type { ReferenceField, ReferenceTablesWithCrops, ReferenceRow } from '@/domain/catalogue/referenceTables';
 import { MAX_NAME_LENGTH, MAX_NOTES_LENGTH } from '@/domain/fieldLimits';
 import { CatalogueLanguageField } from '@/features/catalogue/localization/components/CatalogueLanguageField';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
@@ -12,21 +12,29 @@ import { SelectField } from '@/shared/ui/SelectField';
 import { TextField } from '@/shared/ui/TextField';
 
 type Props = {
-  field: Field;
+  field: ReferenceField;
   table: SharedReferenceTable;
-  data: ReferenceData;
+  references: ReferenceTablesWithCrops;
   /** The form's values. */
   values: Record<string, string>;
   /** The entry as last saved, whose translations a text field edits. */
-  savedEntry?: ReferenceRow;
+  editedEntry?: ReferenceRow;
   disabled: boolean;
-  onChange: (field: Field, value: string) => void;
+  onChange: (field: ReferenceField, value: string) => void;
 };
 
-export function ReferenceFieldInput({ field, table, data, values, savedEntry, disabled, onChange }: Props) {
+export function ReferenceFieldInput({
+  field,
+  table,
+  references,
+  values,
+  editedEntry: savedEntry,
+  disabled,
+  onChange,
+}: Props) {
   const { t } = useI18n();
   const display = useCatalogueText();
-  const props = {
+  const inputProps = {
     id: `reference-${field.key}`,
     label: t(field.label),
     value: values[field.key],
@@ -35,7 +43,7 @@ export function ReferenceFieldInput({ field, table, data, values, savedEntry, di
   };
   if (field.key === 'moon_preference')
     return (
-      <SelectField {...props} onChange={(event) => onChange(field, event.target.value)}>
+      <SelectField {...inputProps} onChange={(event) => onChange(field, event.target.value)}>
         <option value="">{t('catalogue.useCrop')}</option>
         {moonPreferences.map((phase) => (
           <option key={phase} value={phase}>
@@ -44,10 +52,10 @@ export function ReferenceFieldInput({ field, table, data, values, savedEntry, di
         ))}
       </SelectField>
     );
-  const choices = referenceFieldChoices(field, { data, t, display });
+  const choices = referenceFieldChoices(field, { references, t, display });
   if (choices)
     return (
-      <SelectField {...props} onChange={(e) => onChange(field, e.target.value)}>
+      <SelectField {...inputProps} onChange={(e) => onChange(field, e.target.value)}>
         <option value="">{t(field.required ? 'catalogue.label.choose' : 'catalogue.label.inherit_or_unknown')}</option>
         {choices.map((choice) => (
           <option key={choice.value} value={choice.value}>
@@ -60,7 +68,7 @@ export function ReferenceFieldInput({ field, table, data, values, savedEntry, di
     return (
       <NumberField
         unit=""
-        {...props}
+        {...inputProps}
         min={field.min}
         max={field.max}
         step={field.step ?? 'any'}
@@ -71,14 +79,14 @@ export function ReferenceFieldInput({ field, table, data, values, savedEntry, di
     entity: table,
     current: savedEntry,
     field: field.key,
-    label: props.label,
+    label: inputProps.label,
     sourceValue: values[field.key],
     disabled,
   };
   return (
     <CatalogueLanguageField target={languageTarget}>
       <TextField
-        {...props}
+        {...inputProps}
         maxLength={field.key === 'name' ? MAX_NAME_LENGTH : MAX_NOTES_LENGTH}
         onChange={(e) => onChange(field, e.target.value)}
       />

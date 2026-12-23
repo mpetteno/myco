@@ -5,15 +5,15 @@
  * cuts are listed whatever the version, because later rows of the plan depend on them.
  */
 
-import type { ActivityReview, RelatedActivity } from './draftActivityPlan';
-import type { DraftSource } from './gardenTimeline';
-import type { PlanItem, PlannerRow } from './plannerRows';
+import type { ActivityReview, RelatedActivity } from './activityProposals';
+import type { PlanItem, DraftActivity } from './draftActivities';
+import type { DraftSource } from './drafts';
 
 /** The calendar activities of a review, by what became of them. */
 export type ReviewedWork = {
   readonly relatedById: ReadonlyMap<string, RelatedActivity>;
   /** On the calendar and not done yet. */
-  readonly related: readonly RelatedActivity[];
+  readonly planned: readonly RelatedActivity[];
   /** Done from this version of the draft, and every seedbed sowing that is done. */
   readonly completed: readonly RelatedActivity[];
   readonly completedCuts: readonly RelatedActivity[];
@@ -43,15 +43,15 @@ export function reviewedWork(review: ActivityReview, sourceVersion: DraftSource[
       return sowing?.status === 'completed' ? [sowing, cut] : [cut];
     }),
   ]);
-  return { relatedById, related, completed, completedCuts, completedWork };
+  return { relatedById, planned: related, completed, completedCuts, completedWork };
 }
 
 /** Lists the plan: reviewed work first, then `rows`. A cancelled activity is listed for this version, or as a cut that can be planned again. */
 export function listedPlan(
   review: ActivityReview,
   sourceVersion: DraftSource['version'],
-  { relatedById, related, completedCuts, completedWork }: ReviewedWork,
-  rows: readonly PlannerRow[],
+  { relatedById, planned: related, completedCuts, completedWork }: ReviewedWork,
+  rows: readonly DraftActivity[],
 ): ListedPlan {
   const activeCutSowings = new Set([
     ...[...related, ...completedCuts].map((row) => row.greenManureCut?.sowingId),
@@ -64,11 +64,11 @@ export function listedPlan(
     }),
   );
   const planItems: PlanItem[] = [
-    ...related.map((row) => ({ id: row.id, row, kind: 'scheduled' as const })),
-    ...[...completedWork].map((row) => ({ id: row.id, row, kind: 'completed' as const })),
+    ...related.map((activity) => ({ id: activity.id, activity, kind: 'scheduled' as const })),
+    ...[...completedWork].map((activity) => ({ id: activity.id, activity, kind: 'completed' as const })),
     ...review.related
       .filter((row) => row.status === 'cancelled' && (row.sourceVersion === sourceVersion || cancelledCuts.has(row)))
-      .map((row) => ({ id: row.id, row, kind: 'cancelled' as const })),
+      .map((activity) => ({ id: activity.id, activity, kind: 'cancelled' as const })),
     ...rows.map((row) => ({ id: row.id, row, kind: 'draft' as const })),
   ];
   return { cancelledCuts, planItems };
@@ -78,7 +78,7 @@ export function listedPlan(
 export function sowingDate(
   id: string | undefined,
   relatedById: ReadonlyMap<string, RelatedActivity>,
-  rows: readonly PlannerRow[],
+  rows: readonly DraftActivity[],
 ): string {
   const sowing = id ? relatedById.get(id) : undefined;
   return sowing?.completedDate ?? sowing?.date ?? rows.find((row) => row.id === id)?.plannedDate ?? '';

@@ -1,6 +1,6 @@
 import type { RemainingCrop, SeedbedEvent } from '@/domain/seedbed/recordedSeedbed';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
-import type { SeedbedCropSelection } from '@/features/seedbed/types/recordedSeedbed';
+import type { SeedbedCropSelection } from '@/features/seedbed/types/recordedSeedbedLoad';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 
@@ -36,10 +36,10 @@ export function RecordedSeedbedCrops({ groups, selected, disabled, cropSelection
                   aria-pressed={cropSelection.selected === group.key}
                   onClick={() => cropSelection.onSelect(cropSelection.selected === group.key ? undefined : group.key)}
                 >
-                  {display.plant(group.crop)}
+                  {display.crop(group.crop)}
                 </Button>
               ) : (
-                display.plant(group.crop)
+                display.crop(group.crop)
               )}
             </h3>
             <SeedbedGrid linked={group.count} manual={0} />
@@ -53,7 +53,7 @@ export function RecordedSeedbedCrops({ groups, selected, disabled, cropSelection
                   cropSelection.onNotes({
                     kind: 'seedbed_crop',
                     id: group.key,
-                    label: display.plant(group.crop),
+                    label: display.crop(group.crop),
                   })
                 }
               >

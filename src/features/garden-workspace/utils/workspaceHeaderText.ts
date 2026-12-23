@@ -4,7 +4,7 @@
  * control does on the screen under the header.
  */
 
-import type { NoteTarget } from '@/domain/notes/noteModel';
+import type { NoteTarget } from '@/domain/notes/notes';
 import type { HeaderControls, HeaderData, HeaderPage } from '@/features/garden-workspace/types/workspaceHeader';
 import type { EditorHeaderContext } from '@/features/layout-editor/garden/types/editorHeader';
 import type { Translator } from '@/shared/i18n/i18n';
@@ -16,39 +16,39 @@ type Language = { readonly t: Translator; readonly locale: string };
 export function headerTitle(data: HeaderData, context: EditorHeaderContext): string {
   return (
     context.title ??
-    data.correction?.event.title ??
-    (data.page === 'drafts' && !data.choosingDraft ? data.draft?.title : undefined) ??
+    data.correction?.record.title ??
+    (data.page === 'drafts' && !data.draftListShown ? data.draft?.title : undefined) ??
     data.gardenName
   );
 }
 
-/** The line under the header's title: the draft, the correction, the drafts page or the inspected day. */
+/** The line under the header's title: the draft, the correction, the drafts page or the day shown. */
 export function headerSubtitle(
   data: HeaderData,
   context: EditorHeaderContext,
   { t, locale }: Language,
 ): string | undefined {
-  const { draft, correction, gardenName, inspection, choosingDraft } = data;
-  const activeDraft = data.page === 'drafts' && !correction && !choosingDraft && !context.back ? draft : undefined;
+  const { draft, correction, gardenName, shownState, draftListShown } = data;
+  const activeDraft = data.page === 'drafts' && !correction && !draftListShown && !context.back ? draft : undefined;
   if (activeDraft)
-    return t('workspace.draftHeader', {
+    return t('draft.header', {
       name: activeDraft.title,
       date: formatInstantDay(activeDraft.createdAt, locale),
     });
-  if (correction) return t('workspace.correcting', { date: correction.event.date });
+  if (correction) return t('record.correcting', { date: correction.record.date });
   if (data.page === 'drafts') {
-    if (choosingDraft) return data.phoneBedEdit?.name;
+    if (draftListShown) return data.phoneBedEdit?.name;
     return draft && context.title ? `${gardenName} · ${draft.title}` : gardenName;
   }
-  if (inspection.kind === 'planned')
-    return `${t('timeline.planned', { date: inspection.date })} · ${inspection.task.title}`;
-  return t(inspection.date === data.today ? 'workspace.current' : 'workspace.past', { date: inspection.date });
+  if (shownState.kind === 'planned')
+    return `${t('activity.plannedOn', { date: shownState.date })} · ${shownState.activity.title}`;
+  return t(shownState.date === data.today ? 'workspace.current' : 'workspace.past', { date: shownState.date });
 }
 
 /** On a phone's drafts page, the back button says where it returns: the draft, the bed's recap or the recap. */
-export function phoneBackLabel(data: HeaderData, t: Translator): string | undefined {
-  if (!data.phone || data.page !== 'drafts') return undefined;
-  if (data.acting) return t('workspace.backDraft');
+export function draftsBackLabel(data: HeaderData, t: Translator): string | undefined {
+  if (!data.phoneLayout || data.page !== 'drafts') return undefined;
+  if (data.acting) return t('draft.back');
   return t(data.phoneBedEdit ? 'phone.backToBedRecap' : 'phone.backToRecap');
 }
 
@@ -56,21 +56,21 @@ export function phoneBackLabel(data: HeaderData, t: Translator): string | undefi
 export function headerBack({ data, commands }: HeaderPage, back: (() => void) | undefined): () => void {
   if (back)
     return () => {
-      if (data.page === 'inspect') back();
-      else commands.request(back);
+      if (data.page === 'actualState') back();
+      else commands.whenLeaveAllowed(back);
     };
-  return data.phone && data.page === 'drafts' ? commands.backFromPhoneDraft : commands.chooseGardens;
+  return data.phoneLayout && data.page === 'drafts' ? commands.backFromPhoneDraft : commands.chooseGardens;
 }
 
-/** What each control of the header does on the screen under it; `draftPicker` is the list of drafts, where a draft's own controls have no place. */
+/** What each control of the header does on the screen under it; `showsDraftList` is the list of drafts, where a draft's own controls have no place. */
 export function headerControls(
   { data, commands }: HeaderPage,
   context: EditorHeaderContext,
-  draftPicker: boolean,
+  showsDraftList: boolean,
 ): HeaderControls {
   const { page, correction, draft } = data;
   const drafts = page === 'drafts' && !correction;
-  const draftControls = drafts && !!draft && !draftPicker;
+  const draftControls = drafts && !!draft && !showsDraftList;
   const noteScope = headerNoteScope(data, context);
   return {
     page,
@@ -82,13 +82,13 @@ export function headerControls(
         );
     },
     view: data.gardenView,
-    onView: !correction && page === 'inspect' ? commands.changeGardenView : undefined,
-    viewBusy: page === 'inspect' && data.reading,
-    onName: page === 'inspect' ? commands.chooseGardens : undefined,
+    onView: !correction && page === 'actualState' ? commands.changeGardenView : undefined,
+    viewBusy: page === 'actualState' && data.reading,
+    onName: page === 'actualState' ? commands.chooseGardens : undefined,
     onPlan: drafts ? () => commands.beginPlan(context.bedId) : undefined,
-    planDisabled: !draft || data.chooserOpen || data.acting,
+    planDisabled: !draft || data.draftListOpen || data.acting,
     onDraftActions: draftControls ? commands.openDraftActions : undefined,
-    onChooseDraft: draftControls ? () => commands.openDraftPicker(context.bedId) : undefined,
+    onChooseDraft: draftControls ? () => commands.openDraftList(context.bedId) : undefined,
     onNotes: correction
       ? undefined
       : () => commands.openNotes({ target: noteScope, defaultTarget: context.noteTarget ?? noteScope }),

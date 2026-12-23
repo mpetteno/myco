@@ -1,4 +1,4 @@
-import { plantSelectionKey } from '@/domain/layout/plantingPlan';
+import { cropSelectionKey } from '@/domain/layout/cropSnapshot';
 import type { PlantOutcome } from '@/domain/records/plantOutcomes';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import { useI18n } from '@/shared/i18n/I18nProvider';
@@ -31,8 +31,8 @@ export function PlantOutcomeDetails({
       </p>
       <ul className="space-y-1">
         {outcome.groups.map((group) => (
-          <li key={plantSelectionKey(group.crop)}>
-            {display.plant(group.crop)} ·{' '}
+          <li key={cropSelectionKey(group.crop)}>
+            {display.crop(group.crop)} ·{' '}
             {group.count === 1
               ? t('plants.recordedPlant')
               : t('plants.recordedCount', { count: group.count.toLocaleString(locale) })}

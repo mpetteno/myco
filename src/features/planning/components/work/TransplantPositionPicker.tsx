@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-import type { BedBounds } from '@/domain/layout/bed';
+import type { RectCm } from '@/domain/layout/geometry';
 import { positionMarks, positionState, rangeSelection } from '@/features/planning/utils/positionMarks';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
@@ -8,7 +8,7 @@ import { PositionControls } from './PositionControls';
 import { PositionPoint } from './PositionPoint';
 import type { PickerPoint } from './PositionPoint';
 
-const PAGE_SIZE = 180;
+const POSITIONS_PER_PAGE = 180;
 
 /** Positions other activities already use: scheduled, assigned to another batch, or planted. */
 export type TakenPositions = {
@@ -18,7 +18,7 @@ export type TakenPositions = {
 };
 
 type Props = {
-  layout: { area: BedBounds; points: readonly PickerPoint[] };
+  layout: { area: RectCm; points: readonly PickerPoint[] };
   selected: readonly string[];
   selectable?: readonly string[];
   taken?: TakenPositions;
@@ -40,9 +40,9 @@ export function TransplantPositionPicker({
   const [page, setPage] = useState(0);
   const [anchor, setAnchor] = useState<{ id: string; selecting: boolean }>();
   const { scheduled = [], assigned = [], planted = [] } = taken;
-  const pages = Math.ceil(layout.points.length / PAGE_SIZE);
+  const pages = Math.ceil(layout.points.length / POSITIONS_PER_PAGE);
   const currentPage = Math.min(page, Math.max(0, pages - 1));
-  const points = layout.points.slice(currentPage * PAGE_SIZE, (currentPage + 1) * PAGE_SIZE);
+  const points = layout.points.slice(currentPage * POSITIONS_PER_PAGE, (currentPage + 1) * POSITIONS_PER_PAGE);
   const editable = new Set(selectable);
   const sets = {
     planted: new Set(planted),
@@ -67,7 +67,7 @@ export function TransplantPositionPicker({
     ...(assigned.length ? (['assigned'] as const) : []),
     ...(planted.length ? (['planted'] as const) : []),
   ] as const;
-  const label = heading ?? t(recording ? 'timeline.actualPositions' : 'timeline.transplantPositions');
+  const label = heading ?? t(recording ? 'planning.actualPositions' : 'planning.transplantPositions');
 
   function selectPosition(id: string, extend: boolean) {
     if (extend && anchor && editable.has(anchor.id)) {
@@ -93,7 +93,7 @@ export function TransplantPositionPicker({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h5 className="font-semibold">{label}</h5>
         <span role={onChange ? 'status' : undefined}>
-          {t(recording ? 'timeline.actualPositionCount' : 'timeline.selectedPositionCount', { count: selected.length })}
+          {t(recording ? 'planning.actualPositionCount' : 'planning.selectedPositionCount', { count: selected.length })}
         </span>
       </div>
       <div
@@ -128,7 +128,7 @@ export function TransplantPositionPicker({
         ))}
       </ul>
       {onChange && selectable.length > 1 && (
-        <p className="text-xs text-stone-600 dark:text-stone-300">{t('timeline.positionRangeHelp')}</p>
+        <p className="text-xs text-stone-600 dark:text-stone-300">{t('planning.positionRangeHelp')}</p>
       )}
       <PositionControls
         editing={onChange && { onSelectAll: () => replaceSelection(selectable), onClear: () => replaceSelection([]) }}

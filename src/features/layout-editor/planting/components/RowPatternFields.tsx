@@ -1,15 +1,15 @@
 import { useState } from 'react';
 
-import type { Catalogue } from '@/domain/catalogue/catalogue';
+import type { PlantCatalogue } from '@/domain/catalogue/catalogue';
 import type { PatternRowArea } from '@/domain/layout/areaPlan';
 import type { Bed } from '@/domain/layout/bed';
-import type { PatternWarning } from '@/domain/layout/patternGeometry';
+import type { PatternWarning } from '@/domain/layout/planPreviewRows';
 import { MAX_ROW_COMPONENTS, patternComponents, rowPatternKinds } from '@/domain/layout/rowPattern';
 import type { RowPattern } from '@/domain/layout/rowPattern';
 import { addRowComponent } from '@/domain/layout/rowPatternEdits';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import type { BedPlanActions, BedPlanView } from '@/features/layout-editor/bed/hooks/useBedEditor';
-import { useCropColor } from '@/features/layout-editor/planting/hooks/CropColorContext';
+import { useCropColor } from '@/features/layout-editor/planting/hooks/CropColorIndexContext';
 import type { TranslationKey } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
@@ -18,10 +18,10 @@ import { Hint } from '@/shared/ui/Hint';
 import { SelectField } from '@/shared/ui/SelectField';
 
 import { InRowSequenceFields } from './InRowSequenceFields';
-import { PatternEntryFields } from './PatternEntryFields';
+import { PatternComponentFields } from './PatternComponentFields';
 import { PlantClearanceFields } from './PlantClearanceFields';
-import { PlantingAreaFields } from './PlantingAreaFields';
 import { RowLayoutFields } from './RowLayoutFields';
+import { SingleCropRowFields } from './SingleCropRowFields';
 import { SinglePatternSheet } from './SinglePatternSheet';
 
 // The message that names each kind of gap that is narrower than recommended.
@@ -31,7 +31,7 @@ const GAP_LABELS = {
   'plant-spacing': 'editor.plantGap',
 } as const satisfies Record<PatternWarning['kind'], TranslationKey>;
 
-type Props = { area: PatternRowArea; bed: Bed; plan: BedPlanView; catalogue: Catalogue; act: BedPlanActions };
+type Props = { area: PatternRowArea; bed: Bed; plan: BedPlanView; catalogue: PlantCatalogue; act: BedPlanActions };
 
 /** How a row area is planted: its rows, its pattern, each entry's crop and gaps, and its clearances. */
 export function RowPatternFields({ area, bed, plan, catalogue, act }: Props) {
@@ -45,7 +45,7 @@ export function RowPatternFields({ area, bed, plan, catalogue, act }: Props) {
     return entry && cropColor(entry.crop);
   };
   const [confirmSingle, setConfirmSingle] = useState(false),
-    [retained, setRetained] = useState('');
+    [keptComponentId, setKeptComponentId] = useState('');
   const update = (pattern: RowPattern, extra: { rowSpacingCm?: number } = {}) =>
     act.updateArea(area.id, { pattern, ...extra });
   const totals = plan.preview.areas.get(area.id);
@@ -60,7 +60,7 @@ export function RowPatternFields({ area, bed, plan, catalogue, act }: Props) {
         values={rowPatternKinds}
         onChoose={(kind) => {
           if (kind === 'single' && pattern.kind !== 'single') {
-            setRetained(components[0].id);
+            setKeptComponentId(components[0].id);
             setConfirmSingle(true);
           } else act.changePattern(kind);
         }}
@@ -77,12 +77,12 @@ export function RowPatternFields({ area, bed, plan, catalogue, act }: Props) {
             className="h-3 w-3 shrink-0 rounded-full"
             style={{ backgroundColor: colorFor('single') }}
           />
-          {pattern.crop.id ? display.plant(pattern.crop) : t('editor.chooseCrop')}
+          {pattern.crop.id ? display.crop(pattern.crop) : t('editor.chooseCrop')}
           {totals ? ` · ${t('editor.plants', { count: totals.plants })}` : ''}
         </div>
       )}
       {pattern.kind === 'single' && (
-        <PlantingAreaFields
+        <SingleCropRowFields
           area={area}
           crop={pattern}
           plan={plan.areaPlan}
@@ -99,12 +99,12 @@ export function RowPatternFields({ area, bed, plan, catalogue, act }: Props) {
             {t(sequenceHint(area.rowDirection, pattern.kind))} {t('editor.bedAxes')}
           </Hint>
           <ol className="space-y-3">
-            {pattern.entries.map((entry, index) => (
-              <PatternEntryFields
+            {pattern.components.map((entry, index) => (
+              <PatternComponentFields
                 key={entry.id}
                 area={area}
                 pattern={pattern}
-                entry={entry}
+                component={entry}
                 index={index}
                 color={colorFor(entry.id)}
                 plants={
@@ -119,7 +119,7 @@ export function RowPatternFields({ area, bed, plan, catalogue, act }: Props) {
           </ol>
           <Button
             variant="secondary"
-            disabled={pattern.entries.length >= MAX_ROW_COMPONENTS}
+            disabled={pattern.components.length >= MAX_ROW_COMPONENTS}
             onClick={() => update(addRowComponent(area))}
           >
             {pattern.kind === 'in-row' ? t('editor.addSequenceCrop') : t('editor.addRowEntry')}
@@ -149,10 +149,10 @@ export function RowPatternFields({ area, bed, plan, catalogue, act }: Props) {
       {confirmSingle && (
         <SinglePatternSheet
           components={components}
-          retained={retained}
-          onRetain={setRetained}
+          keptComponentId={keptComponentId}
+          onKeep={setKeptComponentId}
           onConfirm={() => {
-            act.changePattern('single', retained);
+            act.changePattern('single', keptComponentId);
             setConfirmSingle(false);
           }}
           onClose={() => setConfirmSingle(false)}

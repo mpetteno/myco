@@ -30,7 +30,7 @@ test('preserved draft and correction panels have distinct IDs, help references a
   await click('Edit bed');
   await click('Settings');
   await click('Back to garden');
-  await switchPage('inspect');
+  await switchPage('actualState');
   await inspectAction('Correct record');
   await click('Select fixture bed');
   await click('Edit bed');
@@ -70,7 +70,7 @@ test('Garden settings changes draft size with existing validation and Undo', asy
   assert.equal(document.querySelector('dialog'), null);
   assert.equal(canvasProps('garden').dimensions.widthCm, 620);
   assert.equal(f().drafts[0].document.dimensions.widthCm, 620);
-  assert.equal(f().historyEvents[0].document.dimensions.widthCm, 500);
+  assert.equal(f().records[0].scene.dimensions.widthCm, 500);
   await click('Undo');
   assert.equal(canvasProps('garden').dimensions.widthCm, 500);
 });
@@ -146,7 +146,7 @@ test('garden toolbar panels replace each other and return focus the same way in 
     assert.equal(visible('aside[aria-label="Garden summary"]').length, 0);
     await closeDialog();
     if (activityTool === 'History')
-      await act(async () => canvasProps('garden').selection.onSelect(null, { activate: false }));
+      await act(async () => canvasProps('garden').selection.onSelect(null, { openDetails: false }));
   }
   await click('Add bed');
   assert.equal(document.querySelector('dialog'), null);
@@ -164,17 +164,17 @@ test('Garden and bed summaries open beside their drawings', async () => {
   await editDraft();
   await click('Summary');
   const summary = button('Summary');
-  const gardenRecap = document.getElementById(summary.getAttribute('aria-controls'));
-  assert.equal(gardenRecap.getAttribute('aria-label'), 'Garden summary');
-  assert.match(gardenRecap.querySelector('section[aria-label="Mulch estimates"]').textContent, /Straw50 L · 2 kg/);
+  const gardenTotals = document.getElementById(summary.getAttribute('aria-controls'));
+  assert.equal(gardenTotals.getAttribute('aria-label'), 'Garden summary');
+  assert.match(gardenTotals.querySelector('section[aria-label="Mulch estimates"]').textContent, /Straw50 L · 2 kg/);
   assert.equal(summary.getAttribute('aria-pressed'), 'true');
   assert.equal(document.querySelector('dialog'), null);
   assert.ok(canvasProps('garden'));
   await click('Summary');
-  assert.equal(document.getElementById(gardenRecap.id), null);
+  assert.equal(document.getElementById(gardenTotals.id), null);
   await click('Summary');
   await click('Select fixture bed');
-  assert.equal(document.getElementById(gardenRecap.id), null);
+  assert.equal(document.getElementById(gardenTotals.id), null);
   await click('Bed summary');
   let toggle = button('Bed summary');
   let panel = document.getElementById(toggle.getAttribute('aria-controls'));
@@ -225,7 +225,7 @@ test('garden Summary estimates compost needs and bin output for the displayed la
   ];
   await open({
     drafts: [draft('draft-a', 'Spring', { ...garden, beds, composters: [cube, cylinder] })],
-    historyEvents: layouts.map(({ date, beds, composters }) => record(date, date, { ...garden, beds, composters })),
+    records: layouts.map(({ date, beds, composters }) => record(date, date, { ...garden, beds, composters })),
   });
 
   function expectTotals(values) {
@@ -250,7 +250,7 @@ test('garden Summary estimates compost needs and bin output for the displayed la
   await click('Bed summary');
   assert.equal(visible('aside section[aria-label="Compost"]').length, 0);
 
-  await switchPage('inspect');
+  await switchPage('actualState');
   for (const { date, values } of layouts) {
     await calendar();
     await change(visible('aside[aria-label="Calendar"] input[type="date"]')[0], date);
@@ -268,7 +268,7 @@ test('Actual state uses the same summary sidebar and keeps the selected record',
     beds: [documentaryBed],
     dimensions: { widthCm: 400, lengthCm: 500 },
   });
-  await open({ historyEvents: [past, record('later', '2026-01-02')] });
+  await open({ records: [past, record('later', '2026-01-02')] });
   await calendar();
   await change(visible('aside[aria-label="Calendar"] input[type="date"]')[0], past.date);
   await click('Summary');

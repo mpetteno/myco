@@ -1,4 +1,4 @@
-import type { ReferenceRow, ReferenceTable } from '@/domain/catalogue/referenceModel';
+import type { ReferenceRow, ReferenceTable } from '@/domain/catalogue/referenceTables';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 
@@ -23,7 +23,7 @@ export function ReferenceEntryActions({ row, section, isAdmin, title, onOpen, on
     <>
       {section === 'plant_cultivars' ? (
         <Button variant="secondary" data-detail-entry={row.id} onClick={() => onOpen(row)}>
-          {t(isAdmin ? 'catalogue.edit' : 'translation.view')}
+          {t(isAdmin ? 'catalogue.edit' : 'catalogue.view')}
         </Button>
       ) : (
         isAdmin && (

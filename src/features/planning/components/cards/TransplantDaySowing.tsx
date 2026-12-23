@@ -6,8 +6,8 @@ import {
 } from '@/domain/activities/transplantReadiness';
 import type { SowingWindowIssue } from '@/domain/activities/transplantReadiness';
 import type { ActivityTiming } from '@/domain/advice/activityTiming';
-import { plantSelectionKey } from '@/domain/layout/plantingPlan';
-import type { SeedbedPlanLine } from '@/domain/seedbed/recordedSeedbed';
+import { cropSelectionKey } from '@/domain/layout/cropSnapshot';
+import type { SeedbedLine } from '@/domain/seedbed/recordedSeedbed';
 import { seedbedRecommendation } from '@/domain/seedbed/seedbed';
 import { usePlannerActions, usePlannerView } from '@/features/planning/hooks/plannerContext';
 import type { TransplantDay } from '@/features/planning/types/transplantDays';
@@ -20,7 +20,7 @@ import { formatDay } from '@/shared/units/days';
 
 type Props = {
   entry: TransplantDay;
-  line: SeedbedPlanLine;
+  line: SeedbedLine;
   /** How many of the day's plants come from the seedbed. */
   count: number;
 };
@@ -28,40 +28,42 @@ type Props = {
 /** The sowing behind one day of a transplant card: when to sow, the sowing it is linked to, and planning a new one. */
 export function TransplantDaySowing({ entry, line, count }: Props) {
   const { t, locale } = useI18n();
-  const { garden, today, reference, disabled, needsDraftSave, baseRows, sowings, newDatedSowing } = usePlannerView();
+  const { garden, today, reference, disabled, needsDraftSave, plannedRows, sowings, newDatedSowing } = usePlannerView();
   const { changeRow, revealActivity, linkSowing } = usePlannerActions();
-  const [window] = sowingWindowsForTransplant(entry.date, [line], reference.references);
+  const [sowingWindow] = sowingWindowsForTransplant(entry.date, [line], reference.references);
   const estimate =
-    reference.loaded && window?.window
-      ? seedbedTiming(garden, { type: 'seedbed_sowing', seedbedPlan: [line] }, reference.references, {
+    !reference.loading && sowingWindow?.window
+      ? seedbedTiming(garden, { type: 'seedbed_sowing', seedbedLines: [line] }, reference.references, {
           from: today,
-          readiness: combineReadiness([window]),
+          readiness: combineReadiness([sowingWindow]),
         })
       : undefined;
   const suggested = estimate?.suggestedDay;
-  const missingKey = noSuggestionKey(window?.issue, estimate, reference.loaded);
+  const missingKey = noSuggestionKey(sowingWindow?.issue, estimate, !reference.loading);
   const noSuggestion = missingKey ? t(missingKey) : undefined;
-  const cropKey = plantSelectionKey(line.crop);
+  const cropKey = cropSelectionKey(line.crop);
   const options = sowings.filter(
-    (sowing) => sowing.lines.length === 1 && plantSelectionKey(sowing.lines[0].crop) === cropKey,
+    (sowing) => sowing.lines.length === 1 && cropSelectionKey(sowing.lines[0].crop) === cropKey,
   );
   const linked = options.find((sowing) => (sowing.batchId ?? sowing.id) === entry.batch.sowingBatchId);
   const outside =
-    linked?.date && window?.window && (linked.date < window.window.start || linked.date > window.window.end);
+    linked?.date &&
+    sowingWindow?.window &&
+    (linked.date < sowingWindow.window.start || linked.date > sowingWindow.window.end);
   const source = line.sources[0];
   const recommendation = seedbedRecommendation(count, line.crop, reference.references);
   const canLink = !disabled && (entry.status === 'draft' || !needsDraftSave);
   return (
-    <section className={detailCard} aria-label={t('timeline.sowingForTransplant')}>
+    <section className={detailCard} aria-label={t('planning.sowingForTransplant')}>
       <p>
         {suggested
-          ? t('timeline.suggestedSowingForTransplant', { date: formatDay(suggested, locale) })
-          : t('timeline.sowingDateManual')}
+          ? t('planning.suggestedSowingForTransplant', { date: formatDay(suggested, locale) })
+          : t('planning.sowingDateManual')}
       </p>
       {!suggested && noSuggestion && <p className={subduedText}>{noSuggestion}</p>}
       {outside && (
         <p role="status" className={warningText}>
-          {t('timeline.linkedSowingOutsideWindow')}
+          {t('planning.linkedSowingOutsideWindow')}
         </p>
       )}
       {linked && (
@@ -73,30 +75,30 @@ export function TransplantDaySowing({ entry, line, count }: Props) {
           onClick={() => revealActivity(linked.id)}
         >
           {linked.date
-            ? t('timeline.openLinkedSowingDate', { date: formatDay(linked.date, locale) })
-            : t('timeline.openLinkedSowing')}
+            ? t('planning.openLinkedSowingOn', { date: formatDay(linked.date, locale) })
+            : t('planning.openLinkedSowing')}
         </Button>
       )}
-      {entry.batch.sowingBatchId && !linked && <p role="status">{t('timeline.linkedSowingUnavailable')}</p>}
+      {entry.batch.sowingBatchId && !linked && <p role="status">{t('planning.linkedSowingUnavailable')}</p>}
       {options.length > 0 && (
         <label className="block">
-          {t('timeline.useExistingSowing')}
+          {t('planning.useExistingSowing')}
           <Select
             className="mt-1 w-full"
             disabled={!canLink}
             value={linked ? (linked.batchId ?? linked.id) : ''}
             onChange={(event) => {
               const id = event.target.value;
-              const draft = baseRows.find((row) => row.activityType === 'seedbed_sowing' && row.id === id);
+              const draft = plannedRows.find((row) => row.activityType === 'seedbed_sowing' && row.id === id);
               if (draft && !draft.sowingBatchId)
-                changeRow(draft.id, { sowingBatchId: draft.id, seedbedPlan: draft.seedbedPlan });
+                changeRow(draft.id, { sowingBatchId: draft.id, seedbedLines: draft.seedbedLines });
               void linkSowing(entry, id || undefined);
             }}
           >
-            <option value="">{t('timeline.noLinkedSowing')}</option>
+            <option value="">{t('planning.noLinkedSowing')}</option>
             {options.map((sowing) => (
               <option key={sowing.id} value={sowing.batchId ?? sowing.id}>
-                {sowing.date ? formatDay(sowing.date, locale) : t('timeline.calendarUndated')} · {sowing.title} ·{' '}
+                {sowing.date ? formatDay(sowing.date, locale) : t('planning.undated')} · {sowing.title} ·{' '}
                 {sowing.lines[0].planned}
               </option>
             ))}
@@ -105,12 +107,12 @@ export function TransplantDaySowing({ entry, line, count }: Props) {
       )}
       {(!linked || options.length > 1) && source && (
         <>
-          {reference.loaded && <p>{t('seedbed.survivalSuggestion', recommendation)}</p>}
+          {!reference.loading && <p>{t('seedbed.survivalSuggestion', recommendation)}</p>}
           <Button
             type="button"
             width="auto"
             variant="secondary"
-            disabled={!canLink || !reference.loaded}
+            disabled={!canLink || reference.loading}
             onClick={() => {
               const row = newDatedSowing({
                 ...line,
@@ -121,7 +123,7 @@ export function TransplantDaySowing({ entry, line, count }: Props) {
               void linkSowing(entry, row.sowingBatchId, row);
             }}
           >
-            {t('timeline.planTransplantSowing')}
+            {t('planning.planSowing')}
           </Button>
         </>
       )}

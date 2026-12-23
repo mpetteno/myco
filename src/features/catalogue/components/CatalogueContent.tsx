@@ -3,7 +3,7 @@ import { use, useState, useRef } from 'react';
 import { useCatalogueAdmin } from '@/features/catalogue/hooks/useCatalogueAdmin';
 import { MulchCataloguePanel } from '@/features/catalogue/mulch-materials/components/MulchCataloguePanel';
 import { PlantCataloguePanel } from '@/features/catalogue/plants/components/PlantCataloguePanel';
-import { GroundCataloguePanel } from '@/features/catalogue/products/components/GroundCataloguePanel';
+import { ProductCataloguePanel } from '@/features/catalogue/products/components/ProductCataloguePanel';
 import { ReferenceCataloguePanel } from '@/features/catalogue/reference/components/ReferenceCataloguePanel';
 import { SeedMixturePanel } from '@/features/catalogue/seed-mixtures/components/SeedMixturePanel';
 import { CatalogueTransferPanel } from '@/features/catalogue/transfer/components/CatalogueTransferPanel';
@@ -31,7 +31,7 @@ export type CatalogueContentProps = { onBack: () => void; backLabel?: string };
 
 export function CatalogueContent({ onBack, backLabel }: CatalogueContentProps) {
   const { t } = useI18n();
-  const phone = usePhoneLayout();
+  const phoneLayout = usePhoneLayout();
   const navigation = useWorkspaceNavigation();
   const [section, setSection] = useState<CatalogueSectionId>('families');
   const [visited, setVisited] = useState<readonly CatalogueSectionId[]>(['families']);
@@ -45,12 +45,12 @@ export function CatalogueContent({ onBack, backLabel }: CatalogueContentProps) {
   const { label, group } = catalogueSection(section);
   // A detail takes over Back while it is open.
   const back = detailBack ?? {
-    label: backLabel ?? t('catalogue.backToGardens'),
-    onClick: () => navigation.request(onBack),
+    label: backLabel ?? t('gardens.back'),
+    onClick: () => navigation.requestLeave(onBack),
   };
   function choose(next: CatalogueSectionId) {
     if (next === section) return;
-    navigation.request(() => {
+    navigation.requestLeave(() => {
       positions.current[section] = scroller.current?.scrollTop ?? 0;
       setVisited((current) => (current.includes(next) ? current : [...current, next]));
       setSection(next);
@@ -72,15 +72,15 @@ export function CatalogueContent({ onBack, backLabel }: CatalogueContentProps) {
       <div ref={scroller} data-page-scroll className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
         <div
           className={
-            phone
+            phoneLayout
               ? 'phone-content space-y-6'
               : 'mx-auto max-w-4xl space-y-5 p-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:p-6'
           }
         >
-          {phone && !detailBack && (
+          {phoneLayout && !detailBack && (
             <Select
               className="w-full"
-              aria-label={t('translation.sections')}
+              aria-label={t('catalogue.sections')}
               value={section}
               values={catalogueSectionIds}
               onChoose={choose}
@@ -99,7 +99,7 @@ export function CatalogueContent({ onBack, backLabel }: CatalogueContentProps) {
             </Select>
           )}
           <AdminCheckAlert />
-          {!phone && (
+          {!phoneLayout && (
             <>
               <Hint size="sm">{t('catalogue.description')}</Hint>
               <CatalogueNavigation
@@ -115,7 +115,7 @@ export function CatalogueContent({ onBack, backLabel }: CatalogueContentProps) {
             ref={heading}
             tabIndex={-1}
             id="catalogue-heading"
-            className={phone ? 'sr-only focus:outline-none' : 'text-lg font-semibold focus:outline-none'}
+            className={phoneLayout ? 'sr-only focus:outline-none' : 'text-lg font-semibold focus:outline-none'}
           >
             {t(label)}
           </h2>
@@ -146,7 +146,7 @@ function SectionPanel({ section, onImported }: { section: CatalogueSectionId; on
   if (section === 'families' || section === 'plants') return <PlantCataloguePanel section={section} />;
   if (section === 'seed_mixtures') return <SeedMixturePanel />;
   if (section === 'materials') return <MulchCataloguePanel />;
-  if (section === 'products' || section === 'product_categories') return <GroundCataloguePanel section={section} />;
+  if (section === 'products' || section === 'product_categories') return <ProductCataloguePanel section={section} />;
   if (section === 'transfer') return <CatalogueTransferPanel onImported={onImported} />;
   return <ReferenceCataloguePanel section={section} />;
 }

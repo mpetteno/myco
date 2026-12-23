@@ -1,5 +1,5 @@
 import type { CareReference } from '@/domain/advice/suggestionEngine';
-import { plantSelectionKey } from '@/domain/layout/plantingPlan';
+import { cropSelectionKey } from '@/domain/layout/cropSnapshot';
 import { careGroups, hasCareValue } from '@/features/advice/utils/cropCare';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import { useI18n } from '@/shared/i18n/I18nProvider';
@@ -16,7 +16,7 @@ export function CropCare({ care }: { care: readonly CareReference[] }) {
   );
   const firstCrop = entries[0];
   if (!firstCrop) return null;
-  const names = entries.map(({ crop: plant }) => display.plant(plant));
+  const names = entries.map(({ crop }) => display.crop(crop));
   return (
     <Disclosure
       title={t('planning.careDetails')}
@@ -27,7 +27,7 @@ export function CropCare({ care }: { care: readonly CareReference[] }) {
       ) : (
         entries.map((entry, index) => (
           <Disclosure
-            key={plantSelectionKey(entry.crop)}
+            key={cropSelectionKey(entry.crop)}
             inline
             title={names[index]}
             className="border-b border-stone-200 last:border-b-0 dark:border-stone-700"

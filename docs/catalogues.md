@@ -87,15 +87,15 @@ The plant catalogue, the reference data, the mulch materials and the seed
 mixtures read each table with its own list of columns and check each column as
 they read it (`shared/supabase/rows.ts`): a row in a wrong shape fails the read
 with its column's name. The products catalogue and the translations are not
-checked yet: their rows are cast to their types. Crops, families and varieties
+checked yet: their rows are cast to their types. Crops, families and cultivars
 are read only by the plant catalogue, under the app's names
 (`features/catalogue/api/catalogueRepository.ts`). The reference tables keep
 their column names (`features/catalogue/reference/api/referenceRepository.ts`),
 and the reference data is read with the plant catalogue it describes, the copy
 the plants query holds, so the editors and the Crops list show the same crops
-(`features/catalogue/hooks/useWithPlants.ts`). The crop
+(`features/catalogue/hooks/useWithPlantCatalogue.ts`). The crop
 editor and the shared reference editor, whose forms are keyed by column, take
-crops, families and varieties under their column names from
+crops, families and cultivars under their column names from
 `features/catalogue/utils/catalogueColumns.ts`.
 
 Administrator membership is managed through a trusted database connection or
@@ -132,8 +132,8 @@ production's IDs, so saved snapshots in new gardens reference the same entries
 as production. The database's checks stay on, so a file that breaks one is
 refused as a whole. Administrators, gardens and
 accounts are not part of the file. Photo paths are cleared. The file carries
-`formatVersion: 3`, and the import refuses any other version (a format 2 file is
-converted first; see the transfer guide). After an import the
+`formatVersion: 1`, and the import refuses any other version (a file of the older
+formats 2 and 3 is converted first; see the transfer guide). After an import the
 app loads the catalogue translations again, so names in other languages are the
 imported ones.
 
@@ -174,14 +174,14 @@ Open it in an ordinary account to verify browsing without editing controls.
 The hierarchy is **Family → Crop
 → Cultivar**, for example **Cucurbitaceae → Watermelon → Crimson Sweet**. A crop
 can carry an optional scientific name; botanical species are not another table.
-Select a crop without specifying a cultivar when the variety is unknown.
+Select a crop without specifying a cultivar when it is unknown.
 
 The catalogue has visible **Plants** and **Mulch** groups. Plants contains crops,
 families, cultivars, and seed mixtures. Mulch contains materials, with category
 configuration available to administrators. Editor **Calendar → Open full calendar → Seasonal guidance** opens the
 calendar; administrators manage profiles and coverage under its **Calendar settings**. One
 shared form, the reference editor (`features/catalogue/reference`), serves four tables:
-creating a variety (editing one opens the crop editor), mulch categories, calendar
+creating a cultivar (editing one opens the crop editor), mulch categories, calendar
 profiles and calendar coverage. Select a crop or cultivar
 name, or **View details**, to open one page containing its identity, spacing, notes,
 **Care guidance**, **Planting depths**, **Companions**, **Rotation rules** and **Growing
@@ -239,7 +239,7 @@ inherit by planting method (`effectiveGuidance` and `effectiveDepths` in
 `domain/catalogue/cropGuidance.ts`). Rotation and companion rules inherit from the crop and family, with optional
 cultivar-specific relationships. Guidance changes advance the owning crop/cultivar revision. Saved planting
 references include optional cultivar ID, name and revision alongside the crop
-identity and resolved spacing. Recaps distinguish cultivars.
+identity and resolved spacing. Summaries distinguish cultivars.
 
 Care guidance records sunlight, shade tolerance, rotation interval, organic-feed
 level, feeding in planting holes, monthly feeding, watering changes before harvest
@@ -256,13 +256,13 @@ entries. Each activity/method entry owns zero or more month windows. Ranges may
 cross December and may be disjoint. A cultivar entry replaces its crop's matching
 activity/method entry; an explicitly empty entry means that activity does not
 apply. Missing entries mean unknown. The planting window, activity timing, the
-care references and the growing calendar's list of crops find a crop's entries
+care references and the Seasonal guidance screen's list of crops find a crop's entries
 and their months through one lookup, `cropCalendar` in
 `domain/catalogue/plantingCalendar.ts`. Two readers still look them up on their
 own: the crop editor's calendar rows (`calendarRows` in
-`features/catalogue/plants/utils/cropDraft.ts`) and the growing calendar's
+`features/catalogue/plants/utils/cropDraft.ts`) and the Seasonal guidance screen's
 entry item (`entryWindows` and `activeInMonth` in
-`features/catalogue/growing-calendar/utils/growingCalendar.ts`). Calendar entries are
+`features/catalogue/seasonal-guidance/utils/calendarOwners.ts`). Calendar entries are
 saved only through the crop editor's `save_crop` RPC, which checks each entry's
 revision and replaces its windows in the same transaction. Direct window writes
 are denied even to catalogue administrators.
@@ -375,7 +375,7 @@ plant snapshots. They store their own density in g/m². Catalogue changes never
 rewrite saved area composition or history. See [Unified areas](areas.md).
 
 
-## Navigation and growing calendar
+## Navigation and seasonal guidance
 
 The top-right **Menu** contains **Gardens**, **Catalogue**, **Help** and
 **Account**, plus **Calendar** when a garden is open.
@@ -405,15 +405,15 @@ Visits between Catalogue and Calendar unwind in reverse order and preserve the
 mounted editor; the browser's Back follows the same order. Back keeps its
 destination in an accessible label and tooltip.
 
-Calendar opens Work first. Choose **Seasonal guidance** for the current month and all catalogue crops. Use
-month arrows, **Today**, crop/variety search, and activity filtering; **In this garden**
+Calendar opens Activities first. Choose **Seasonal guidance** for the current month and all catalogue crops. Use
+month arrows, **Today**, crop/cultivar search, and activity filtering; **In this garden**
 restricts results to crops in the latest saved garden plan, including mixtures.
-**Annual view** shows all twelve months. Variety results apply cultivar overrides
+**Annual view** shows all twelve months. Cultivar results apply cultivar overrides
 and label inherited activities. Crop details expose the existing care, depth, and
 calendar editor. Month fields use month names. Regional coverage follows the active
 garden; an explicit reference-profile choice is available when coverage is missing.
 **Refresh calendar** reads again every part of the catalogue on screen: the calendars,
-their coverage and windows, the crops and varieties, and the translated names. The
+their coverage and windows, the crops and cultivars, and the translated names. The
 calendar on screen stays while it reads. A Refresh that fails says so above it until
 Refresh is pressed again; a read the app makes on its own fails quietly while the
 calendar is shown. This is recurring seasonal guidance rather than a dated work or
@@ -447,7 +447,7 @@ Catalogue lists share one translated access message: administrators see “Share
 
 Living mulch opens the matching crop or cultivar with normal permissions and preserves the originating mulch-list context.
 
-The Work view contains dated tasks and completed records across accessible
+The Activities view contains dated activities and completed records across accessible
 gardens, without changing the active editor. Seasonal guidance remains regional.
 Its **Plan an activity** action opens work planning with a suggested title.
 Choose or create a draft if prompted. Schedule the activity from the planner,

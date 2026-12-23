@@ -33,7 +33,7 @@ export function GeometryForm({ id, value, container, gridCm, size = false, onSav
   const { t } = useI18n();
   const errorId = useScopedId(`${id}-error`);
   const [fields, setFields] = useState(() =>
-    Object.fromEntries(Object.entries(value).map(([key, n]) => [key, String(n)])),
+    Object.fromEntries(Object.entries(value).map(([key, sizeCm]) => [key, String(sizeCm)])),
   );
   // Whether the last press saved the geometry, and why it was refused.
   const [updated, setUpdated] = useState(false);
@@ -64,17 +64,17 @@ export function GeometryForm({ id, value, container, gridCm, size = false, onSav
           setUpdated(false);
           const next = { ...value };
           for (const key of keys) {
-            const n = Number(fields[key]);
+            const entered = Number(fields[key]);
             if (
               !fields[key]?.trim() ||
-              !Number.isSafeInteger(n) ||
-              n % gridCm !== 0 ||
-              n < (key === 'widthCm' || key === 'lengthCm' ? gridCm : 0)
+              !Number.isSafeInteger(entered) ||
+              entered % gridCm !== 0 ||
+              entered < (key === 'widthCm' || key === 'lengthCm' ? gridCm : 0)
             ) {
               setRefusal({ key: 'editor.geometryInvalid' });
               return;
             }
-            next[key] = n;
+            next[key] = entered;
           }
           const problem = onSave(next);
           setRefusal(problem);

@@ -1,8 +1,8 @@
 import type {
   RelationshipGroupKind,
   RelationshipRow,
-  RelationshipScope,
-} from '@/features/catalogue/plants/types/relationshipScope';
+  RelationshipListContext,
+} from '@/features/catalogue/plants/types/relationshipListContext';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { SelectField } from '@/shared/ui/SelectField';
@@ -10,7 +10,7 @@ import { SelectField } from '@/shared/ui/SelectField';
 import { RelationshipEntry } from './RelationshipEntry';
 
 type Props = {
-  scope: RelationshipScope;
+  context: RelationshipListContext;
   group: RelationshipGroupKind;
   other: RelationshipGroupKind;
   rows: readonly RelationshipRow[];
@@ -18,15 +18,15 @@ type Props = {
   automaticTarget?: string;
 };
 
-export function RelationshipGroup({ scope, group, other, rows, automaticTarget }: Props) {
+export function RelationshipGroup({ context, group, other, rows, automaticTarget }: Props) {
   const { t } = useI18n();
-  const { table, targets, editable, pending, name } = scope;
+  const { table, linkChoices, editable, pending, name } = context;
   const selected = rows
     .filter((row) => !row.removed && row.values.relationship === group.value)
     .sort((a, b) => name(a.values.target).localeCompare(name(b.values.target)));
   const removed = rows.filter((row) => row.removed && row.values.relationship === group.value);
   const automaticInGroup = automaticTarget !== undefined;
-  const choices = targets.filter(
+  const choices = linkChoices.filter(
     (target) => !selected.some((row) => row.values.target === target.value) && target.value !== automaticTarget,
   );
   const groupId = `${table}-${group.value}`;
@@ -49,7 +49,7 @@ export function RelationshipGroup({ scope, group, other, rows, automaticTarget }
             </li>
           )}
           {selected.map((row) => (
-            <RelationshipEntry key={row.key} scope={scope} row={row} other={other} />
+            <RelationshipEntry key={row.key} context={context} row={row} other={other} />
           ))}
         </ul>
       ) : (
@@ -68,7 +68,7 @@ export function RelationshipGroup({ scope, group, other, rows, automaticTarget }
                 variant="link"
                 disabled={pending}
                 aria-label={t('catalogue.undoRelationship', { name: name(row.values.target) })}
-                onClick={() => scope.onLink(row.values.target, group.value)}
+                onClick={() => context.onLink(row.values.target, group.value)}
               >
                 {t('catalogue.undo')}
               </Button>
@@ -83,7 +83,7 @@ export function RelationshipGroup({ scope, group, other, rows, automaticTarget }
           value=""
           disabled={pending || !choices.length}
           onChange={(event) => {
-            if (event.target.value) scope.onLink(event.target.value, group.value);
+            if (event.target.value) context.onLink(event.target.value, group.value);
           }}
         >
           <option value="">{t('catalogue.chooseLinkedPlant')}</option>

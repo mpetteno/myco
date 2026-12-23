@@ -1,18 +1,18 @@
 import type { CareReference } from '@/domain/advice/suggestionEngine';
-import { seedbedGrowingDayKeys } from '@/domain/catalogue/referenceModel';
-import type { CareValues } from '@/domain/catalogue/referenceModel';
+import { seedbedGrowingDayKeys } from '@/domain/catalogue/referenceTables';
+import type { CareValues } from '@/domain/catalogue/referenceTables';
 import { careGroups, hasCareValue, careFields } from '@/features/advice/utils/cropCare';
 import {
   useCatalogueText,
   useCatalogueTranslations,
 } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
-import { referenceText } from '@/features/catalogue/reference/utils/referenceText';
+import { storedOptionText } from '@/features/catalogue/reference/utils/storedOptionText';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { subduedText } from '@/shared/ui/classNames';
 
 import { AdviceReasons } from './AdviceReasons';
 
-export function CropCareDetails({ crop: plant, guidance, reasons }: CareReference) {
+export function CropCareDetails({ crop, guidance, reasons }: CareReference) {
   const { t, locale } = useI18n();
   const display = useCatalogueText();
   const translations = useCatalogueTranslations();
@@ -33,21 +33,21 @@ export function CropCareDetails({ crop: plant, guidance, reasons }: CareReferenc
         : t('planning.careDayRange', { min: number.format(min), max: number.format(max) });
     if (typeof value === 'number') return number.format(value);
     if (typeof value === 'string' && key === 'watering_notes') {
-      const entries = translations.data.entries.filter(
+      const entries = translations.translations.entries.filter(
         (entry) =>
           entry.entity === 'plant_guidance' &&
-          entry.context.crop_id === plant.id &&
+          entry.context.crop_id === crop.id &&
           entry.source.watering_notes === value,
       );
       const entry =
-        entries.find((entry) => plant.cultivarId && entry.context.cultivar_id === plant.cultivarId) ??
+        entries.find((entry) => crop.cultivarId && entry.context.cultivar_id === crop.cultivarId) ??
         entries.find((entry) => !entry.context.cultivar_id);
       return entry
         ? display.field('plant_guidance', { id: entry.entry_id, version: entry.source_version }, key, value)
         : value;
     }
     if (typeof value === 'boolean') return t(value ? 'catalogue.label.yes' : 'catalogue.label.no');
-    return referenceText(t, String(value));
+    return storedOptionText(t, String(value));
   }
 
   function careLabel(key: string): string {

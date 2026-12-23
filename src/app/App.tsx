@@ -3,7 +3,7 @@ import { useEffect, useRef } from 'react';
 import type { ReactNode } from 'react';
 
 import { AuthScreen } from '@/features/account/components/AuthScreen';
-import { AuthShell } from '@/features/account/components/AuthShell';
+import { CardScreen } from '@/features/account/components/CardScreen';
 import { PasswordChangeScreen } from '@/features/account/components/PasswordChangeScreen';
 import { UserLanguageProvider } from '@/features/account/components/UserLanguageProvider';
 import { writeActiveGarden } from '@/features/gardens/utils/workspaceSession';
@@ -11,14 +11,14 @@ import { useRetrySession, useSession } from '@/shared/account/SessionProvider';
 import type { Session } from '@/shared/account/sessionStore';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { useAddress } from '@/shared/navigation/AddressProvider';
-import { WorkspaceNavigation } from '@/shared/navigation/WorkspaceNavigation';
+import { WorkspaceNavigationProvider } from '@/shared/navigation/WorkspaceNavigationProvider';
 import { Button } from '@/shared/ui/Button';
 import { ErrorText } from '@/shared/ui/ErrorText';
 import { Hint } from '@/shared/ui/Hint';
 
 import { AccountQueries } from './AccountQueries';
 import { createQueryClient } from './queryClient';
-import { GardensWorkspace } from './shell/GardensWorkspace';
+import { AppShell } from './shell/AppShell';
 
 /** `createClient` makes the store of loaded data of each signed-in person; a test passes its own. */
 export function App({ createClient = createQueryClient }: { createClient?: () => QueryClient }) {
@@ -29,21 +29,21 @@ export function App({ createClient = createQueryClient }: { createClient?: () =>
   if (session === 'loading')
     return beforeWorkspace(
       createClient,
-      <AuthShell title={t('auth.welcome')}>
+      <CardScreen title={t('auth.welcome')}>
         <Hint size="sm" role="status">
           {t('auth.checkingSession')}
         </Hint>
-      </AuthShell>,
+      </CardScreen>,
     );
   if (session === 'failed')
     return beforeWorkspace(
       createClient,
-      <AuthShell title={t('auth.sessionFailed')}>
+      <CardScreen title={t('auth.sessionFailed')}>
         <ErrorText role="alert">{t('auth.sessionUnavailable')}</ErrorText>
         <Button type="button" onClick={retry}>
-          {t('translation.retry')}
+          {t('common.retry')}
         </Button>
-      </AuthShell>,
+      </CardScreen>,
     );
   if (session === 'signed-out' || session.user.mustChangePassword)
     return beforeWorkspace(
@@ -54,7 +54,7 @@ export function App({ createClient = createQueryClient }: { createClient?: () =>
   return (
     <AccountQueries key={user.id} createClient={createClient}>
       <UserLanguageProvider key={user.id}>
-        <GardensWorkspace />
+        <AppShell />
       </UserLanguageProvider>
     </AccountQueries>
   );
@@ -66,7 +66,7 @@ export function App({ createClient = createQueryClient }: { createClient?: () =>
 function beforeWorkspace(createClient: () => QueryClient, page: ReactNode) {
   return (
     <AccountQueries key="nobody" createClient={createClient}>
-      <WorkspaceNavigation destination={null}>{page}</WorkspaceNavigation>
+      <WorkspaceNavigationProvider destination={null}>{page}</WorkspaceNavigationProvider>
     </AccountQueries>
   );
 }

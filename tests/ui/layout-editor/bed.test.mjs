@@ -23,7 +23,7 @@ import {
   setRoot,
   type,
   useBedEditor,
-  WorkspaceNavigation,
+  WorkspaceNavigationProvider,
 } from '../../support/ui/layout-editor.mjs';
 import { inWorkspace } from '../../support/ui/navigation.mjs';
 
@@ -273,7 +273,7 @@ test('a bed opens without a selected area and clicking an area replaces the acti
   assert.equal(button('Focus area').disabled, true);
   const areaId = canvasProps().plan.areas[0].id;
   await click('Settings');
-  await act(async () => canvasProps().selection.onSelect(areaId, { activate: false }));
+  await act(async () => canvasProps().selection.onSelect(areaId, { openDetails: false }));
   assert.ok(document.getElementById('bed-name'));
   assert.equal(document.getElementById('planting-row-count'), null, 'drag selection does not open controls');
   await selectArea();
@@ -319,7 +319,7 @@ test('after an area is removed, the arrow keys to another area keep the bed summ
   );
   assert.equal(canvasProps().plan.areas.length, 1);
   assert.equal(document.getElementById('planting-search'), null);
-  await act(async () => canvasProps().selection.onSelect(second.id, { activate: false }));
+  await act(async () => canvasProps().selection.onSelect(second.id, { openDetails: false }));
   assert.equal(canvasProps().selection.selectedId, second.id);
   assert.equal(document.getElementById('planting-search'), null, 'the arrow keys do not change the panel');
 });
@@ -402,7 +402,9 @@ test('the bed form follows a bed read again, name included, and its name stops a
   setRoot(createRoot(document.getElementById('root')));
   const show = (shown) =>
     act(async () =>
-      root.render(inWorkspace({ WorkspaceNavigation }, createElement(BedForm, { bed: shown, onSave: () => null }))),
+      root.render(
+        inWorkspace({ WorkspaceNavigationProvider }, createElement(BedForm, { bed: shown, onSave: () => null })),
+      ),
     );
   await show(bed);
   const name = document.getElementById('bed-name');
@@ -465,7 +467,7 @@ test('a plan the garden refuses stays unsaved with its reason, and Undo and Redo
   await act(async () => editor().act.updateArea('area-a', { name: 'West', widthCm: bed.widthCm + 50 }));
   assert.deepEqual(offered.at(-1), 'East', 'a plan that does not fit the bed is not offered');
   assert.equal(editor().plan.dirty, true);
-  assert.ok(editor().plan.validation);
+  assert.ok(editor().plan.validationError);
 });
 
 test('an edit back to the saved plan keeps the problem shown', async () => {

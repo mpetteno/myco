@@ -18,7 +18,7 @@ export const italianGuide = {
     gardens: {
       title: 'Creare e gestire gli orti',
       summary:
-        'Ogni orto raccoglie la disposizione delle prode, le bozze, il semenzaio e lo storico dei lavori. Imposta la posizione per ottenere indicazioni regionali.',
+        'Ogni orto raccoglie la disposizione delle prode, le bozze, il semenzaio e la cronologia dei lavori. Imposta la posizione per ottenere indicazioni regionali.',
       details: [
         'Scegli Crea un orto e inserisci nome, larghezza, lunghezza e regione. La città è facoltativa. Le misure seguono una griglia di 5 cm.',
         'In Stato attuale, seleziona il nome dell’orto per aprirne un altro o crearne uno nuovo. Usa Aggiorna gli orti per trovare gli orti appena condivisi con te.',
@@ -30,13 +30,13 @@ export const italianGuide = {
     phone: {
       title: 'Orientarsi nell’app sul telefono',
       summary:
-        'Il Riepilogo mostra l’ultimo stato registrato dell’orto, con le prode, le compostiere e i lavori completati di recente.',
+        'La Panoramica mostra l’ultimo stato registrato dell’orto, con le prode, le compostiere e i lavori completati di recente.',
       details: [
         'Scegli Vedi mappa dell’orto o Semenzaio per consultare lo stato registrato. Apri una proda dall’elenco per vedere le sue aree oppure scegli Vedi mappa della proda per aprire il disegno.',
         'Apri Attività per vedere i lavori in ritardo, quelli di oggi e quelli in arrivo. Passa a Completate per rivedere quelli svolti. Apri un’attività pianificata per leggere le istruzioni, vedere l’anteprima o registrarne l’esecuzione.',
-        'Usa Note per aprire il taccuino. Nel Riepilogo, Azioni dell’orto apre le Bozze e le Impostazioni dell’orto. Il calendario completo è in Menu → Calendario.',
+        'Usa Note per aprire il taccuino. Nella Panoramica, Azioni dell’orto apre le Bozze e le Impostazioni dell’orto. Il calendario completo è in Menu → Calendario.',
       ],
-      keywords: 'telefono cellulare riepilogo mappa schede azioni agenda mobile',
+      keywords: 'telefono cellulare panoramica riepilogo mappa schede azioni agenda mobile',
     },
     sharing: {
       title: 'Condividere un orto e recuperare le modifiche',
@@ -143,11 +143,11 @@ export const italianGuide = {
     advice: {
       title: 'Consultare i consigli su colture e date',
       summary:
-        'I consigli combinano il calendario regionale, i riferimenti del catalogo e lo storico registrato. Usali per confrontare le colture e scegliere quando lavorare.',
+        'I consigli combinano il calendario regionale, i riferimenti del catalogo e la cronologia registrata. Usali per confrontare le colture e scegliere quando lavorare.',
       details: [
         'In una bozza, apri Consigli per vedere i prossimi lavori e le idee per le colture. In una proda, seleziona un’area e apri Consigli per confrontare proposte, motivazioni, cronologia del terreno e cure. Puoi sostituire una coltura con una di quelle proposte se rispetta la disposizione dell’area.',
         'Cambia la data dei consigli per pianificare in anticipo. La rotazione usa le colture registrate sullo stesso terreno. Nei periodi senza registrazioni, la rotazione precedente è sconosciuta.',
-        'Il browser calcola le idee per le colture a partire dalla bozza corrente, dai riferimenti e dallo storico caricati. Le proposte e la data dei consigli sono temporanee. Quando applichi una proposta, la modifica alla bozza viene salvata automaticamente.',
+        'Il browser calcola le idee per le colture a partire dalla bozza corrente, dai riferimenti e dalla cronologia caricati. Le proposte e la data dei consigli sono temporanee. Quando applichi una proposta, la modifica alla bozza viene salvata automaticamente.',
         'Pianifica bozza mostra i prossimi periodi regionali utili e i tempi di crescita in semenzaio, se disponibili. Se manca un periodo comune, controlla le date per ciascuna coltura e scegli manualmente.',
         'Se sono disponibili dati lunari, il calendario evidenzia i giorni che corrispondono alla Preferenza lunare della coltura o della varietà. Puoi scegliere un’altra data in base al meteo, al terreno, alla maturità e alle piantine disponibili.',
       ],
@@ -171,7 +171,7 @@ export const italianGuide = {
     preparation: {
       title: 'Pianificare la preparazione della proda e le cure',
       summary:
-        'In Pianifica bozza, apri l’attività di preparazione della proda per controllare i tempi, lo storico del terreno e l’eventuale suggerimento per un ammendante.',
+        'In Pianifica bozza, apri l’attività di preparazione della proda per controllare i tempi, la cronologia del terreno e l’eventuale suggerimento per un ammendante.',
       details: [
         'La data di preparazione vale per tutta la proda. Myco propone date da 10 a 15 giorni prima del primo trapianto con piante assegnate o, se non ci sono trapianti, della prima semina diretta con una data.',
         'Controlla l’ammendante proposto e la quantità stimata per la proda o l’area. Applica il suggerimento per aggiungere una voce modificabile alla lista delle operazioni, oppure scegli una categoria e inserisci la quantità.',
@@ -185,15 +185,15 @@ export const italianGuide = {
         'Il Calendario mostra il lavoro per data e permette di visitare l’orto nel tempo. Le indicazioni stagionali mostrano i periodi di coltivazione che si ripetono ogni anno nella regione.',
       details: [
         'In Stato attuale, apri il Calendario, scegli una data o mostra la griglia mensile. Seleziona una voce per esaminare la versione pianificata o registrata. Il calendario di una proda include anche i lavori per tutto l’orto.',
-        'Scegli Apri il calendario completo o Menu → Calendario. In Lavori puoi filtrare per orto, proda, stato o attività. Usa Tutte le date, consulta il mese o scegli un giorno. L’elenco parte dalle date più recenti. In stagione di raccolta indica quali colture controllare per verificare la maturità.',
-        'Usa Pianifica attività in Lavori per partire dalla data selezionata. Se non hai una bozza aperta, scegline una. Puoi rivedere il lavoro proposto o aggiungere un’attività.',
+        'Scegli Apri il calendario completo o Menu → Calendario. In Attività puoi filtrare per orto, proda, stato o attività. Usa Tutte le date, consulta il mese o scegli un giorno. L’elenco parte dalle date più recenti. In stagione di raccolta indica quali colture controllare per verificare la maturità.',
+        'Nella scheda Attività, usa Pianifica attività per partire dalla data selezionata. Se non hai una bozza aperta, scegline una. Puoi rivedere il lavoro proposto o aggiungere un’attività.',
         'In Indicazioni stagionali, passa dalla vista mensile a quella annuale e filtra per coltura, varietà o attività. In questo orto limita l’elenco alle colture dell’orto. Se la tua regione non è coperta, scegli un calendario di riferimento disponibile.',
-        'Chi possiede l’orto può attivare la sincronizzazione da Lavori e aggiungere il link di sola lettura a Google Calendar o Apple Calendar. Sul telefono, la sincronizzazione è nel menu Strumenti. Puoi sostituire il link o disattivare la sincronizzazione.',
+        'Chi possiede l’orto può attivare la sincronizzazione da Attività e aggiungere il link di sola lettura a Google Calendar o Apple Calendar. Sul telefono, la sincronizzazione è nel menu Strumenti. Puoi sostituire il link o disattivare la sincronizzazione.',
       ],
       keywords: 'agenda eventi mese anno planning periodo maturazione raccolta calendario stagionale ripeness work',
     },
     history: {
-      title: 'Esaminare e correggere lo storico',
+      title: 'Esaminare e correggere la cronologia',
       summary:
         'Stato attuale mostra l’ultima disposizione completata alla data selezionata. Il pannello Cronologia in Bozze ti permette di confrontarla con il progetto.',
       details: [
@@ -223,7 +223,7 @@ export const italianGuide = {
       details: [
         'Apri Note o aggiungi una nota dall’orto, da una proda, da un’area, da una compostiera o dal semenzaio. Scegli la data, il luogo ed eventualmente una categoria. Scrivi la nota e, se vuoi, scatta o scegli una foto.',
         'Usa i filtri del taccuino per trovare le osservazioni. Usa i comandi di modifica o eliminazione sulla nota. Il luogo registrato nella nota rimane visibile anche se l’elemento viene rimosso.',
-        'Apri la mappa dell’orto in Stato attuale e aggiungi una compostiera. Selezionala per vedere capacità e storico del riempimento, modificare i dati o rimuoverla. Scegli una percentuale e usa Salva livello di riempimento.',
+        'Apri la mappa dell’orto in Stato attuale e aggiungi una compostiera. Selezionala per vedere capacità e cronologia del riempimento, modificare i dati o rimuoverla. Scegli una percentuale e usa Salva livello di riempimento.',
       ],
       keywords: 'diario taccuino osservazioni foto immagine fotocamera filtro compost compostiera riempimento capacità',
     },

@@ -129,12 +129,12 @@ test('a bed resize gives the resized bed or the message of its refusal', () => {
   const source = { ...bed, xCm: 100, yCm: 100, areaPlan: areaPlan(rows()) };
   const neighbour = { ...bed, id: 'other', xCm: 200, yCm: 100 };
   const surroundings = { garden: { widthCm: 500, lengthCm: 500 }, beds: [source, neighbour] };
-  assert.deepEqual(model.getResizedBed(source, 'middle-right', { xCm: 210, yCm: 200 }, surroundings), {
+  assert.deepEqual(model.resizedBed(source, 'middle-right', { xCm: 210, yCm: 200 }, surroundings), {
     error: { key: 'editor.bedOverlap' },
   });
-  const accepted = model.getResizedBed(source, 'middle-right', { xCm: 190, yCm: 200 }, surroundings);
+  const accepted = model.resizedBed(source, 'middle-right', { xCm: 190, yCm: 200 }, surroundings);
   assert.equal(accepted.bed.widthCm, 90);
-  assert.equal(model.getResizedBed(source, 'middle-right', { xCm: Number.NaN, yCm: 200 }, surroundings), null);
+  assert.equal(model.resizedBed(source, 'middle-right', { xCm: Number.NaN, yCm: 200 }, surroundings), null);
 });
 
 test('a garden edit refuses with a message, and needs no translator', () => {

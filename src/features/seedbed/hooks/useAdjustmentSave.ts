@@ -7,7 +7,7 @@
 
 import { useState } from 'react';
 
-import { activityTypeLabels } from '@/domain/activities/workModel';
+import { activityTypeLabels } from '@/domain/activities/activities';
 import { validActual } from '@/domain/seedbed/recordedSeedbed';
 import type { SeedbedAdjustment } from '@/domain/seedbed/recordedSeedbed';
 import type { SaveSeedbedAdjustment, SeedbedAdjustmentDetails } from '@/features/seedbed/types/seedbedAdjustment';

@@ -13,7 +13,7 @@ after(cleanupModules);
 // The reducer's module, built by the tests that use it.
 const calendarState = () => loadModule('src/features/calendar/utils/workCalendarState.ts', 'work-calendar-state');
 
-const thisGarden = { scope: 'current', selected: ['garden'], bed: '', status: '', activity: '' };
+const thisGarden = { scope: 'current', selectedGardenIds: ['garden'], bedKey: '', status: '', activity: '' };
 
 // An event of the filter sheet's draft (shared/ui/filterDraft.ts), as the calendar takes it.
 const filters = (sheet) => ({ type: 'filters', sheet });
@@ -56,7 +56,7 @@ test("the phone's draft of the filters changes only the draft, until it is appli
   const start = reduce(initialWorkCalendar('garden', '2026-11-03'), { type: 'monthShown', month: '2026-11' });
   const drafting = reduce(start, filters({ type: 'started' }));
   assert.deepEqual(drafting.draft, thisGarden);
-  const changed = reduce(drafting, filters({ type: 'changed', change: { status: 'overdue', bed: 'garden:bed' } }));
+  const changed = reduce(drafting, filters({ type: 'changed', change: { status: 'overdue', bedKey: 'garden:bed' } }));
   assert.deepEqual([changed.filters, changed.range], [thisGarden, { kind: 'month' }], 'the draft only');
   assert.equal(changed.draft.status, 'overdue');
   const applied = reduce(changed, filters({ type: 'applied' }));
@@ -79,7 +79,7 @@ test('overdue work opens all dates only when it is chosen anew', async () => {
     filters({ type: 'changed', change: { status: 'overdue' } }),
   );
   const month = reduce(start, { type: 'wholeMonthShown' });
-  const bed = reduce(month, filters({ type: 'changed', change: { bed: 'garden:bed' } }));
+  const bed = reduce(month, filters({ type: 'changed', change: { bedKey: 'garden:bed' } }));
   assert.deepEqual(bed.range, { kind: 'month' }, 'another filter keeps the month');
   const drafted = reduce(reduce(bed, filters({ type: 'started' })), filters({ type: 'applied' }));
   assert.deepEqual(drafted.range, { kind: 'month' }, 'the draft applied with overdue kept keeps the month');

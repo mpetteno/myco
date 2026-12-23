@@ -341,7 +341,7 @@ test('cultivar relationships enforce endpoint identity, uniqueness, permissions 
   );
   const pair = (
     await db.query(
-      "insert into public.companion_rules(cultivar_a_id,crop_b_id,relationship) values($1,$2,'companion') returning id,version",
+      "insert into public.companion_rules(crop_a_id,cultivar_b_id,relationship) values($2,$1,'companion') returning id,version",
       [cultivar, otherCrop],
     )
   ).rows[0];
@@ -350,14 +350,14 @@ test('cultivar relationships enforce endpoint identity, uniqueness, permissions 
     version + 1,
   );
   await rejectsWith(
-    db.query("insert into public.companion_rules(cultivar_a_id,crop_b_id,relationship) values($1,$2,'caution')", [
+    db.query("insert into public.companion_rules(crop_a_id,cultivar_b_id,relationship) values($2,$1,'caution')", [
       cultivar,
       otherCrop,
     ]),
     '23505',
   );
   await rejectsWith(
-    db.query("insert into public.companion_rules(crop_a_id,cultivar_b_id,relationship) values($1,$2,'caution')", [
+    db.query("insert into public.companion_rules(cultivar_a_id,crop_b_id,relationship) values($2,$1,'caution')", [
       otherCrop,
       cultivar,
     ]),
@@ -383,7 +383,7 @@ test('cultivar relationships enforce endpoint identity, uniqueness, permissions 
   );
   await db.as(reader);
   await rejectsWith(
-    db.query("insert into public.companion_rules(cultivar_a_id,crop_b_id,relationship) values($1,$2,'companion')", [
+    db.query("insert into public.companion_rules(crop_a_id,cultivar_b_id,relationship) values($2,$1,'companion')", [
       cultivar,
       crop,
     ]),
@@ -421,12 +421,12 @@ test('whole crop and cultivar saves are atomic, revision checked and limited to 
   await db.as(admin);
   await db.exec('begin');
   try {
-    const plant = (
+    const crop = (
       await db.query("insert into public.crops(name,family_id) values('Atomic crop',$1) returning *", [family])
     ).rows[0];
     const variety = (
       await db.query("insert into public.plant_cultivars(name,crop_id) values('Atomic cultivar',$1) returning *", [
-        plant.id,
+        crop.id,
       ])
     ).rows[0];
     const keys = ['name', 'notes', 'plant_spacing_cm', 'row_spacing_cm', 'border_distance_cm', 'living_mulch_enabled'];
@@ -441,7 +441,7 @@ test('whole crop and cultivar saves are atomic, revision checked and limited to 
       ...extra,
     });
     const care = {
-      crop_id: plant.id,
+      crop_id: crop.id,
       cultivar_id: variety.id,
       sun_requirement: null,
       tolerates_shade: null,
@@ -453,12 +453,12 @@ test('whole crop and cultivar saves are atomic, revision checked and limited to 
       stop_water_before_harvest: null,
       watering_notes: 'draft',
     };
-    const depth = { crop_id: plant.id, cultivar_id: variety.id, planting_method: 'seed', depth_cm: 2, notes: '' };
-    const save = async (details, changes, version = variety.version, cropVersion = plant.version) => {
+    const depth = { crop_id: crop.id, cultivar_id: variety.id, planting_method: 'seed', depth_cm: 2, notes: '' };
+    const save = async (details, changes, version = variety.version, cropVersion = crop.version) => {
       await db.exec('savepoint draft_save');
       try {
         const result = await db.query('select public.save_crop($1,$2,$3,$4,$5,$6)', [
-          plant.id,
+          crop.id,
           variety.id,
           version,
           cropVersion,
@@ -491,7 +491,7 @@ test('whole crop and cultivar saves are atomic, revision checked and limited to 
       0,
     );
     const entry = {
-      crop_id: plant.id,
+      crop_id: crop.id,
       cultivar_id: variety.id,
       calendar_profile_id: calendar,
       activity: 'direct_sowing',
@@ -504,11 +504,11 @@ test('whole crop and cultivar saves are atomic, revision checked and limited to 
       change('plant_calendar_entries', entry, { windows: [{ start_month: 3, end_month: 5 }] }),
       change('companion_rules', {
         family_a_id: null,
-        crop_a_id: null,
-        cultivar_a_id: variety.id,
+        crop_a_id: otherCrop,
+        cultivar_a_id: null,
         family_b_id: null,
-        crop_b_id: otherCrop,
-        cultivar_b_id: null,
+        crop_b_id: null,
+        cultivar_b_id: variety.id,
         relationship: 'companion',
         notes: '',
       }),
@@ -562,9 +562,9 @@ test('whole crop and cultivar saves are atomic, revision checked and limited to 
       '40001',
     );
     const baseDepth = (
-      await db.query('insert into public.plant_depths(crop_id,depth_cm) values($1,1) returning *', [plant.id])
+      await db.query('insert into public.plant_depths(crop_id,depth_cm) values($1,1) returning *', [crop.id])
     ).rows[0];
-    const cropVersion = (await db.query('select version from public.crops where id=$1', [plant.id])).rows[0].version;
+    const cropVersion = (await db.query('select version from public.crops where id=$1', [crop.id])).rows[0].version;
     await rejectsWith(
       save(
         details,
@@ -587,24 +587,24 @@ test('whole crop and cultivar saves are atomic, revision checked and limited to 
     );
     assert.equal((await db.query('select id from public.plant_depths where id=$1', [baseDepth.id])).rows.length, 1);
     assert.equal(
-      (await db.query('select id from public.companion_rules where cultivar_a_id=$1', [variety.id])).rows.length,
+      (await db.query('select id from public.companion_rules where cultivar_b_id=$1', [variety.id])).rows.length,
       1,
     );
     assert.equal(
       (await db.query('select id from public.rotation_rules where current_cultivar_id=$1', [variety.id])).rows.length,
       1,
     );
-    const freshCrop = (await db.query('select * from public.crops where id=$1', [plant.id])).rows[0];
+    const freshCrop = (await db.query('select * from public.crops where id=$1', [crop.id])).rows[0];
     const cropKeys = [...keys, 'family_id', 'scientific_name'];
     const cropDetails = Object.fromEntries(cropKeys.map((key) => [key, freshCrop[key]]));
     await db.query('select public.save_crop($1,null,$2,$2,$3,$4)', [
-      plant.id,
+      crop.id,
       freshCrop.version,
       { ...cropDetails, name: 'Whole crop saved' },
       JSON.stringify([]),
     ]);
     assert.equal(
-      (await db.query('select name from public.crops where id=$1', [plant.id])).rows[0].name,
+      (await db.query('select name from public.crops where id=$1', [crop.id])).rows[0].name,
       'Whole crop saved',
     );
   } finally {

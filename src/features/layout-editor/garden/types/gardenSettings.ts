@@ -1,7 +1,7 @@
 /* What the garden settings panel may change in the open garden, and the parts it shows one at a time. */
 
 import type { SavedGarden } from '@/domain/gardens/gardenDocument';
-import type { GardenDimensions } from '@/domain/layout/garden';
+import type { SizeCm } from '@/domain/layout/garden';
 import type { Message } from '@/shared/i18n/i18n';
 
 export type GardenSettingsOptions = {
@@ -18,6 +18,6 @@ export type SettingsSection = 'menu' | 'size' | 'name' | 'location' | 'share' | 
 
 /** The garden's size, when the screen lets it change, and how a new size is applied. */
 export type SettingsSize = {
-  readonly dimensions: GardenDimensions;
-  readonly onApply: (dimensions: GardenDimensions) => Message | null;
+  readonly dimensions: SizeCm;
+  readonly onApply: (dimensions: SizeCm) => Message | null;
 };

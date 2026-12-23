@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 
-import type { Suggestion } from '@/domain/activities/draftActivityPlan';
+import type { ActivityProposal } from '@/domain/activities/activityProposals';
+import type { WorkItem } from '@/domain/activities/activityWork';
 import {
   amendmentAdvice,
   amendmentHistory,
@@ -9,11 +10,10 @@ import {
   priorAmendmentCrops,
 } from '@/domain/activities/preparationAmendments';
 import type { AmendmentScope, AmendmentTarget } from '@/domain/activities/preparationAmendments';
-import type { WorkItem } from '@/domain/activities/taskWork';
 import { effectiveGuidance } from '@/domain/catalogue/cropGuidance';
-import type { CropIdentity } from '@/domain/layout/plantingPlan';
+import type { CropIdentity } from '@/domain/layout/cropSnapshot';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
-import type { ProductCatalogueState } from '@/features/catalogue/products/hooks/useGroundCatalogue';
+import type { ProductCatalogueState } from '@/features/catalogue/products/hooks/useProductCatalogue';
 import type { AmendmentHistoryState } from '@/features/planning/hooks/useAmendmentHistory';
 import type { PlanningReferences } from '@/features/planning/hooks/usePlanningReferences';
 import { amendmentSurface } from '@/features/planning/utils/amendmentSurface';
@@ -25,7 +25,7 @@ import { AmendmentEntry } from './AmendmentEntry';
 
 type Props = {
   scope: AmendmentScope;
-  transplants: readonly Suggestion[];
+  transplants: readonly ActivityProposal[];
   through: string;
   catalogue: ProductCatalogueState;
   reference: PlanningReferences;
@@ -49,18 +49,20 @@ export function PreparationAmendments({
   const targets = amendmentTargets(scope, transplants);
   // Kept by hand: it reads every record of the garden.
   const recorded = useMemo(() => {
-    if (!history.events) return;
+    if (!history.records) return;
     try {
-      return amendmentHistory(history.events, through);
+      return amendmentHistory(history.records, through);
     } catch {
       return undefined;
     }
-  }, [history.events, through]);
-  const categories = catalogue.data?.categories.filter(amendmentKind) ?? [];
-  const finding = !!categories.length && (!reference.loaded || history.loading);
+  }, [history.records, through]);
+  const categories = catalogue.catalogue?.categories.filter(amendmentKind) ?? [];
+  const finding = !!categories.length && (reference.loading || history.loading);
   const advice =
-    catalogue.data && !finding ? amendmentAdvice(targets, catalogue.data, reference.references, recorded) : undefined;
-  const names = (plants: readonly CropIdentity[]) => [...new Set(plants.map(display.plant))].join(', ');
+    catalogue.catalogue && !finding
+      ? amendmentAdvice(targets, catalogue.catalogue, reference.references, recorded)
+      : undefined;
+  const names = (crops: readonly CropIdentity[]) => [...new Set(crops.map(display.crop))].join(', ');
   const prior = advice ? names(priorAmendmentCrops(recorded, advice.target)) : '';
   const references = reference.references;
   const plantingHole = references
@@ -68,10 +70,10 @@ export function PreparationAmendments({
         targets.flatMap((target) =>
           target.crops
             .filter(
-              ({ crop: plant, transplant }) =>
-                transplant && effectiveGuidance(references, plant.id, plant.cultivarId).feed_in_planting_hole === true,
+              ({ crop, transplant }) =>
+                transplant && effectiveGuidance(references, crop.id, crop.cultivarId).feed_in_planting_hole === true,
             )
-            .map(({ crop: plant }) => plant),
+            .map(({ crop }) => crop),
         ),
       )
     : '';
@@ -83,10 +85,10 @@ export function PreparationAmendments({
   return (
     <section aria-label={t('amendment.title')} className={detailCard}>
       <h4 className="font-semibold">{t('amendment.title')}</h4>
-      {!catalogue.data && catalogue.loading && <p role="status">{t('suggestions.loading')}</p>}
-      {catalogue.error && (
+      {!catalogue.catalogue && catalogue.loading && <p role="status">{t('suggestions.loading')}</p>}
+      {catalogue.loadFailed && (
         <div>
-          <p>{t('ground.unavailable')}</p>
+          <p>{t('product.unavailable')}</p>
           <Button type="button" width="auto" variant="secondary" onClick={catalogue.retry}>
             {t('suggestions.retry')}
           </Button>
@@ -95,7 +97,7 @@ export function PreparationAmendments({
       {categories.length > 0 && (
         <>
           {finding && <p role="status">{t('suggestions.loading')}</p>}
-          {(history.error || (history.events && !recorded)) && (
+          {(history.loadFailed || (history.records && !recorded)) && (
             <div>
               <p>{t('amendment.historyUnavailable')}</p>
               <Button type="button" width="auto" variant="secondary" onClick={history.retry}>
@@ -103,7 +105,7 @@ export function PreparationAmendments({
               </Button>
             </div>
           )}
-          {reference.error && (
+          {reference.loadFailed && (
             <div>
               <p>{t('amendment.cropGuidanceUnavailable')}</p>
               <Button type="button" width="auto" variant="secondary" onClick={reference.retry}>
@@ -123,7 +125,7 @@ export function PreparationAmendments({
               </p>
               <p>
                 {t(advice.explicit ? 'amendment.cropCategory' : 'amendment.organicFeed', {
-                  crops: names(advice.target.crops.map(({ crop: plant }) => plant)),
+                  crops: names(advice.target.crops.map(({ crop }) => crop)),
                 })}
               </p>
               {prior && <p>{t('amendment.preceding', { crops: prior })}</p>}

@@ -1,4 +1,4 @@
-import type { WorkEntry } from '@/domain/activities/workModel';
+import type { CalendarEntry } from '@/domain/calendar/calendarEntries';
 import { activityPlaceLabel } from '@/features/calendar/utils/activityPlace';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { formatDay } from '@/shared/units/days';
@@ -7,8 +7,8 @@ export function PhoneActivityList({
   entries,
   onOpen,
 }: {
-  entries: readonly WorkEntry[];
-  onOpen: (entry: WorkEntry) => void;
+  entries: readonly CalendarEntry[];
+  onOpen: (entry: CalendarEntry) => void;
 }) {
   const { t, locale } = useI18n();
   return (
@@ -25,7 +25,7 @@ export function PhoneActivityList({
               <span className="block text-sm break-words text-stone-600 dark:text-stone-300">
                 {formatDay(entry.date, locale)} ·{' '}
                 {activityPlaceLabel(
-                  { bedName: entry.bedName, bedId: entry.bedId, areaNumber: entry.task?.areaNumber },
+                  { bedName: entry.bedName, bedId: entry.bedId, areaNumber: entry.activity?.areaNumber },
                   t,
                 )}
               </span>

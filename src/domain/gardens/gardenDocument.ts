@@ -11,35 +11,36 @@ import type { Bed } from '@/domain/layout/bed';
 import { validateComposters } from '@/domain/layout/composter';
 import type { Composter } from '@/domain/layout/composter';
 import { GRID_SIZE_CM, isOnGridCm } from '@/domain/layout/garden';
-import type { GardenDimensions } from '@/domain/layout/garden';
+import type { SizeCm } from '@/domain/layout/garden';
 import { contains, overlaps } from '@/domain/layout/geometry';
 import { validDraftSeedbed, withoutStaleLinks } from '@/domain/seedbed/seedbed';
 import type { DraftSeedbed } from '@/domain/seedbed/seedbed';
 import type { Message } from '@/shared/i18n/i18n';
 import { isObject } from '@/shared/types/isObject';
+import { sameData } from '@/shared/types/sameData';
 
 import type { GardenLocation } from './gardenLocation';
 
 export type GardenDocument = {
   readonly name: string;
-  readonly dimensions: GardenDimensions;
+  readonly dimensions: SizeCm;
   readonly beds: readonly Bed[];
   readonly location?: GardenLocation;
   readonly seedbed?: DraftSeedbed;
   readonly composters?: readonly Composter[];
 };
 
-export type GardenSummary = {
+export type GardenListItem = {
   readonly id: string;
   readonly ownerId: string;
   readonly name: string;
-  readonly dimensions: GardenDimensions;
+  readonly dimensions: SizeCm;
   readonly version: number;
   readonly updatedAt: string;
   readonly location?: GardenLocation;
 };
 
-export type SavedGarden = GardenSummary & GardenDocument;
+export type SavedGarden = GardenListItem & GardenDocument;
 
 /**
  * Whether a stored value has a garden document's shape: a name, dimensions and a list of beds.
@@ -61,12 +62,12 @@ export function validateGarden(document: GardenDocument): Message | null {
     document.seedbed !== undefined &&
     (!validDraftSeedbed(document.seedbed) || withoutStaleLinks(document) !== document)
   )
-    return { key: 'workspace.invalidSeedbed' };
+    return { key: 'gardens.invalidSeedbed' };
   if (!document.name.trim() || document.name.trim().length > MAX_NAME_LENGTH)
     return { key: 'editor.gardenNameInvalid' };
   const { widthCm, lengthCm } = document.dimensions;
-  if (![widthCm, lengthCm].every((n) => isOnGridCm(n) && n >= GRID_SIZE_CM)) {
-    return { key: 'workspace.invalidDimensions' };
+  if (![widthCm, lengthCm].every((sideCm) => isOnGridCm(sideCm) && sideCm >= GRID_SIZE_CM)) {
+    return { key: 'gardens.invalidDimensions' };
   }
   const ids = new Set<string>();
   for (const bed of document.beds) {
@@ -83,10 +84,10 @@ export function validateGarden(document: GardenDocument): Message | null {
       bed.lengthCm < GRID_SIZE_CM ||
       !contains(document.dimensions, bed)
     ) {
-      return { key: 'workspace.invalidBed' };
+      return { key: 'gardens.invalidBed' };
     }
     if (document.beds.some((other) => ids.has(other.id) && overlaps(bed, other)))
-      return { key: 'workspace.overlappingBeds' };
+      return { key: 'gardens.overlappingBeds' };
     if (bed.areaPlan !== undefined) {
       const invalid = validateAreaPlan(bed.areaPlan, bed);
       if (invalid) return invalid;
@@ -95,3 +96,24 @@ export function validateGarden(document: GardenDocument): Message | null {
   }
   return validateComposters(document.composters, document.beds);
 }
+
+/** A deep copy of what a draft or a record stores. The location stays out: it belongs to the garden. */
+export const documentOf = ({ name, dimensions, beds, seedbed, composters }: GardenDocument): GardenDocument => ({
+  name,
+  dimensions: structuredClone(dimensions),
+  beds: structuredClone(beds),
+  ...(seedbed ? { seedbed: structuredClone(seedbed) } : {}),
+  ...(composters !== undefined ? { composters: structuredClone(composters) } : {}),
+});
+
+/** Whether two documents store the same garden. The location is not compared, and no composters are an empty list. */
+export const sameDocument = (a: GardenDocument, b: GardenDocument): boolean => sameData(storedParts(a), storedParts(b));
+
+// What `documentOf` copies, uncopied, to be compared.
+const storedParts = ({ name, dimensions, beds, seedbed, composters }: GardenDocument) => ({
+  name,
+  dimensions,
+  beds,
+  seedbed,
+  composters: composters ?? [],
+});

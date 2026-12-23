@@ -17,7 +17,7 @@ import {
   f,
   field,
   garden,
-  GardensWorkspace,
+  AppShell,
   h,
   I18nProvider,
   inspectAction,
@@ -112,7 +112,7 @@ test('a failed read of the drafts says why in the language the person switches t
     },
   });
   assert.match(chooser().querySelector('[role="alert"]').textContent, /Check your connection/);
-  await act(async () => root.render(h(I18nProvider, { locale: 'it' }, h(GardensWorkspace))));
+  await act(async () => root.render(h(I18nProvider, { locale: 'it' }, h(AppShell))));
   assert.match(chooser().querySelector('[role="alert"]').textContent, /Connessione non riuscita/);
 });
 
@@ -150,7 +150,7 @@ test("a draft copied while the list's first read is still running shows in the l
   const first = held();
   let reads = 0;
   await open({
-    historyEvents: [record('old', '2026-01-01', { ...garden, beds: [{ ...garden.beds[0], xCm: 225 }] })],
+    records: [record('old', '2026-01-01', { ...garden, beds: [{ ...garden.beds[0], xCm: 225 }] })],
     drafts: [draft()],
     draftListLoad: async () => {
       if (reads++ > 0) return;
@@ -208,9 +208,9 @@ test('the address follows Drafts once the person leaves while the draft it named
     },
   });
   assert.equal(window.location.pathname, '/g/garden-a/drafts/draft-b');
-  await switchPage('inspect');
+  await switchPage('actualState');
   assert.equal(window.location.pathname, '/g/garden-a');
-  // Coming back opens the picker, as it does over an open draft: the address follows it.
+  // Coming back opens the list of drafts, as it does over an open draft: the address follows it.
   await switchPage('drafts');
   assert.equal(window.location.pathname, '/g/garden-a/drafts');
   f().draftListLoad = undefined;

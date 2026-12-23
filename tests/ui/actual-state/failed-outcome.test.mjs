@@ -21,7 +21,7 @@ import {
 test('a plant outcome that fails to save keeps the form as filled in and says why', async () => {
   const area = patternArea('single', { lengthCm: 100, occupiedPlantPositions: ['0:0:0'] });
   const recorded = { ...garden, beds: [{ ...garden.beds[0], areaPlan: patternPlan(area) }] };
-  await open({ historyEvents: [record('plants', addDays(day(), -1), recorded)] });
+  await open({ records: [record('plants', addDays(day(), -1), recorded)] });
   await click('Select fixture bed');
   await click('Inspect bed');
   await act(async () => canvasProps().selection.onSelect(area.id));
@@ -33,13 +33,13 @@ test('a plant outcome that fails to save keeps the form as filled in and says wh
   await submit();
   assert.match(currentForm().textContent, /Could not connect\. Check your connection and try again\./);
   assert.equal(field('Comment').value, 'Lost to frost.');
-  assert.equal(f().historyEvents.length, 1);
+  assert.equal(f().records.length, 1);
 });
 
 test('a plant outcome dated tomorrow shows the app message', async () => {
   const area = patternArea('single', { lengthCm: 100, occupiedPlantPositions: ['0:0:0'] });
   const recorded = { ...garden, beds: [{ ...garden.beds[0], areaPlan: patternPlan(area) }] };
-  await open({ historyEvents: [record('plants', addDays(day(), -1), recorded)] });
+  await open({ records: [record('plants', addDays(day(), -1), recorded)] });
   await click('Select fixture bed');
   await click('Inspect bed');
   await act(async () => canvasProps().selection.onSelect(area.id));
@@ -50,13 +50,13 @@ test('a plant outcome dated tomorrow shows the app message', async () => {
   await submit();
   assert.match(currentForm().querySelector('[role="alert"]')?.textContent ?? '', /Choose today or an earlier date/);
   assert.equal(document.activeElement, field('Date of harvest or loss'));
-  assert.equal(f().historyEvents.length, 1);
+  assert.equal(f().records.length, 1);
 });
 
 test('the browser warns before closing the page while a plant outcome is typed', async () => {
   const area = patternArea('single', { lengthCm: 100, occupiedPlantPositions: ['0:0:0'] });
   const recorded = { ...garden, beds: [{ ...garden.beds[0], areaPlan: patternPlan(area) }] };
-  await open({ historyEvents: [record('plants', addDays(day(), -1), recorded)] });
+  await open({ records: [record('plants', addDays(day(), -1), recorded)] });
   await click('Select fixture bed');
   await click('Inspect bed');
   await act(async () => canvasProps().selection.onSelect(area.id));
@@ -72,7 +72,7 @@ test('the browser warns before closing the page while a plant outcome is typed',
 test('a plant outcome that hits a programming fault shows the connection message, not the fault text', async () => {
   const area = patternArea('single', { lengthCm: 100, occupiedPlantPositions: ['0:0:0'] });
   const recorded = { ...garden, beds: [{ ...garden.beds[0], areaPlan: patternPlan(area) }] };
-  await open({ historyEvents: [record('plants', addDays(day(), -1), recorded)] });
+  await open({ records: [record('plants', addDays(day(), -1), recorded)] });
   await click('Select fixture bed');
   await click('Inspect bed');
   await act(async () => canvasProps().selection.onSelect(area.id));

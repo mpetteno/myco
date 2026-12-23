@@ -33,18 +33,18 @@ import {
 
 test('Garden shows recorded seedbed stock by date after sowing, actual transplants, losses and discards', async () => {
   const row = patternArea('single');
-  const plant = row.pattern.crop;
+  const crop = row.pattern.crop;
   const bed = { ...garden.beds[0], lengthCm: 200, areaPlan: patternPlan(row) };
   const withSeedbed = draft();
   withSeedbed.document = {
     ...withSeedbed.document,
     beds: [bed],
     seedbed: {
-      links: [{ bedId: bed.id, areaId: row.id, cropKey: plant.id, transplantOnly: true }],
-      manual: [{ crop: plant, seeds: 4 }],
+      links: [{ bedId: bed.id, areaId: row.id, cropKey: crop.id, transplantOnly: true }],
+      manual: [{ crop, seeds: 4 }],
     },
   };
-  await open({ drafts: [withSeedbed], historyEvents: [] });
+  await open({ drafts: [withSeedbed], records: [] });
   const stock = () => document.querySelector('section[aria-label="Recorded seedbed"]');
   const setDay = async (date) => change(visible('aside[aria-label="Calendar"] input[type="date"]')[0], date);
   const schedule = async (type, title, date) => {
@@ -66,7 +66,7 @@ test('Garden shows recorded seedbed stock by date after sowing, actual transplan
       assert.match(planCards(title)[0].textContent, /12 selected/);
     }
     await submit();
-    await switchPage('inspect');
+    await switchPage('actualState');
     await calendar();
     await setDay(date);
     const activity = agenda().find((item) => item.textContent.includes(title));
@@ -95,11 +95,11 @@ test('Garden shows recorded seedbed stock by date after sowing, actual transplan
   );
   await finish('2026-03-01', 'Actually sown', '16');
   assert.match(stock().textContent, /16 remaining/);
-  assert.equal(f().historyEvents.length, 0);
+  assert.equal(f().records.length, 0);
 
   await schedule('transplant', 'Transplant · Type A · Area 1', '2026-03-12');
   await finish('2026-03-12', 'Home-grown seedlings transplanted', '10', 2);
-  assert.equal(f().historyEvents.length, 1);
+  assert.equal(f().records.length, 1);
   if (button('Select fixture bed')) {
     await click('Select fixture bed');
     await click('Inspect bed');
@@ -116,7 +116,7 @@ test('Garden shows recorded seedbed stock by date after sowing, actual transplan
     await click('Record loss or discard');
     await change(field('Date'), date);
     await change(field('Activity'), kind);
-    await change(field('Crop'), plant.id);
+    await change(field('Crop'), crop.id);
     await change(field(label), count);
     await submit();
   }

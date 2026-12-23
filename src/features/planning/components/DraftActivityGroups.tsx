@@ -1,8 +1,8 @@
 import { useId } from 'react';
 import type { ReactNode } from 'react';
 
-import { draftActivityBed, orderDraftActivities, scopeLabel } from '@/domain/activities/draftActivityPlan';
-import type { Suggestion } from '@/domain/activities/draftActivityPlan';
+import { draftActivityBed, orderDraftActivities, scopeLabel } from '@/domain/activities/activityProposals';
+import type { ActivityProposal } from '@/domain/activities/activityProposals';
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
@@ -23,7 +23,7 @@ const groupStyles = {
 
 /** How the groups read an item: its activity, where it stands, and the crop it goes with. */
 export type GroupReaders<T> = {
-  readonly activityFor: (item: T) => Suggestion;
+  readonly activityFor: (item: T) => ActivityProposal;
   readonly statusFor: (item: T) => 'remaining' | 'scheduled' | 'completed' | 'cancelled';
   readonly cropFor: (item: T) => string | undefined;
 };
@@ -94,7 +94,7 @@ export function DraftActivityGroups<T extends { id: string }>({
     const { remaining, completed, total } = counts.get(bedId) ?? { remaining: 0, completed: 0, total: 0 };
     const allPlanned = total > 0 && remaining === 0;
     const allCompleted = allPlanned && completed === total;
-    const plannedLabel = allCompleted ? 'timeline.groupAllCompleted' : 'timeline.groupAllPlanned';
+    const plannedLabel = allCompleted ? 'planning.groupAllCompleted' : 'planning.groupAllPlanned';
     const styles = bedId && allPlanned ? groupStyles[allCompleted ? 'completed' : 'planned'] : groupStyles.neutral;
     return (
       <details
@@ -114,7 +114,7 @@ export function DraftActivityGroups<T extends { id: string }>({
             <span className="shrink-0 rounded-full bg-stone-100 px-2 py-0.5 text-xs font-medium text-stone-700 dark:bg-stone-900 dark:text-stone-200">
               {allPlanned
                 ? t(plannedLabel)
-                : t('timeline.groupActivityProgress', {
+                : t('planning.groupProgress', {
                     remaining: remaining.toLocaleString(locale),
                     total: total.toLocaleString(locale),
                   })}

@@ -1,10 +1,10 @@
-import type { GardenSummary } from '@/domain/gardens/gardenDocument';
+import type { GardenListItem } from '@/domain/gardens/gardenDocument';
 import type { CalendarFilters } from '@/features/calendar/types/workCalendar';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { CheckboxField } from '@/shared/ui/CheckboxField';
 
 type Props = {
-  gardens: readonly GardenSummary[];
+  gardens: readonly GardenListItem[];
   values: CalendarFilters;
   onChange: (change: Partial<CalendarFilters>) => void;
 };
@@ -19,13 +19,13 @@ export function GardenChoice({ gardens, values, onChange }: Props) {
         <CheckboxField
           key={item.id}
           label={item.name}
-          checked={values.selected.includes(item.id)}
+          checked={values.selectedGardenIds.includes(item.id)}
           onChange={(event) =>
             onChange({
-              selected: event.target.checked
-                ? [...values.selected, item.id]
-                : values.selected.filter((id) => id !== item.id),
-              bed: '',
+              selectedGardenIds: event.target.checked
+                ? [...values.selectedGardenIds, item.id]
+                : values.selectedGardenIds.filter((id) => id !== item.id),
+              bedKey: '',
             })
           }
         />
