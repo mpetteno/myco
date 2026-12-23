@@ -293,7 +293,9 @@ test('Discard changes asks before it undoes the page', async () => {
   await click('Keep editing');
   assert.equal(document.querySelector('dialog'), null);
   assert.equal(document.getElementById('details-name').value, 'Changed');
+  button('Discard changes').focus();
   await discardChanges();
+  assert.equal(document.activeElement.textContent, 'Watermelon', 'the button is gone: the title has the focus');
   assert.equal(document.querySelector('dialog'), null);
   assert.equal(document.getElementById('details-name').value, 'Watermelon');
 });

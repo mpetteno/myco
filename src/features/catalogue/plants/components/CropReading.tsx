@@ -32,7 +32,7 @@ export function CropReading({ view, rows, actions, children }: Props) {
   const display = useCatalogueText();
   const words: ReaderWords = { t, display, locale };
   const { owner } = view;
-  const nothing = t('catalogue.noEntriesYet');
+  const nothing = t('catalogue.nothingRecorded');
   return (
     <div className="space-y-5 pb-3">
       {children}

@@ -88,8 +88,8 @@ test('a part of a crop with nothing recorded says so', async () => {
     shownAll('h4')
       .find((item) => item.textContent === heading)
       .closest('section').textContent;
-  assert.match(part('Care guidance'), /No entries yet/);
-  assert.match(part('Growing calendar'), /No entries yet/);
+  assert.match(part('Care guidance'), /Nothing recorded yet/);
+  assert.match(part('Growing calendar'), /Nothing recorded yet/);
 });
 
 test('a cultivar shows what it takes from its crop, and says so', async () => {
@@ -107,7 +107,7 @@ test('a cultivar shows what it takes from its crop, and says so', async () => {
   assert.match(shown['Moon preference'], /Inherited$/);
 });
 
-test('the reason a plant is linked for is read beside its name', async () => {
+test('a linked plant shows its name alone, with no buttons', async () => {
   const data = fixture(false);
   data.references.rotation_rules = [
     {
@@ -121,7 +121,7 @@ test('the reason a plant is linked for is read beside its name', async () => {
   ];
   await read(data, 'plants', 'Watermelon');
   const item = document.getElementById('rotation_rules-avoid_after-heading').parentElement.querySelector('li');
-  assert.match(item.textContent, /Cucurbitaceae.*Same pests\./);
+  assert.equal(item.textContent, 'Cucurbitaceae · Family');
   assert.equal(item.querySelector('button'), null);
 });
 

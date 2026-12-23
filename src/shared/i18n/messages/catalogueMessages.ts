@@ -163,6 +163,7 @@ export const catalogueMessages = {
   'catalogue.savingEntry': 'Saving…',
   'catalogue.noMatches': 'No matching entries.',
   'catalogue.noEntriesYet': 'No entries yet.',
+  'catalogue.nothingRecorded': 'Nothing recorded yet.',
   'catalogue.refreshSaved': 'Refresh saved entry',
   'catalogue.savedRefreshFailed': 'Saved successfully, but refresh failed. Refresh before saving again.',
   'catalogue.savedNotReadAgain':
@@ -444,6 +445,7 @@ export const italianCatalogueMessages: Record<keyof typeof catalogueMessages, st
   'catalogue.savingEntry': 'Salvataggio…',
   'catalogue.noMatches': 'Nessuna voce corrispondente.',
   'catalogue.noEntriesYet': 'Nessuna voce presente.',
+  'catalogue.nothingRecorded': 'Ancora nessun dato registrato.',
   'catalogue.refreshSaved': 'Aggiorna voce salvata',
   'catalogue.savedRefreshFailed':
     'Salvataggio riuscito, ma aggiornamento non riuscito. Aggiorna prima di salvare di nuovo.',

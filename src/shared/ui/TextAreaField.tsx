@@ -16,7 +16,7 @@ export function TextAreaField({ id, label, hint, error, ...props }: TextAreaFiel
         {...props}
         {...describedBy(scopedId, { hint, error }, props)}
         id={scopedId}
-        className={`min-h-24 w-full resize-y px-3 ${fieldBox}`}
+        className={`block min-h-24 w-full resize-y px-3 ${fieldBox}`}
       />
     </Field>
   );

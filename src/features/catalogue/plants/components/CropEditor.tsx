@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 
 import type { PlantCatalogue } from '@/domain/catalogue/catalogue';
@@ -50,6 +51,11 @@ export function CropEditor({ cropId, cultivarId, name, onBack, navigation, onRea
     submit,
     discard,
   } = useCropEditor({ cropId, cultivarId, onReady });
+  // Discard changes goes with the changes: the focus goes from it to the title, once the question has closed.
+  const [discards, setDiscards] = useState(0);
+  useEffect(() => {
+    if (discards) headingRef.current?.focus({ preventScroll: true });
+  }, [discards, headingRef]);
   if (status === 'missing')
     return (
       <CatalogueLoadState
@@ -98,7 +104,16 @@ export function CropEditor({ cropId, cultivarId, name, onBack, navigation, onRea
         <CropRelationships table="rotation_rules" rows={rows.rotations} view={view} actions={actions} />
       </CropEditorSection>
       <CropCalendarSection view={view} rows={rows.calendar} actions={actions} />
-      <CropEditorFooter name={shownName} save={save} dirty={dirty} photoBlocked={photo.blocked} onDiscard={discard} />
+      <CropEditorFooter
+        name={shownName}
+        save={save}
+        dirty={dirty}
+        photoBlocked={photo.blocked}
+        onDiscard={() => {
+          discard();
+          setDiscards((count) => count + 1);
+        }}
+      />
     </form>
   );
 }

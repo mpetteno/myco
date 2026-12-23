@@ -28,7 +28,7 @@ export function EntryReading({ title, values, onBack, navigation, children }: Pr
         {title}
       </h3>
       {navigation}
-      <ValueList values={values} empty={children ? undefined : t('catalogue.noEntriesYet')} />
+      <ValueList values={values} empty={children ? undefined : t('catalogue.nothingRecorded')} />
       {children}
     </div>
   );
