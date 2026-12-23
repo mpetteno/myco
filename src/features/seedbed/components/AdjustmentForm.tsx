@@ -112,7 +112,7 @@ export function AdjustmentForm({
         </fieldset>
         {error && <ErrorText role="alert">{error}</ErrorText>}
         <div data-phone-form-actions>
-          <Button type="submit" disabled={saving || !crops.length}>
+          <Button type="submit" disabled={!crops.length} busy={saving} busyLabel={t('common.saving')}>
             {t('seedbed.record')}
           </Button>
         </div>

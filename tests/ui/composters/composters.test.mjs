@@ -39,7 +39,7 @@ test('composter geometry and fill are saved in Actual State without changing the
   assert.doesNotMatch(composterForm().textContent, /steps/);
   await change(document.getElementById('composter-side'), '101');
   await act(async () => composterForm().requestSubmit());
-  assert.match(visible('aside [role="alert"]')[0].textContent, /5 cm steps/);
+  assert.match(document.getElementById('composter-side-error').textContent, /5 cm steps/);
   assert.equal(f().records.length, 1);
   await change(document.getElementById('composter-side'), '105');
   assert.match(composterForm().querySelector('output').textContent, /^1,158\s*L \(154\s*kg\)$/);
@@ -76,7 +76,7 @@ test('composter geometry and fill are saved in Actual State without changing the
   assert.equal(button('Save composter').disabled, false);
   await change(document.getElementById('composter-height'), '80');
   assert.equal(button('Save composter').disabled, true);
-  await click('Hide controls');
+  await click('Close');
   await act(async () => canvasProps('garden').handlers.onMoveComposter(composter.id, { xCm: 17, yCm: 0 }));
   assert.equal(actual().composters[0].xCm, 100, 'an occupied drop is rejected');
   await act(async () => canvasProps('garden').handlers.onMoveComposter(composter.id, { xCm: 172, yCm: 0 }));
@@ -101,6 +101,10 @@ test('composter geometry and fill are saved in Actual State without changing the
   );
   await click('Edit composter');
   await click('Remove composter');
+  const question = document.querySelector('dialog[open]');
+  await act(async () =>
+    [...question.querySelectorAll('button')].find((item) => item.textContent === 'Remove composter').click(),
+  );
   assert.deepEqual(actual().composters, []);
   assert.equal(f().records.at(-1).title, 'Composter removed · Composter');
   assert.equal(f().draftWrites, undefined);
@@ -148,7 +152,7 @@ test('composter coverage uses actual bed sizes and the layout being viewed', asy
   assert.match(coverage().textContent, /Compost needed for all beds240\s*L \(32\s*kg\)/);
   assert.deepEqual(litres(), [30, 60, 150]);
   assert.match(rows()[0].textContent, /30\s*L \(4\s*kg\) needed/);
-  assert.deepEqual(percentages(), ['100% covered', '100% covered', 'Optional · Up to 6% covered']);
+  assert.deepEqual(percentages(), ['100% covered', '100% covered', 'Can cover up to 6% of this bed (optional)']);
   assert.equal(remaining(), '10');
   assert.match(coverage().textContent, /80% of maximum capacity/);
   for (const label of ['Save composter', 'Remove composter']) {
@@ -166,12 +170,12 @@ test('composter coverage uses actual bed sizes and the layout being viewed', asy
   assert.equal(total(), '120');
   assert.match(coverage().textContent, /Compost needed for all beds120\s*L \(16\s*kg\)/);
   await change(depth(), '32');
-  assert.deepEqual(percentages(), ['Optional · Up to 41% covered']);
+  assert.deepEqual(percentages(), ['Can cover up to 41% of this bed (optional)']);
   await click('Try a 13.33 kg/m² layer');
   assert.equal(layerUnit().value, 'kg_m2');
   assert.equal(depth().value, '13.33');
   assert.equal(document.activeElement, depth());
-  assert.deepEqual(percentages(), ['100% covered', 'Optional · Less than 1% covered']);
+  assert.deepEqual(percentages(), ['100% covered', 'Can cover less than 1% of this bed (optional)']);
   await change(depth(), '0');
   assert.match(coverage().textContent, /Enter an amount greater than 0 kg\/m²/);
   assert.equal(total(), undefined);
@@ -184,18 +188,18 @@ test('composter coverage uses actual bed sizes and the layout being viewed', asy
   assert.equal(coverage().querySelector('#composter-coverage-list').textContent, 'You can cover these beds');
   assert.deepEqual(names(), ['Herbs', 'Beans', 'Tomatoes']);
   assert.deepEqual(litres(), [20, 40, 100]);
-  assert.deepEqual(percentages(), ['100% covered', '100% covered', 'Optional · Up to 40% covered']);
+  assert.deepEqual(percentages(), ['100% covered', '100% covered', 'Can cover up to 40% of this bed (optional)']);
   assert.equal(total(), '160');
   assert.equal(remaining(), '40');
   await change(depth(), '1.5');
   assert.deepEqual(names(), ['Herbs', 'Beans', 'Tomatoes']);
   assert.deepEqual(litres(), [15, 30, 75]);
-  assert.deepEqual(percentages(), ['100% covered', '100% covered', 'Optional · Up to 73% covered']);
+  assert.deepEqual(percentages(), ['100% covered', '100% covered', 'Can cover up to 73% of this bed (optional)']);
   assert.equal(remaining(), '55');
   await change(depth(), '4');
   assert.deepEqual(names(), ['Herbs', 'Beans']);
   assert.deepEqual(litres(), [40, 80]);
-  assert.deepEqual(percentages(), ['100% covered', 'Optional · Up to 75% covered']);
+  assert.deepEqual(percentages(), ['100% covered', 'Can cover up to 75% of this bed (optional)']);
   assert.equal(remaining(), '60', 'the partial bed has not used any of the remaining compost');
   await change(depth(), '10');
   assert.deepEqual(names(), ['Herbs']);
@@ -204,7 +208,7 @@ test('composter coverage uses actual bed sizes and the layout being viewed', asy
   await change(depth(), '20');
   assert.deepEqual(names(), ['Herbs']);
   assert.deepEqual(litres(), [200]);
-  assert.deepEqual(percentages(), ['Optional · Up to 50% covered']);
+  assert.deepEqual(percentages(), ['Can cover up to 50% of this bed (optional)']);
   assert.equal(remaining(), '100');
   assert.equal(total(), '1,600');
   assert.match(coverage().textContent, /enough compost for part of Herbs/);
@@ -215,7 +219,7 @@ test('composter coverage uses actual bed sizes and the layout being viewed', asy
   assert.deepEqual(percentages(), ['100% covered']);
   assert.equal(remaining(), '0');
   await change(depth(), '2000');
-  assert.deepEqual(percentages(), ['Optional · Less than 1% covered']);
+  assert.deepEqual(percentages(), ['Can cover less than 1% of this bed (optional)']);
   assert.equal(remaining(), '100');
   await change(depth(), '0');
   assert.equal(depth().getAttribute('aria-invalid'), 'true');
@@ -286,12 +290,12 @@ test('phone recap opens alphabetized composters directly and keeps notes scoped 
       ],
     });
     assert.deepEqual(
-      visible('section[aria-label="Compost bins"] button').map((item) => item.textContent),
+      visible('section[aria-label="Composters"] button').map((item) => item.textContent),
       [composter.name, other.name],
     );
     const recapButton = button(composter.name);
     await click(composter.name);
-    assert.equal(details().getAttribute('aria-label'), composter.name);
+    assert.equal(details().closest('dialog').querySelector('h2').textContent, composter.name);
     assert.equal(button('Add note').parentElement, button('View notes').parentElement);
     await click('View notes');
     assert.equal(document.querySelector('dialog[open]'), null);
@@ -300,7 +304,7 @@ test('phone recap opens alphabetized composters directly and keeps notes scoped 
     assert.equal(articles.length, 1);
     assert.match(articles[0].textContent, /Added dry leaves/);
     await click('Back to composter');
-    assert.equal(details().getAttribute('aria-label'), composter.name);
+    assert.equal(details().closest('dialog').querySelector('h2').textContent, composter.name);
     await click('Add note');
     assert.equal(field('Location').value, JSON.stringify(['composter', null, composter.id]));
     await change(field('Note'), 'Turned the pile');
@@ -308,12 +312,12 @@ test('phone recap opens alphabetized composters directly and keeps notes scoped 
     assert.deepEqual(f().noteWrites.at(-1).note.target, target);
     assert.ok(visible('[data-notes-page] article').some((item) => item.textContent.includes('Turned the pile')));
     await click('Back to composter');
-    assert.equal(details().getAttribute('aria-label'), composter.name);
+    assert.equal(details().closest('dialog').querySelector('h2').textContent, composter.name);
     await click('Back to recap');
     assert.equal(document.activeElement, recapButton);
     await click('View garden map');
     await act(async () => canvasProps('garden').selection.onSelect(composter.id, { openDetails: true }));
-    assert.equal(details().getAttribute('aria-label'), composter.name);
+    assert.equal(details().closest('dialog').querySelector('h2').textContent, composter.name);
   } finally {
     restore();
   }
@@ -399,7 +403,6 @@ test('on a phone, a composter read in a draft stays a panel beside the map', asy
   const restore = emulatePhone();
   try {
     await open({ drafts: [draft('draft-a', 'Spring', { ...garden, composters: [composter] })] });
-    await click('Garden actions');
     await click('Drafts');
     await click('Go to draft');
     await act(async () => canvasProps('garden').selection.onSelect(composter.id, { openDetails: true }));
@@ -500,7 +503,7 @@ test("a composter's fill readings behind the catalogue are not read on a focus",
   await switchPage('actualState');
   await act(async () => canvasProps('garden').selection.onSelect(composter.id, { openDetails: true }));
   const reads = f().fillReads;
-  await click('App menu');
+  await click('Menu');
   await act(async () =>
     [...document.querySelectorAll('dialog[open] button')]
       .find((item) => item.textContent.trim() === 'Catalogue')
@@ -509,4 +512,88 @@ test("a composter's fill readings behind the catalogue are not read on a focus",
   t.mock.timers.setTime(Date.now() + 61_000);
   await act(async () => window.dispatchEvent(new window.Event('focus')));
   assert.equal(f().fillReads, reads);
+});
+
+const typedForm = { id: 'bin', name: 'Bin', shape: 'cube', sideCm: 50, xCm: 300, yCm: 0 };
+const leaveAsked = () => visible('dialog[open]').some((dialog) => dialog.textContent.startsWith('Unsaved changes'));
+
+// The composter's form open in a correction, with a new name typed.
+async function correctComposterName() {
+  await open({ records: [record('current', day(), { ...garden, composters: [typedForm] })] });
+  await inspectAction('Correct record');
+  await act(async () => canvasProps('garden').handlers.onMoveComposter('bin', { xCm: 350, yCm: 0 }));
+  await act(async () => canvasProps('garden').selection.onSelect('bin', { openDetails: true }));
+  await change(visible('#composter-name')[0], 'Big bin');
+}
+
+test('in a correction, removing a composter asks nothing about what was typed in it', async () => {
+  await correctComposterName();
+  await click('Remove composter');
+  assert.equal(canvasProps('garden').composters.length, 0);
+  assert.equal(leaveAsked(), false);
+});
+
+test('in a correction, a name saved from the question of Undo is not taken back by it', async () => {
+  await correctComposterName();
+  await click('Undo');
+  assert.ok(leaveAsked());
+  await click('Save and leave');
+  const [composter] = canvasProps('garden').composters;
+  assert.deepEqual([composter.name, composter.xCm], ['Big bin', 350]);
+});
+
+test('in Actual state, whatever takes the place of a changed panel asks about it first', async () => {
+  await open();
+  for (const label of ['Summary', 'Garden settings', 'Calendar']) {
+    await click('Add composter');
+    await change(visible('#composter-name')[0], 'Big bin');
+    await click(label);
+    assert.ok(leaveAsked(), label);
+    await click('Stay');
+    assert.equal(visible('#composter-name')[0].value, 'Big bin', label);
+    await click(label);
+    await click('Discard and leave');
+    assert.equal(visible('#composter-name').length, 0, label);
+    await click(label);
+  }
+});
+
+test('in Actual state, the button of the settings leaves them closed once their form is saved', async () => {
+  await open();
+  await click('Garden settings');
+  await click('Rename garden');
+  await change(visible('#garden-identity-name')[0], 'Orchard');
+  await click('Garden settings');
+  assert.ok(leaveAsked());
+  await click('Save and leave');
+  assert.equal(visible('aside').length, 0);
+});
+
+// The line that says the coverage, wherever it is on the page.
+const said = () =>
+  [...document.querySelectorAll('[aria-live]')]
+    .map((line) => line.textContent.replaceAll('\u00a0', ' '))
+    .filter((text) => text.startsWith('Compost needed for all beds'));
+
+test('the coverage of a composter is said once the typing stops, in one line', async (t) => {
+  await open({ records: [record('current', day(), { ...garden, composters: [{ ...typedForm, sideCm: 50 }] })] });
+  await act(async () => canvasProps('garden').selection.onSelect('bin', { openDetails: true }));
+  assert.deepEqual(said(), [], 'nothing is said on opening');
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  await change(document.getElementById('composter-layer-depth'), '2');
+  assert.deepEqual(said(), []);
+  await act(async () => t.mock.timers.tick(1500));
+  t.mock.timers.reset();
+  assert.deepEqual(said(), ['Compost needed for all beds: 20 L (2.7 kg). Remaining compost: 80 L (11 kg).']);
+});
+
+test('the coverage is said when the size is typed too, through sizes that are not valid yet', async (t) => {
+  await open({ records: [record('current', day(), { ...garden, composters: [{ ...typedForm, sideCm: 50 }] })] });
+  await act(async () => canvasProps('garden').selection.onSelect('bin', { openDetails: true }));
+  await click('Edit composter');
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  for (const typed of ['', '1', '100']) await change(document.getElementById('composter-side'), typed);
+  await act(async () => t.mock.timers.tick(1500));
+  t.mock.timers.reset();
+  assert.match(said().join(), /^Compost needed for all beds: .+ Remaining compost: 770 L/);
 });

@@ -1,6 +1,7 @@
 import { MAX_NOTES_LENGTH } from '@/domain/fieldLimits';
 import { CatalogueLanguageField } from '@/features/catalogue/localization/components/CatalogueLanguageField';
 import type { CatalogueLanguageTarget } from '@/features/catalogue/localization/types/catalogueLanguageTarget';
+import { TextAreaField } from '@/shared/ui/TextAreaField';
 import { TextField } from '@/shared/ui/TextField';
 
 // What every kind of crop field takes: its id, label and value, and whether it is required or off.
@@ -23,18 +24,12 @@ export function CropTextField({ field, language, multiline, showPreview, placeho
   if (multiline)
     return (
       <CatalogueLanguageField target={language} className="sm:col-span-2" showPreview={showPreview}>
-        <label htmlFor={field.id} className="block space-y-2 text-sm font-medium sm:col-span-2">
-          <span>{field.label}</span>
-          <textarea
-            {...field}
-            aria-label={field.label}
-            maxLength={MAX_NOTES_LENGTH}
-            rows={3}
-            placeholder={placeholder}
-            className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-base font-normal outline-none focus-visible:ring-2 focus-visible:ring-green-600 dark:border-stone-700 dark:bg-stone-950"
-            onChange={(e) => onChange(e.target.value)}
-          />
-        </label>
+        <TextAreaField
+          {...field}
+          maxLength={MAX_NOTES_LENGTH}
+          placeholder={placeholder}
+          onChange={(e) => onChange(e.target.value)}
+        />
       </CatalogueLanguageField>
     );
   return (

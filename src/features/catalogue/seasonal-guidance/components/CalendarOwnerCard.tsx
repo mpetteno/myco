@@ -38,11 +38,19 @@ export function CalendarOwnerCard({ owner, references, annual, onOpen, onPlan }:
           />
         ))}
       </ul>
-      <Button variant="secondary" onClick={() => onOpen(owner)}>
+      <Button
+        variant="secondary"
+        aria-label={t('catalogue.viewDetailsOf', { name: owner.name })}
+        onClick={() => onOpen(owner)}
+      >
         {t('catalogue.viewDetails')}
       </Button>
       {onPlan && (
-        <Button variant="secondary" onClick={() => onPlan(t('seasonal.planFor', { name: owner.name }))}>
+        <Button
+          variant="secondary"
+          aria-label={t('seasonal.planNamed', { name: owner.name })}
+          onClick={() => onPlan(t('seasonal.planFor', { name: owner.name }))}
+        >
           {t('seasonal.plan')}
         </Button>
       )}

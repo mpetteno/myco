@@ -7,6 +7,7 @@
  */
 
 import { useReducer } from 'react';
+import type { RefObject } from 'react';
 
 import type { NoteTarget } from '@/domain/notes/notes';
 import { remainingInSeedbed } from '@/domain/seedbed/recordedSeedbed';
@@ -24,9 +25,15 @@ import { useSettingsSave } from '@/features/layout-editor/garden/hooks/useSettin
 import { useChanged } from '@/shared/hooks/useChanged';
 import { useToday } from '@/shared/hooks/useToday';
 import { useWideLayout } from '@/shared/hooks/useWideLayout';
+import { useFormsLeave } from '@/shared/navigation/workspaceNavigationContext';
 
 /** The page in one render: what it shows and what it does. */
-export type ActualStatePageState = { readonly shown: ActualStateShown; readonly commands: ActualStateCommands };
+export type ActualStatePageState = {
+  readonly shown: ActualStateShown;
+  readonly commands: ActualStateCommands;
+  /** The element around the panels that hold a form. */
+  readonly formPanels: RefObject<HTMLDivElement | null>;
+};
 
 /** Holds the page's panels and builds what it shows and does from its props. */
 export function useActualStatePage(props: ActualStateProps): ActualStatePageState {
@@ -36,6 +43,7 @@ export function useActualStatePage(props: ActualStateProps): ActualStatePageStat
   const wide = useWideLayout();
   const [panels, send] = useReducer(actualStatePanelsReducer, composters.directId, actualStatePanelsStart);
   const camera = useCameraHandle();
+  const { forms: formPanels, leaveForms: leavePanel } = useFormsLeave<HTMLDivElement>();
   const scene = shownScene(shownState);
   const calendarOpen = !!calendar.panel;
   const focus = actualStateFocus(shownState, {
@@ -44,10 +52,17 @@ export function useActualStatePage(props: ActualStateProps): ActualStatePageStat
     seedbedEvents: seedbed.events,
     today,
   });
+  // A composter just saved is said with the record it was saved in, not each time that record is shown again.
+  const recorded = shownState.kind === 'recorded' ? shownState : undefined;
+  const newRecord = useChanged([recorded?.record.id]);
   // The record key has no date, and a refresh builds a new shown state for the same record: the
   // panels start afresh on what is shown, not on the object.
   if (useChanged([focus.key, shownState.kind, shownState.date, screen.view, composters.directId]))
-    send({ type: 'shownStateChanged', directComposterId: composters.directId });
+    send({
+      type: 'shownStateChanged',
+      directComposterId: composters.directId,
+      savedComposterId: newRecord ? recorded?.savedComposterId : undefined,
+    });
   if (useChanged([focus.bedKey])) send({ type: 'bedChanged' });
   const showingSeedbed = screen.view === 'seedbed';
   const bed = scene?.beds.find((value) => value.id === navigation.bedFocus?.id);
@@ -108,7 +123,7 @@ export function useActualStatePage(props: ActualStateProps): ActualStatePageStat
     settingsOpen,
     settingsPending: settingsSave.pending,
   };
-  return { shown, commands: actualStateCommands(shown, send, { settingsSave, camera }) };
+  return { shown, commands: actualStateCommands(shown, send, { settingsSave, camera, leavePanel }), formPanels };
 }
 
 // The tool of the bed in focus: the one chosen for it, else its area when an outcome is reviewed,

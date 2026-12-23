@@ -1,4 +1,4 @@
-import { MAX_MONTH_WINDOWS } from '@/domain/catalogue/calendarMonths';
+import { formatWindows, MAX_MONTH_WINDOWS } from '@/domain/catalogue/calendarMonths';
 import { referenceSections } from '@/domain/catalogue/referenceTables';
 import { MonthField } from '@/features/catalogue/components/MonthField';
 import type { CropEditorActions, CropEditorView } from '@/features/catalogue/plants/types/cropEditorView';
@@ -19,15 +19,15 @@ type Props = {
 };
 
 export function CalendarEntryEditor({ row, label, view, actions }: Props) {
-  const { t } = useI18n();
-  const { admin, locked, initialDraft } = view;
+  const { t, locale } = useI18n();
+  const { locked, initialDraft } = view;
   return (
     <div className={fieldGroup}>
       <EditorRowHeader
         row={row}
         label={label}
         initialDraft={initialDraft}
-        removable={admin && !row.inherited}
+        removable={!row.inherited}
         disabled={locked}
         onRemove={() => actions.removeRow(row.key)}
       />
@@ -57,7 +57,7 @@ export function CalendarEntryEditor({ row, label, view, actions }: Props) {
                 label={t(key === 'start_month' ? 'catalogue.startMonth' : 'catalogue.endMonth')}
                 required
                 value={window[key]}
-                disabled={!admin || locked}
+                disabled={locked}
                 onChange={(e) =>
                   actions.changeRow(row.key, {
                     windows: row.windows.map((item, other) =>
@@ -67,30 +67,24 @@ export function CalendarEntryEditor({ row, label, view, actions }: Props) {
                 }
               />
             ))}
-            {admin && (
-              <IconButton
-                label={t('catalogue.removeWindow')}
-                disabled={locked}
-                onClick={() =>
-                  actions.changeRow(row.key, { windows: row.windows.filter((_, other) => other !== index) })
-                }
-              >
-                <span className={dangerText}>×</span>
-              </IconButton>
-            )}
+            <IconButton
+              label={t('catalogue.removeNamed', { name: formatWindows([window], locale) })}
+              disabled={locked}
+              onClick={() => actions.changeRow(row.key, { windows: row.windows.filter((_, other) => other !== index) })}
+            >
+              <span className={dangerText}>×</span>
+            </IconButton>
           </div>
         ))}
-        {admin && (
-          <Button
-            type="button"
-            variant="link"
-            className="text-green-800 dark:text-green-400"
-            disabled={locked || row.windows.length >= MAX_MONTH_WINDOWS}
-            onClick={() => actions.changeRow(row.key, { windows: [...row.windows, { start_month: 1, end_month: 1 }] })}
-          >
-            + {t('catalogue.addWindow')}
-          </Button>
-        )}
+        <Button
+          type="button"
+          variant="link"
+          className="text-green-800 dark:text-green-400"
+          disabled={locked || row.windows.length >= MAX_MONTH_WINDOWS}
+          onClick={() => actions.changeRow(row.key, { windows: [...row.windows, { start_month: 1, end_month: 1 }] })}
+        >
+          + {t('catalogue.addWindow')}
+        </Button>
       </div>
     </div>
   );

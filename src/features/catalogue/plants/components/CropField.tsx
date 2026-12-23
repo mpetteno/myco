@@ -1,5 +1,4 @@
 import { MAX_SCIENTIFIC_NAME_LENGTH, moonPreferenceLabels, moonPreferences } from '@/domain/catalogue/catalogue';
-import { isTranslatableCatalogueField } from '@/domain/catalogue/catalogueTranslation';
 import type { CatalogueEntity } from '@/domain/catalogue/catalogueTranslation';
 import { DEFAULT_SEEDBED_SURVIVAL } from '@/domain/catalogue/cropGuidance';
 import { seedbedSurvivalKey } from '@/domain/catalogue/referenceTables';
@@ -13,6 +12,7 @@ import { storedOptionText } from '@/features/catalogue/reference/utils/storedOpt
 import { referencedRows } from '@/features/catalogue/utils/catalogueColumns';
 import type { Translator } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
+import { inTextOrder } from '@/shared/i18n/textOrder';
 import { useFieldPrefix } from '@/shared/ui/FieldScope';
 import { NumberField } from '@/shared/ui/NumberField';
 import { SelectField } from '@/shared/ui/SelectField';
@@ -22,6 +22,7 @@ import { CropTextField } from './CropTextField';
 // How a choice field names its options.
 type ChoiceLabels = {
   readonly t: Translator;
+  readonly locale: string;
   readonly referenceLabel: (value: string) => string;
   readonly referenceName: (row: ReferenceRow, table: NonNullable<ReferenceField['reference']>) => string;
 };
@@ -46,28 +47,25 @@ type Props = {
 };
 
 export function CropField({ field, values, onChange, rowKey, inherited, view }: Props) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const display = useCatalogueText();
   const fieldPrefix = useFieldPrefix();
-  const { admin, locked, cultivarId, references, care, baseCare } = view;
+  const { locked, cultivarId, references, care, baseCare } = view;
   const referenceLabel = (value: string) => storedOptionText(t, value);
   const { draftRow, ownRow, sourceRow, entity } = fieldSource(view, rowKey);
-  const original = values[field.key] ?? '';
-  const value =
-    !admin && sourceRow && entity && isTranslatableCatalogueField(entity, field.key) && (ownRow || draftRow?.source)
-      ? display.field(entity, { id: sourceRow.id, version: sourceRow.version }, field.key, original)
-      : original;
+  const value = values[field.key] ?? '';
   const input = {
     id: `${fieldPrefix}${rowKey}-${field.key}`,
     label: t(field.label),
     value,
     required: field.required,
-    disabled: !admin || locked,
+    disabled: locked,
   };
   const change = (next: string) => onChange(field.key, next);
   const inheritedLabel = inheritedText(t, referenceLabel, inherited);
   const choices = fieldChoices(field, references, {
     t,
+    locale,
     referenceLabel,
     referenceName: (row, table) => display.field(table, { id: row.id }, 'name', String(row.name)),
   });
@@ -99,17 +97,17 @@ export function CropField({ field, values, onChange, rowKey, inherited, view }: 
     );
   // A cultivar with no watering notes of its own shows the crop's, in the reader's language.
   const inheritedWatering =
-    field.key === 'watering_notes' && cultivarId && !original && care.original?.watering_notes == null
+    field.key === 'watering_notes' && cultivarId && !value && care.original?.watering_notes == null
       ? baseCare
       : undefined;
   const languageRow: ReferenceRow | undefined = inheritedWatering ?? sourceRow;
-  const editsOriginal = admin && !!ownRow && !inheritedWatering;
+  const editsOriginal = !!ownRow && !inheritedWatering;
   const language = {
     entity,
     current: languageRow,
     field: field.key,
     label: input.label,
-    sourceValue: editsOriginal ? original : formText(languageRow?.[field.key] ?? original),
+    sourceValue: editsOriginal ? value : formText(languageRow?.[field.key] ?? value),
     disabled: locked,
     readOnly: !editsOriginal,
   };
@@ -118,7 +116,7 @@ export function CropField({ field, values, onChange, rowKey, inherited, view }: 
       field={input}
       language={language}
       multiline={field.key.includes('notes')}
-      showPreview={admin && !!draftRow?.source}
+      showPreview={!!draftRow?.source}
       placeholder={placeholder}
       maxLength={field.key === 'name' ? MAX_NAME_LENGTH : MAX_SCIENTIFIC_NAME_LENGTH}
       onChange={change}
@@ -148,14 +146,18 @@ function fieldEntity(
 function fieldChoices(
   field: ReferenceField,
   references: ReferenceTablesWithCrops,
-  { t, referenceLabel, referenceName }: ChoiceLabels,
+  { t, locale, referenceLabel, referenceName }: ChoiceLabels,
 ) {
   if (field.key === 'moon_preference')
     return moonPreferences.map((phase) => ({ value: phase, label: t(moonPreferenceLabels[phase]) }));
   let choices = field.choices?.map((value) => ({ value, label: referenceLabel(value) }));
   const table = field.reference;
   if (table)
-    choices = referencedRows(references, table).map((row) => ({ value: row.id, label: referenceName(row, table) }));
+    choices = inTextOrder(
+      referencedRows(references, table).map((row) => ({ value: row.id, label: referenceName(row, table) })),
+      (choice) => choice.label,
+      locale,
+    );
   if (field.type === 'boolean')
     choices = [
       { value: 'true', label: t('catalogue.label.yes') },

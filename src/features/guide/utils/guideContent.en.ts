@@ -21,9 +21,9 @@ export const englishGuide = {
         'A garden holds your layout, drafts, seedbed and work history. Give it a location to get regional growing guidance.',
       details: [
         'Choose Create a garden and enter a name, width, length and region. Adding a city is optional. Dimensions use a 5 cm grid.',
-        'In Actual state, select the garden name to switch gardens or create another. Use Refresh gardens to look for newly shared gardens.',
+        'In Actual state, select the garden name to switch gardens or create another. Use Refresh gardens to look for newly shared gardens, and Reload this garden to see what others changed in the open one.',
         'The owner opens Garden settings to rename the garden, change its location or share it. Change the layout dimensions under Garden size in a draft. The new boundary must contain every bed.',
-        'An owner can use Delete garden in Garden settings. This permanently removes the garden, its drafts, records and sharing access.',
+        'An owner can use Delete garden in Garden settings. This permanently removes the garden for everyone who shares it, with its drafts, work, notes and photos.',
       ],
       keywords: 'new vegetable plot rename dimensions location region city delete remove',
     },
@@ -33,9 +33,9 @@ export const englishGuide = {
       details: [
         'Choose View garden map or Seedbed to inspect the recorded state. Open a bed from the list to see its areas, or choose View bed map to use the drawing.',
         'Open Activities for overdue, today and upcoming work, or switch to Completed. Open a planned activity to read instructions, preview the layout or record it when the work is done.',
-        'Use Notes for the garden notebook. Garden actions on Recap opens Drafts and Garden settings. The full calendar is in Menu → Calendar.',
+        'Use Notes for the garden notebook. Drafts and Garden settings are on Recap. The full calendar is in Menu → Calendar.',
       ],
-      keywords: 'mobile phone recap map tabs overview garden actions agenda',
+      keywords: 'mobile phone recap map tabs overview drafts settings agenda',
     },
     sharing: {
       title: 'Share a garden and recover saves',
@@ -43,7 +43,7 @@ export const englishGuide = {
         'Owners can grant editing access by email. Myco autosaves valid draft edits and asks you to review conflicts when someone else has saved a newer version.',
       details: [
         'Open Garden settings → Share garden and enter the confirmed email address of an existing Myco user. Access starts immediately. The other person can open or refresh their garden list to find it.',
-        'Shared editors can change the garden’s drafts and record its work. Owners rename the garden, change its location, manage the editor list and can remove access. Reopen a shared garden to load someone else’s latest edits.',
+        'Shared editors can change the garden’s drafts and record its work. Owners rename the garden, change its location, manage the editor list and can remove access. To load someone else’s latest edits, open the list of gardens and choose Reload this garden.',
         'To stop editing a garden someone shared with you, choose Garden settings → Leave garden. It leaves your list; the drafts you made stay in it, and the owner can share it with you again.',
         'Use Retry save after a failed save. If Myco reports a newer version, reload and review it before editing again. If sharing access was removed, discard your local changes and reload the garden list.',
         'Fix or discard incomplete fields when a navigation prompt appears. Switching gardens and signing out wait for pending saves.',
@@ -57,7 +57,7 @@ export const englishGuide = {
       details: [
         'Choose Drafts, select a draft, then choose Go to draft. Created by starts with your drafts. Choose another author or Everyone to find shared drafts. Authors show by their account email; someone who left the garden shows as Former member.',
         'New draft starts from today’s recorded layout or an empty garden. Use New draft from this version when inspecting a specific arrangement, or Duplicate draft to copy the active draft.',
-        'Select the active draft name to reopen the picker. From there you can rename or delete a draft, inspect its scheduled activities, or record the draft without scheduling.',
+        'Select the active draft name to reopen the list of drafts. From there you can rename or delete a draft, inspect its scheduled activities, or record the draft without scheduling.',
         'After recording work and finishing any pending activities, choose Close draft. Use Reopen draft under Closed drafts to work on it again.',
         'Valid edits save to the draft as you work. Scheduled activities and completed records keep their own saved arrangements when you edit or delete the source draft.',
       ],
@@ -84,7 +84,7 @@ export const englishGuide = {
       details: [
         'Open a bed in Drafts and choose Add area. Choose your planting purpose and method, then select the area on the drawing whenever you want to reopen its controls.',
         'Drag an area to move it or use Resize area and its handles. Area position & size takes precise values relative to the original top-left corner of the bed.',
-        'Split selected area divides it in two if both parts fit. Use Remove selected area for one area or Clear area plan to remove all areas and their mulch layers. You can undo while the editor is open.',
+        'Split selected area divides it in two if both parts fit. Use Remove selected area for one area or Delete all areas in the bed’s Summary to remove all areas and their mulch layers, once you confirm. You can undo while the editor is open.',
         'Resizing can adjust neighbouring areas. A resize stops if the new layout would exceed the bed or leave too little room for a planting pattern or its minimum clearances.',
       ],
       keywords: 'rectangle zone plot resize split divide position remove clear planting geometry',
@@ -97,7 +97,7 @@ export const englishGuide = {
         'Select Harvest crop, choose a crop and optionally a cultivar, then set the row direction and spacing. New areas start with two rows. Clear Number of rows to calculate as many rows as the chosen spacing allows.',
         'In Pattern, choose Single crop, Alternating rows or Alternating plants within rows. Use the sequence controls to order crops. Within rows you can repeat, shift or mirror the order across rows. Use separate areas for distinct crop blocks.',
         'Plant clearances sets the minimum distance from each area edge to plant centres. Myco balances rows on the grid and may reduce a target row gap to keep the chosen count and clearances. Red gap warnings flag close spacing.',
-        'Use the preview and Bed summary to check actual distances and counts. Reset individual settings to their saved defaults, or use the catalogue reference refresh controls to bring in current recommendations.',
+        'Use the preview and Bed summary to check actual distances and counts. Reset individual settings to their saved defaults.',
       ],
       keywords:
         'spacing border distance margins intercropping companion polyculture alternating seedling cultivar variety layout grid',
@@ -156,32 +156,31 @@ export const englishGuide = {
       summary:
         'Schedule work from a draft, then record it when it happens. A scheduled activity keeps the exact arrangement you reviewed.',
       details: [
-        'Choose Plan draft to review suggested work and add activities for the whole garden, a bed or an area. Give each activity its own date and review the recap and checklist.',
+        'Choose Plan draft to review suggested work and add activities for the whole garden, a bed or an area. Give each activity its own date and review the recap and checklist. Use suggested dates gives the activities without a date the one suggested for them; Undo takes those dates away again.',
         'Choose Save draft changes to save unscheduled planner entries with the draft, for everyone in the garden. Choose Schedule activities to add reviewed work to Calendar.',
         'Open an activity in Calendar to edit its date, notes or checklist, or cancel it. To change the arrangement it applies, return to Plan draft, choose Move back to draft, then review and schedule it again.',
-        'Checking off instructions saves progress. Once the work is finished, choose Record done, review the actual date and quantities where required, then confirm. Care and harvest log the work. Layout, planting and mulch apply their own scheduled changes.',
-        'Use the draft picker to record an entire draft without scheduling.',
+        'Checking off instructions saves progress. Once the work is finished, choose Record done, on the activity or on its card in the full calendar when it is due or overdue, review the actual date and quantities where required, then confirm. Care and harvest log the work. Layout, planting and mulch apply their own scheduled changes.',
+        'Use the list of drafts to record an entire draft without scheduling.',
       ],
       keywords:
         'tasks reminders schedule unschedule unplan completion log done watering care harvest checklist snapshot overdue',
     },
     preparation: {
-      title: 'Plan bed preparation and crop maintenance',
+      title: 'Plan bed preparation',
       summary:
         'Open the bed preparation activity in Plan draft to review timing, ground history and any amendment suggestion.',
       details: [
         'The bed preparation date covers the whole bed. Myco suggests dates 10–15 days before the earliest assigned transplant, or before the earliest chosen direct sowing if the bed has no transplants.',
         'Review the amendment suggestion and its amount for the bed or area. Apply it to add an editable checklist item, or enter a category and amount yourself.',
-        'Open Maintenance to check irrigation advice. Where guidance is available, the planner can suggest a first watering date and estimate how much water the area needs.',
       ],
-      keywords: 'soil preparation amendment compost manure fertilizer rate dose irrigation feed watering checklist',
+      keywords: 'soil preparation amendment compost manure fertilizer rate dose feed checklist',
     },
     calendar: {
       title: 'Browse the calendar and harvest guidance',
       summary:
         'Calendar shows dated work and lets you inspect the garden over time. Seasonal guidance shows the recurring growing windows for the region.',
       details: [
-        'In Actual state, open Calendar, choose a date or use Show month grid. Select an entry to review that planned or completed version. A bed’s calendar includes whole-garden work as well as work for that bed.',
+        'In Actual state, open Calendar and choose a date in the field or on the month. Select an entry to review that planned or completed version. A bed’s calendar includes whole-garden work as well as work for that bed.',
         'Use Open full calendar or Menu → Calendar. In Activities, filter by garden, bed, status or activity. Use All dates, view a month or select one day. The list shows the newest dates first. In harvest season flags crops to check for ripeness.',
         'In Activities, use Plan activity to start planning for the selected date. Pick a draft if you have none open, then review the proposed work or add your own activity.',
         'In Seasonal guidance, browse the monthly or annual view and filter by crop, cultivar or activity. In this garden limits the list to its crops. If local coverage is missing, choose an available reference calendar.',
@@ -219,7 +218,7 @@ export const englishGuide = {
       details: [
         'Open Notes or use Add note in the garden, bed, area, composter or seedbed. Choose the observation date, location and optional category. Write the note and take or choose a photo if you want one.',
         'Use the notebook filters to find saved observations. Use the edit or delete action on a note. Its saved location label stays available if that item is removed.',
-        'Open the garden map in Actual state and choose Add composter. Select a bin to see capacity and fill history, change its details or remove it. Choose a percentage and use Save fill level.',
+        'Open the garden map in Actual state and choose Add composter. Select it to see capacity and fill history, change its details or remove it. Choose a percentage and use Save fill level. What happens to a composter is in Activities and Calendar, under Composter.',
       ],
       keywords: 'journal notebook observations photo image camera upload filter compost bin cylinder fill volume',
     },
@@ -232,7 +231,7 @@ export const englishGuide = {
         'Crop entries include spacing and may include care, planting depth, companions, rotation, seasonal windows and moon preferences. Crops can inherit spacing from their family, and cultivars can inherit settings from their crop.',
         'Administrators can add, edit and remove entries with the available actions. Existing dependencies may block removal. Use the globe beside a text field to manage its English and Italian text after saving the original entry.',
         'A supported field shows the active-language preview beneath the original when they differ. Administrators can add a photo to a cultivar or product.',
-        'Saved layouts and records keep the catalogue values they captured. To apply newer references to a draft, use the reference controls in the area editor.',
+        'Saved layouts and records keep the catalogue values they captured. To apply newer mulch references to a draft, choose Use current catalogue settings on the layer.',
       ],
       keywords:
         'reference catalog admin permissions botanical plant family cultivar variety companion rotation mulch translation locale',
@@ -240,15 +239,15 @@ export const englishGuide = {
     preferences: {
       title: 'Account, language and shortcuts',
       summary:
-        'Use Menu → Account to manage your session and interface language. The theme button changes the appearance on this device.',
+        'Use Menu → Account to manage your password, session and interface language. The theme button and the choice of theme in Menu change the appearance on this device.',
       details: [
-        'Sign in with email and password, or choose Create an account and follow any email confirmation prompt. Open Account to see the signed-in email or sign out.',
-        'Choose English, Italiano or Use browser language under Interface language. This choice follows your account. The light or dark theme follows your device until you choose a theme.',
+        'Sign in with the email and password you were given; Myco asks for a password of your own the first time. If you forget it, ask the person who gave you access. Open Account to see the signed-in email, change your password or sign out.',
+        'Choose English, Italiano or Use browser language under Interface language. This choice follows your account. The theme follows your device until you choose Light or Dark in Menu or press the theme button. Same as device makes it follow your device again.',
         'Use Ctrl/Cmd+Z to undo and Ctrl/Cmd+Shift+Z or Ctrl+Y to redo. Garden and bed editors keep up to 20 local edits each while open. A new edit clears redo.',
         'With the drawing focused, use the arrow keys to select, Enter to open and Escape to deselect. Use Ctrl/Cmd+C and Ctrl/Cmd+V to copy and paste a selected bed or area. Areas can be pasted into another bed in the same garden if there is space. Delete or Backspace removes the selected bed in the garden editor. Among the plants of a transplant, the arrow keys move from one to the next.',
       ],
       keywords:
-        'login signup email password logout settings translation Italian appearance dark light hotkeys keyboard undo redo copy paste',
+        'login signup email forgot reset password logout settings translation Italian appearance dark light hotkeys keyboard undo redo copy paste',
     },
   } satisfies Record<string, GuideTopic>,
 };

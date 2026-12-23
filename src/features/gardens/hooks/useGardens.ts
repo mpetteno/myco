@@ -9,7 +9,7 @@
  * of its address does: no garden is open while it is read. A garden chosen or made while a
  * load runs stays open, and the load's answer is dropped. A garden deleted or left is
  * remembered here so that a slower response cannot bring it back, and of two list reads only
- * the later one started is kept. A garden
+ * the later one started is kept, with the gardens opened while it ran. A garden
  * opened again, from the list, by Back or by Reload after a conflict, drops what the store kept
  * of it, so its workspace reads it afresh. The store's copy of the list, which the full calendar
  * reads, follows this one: a read puts its list there, and a garden opened, renamed, deleted or
@@ -76,8 +76,9 @@ export function useGardens(userId: string): GardenList {
   const answered = useRef(addressedGarden(place));
   // Only the latest list read started may replace the list: an older one that answers later is dropped.
   const latestList = useRef(0);
-  // The gardens opened by a choice or a creation, counted: a load started before one keeps only its list.
-  const openings = useRef(0);
+  // The gardens opened by a choice or a creation, in turn: a load started before one keeps only its
+  // list, and a list read before one keeps that garden too.
+  const openings = useRef<readonly SavedGarden[]>([]);
   // A new read starts: show it as one, as the read's effect is about to begin it.
   if (useChanged([userId, attempt])) {
     setLoading(true);
@@ -90,16 +91,21 @@ export function useGardens(userId: string): GardenList {
     storedListChanged(client, (current) => withGarden(current, garden));
   }
 
-  function listRead(list: readonly GardenListItem[]) {
-    const kept = list.filter((item) => !deleted.current.has(item.id));
+  // Takes in a list whose read started when the first `opened` gardens had been opened here.
+  function listRead(list: readonly GardenListItem[], opened: number) {
+    const kept = openings.current
+      .slice(opened)
+      .reduce(withGarden, list)
+      .filter((item) => !deleted.current.has(item.id));
     setGardens(kept);
     client.setQueryData(gardenListKey, kept);
   }
 
   async function refresh() {
     const read = ++latestList.current;
+    const opened = openings.current.length;
     const list = await listGardens();
-    if (read === latestList.current) listRead(list);
+    if (read === latestList.current) listRead(list, opened);
   }
 
   // Back or Forward reached an entry that names another garden: it opens as on a reload of its
@@ -118,23 +124,23 @@ export function useGardens(userId: string): GardenList {
   useEffect(() => {
     let alive = true;
     const read = ++latestList.current;
-    const opening = openings.current;
+    const opened = openings.current.length;
     openFirstGarden(userId, deleted.current, wantedGarden(latestPlace.current)).then(
       ({ list, garden }) => {
         if (!alive) return;
-        if (read === latestList.current) onListRead(list);
+        if (read === latestList.current) onListRead(list, opened);
         setLoading(false);
-        if (opening !== openings.current) return;
-        const opened = garden && !deleted.current.has(garden.id) ? garden : null;
-        answered.current = opened?.id ?? addressedGarden(latestPlace.current);
-        setActive(opened);
+        if (opened !== openings.current.length) return;
+        const first = garden && !deleted.current.has(garden.id) ? garden : null;
+        answered.current = first?.id ?? addressedGarden(latestPlace.current);
+        setActive(first);
         // The plain address becomes the address of the garden it opened.
-        if (opened && latestPlace.current.screen === 'start') navigate(firstPage(opened.id), 'replace');
+        if (first && latestPlace.current.screen === 'start') navigate(firstPage(first.id), 'replace');
       },
       (problem: unknown) => {
         if (!alive) return;
         setLoading(false);
-        if (opening === openings.current) setFailure(toDataError(problem));
+        if (opened === openings.current.length) setFailure(toDataError(problem));
       },
     );
     return () => {
@@ -150,7 +156,7 @@ export function useGardens(userId: string): GardenList {
   // when another garden was open, else in the place of the current one.
   function open(garden: SavedGarden) {
     updateListed(garden);
-    openings.current += 1;
+    openings.current = [...openings.current, garden];
     answered.current = garden.id;
     setActive(garden);
     // A load still running, or one that failed, gives way to the garden opened.

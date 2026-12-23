@@ -258,7 +258,7 @@ export function workspaceReducer<Type extends keyof WorkspacePayloads>(
 
 /** Which screen shows. */
 export function shown(
-  model: Pick<WorkspaceModel, 'page' | 'gardenView' | 'action' | 'draftListOpen' | 'discard' | 'phoneFocus'>,
+  model: Pick<WorkspaceModel, 'page' | 'action' | 'draftListOpen' | 'discard' | 'phoneFocus'>,
   around: WorkspaceAround,
 ): WorkspaceShown {
   const { page, action, draftListOpen, discard } = model;
@@ -278,8 +278,7 @@ export function shown(
     editorActive:
       around.active && !notes && !fullCalendarOpen && !around.busy && page === 'drafts' && !correcting && !overEditor,
     editorHidden: notes || fullCalendarOpen || overEditor,
-    editorUnderneath:
-      page === 'drafts' && model.gardenView === 'layout' && !draftListOpen && (!!around.draftId || correcting),
+    editorUnderneath: page === 'drafts' && !draftListOpen && (!!around.draftId || correcting),
   };
 }
 

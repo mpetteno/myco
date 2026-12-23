@@ -14,7 +14,7 @@ import type { RowDirection } from './areaRows';
 import type { RowLayoutArea } from './balancedAreaLayout';
 import type { Bed } from './bed';
 import type { CropSnapshot } from './cropSnapshot';
-import { cropLabel } from './cropSnapshot';
+import { cropEntryName, cropLabel } from './cropSnapshot';
 import type { SizeCm } from './garden';
 import type { RectCm } from './geometry';
 import { contains } from './geometry';
@@ -141,7 +141,7 @@ export const singleRowLayout = (area: PatternRowArea, crop: SingleCrop): RowLayo
   ...area,
   plantSpacingCm: crop.plantSpacingCm,
   minimumClearanceCm: minimumBorderCm(area),
-  cropName: crop.crop.name,
+  cropName: cropEntryName(crop.crop),
 });
 
 /** The areas of a plan that have mulch, in order: what the drawing, the estimate and the work read. */

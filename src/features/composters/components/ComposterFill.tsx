@@ -27,12 +27,11 @@ export function ComposterFill(props: FillOptions) {
             {percent === undefined ? t('composter.noReading') : formatLevel.format(percent / FULL_PERCENT)}
           </p>
         ))}
-      {loading && <StatusText>{t('composter.loading')}</StatusText>}
-      {saved && <StatusText>{t('composter.saved')}</StatusText>}
+      <StatusText>{loading ? t('composter.loading') : saved && t('composter.saved')}</StatusText>
       {error && <ErrorText role="alert">{error}</ErrorText>}
       {(conflict || (!page && error)) && (
         <Button type="button" variant="secondary" disabled={loading || disabled} onClick={() => void fill.load()}>
-          {t('calendar.refresh')}
+          {t(conflict ? 'composter.reload' : 'common.retry')}
         </Button>
       )}
       {page && <FillHistory fill={fill} page={page} formatLevel={formatLevel} />}

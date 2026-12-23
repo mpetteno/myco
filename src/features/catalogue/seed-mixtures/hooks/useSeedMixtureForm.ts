@@ -16,7 +16,6 @@ import { invalidError } from '@/shared/errors/dataError';
 export type SeedMixtureFormOptions = {
   readonly catalogue: PlantCatalogue;
   readonly current: SeedMixture | undefined;
-  readonly readOnly: boolean;
   readonly onSaved: (mixture: SeedMixture) => void;
   readonly onCancel: () => void;
 };
@@ -30,7 +29,6 @@ export type SeedMixtureFormState = CatalogueForm<SeedMixtureDetails, SeedMixture
 export function useSeedMixtureForm({
   catalogue,
   current,
-  readOnly,
   onSaved,
   onCancel,
 }: SeedMixtureFormOptions): SeedMixtureFormState {
@@ -47,7 +45,6 @@ export function useSeedMixtureForm({
     details: ({ name, notes, components }) => ({ name, notes, components }),
     check: (details) => invalidError(validateSeedMixture(details)),
     save: saveSeedMixture,
-    readOnly,
     onDiscard: onCancel,
     onSaved,
   });

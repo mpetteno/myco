@@ -1,6 +1,6 @@
 /*
  * The options a reference form field offers: its own set of values, the entries of a referenced
- * table, or yes or no. A field with none is typed in.
+ * table in the order of their shown names, or yes or no. A field with none is typed in.
  */
 
 import type { CatalogueText } from '@/domain/catalogue/catalogueTranslation';
@@ -8,6 +8,7 @@ import type { ReferenceField, ReferenceTablesWithCrops } from '@/domain/catalogu
 import { referencedRows } from '@/features/catalogue/utils/catalogueColumns';
 import type { ReferencedTable } from '@/features/catalogue/utils/catalogueColumns';
 import type { Translator } from '@/shared/i18n/i18n';
+import { inTextOrder } from '@/shared/i18n/textOrder';
 
 import { storedOptionText } from './storedOptionText';
 
@@ -18,6 +19,7 @@ export type FieldChoice = { readonly value: string; readonly label: string };
 export type ChoiceSource = {
   readonly references: ReferenceTablesWithCrops;
   readonly t: Translator;
+  readonly locale: string;
   readonly display: CatalogueText;
 };
 
@@ -34,8 +36,9 @@ export function referenceFieldChoices(field: ReferenceField, source: ChoiceSourc
 }
 
 function referenceChoices(table: ReferencedTable, source: ChoiceSource): FieldChoice[] {
-  return referencedRows(source.references, table).map((row) => ({
+  const choices = referencedRows(source.references, table).map((row) => ({
     value: row.id,
     label: source.display.field(table, { id: row.id }, 'name', String(row.name)),
   }));
+  return inTextOrder(choices, (choice) => choice.label, source.locale);
 }

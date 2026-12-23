@@ -936,3 +936,72 @@ test('Zoom in after Focus on a small bed in a large garden makes the plan larger
   assert.ok(cameraSnapshot().scale >= focused, `${cameraSnapshot().scale} < ${focused}`);
   await unmount();
 });
+
+test('an area or a bed selected on a drawing is read aloud, with what it holds', async () => {
+  globalThis.__focusSize = { widthPx: 1000, heightPx: 600 };
+  const root = createRoot(document.getElementById('root'));
+  const spoken = () => document.querySelector('[data-selection-status][aria-live="polite"]').textContent;
+  const plan = areaPlan(rows({ id: 'first', widthCm: 50 }), rows({ id: 'second', xCm: 50, widthCm: 50 }));
+  const showArea = (selectedId, selection = {}) =>
+    act(async () =>
+      root.render(createElement(AreaPlanCanvas, { bed, plan, selection: { selectedId, onSelect() {}, ...selection } })),
+    );
+  await showArea(null);
+  assert.equal(spoken(), '');
+  await showArea('second');
+  assert.match(spoken(), /^Area 2 selected: [^,]+, \d+ rows?$/);
+  assert.match(surface().getAttribute('aria-label'), /Enter opens its controls/);
+  // Where Enter opens nothing, as on a phone, the drawing does not say that it does.
+  await showArea('second', { enterOpens: false });
+  assert.doesNotMatch(surface().getAttribute('aria-label'), /Enter/);
+  assert.match(surface().getAttribute('aria-label'), /Arrow keys select an area, and Escape deselects\.$/);
+
+  const dimensions = { widthCm: 500, lengthCm: 500 };
+  const showBed = (selectedId) =>
+    act(async () =>
+      root.render(createElement(GardenCanvas, { dimensions, beds: [bed], selection: { selectedId, onSelect() {} } })),
+    );
+  await showBed(null);
+  assert.equal(spoken(), '');
+  await showBed(bed.id);
+  assert.match(spoken(), new RegExp(`^Selected bed: ${bed.name}, `));
+});
+
+test('the name of a drawing offers only what can be done on it', async () => {
+  globalThis.__focusSize = { widthPx: 1000, heightPx: 600 };
+  const root = createRoot(document.getElementById('root'));
+  const name = () => document.querySelector('[data-editor-drawing]').getAttribute('aria-label');
+  const selection = { selectedId: null, onSelect() {} };
+  const shown = { dimensions: { widthCm: 500, lengthCm: 500 }, beds: [bed], selection, mode: { readOnly: true } };
+  await act(async () => root.render(createElement(GardenCanvas, { ...shown, handlers: { onEditBed() {} } })));
+  assert.match(name(), /Inspect bed/);
+  await act(async () => root.render(createElement(GardenCanvas, shown)));
+  assert.doesNotMatch(name(), /Inspect bed/, 'a preview opens no bed');
+
+  const plan = { bed, plan: areaPlan(rows({ id: 'area' })), selection, handlers: {} };
+  await act(async () => root.render(createElement(AreaPlanCanvas, { ...plan, camera: { panning: false } })));
+  assert.match(name(), /Arrow keys/);
+  await act(async () => root.render(createElement(AreaPlanCanvas, { ...plan, camera: { panning: true } })));
+  assert.doesNotMatch(name(), /Arrow keys/, 'the keys select nothing while the view is moved');
+});
+
+test('an edit of the selected area or bed is not read aloud as a new selection', async () => {
+  globalThis.__focusSize = { widthPx: 1000, heightPx: 600 };
+  const root = createRoot(document.getElementById('root'));
+  const spoken = () => document.querySelector('[data-selection-status]').textContent;
+  const area = rows({ id: 'first', widthCm: 50 });
+  const showArea = (shown) =>
+    act(async () =>
+      root.render(
+        createElement(AreaPlanCanvas, {
+          bed,
+          plan: areaPlan(shown),
+          selection: { selectedId: 'first', onSelect() {} },
+        }),
+      ),
+    );
+  await showArea(area);
+  const first = spoken();
+  await showArea({ ...area, kind: 'unplanted' });
+  assert.equal(spoken(), first);
+});

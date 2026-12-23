@@ -4,7 +4,7 @@ import type { FormEvent } from 'react';
 import { MAX_NAME_LENGTH } from '@/domain/fieldLimits';
 import { validGardenLocation } from '@/domain/gardens/gardenLocation';
 import type { GardenLocation } from '@/domain/gardens/gardenLocation';
-import { parseDimensionCm, GRID_SIZE_CM } from '@/domain/layout/garden';
+import { dimensionProblem, parseDimensionCm, GRID_SIZE_CM } from '@/domain/layout/garden';
 import type { NewGarden } from '@/features/gardens/types/newGarden';
 import { dataError, errorText } from '@/shared/errors/dataError';
 import type { DataError } from '@/shared/errors/dataError';
@@ -68,8 +68,8 @@ export function GardenCreateForm({ create }: { create: Save<NewGarden, void> }) 
     if (!name.trim() || !widthCm || !lengthCm || !validGardenLocation(location)) {
       setProblems({
         name: name.trim() ? undefined : 'editor.gardenNameInvalid',
-        width: widthCm ? undefined : 'gardens.dimensionInvalid',
-        length: lengthCm ? undefined : 'gardens.dimensionInvalid',
+        width: widthCm ? undefined : dimensionProblem(width),
+        length: lengthCm ? undefined : dimensionProblem(length),
         region: validGardenLocation(location) ? undefined : 'location.required',
       });
       refuse();

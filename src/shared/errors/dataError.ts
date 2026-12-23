@@ -8,7 +8,7 @@
  */
 
 import { english, messageText } from '@/shared/i18n/i18n';
-import type { Message, MessageValues, TranslationKey, Translator } from '@/shared/i18n/i18n';
+import type { EntryName, Message, MessageValues, TranslationKey, Translator } from '@/shared/i18n/i18n';
 import { errorCodeOf, errorKindOfCode, errorNameOfCode } from '@/shared/supabase/errorCodes';
 import type { ErrorCodeName, ErrorKind } from '@/shared/supabase/errorCodes';
 
@@ -124,11 +124,12 @@ export function otherwise(key: TranslationKey): ErrorTexts {
 
 /**
  * What a person reads for anything that was thrown: the error's message in their language, or
- * the one text of its kind. What is not the app's error reads as a lost connection.
+ * the one text of its kind. What is not the app's error reads as a lost connection. `nameOf` words
+ * the catalogue's names a message holds, as in messageText.
  */
-export function errorText(problem: unknown, t: Translator): string {
+export function errorText(problem: unknown, t: Translator, nameOf?: (entry: EntryName) => string): string {
   const error = toDataError(problem);
-  if (error.messageKey) return messageText(t, { key: error.messageKey, values: error.values });
+  if (error.messageKey) return messageText(t, { key: error.messageKey, values: error.values }, nameOf);
   return t(generalTexts[error.kind]);
 }
 

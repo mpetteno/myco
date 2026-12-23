@@ -16,8 +16,9 @@ const { NumberField, CountField } = await loadModule('tests/ui/shared/fields-mod
 
 after(cleanupModules);
 
+// Not awaited: on a busy computer the task that gives the focus back could come before the check.
 const turnWheelOver = (input) =>
-  act(async () => input.dispatchEvent(new window.WheelEvent('wheel', { bubbles: true, deltaY: 40 })));
+  act(() => void input.dispatchEvent(new window.WheelEvent('wheel', { bubbles: true, deltaY: 40 })));
 
 const nextTask = () => act(() => new Promise((resolve) => setTimeout(resolve)));
 
@@ -34,7 +35,7 @@ for (const [kind, field] of [
     const { value } = input;
     input.focus();
     assert.equal(document.activeElement, input);
-    await turnWheelOver(input);
+    turnWheelOver(input);
     assert.notEqual(document.activeElement, input);
     assert.equal(input.value, value);
     await nextTask();
@@ -45,7 +46,7 @@ test('the wheel does not take the focus back from what was focused since', async
   await render(h('div', null, h(NumberField, { id: 'field', label: 'Width', defaultValue: 120 }), h('button')));
   const input = document.querySelector('input');
   input.focus();
-  await turnWheelOver(input);
+  turnWheelOver(input);
   document.querySelector('button').focus();
   await nextTask();
   assert.equal(document.activeElement, document.querySelector('button'));

@@ -13,7 +13,7 @@ import { GardenToolbar } from './GardenToolbar';
 
 export function GardenEditor(input: GardenEditorInput) {
   const editor = useGardenEditor(input);
-  const { persistence, view, send, viewActions, flags, shownSelection, draft, correction } = editor;
+  const { persistence, view, send, viewActions, flags, shownSelection, draft, correction, sidebars } = editor;
   const { status } = persistence;
   const feedback =
     status.state === 'error' ? (
@@ -42,7 +42,7 @@ export function GardenEditor(input: GardenEditorInput) {
           <GardenToolbar
             workflow={{ primary: correction?.primaryAction, secondary: correction?.secondaryAction }}
             hasSelection={!!shownSelection}
-            onOpen={(panel) => send({ type: 'panelToggled', panel })}
+            onOpen={viewActions.togglePanel}
             open={{
               history: view.historyOpen,
               summary: flags.summaryOpen,
@@ -52,7 +52,7 @@ export function GardenEditor(input: GardenEditorInput) {
             tools={{
               advice: !!draft?.advice,
               showMore: flags.showMore,
-              onHistory: draft?.draftHistory ? () => send({ type: 'historyToggled' }) : undefined,
+              onHistory: draft?.draftHistory ? viewActions.toggleHistory : undefined,
               onGardenSettings: editor.onGardenSettings,
               onEditSelection:
                 editor.phoneLayout && shownSelection ? () => viewActions.editBed(shownSelection.id) : undefined,
@@ -63,7 +63,10 @@ export function GardenEditor(input: GardenEditorInput) {
       >
         <div className="relative flex min-h-0 w-full flex-1 flex-col lg:flex-row">
           <GardenEditorCanvas editor={editor} feedback={feedback} />
-          <GardenEditorSidebars editor={editor} />
+          {/* What closes a panel asks about the changed forms in here. */}
+          <div ref={sidebars} className="contents">
+            <GardenEditorSidebars editor={editor} />
+          </div>
         </div>
         {
           <GardenMoreSheet

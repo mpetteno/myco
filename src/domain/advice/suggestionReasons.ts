@@ -16,7 +16,7 @@ import type { AreaPlan, PlanArea } from '@/domain/layout/areaPlan';
 import { defaultRowDirection } from '@/domain/layout/areaRows';
 import { balancedAreaLayout } from '@/domain/layout/balancedAreaLayout';
 import type { Bed } from '@/domain/layout/bed';
-import { cropLabel } from '@/domain/layout/cropSnapshot';
+import { cropEntryName, cropLabel } from '@/domain/layout/cropSnapshot';
 import type { CropSnapshot } from '@/domain/layout/cropSnapshot';
 import type { SizeCm } from '@/domain/layout/garden';
 import type { RectCm } from '@/domain/layout/geometry';
@@ -301,7 +301,7 @@ function fitReasons({ area: selected, mixed, bed }: FitCheck, crop: CropSnapshot
     rowDirection: selected.kind === 'rows' ? selected.rowDirection : defaultRowDirection(bed),
     rowCount: selected.kind === 'rows' ? selected.rowCount : 2,
     minimumClearanceCm,
-    cropName: crop.name,
+    cropName: cropEntryName(crop),
   });
   const fits =
     !layout.error && layout.columns && layout.rows && !validateClearances({ clearancesCm, minimumClearanceCm });

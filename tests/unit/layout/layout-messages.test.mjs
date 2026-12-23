@@ -17,10 +17,13 @@ after(cleanupModules);
 
 const italian = () => model.createI18n('it').t;
 
+// The crop of the fixtures' areas, as a message holds its name.
+const typeA = { entity: 'crops', id: 'type-a', version: 1, name: 'Type A' };
+
 // The refusal of rows that cannot fit with the rows asked for.
 const fit = (count) => ({
   key: 'planting.validation.fit',
-  values: { name: 'Type A', rows: { key: 'planting.validation.withRows', values: { count } } },
+  values: { name: typeA, rows: { key: 'planting.validation.withRows', values: { count } } },
 });
 
 const layer = (id, material = chips) => ({ id, material: { ...material } });
@@ -54,6 +57,11 @@ test('a message is worded in the reader language, the message it holds too', () 
   assert.equal(
     model.messageText(italian(), fit(3)),
     'Area Type A: l’impianto non rispetta le distanze minime dai bordi e la griglia di 5 cm con 3 file.',
+  );
+  const named = ({ entity, id, name }) => (entity === 'crops' && id === 'type-a' ? 'Carciofo' : name);
+  assert.equal(
+    model.messageText(italian(), { key: 'planting.validation.resizeFit', values: { error: fit(3) } }, named),
+    'Le aree richiedono più spazio per le piante e la griglia di 5 cm. Area Carciofo: l’impianto non rispetta le distanze minime dai bordi e la griglia di 5 cm con 3 file.',
   );
   assert.equal(
     model.messageText(model.english, { key: 'planting.validation.invalidPlan' }),

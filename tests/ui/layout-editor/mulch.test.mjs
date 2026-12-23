@@ -26,7 +26,7 @@ test('mulch layers belong to the selected area and save in bottom-to-top order',
   await click('Add mulch layer');
   const area = canvasProps().plan.areas[0];
   await choose(`mulch-layer-${area.mulch[1].id}`, chips.id);
-  await click('Move layer 2 down');
+  await click('Lower: layer 2');
   const saved = globalThis.__fixture.saves.at(-1).beds[0];
   assert.deepEqual(
     saved.areaPlan.areas[0].mulch.map((layer) => layer.material.name),

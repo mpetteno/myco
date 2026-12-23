@@ -67,11 +67,11 @@ export const gardenDrawing = (page) => page.getByRole('region', { name: /^(Recor
 
 export async function addBed(page, name = 'Herbs') {
   await page.getByRole('button', { name: 'Add bed' }).click();
-  const form = page.getByRole('region', { name: 'Add bed' });
+  const form = page.getByRole('complementary', { name: 'Add bed' });
   await form.getByLabel('Name').fill(name);
   await form.getByLabel('Width (cm)').fill('120');
   await form.getByLabel('Length (cm)').fill('200');
-  await form.getByRole('button', { name: 'Add bed' }).click();
+  await form.getByRole('button', { name: 'Add bed', exact: true }).click();
   await expect(gardenDrawing(page)).toHaveAccessibleName(/1 bed\./);
 }
 
@@ -86,7 +86,7 @@ export async function scheduleLayoutToday(page) {
   const card = page.getByRole('group', { name: 'Layout work' });
   await card.getByRole('button', { name: new RegExp(`^${today()}`) }).click();
   await card.getByRole('button', { name: 'Schedule', exact: true }).click();
-  await expect(page.getByRole('status')).toHaveText('“Layout work” was scheduled.');
+  await expect(page.getByRole('status').filter({ hasText: '“Layout work” was scheduled.' })).toBeVisible();
 }
 
 /** Records the scheduled work of the bed as done today. */
@@ -95,7 +95,7 @@ export async function recordDone(page, bed = 'Herbs') {
   const dialog = page.getByRole('dialog', { name: 'Record done' });
   await dialog.getByLabel('I confirm this work is done').check();
   await dialog.getByRole('button', { name: 'Record done' }).click();
-  await expect(page.getByRole('status')).toHaveText('“Layout work” was recorded.');
+  await expect(page.getByRole('status').filter({ hasText: '“Layout work” was recorded.' })).toBeVisible();
 }
 
 export async function showActualState(page) {

@@ -18,7 +18,11 @@ export function ActivityWorkPreview({ work, open = false }: { work: Partial<Acti
         <ul className="space-y-2 text-sm">
           {items.map((item) => (
             <li key={item.id} className="flex items-start gap-2">
-              <span aria-label={t(item.done ? 'work.checkedItem' : 'work.uncheckedItem')} className="shrink-0">
+              <span
+                role="img"
+                aria-label={t(item.done ? 'work.checkedItem' : 'work.uncheckedItem')}
+                className="shrink-0"
+              >
                 {item.done ? '☑' : '☐'}
               </span>
               <span

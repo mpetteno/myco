@@ -27,6 +27,7 @@ type GardensPickerProps = {
   list: 'gardens' | 'newGarden';
   /** Shows the gardens or the form, or closes the list. */
   onList: (next: 'gardens' | 'newGarden' | 'closed') => void;
+  /** Opens a garden, or loads the open one again. */
   onChoose: (id: string) => Promise<void>;
   /** Creates the garden under `id`, which a retry of the same form repeats. */
   onCreate: (document: GardenDocument, id: string) => Promise<void>;
@@ -35,13 +36,15 @@ type GardensPickerProps = {
   withoutCalendars?: ReactNode;
 };
 
-// The read of the list that opening it starts, and Refresh starts again; once the list shows,
-// the read's failure, until a choice or a new garden starts.
-type ListRead = { readonly status: 'reading' } | { readonly status: 'shown'; readonly failure?: DataError };
+// The read of the list that opening it starts, and Refresh starts again; once it has answered,
+// its failure, until a choice or a new garden starts.
+type ListRead = { readonly status: 'reading' } | { readonly status: 'answered'; readonly failure?: DataError };
 
 /**
  * The person's gardens in a sheet, to open one or to make one. The sheet is titled for what it
- * shows, fills a phone's screen on the form, and stays open while a garden is opened or made.
+ * shows, fills a phone's screen on the form, and stays open while a garden is opened or made. The
+ * gardens known already show while the list is read again. The open garden is marked, and choosing
+ * it only closes the list: what others changed in it is loaded by a button of its own.
  * The line under the gardens says the last thing that failed there, a choice or the list's read:
  * Refresh, a choice and a new garden each start without it.
  */
@@ -62,18 +65,19 @@ export function GardensPicker({
   const creating = list === 'newGarden' && !noRegion;
   const [read, setRead] = useState<ListRead>({ status: 'reading' });
   const [attempt, setAttempt] = useState(0);
-  const shownWithout = () => setRead((current) => (current.status === 'shown' ? { status: 'shown' } : current));
+  const forgetReadFailure = () =>
+    setRead((current) => (current.status === 'answered' ? { status: 'answered' } : current));
   const choosing = useSave<string, void>({
     name: 'garden choice',
     save: (id) => {
-      shownWithout();
+      forgetReadFailure();
       return onChoose(id);
     },
   });
   const create = useSave<NewGarden, void>({
     name: 'garden creation',
     save: ({ document, id }) => {
-      shownWithout();
+      forgetReadFailure();
       choosing.clear();
       return onCreate(document, id);
     },
@@ -87,70 +91,71 @@ export function GardensPicker({
     let alive = true;
     refresh().then(
       () => {
-        if (alive) setRead({ status: 'shown' });
+        if (alive) setRead({ status: 'answered' });
       },
       (problem: unknown) => {
-        if (alive) setRead({ status: 'shown', failure: toDataError(problem) });
+        if (alive) setRead({ status: 'answered', failure: toDataError(problem) });
       },
     );
     return () => {
       alive = false;
     };
   }, [attempt]);
-  const failure = choosing.failure ?? (read.status === 'shown' ? read.failure : undefined);
+  const failure = choosing.failure ?? (read.status === 'answered' ? read.failure : undefined);
   const error = failure ? errorText(failure, t) : '';
   // Refresh reads the list again, and drops what a choice said.
   function readAgain() {
     choosing.clear();
     setAttempt((value) => value + 1);
   }
-  let content: ReactNode;
-  if (read.status === 'reading') content = <StatusText>{t('gardens.refreshing')}</StatusText>;
-  else if (creating)
-    content = (
-      <div className="space-y-4">
-        {gardens.length > 0 && (
-          <PageBack label={t('gardens.back')} disabled={pending} onBack={() => onList('gardens')} />
-        )}
-        <ErrorText role="alert">{error}</ErrorText>
-        <GardenCreateForm create={create} />
-      </div>
-    );
-  else
-    content = (
-      <div className="space-y-4">
-        <ul className="space-y-2">
-          {gardens.map((garden) => (
-            <li key={garden.id}>
-              <ListRow
-                title={garden.name}
-                detail={`${formatSize(garden.dimensions, locale)} · ${t(garden.ownerId === userId ? 'gardens.own' : 'gardens.shared')}`}
-                disabled={pending}
-                aria-pressed={currentId === garden.id}
-                onClick={() => void choosing.run(garden.id)}
-              />
-            </li>
-          ))}
-        </ul>
-        <ErrorText role="alert">{error}</ErrorText>
-        {noRegion ? (
-          withoutCalendars
-        ) : (
-          <Button disabled={pending} onClick={() => onList('newGarden')}>
-            {t('gardens.createAnother')}
-          </Button>
-        )}
-        <Button variant="secondary" disabled={pending} onClick={readAgain}>
-          {t('gardens.refresh')}
+  const content = creating ? (
+    <div className="space-y-4">
+      {gardens.length > 0 && <PageBack label={t('gardens.back')} disabled={pending} onBack={() => onList('gardens')} />}
+      <ErrorText role="alert">{error}</ErrorText>
+      <GardenCreateForm create={create} />
+    </div>
+  ) : (
+    <div className="space-y-4">
+      <ul className="space-y-2">
+        {gardens.map((garden) => (
+          <li key={garden.id}>
+            <ListRow
+              title={garden.name}
+              detail={`${formatSize(garden.dimensions, locale)} · ${t(garden.ownerId === userId ? 'gardens.own' : 'gardens.shared')}`}
+              disabled={pending}
+              mark={currentId === garden.id ? t('gardens.openNow') : undefined}
+              aria-current={currentId === garden.id ? 'true' : undefined}
+              onClick={() => (currentId === garden.id ? onList('closed') : void choosing.run(garden.id))}
+            />
+          </li>
+        ))}
+      </ul>
+      <ErrorText role="alert">{error}</ErrorText>
+      {noRegion ? (
+        withoutCalendars
+      ) : (
+        <Button disabled={pending} onClick={() => onList('newGarden')}>
+          {t('gardens.createAnother')}
         </Button>
-      </div>
-    );
+      )}
+      {currentId !== undefined && (
+        <Button variant="secondary" disabled={pending} onClick={() => void choosing.run(currentId)}>
+          {t('gardens.reload')}
+        </Button>
+      )}
+      <Button variant="secondary" disabled={pending} onClick={readAgain}>
+        {t('gardens.refresh')}
+      </Button>
+      <StatusText>{read.status === 'reading' && t('gardens.refreshing')}</StatusText>
+    </div>
+  );
   return (
     <Sheet
       title={t(creating ? 'gardens.create' : 'gardens.yours')}
       dismissible={!pending}
       onClose={() => onList('closed')}
       full={creating}
+      page={creating ? 'newGarden' : 'gardens'}
     >
       {content}
     </Sheet>

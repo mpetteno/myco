@@ -30,7 +30,7 @@ export type LoadedRecords<T> = { items?: readonly T[]; loadFailed: boolean };
  */
 export type LayoutsRead = { gardenId: string; shown: boolean; markedAt: number };
 
-/** Whether the work and the seedbed are being reloaded, and how to reload them. */
+/** Whether the work is being reloaded, and how to reload it. */
 export type HistoryRefresh = { refreshing: boolean; onRefresh: () => void };
 
 /** An area of a bed, and where it lies in the garden. */

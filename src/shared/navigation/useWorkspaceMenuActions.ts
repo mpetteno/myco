@@ -8,6 +8,7 @@ import { useContext } from 'react';
 import type { RefObject } from 'react';
 
 import { CalendarOpenerScope } from './CalendarOpenerScope';
+import type { HelpTopic } from './helpTopics';
 import { ScreenNavigationScope } from './ScreenNavigationScope';
 import { SheetPanelScope } from './SheetMenuScope';
 import type { SheetPanel } from './SheetMenuScope';
@@ -23,6 +24,8 @@ export type WorkspaceMenuOptions = {
   readonly beforeNavigate?: () => boolean;
   /** On a phone, choosing Gardens while on the gardens screen opens the garden picker. */
   readonly phoneMenu?: boolean;
+  /** What the screen is about, where Help opens from its menu. */
+  readonly helpTopic?: HelpTopic;
 };
 
 /** The menu's navigation and help, and one action per entry. */
@@ -39,7 +42,7 @@ export type WorkspaceMenuActions = {
 };
 
 export function useWorkspaceMenuActions(
-  { onChooseGardens, beforeNavigate, phoneMenu }: WorkspaceMenuOptions,
+  { onChooseGardens, beforeNavigate, phoneMenu, helpTopic }: WorkspaceMenuOptions,
   menu: RefObject<HTMLButtonElement | null>,
 ): WorkspaceMenuActions {
   const navigation = useWorkspaceNavigation();
@@ -67,7 +70,8 @@ export function useWorkspaceMenuActions(
     else choose(onOpenCalendar ?? (() => navigation.navigate('calendar')));
   }
   function openHelp() {
-    if (menu.current && currentPanel !== 'help') help?.openFrom(menu.current, screen);
+    if (menu.current && currentPanel !== 'help')
+      help?.openFrom(menu.current, { screen, topic: helpTopic, panel: currentPanel });
   }
   return {
     navigation,

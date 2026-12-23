@@ -11,7 +11,7 @@ changes follow. For running migrations and rebuilding a database, see
 | Schema | Holds | Who can reach it |
 | --- | --- | --- |
 | `public` | Tables, two views and the functions the app calls | The API. This is everything PostgREST exposes. |
-| `private` | Validators, helpers and trigger functions | Not exposed by the API. |
+| `private` | Validators, helpers and trigger functions, and what each crop's last save answered | Not exposed by the API. |
 | `myco_meta` | Migration history and environment settings | The migration runner only. |
 
 The first migration revokes the default privileges Supabase grants, so a new
@@ -108,7 +108,7 @@ like after work was done on a date.
 | `garden_draft_activities` | The planner's rows of a draft that are not scheduled yet: one versioned list per draft, which every member sees and edits. |
 | `garden_activities` | Planned, completed and cancelled work. `activity_changes` holds the frozen changes; `planned_snapshot` the draft they came from. |
 | `garden_activity_receipts` | One row per scheduling request, so a retry returns the same activities. |
-| `garden_records` | Dated states. `scene` is the whole garden after the record; `kind` is `layout` (whole garden) or `bed`. |
+| `garden_records` | Dated states. `scene` is the whole garden after the record; `kind` is `layout` (whole garden) or `bed`. `composter_change` says what a record did to a composter. |
 | `garden_record_revisions` | The previous version of a record that was corrected or deleted: a write-only log with no read rule or grant, for a restore by hand. Its copies go with their record. |
 | `garden_seedbed_events` | Sowings, transplants, losses and discards that move the seedbed balance. |
 | `garden_composter_readings` | Fill levels recorded for a composter. |
@@ -163,6 +163,10 @@ a conflict; with no row of that id the duplicate was another entry's name.
 `save_seed_mixture` takes the new mixture's id too and does the same: a second
 call with no version updates the mixture a first call wrote while it is at
 version 1, and refuses it as changed (`40001`) after.
+`save_crop` answers the versions of the crop, the cultivar and each row it wrote. It
+keeps the answer to the last save of each crop and cultivar in `private.crop_saves`
+for a day or more, so the same request sent again gets the same answer and writes
+nothing twice (see [Safe retries and conflicts](#safe-retries-and-conflicts)).
 
 ### Photos
 

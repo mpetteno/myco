@@ -386,12 +386,12 @@ test('changing the session language updates cultivar details, inherited guidance
   const openVariety = document.querySelector('[data-detail-entry="okra-variety"]');
   await act(async () => openVariety.click());
   assert.match(document.body.textContent, /Varietà · Gombo/);
-  assert.match(document.getElementById('care-watering_notes').placeholder, /Annaffiare regolarmente\./);
-  assert.equal(document.getElementById('calendar-sowing-notes').value, 'Seminare in un semenzaio riscaldato.');
+  assert.match(document.body.textContent, /Annaffiare regolarmente\. Ereditato/);
+  assert.match(document.body.textContent, /Seminare in un semenzaio riscaldato\./);
   await render('en');
   assert.match(document.body.textContent, /Cultivar · Okra/);
-  assert.match(document.getElementById('care-watering_notes').placeholder, /Water regularly\./);
-  assert.equal(document.getElementById('calendar-sowing-notes').value, 'Start in a heated seedbed.');
+  assert.match(document.body.textContent, /Water regularly\. Inherited/);
+  assert.match(document.body.textContent, /Start in a heated seedbed\./);
 
   await render('it', SeasonalGuidance, 'seasonal');
   assert.match(document.body.textContent, /Seminare in un semenzaio riscaldato\./);

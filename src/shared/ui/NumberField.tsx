@@ -2,6 +2,7 @@ import type { ComponentProps, ReactNode } from 'react';
 
 import { fieldBox } from './classNames';
 import { Field } from './Field';
+import { useFieldError } from './fieldErrors';
 import { describedBy } from './fieldNotes';
 import type { FieldNotes } from './fieldNotes';
 import { useScopedId } from './FieldScope';
@@ -21,6 +22,7 @@ type NumberFieldProps = ComponentProps<'input'> &
 
 export function NumberField({ id, label, unit = 'cm', hint, error, after, announced, ...props }: NumberFieldProps) {
   id = useScopedId(id);
+  error = useFieldError(id, error);
   const name = (
     <>
       {label} <span className="font-normal text-stone-600 dark:text-stone-400">{unit && `(${unit})`}</span>

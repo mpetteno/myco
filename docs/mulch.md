@@ -34,7 +34,7 @@ can all have zero to eight layers. There is no separate mulch area or toolbar.
 Layers share the area's position and dimensions and move/resize with it.
 
 Choose a catalogue material for each layer. **Lower**, **Higher** and **Remove**
-manage the stack from bottom to top. The final layer is the visible surface.
+manage the stack from bottom to top; a removed layer can be taken back with Undo. The final layer is the visible surface.
 Removing the last layer leaves the same area without mulch. Materials may repeat.
 
 Every layer automatically excludes a circle of **5 cm radius** around every

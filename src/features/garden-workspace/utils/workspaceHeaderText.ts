@@ -5,18 +5,17 @@
  */
 
 import type { NoteTarget } from '@/domain/notes/notes';
+import { recordWords } from '@/domain/records/composterChange';
 import type { HeaderControls, HeaderData, HeaderPage } from '@/features/garden-workspace/types/workspaceHeader';
 import type { EditorHeaderContext } from '@/features/layout-editor/garden/types/editorHeader';
-import type { Translator } from '@/shared/i18n/i18n';
+import type { I18n, Translator } from '@/shared/i18n/i18n';
 import { formatDay, formatInstantDay } from '@/shared/units/days';
 
-type Language = { readonly t: Translator; readonly locale: string };
-
 /** The header's title: the screen's own, the correction's, the open draft's, else the garden's name. */
-export function headerTitle(data: HeaderData, context: EditorHeaderContext): string {
+export function headerTitle(data: HeaderData, context: EditorHeaderContext, i18n: I18n): string {
   return (
     context.title ??
-    data.correction?.record.title ??
+    (data.correction && recordWords(data.correction.record, i18n).title) ??
     (data.page === 'drafts' && !data.draftListShown ? data.draft?.title : undefined) ??
     data.gardenName
   );
@@ -26,7 +25,7 @@ export function headerTitle(data: HeaderData, context: EditorHeaderContext): str
 export function headerSubtitle(
   data: HeaderData,
   context: EditorHeaderContext,
-  { t, locale }: Language,
+  { t, locale }: I18n,
 ): string | undefined {
   const { draft, correction, gardenName, shownState, draftListShown } = data;
   const activeDraft = data.page === 'drafts' && !correction && !draftListShown && !context.back ? draft : undefined;
@@ -62,7 +61,7 @@ export function headerBack({ data, commands }: HeaderPage, back: (() => void) | 
 export function headerControls(
   { data, commands }: HeaderPage,
   context: EditorHeaderContext,
-  showsDraftList: boolean,
+  { showsDraftList, t }: { readonly showsDraftList: boolean; readonly t: Translator },
 ): HeaderControls {
   const { page, correction, draft } = data;
   const drafts = page === 'drafts' && !correction;
@@ -89,12 +88,13 @@ export function headerControls(
       ? undefined
       : () => commands.openNotes({ target: noteScope, defaultTarget: context.noteTarget ?? noteScope }),
     notesDisabled: !data.workLoaded || data.workError || data.reading || data.acting,
+    notesReason: data.workError ? t('notes.needWork') : undefined,
     actions: context.actions,
   };
 }
 
 // The notes a screen keeps: the seedbed's, or the open bed's when the screen names one.
 function headerNoteScope(data: HeaderData, context: EditorHeaderContext): NoteTarget | undefined {
-  if (data.gardenView === 'seedbed') return { kind: 'seedbed' };
+  if (data.page === 'actualState' && data.gardenView === 'seedbed') return { kind: 'seedbed' };
   return context.bedId ? context.noteTarget : undefined;
 }

@@ -1,4 +1,5 @@
 import { activityTypeLabels } from '@/domain/activities/activities';
+import type { ActivityType } from '@/domain/activities/activities';
 import type { CalendarEntry } from '@/domain/calendar/calendarEntries';
 import type { Bed } from '@/domain/layout/bed';
 import { PlantOutcomeDetails } from '@/features/actual-state/components/PlantOutcomeDetails';
@@ -30,7 +31,7 @@ export function WorkHistory({ work, refresh, today, bed, areaId, names }: Props)
       <h3 className="font-semibold">{t('draftHistory.work')}</h3>
       {work.loadFailed || !entries ? (
         <HistoryLoadStatus
-          waiting={!entries}
+          loading={entries ? undefined : t('draftHistory.loadingWork')}
           disabled={refresh.refreshing}
           retry={refresh.onRefresh}
           error={work.loadFailed ? t('draftHistory.loadWorkError') : undefined}
@@ -44,12 +45,7 @@ export function WorkHistory({ work, refresh, today, bed, areaId, names }: Props)
             <li key={entry.id}>
               <p className="font-medium">{entry.title}</p>
               <Hint>
-                {formatDay(entry.date, locale)} ·{' '}
-                {t(
-                  activityTypeLabels[
-                    entry.record?.kind === 'layout' && !entry.activity ? 'layout' : entry.activityType
-                  ],
-                )}
+                {formatDay(entry.date, locale)} · {t(activityTypeLabels[historyType(entry)])}
                 {' · '}
                 {bedLabel(entry, { names, bed, t })}
                 {entry.activity?.areaNumber
@@ -67,6 +63,11 @@ export function WorkHistory({ work, refresh, today, bed, areaId, names }: Props)
       )}
     </section>
   );
+}
+
+// The kind of a line: a recorded layout that no activity stands for is layout work, unless it changed a composter.
+function historyType({ record, activity, activityType }: CalendarEntry): ActivityType {
+  return record?.kind === 'layout' && !activity && !record.composterChange ? 'layout' : activityType;
 }
 
 // The bed a record names: its saved name, its name in the latest layout, the open bed's, or that it is gone; or the garden.

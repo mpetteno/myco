@@ -17,8 +17,16 @@ export type MessageTables = Record<string, Messages>;
 
 export type Translator = (key: TranslationKey, values?: Record<string, string | number>) => string;
 
-/** The values a message is worded with; a value may be another message, worded first. */
-export type MessageValues = Readonly<Record<string, string | number | Message>>;
+/** The name of a catalogue entry as saved data holds it. The catalogue's text words it in the reader's language. */
+export type EntryName = {
+  readonly entity: string;
+  readonly id: string;
+  readonly version: number;
+  readonly name: string;
+};
+
+/** The values a message is worded with; a value may be another message, or an entry's name, worded first. */
+export type MessageValues = Readonly<Record<string, string | number | Message | EntryName>>;
 
 /** What to tell the reader, kept until it is shown: the key of its message and the values that word it. */
 export type Message = { readonly key: TranslationKey; readonly values?: MessageValues };
@@ -37,15 +45,21 @@ export type I18n = { locale: string; t: Translator };
 /** English whatever the reader's language: the default of code that writes text kept in a record, and the text an error keeps for the log. */
 export const english = createI18n('en').t;
 
-/** A message in the reader's language, the messages it holds worded first. */
-export function messageText(t: Translator, { key, values }: Message): string {
+/**
+ * A message in the reader's language, the messages it holds worded first. `nameOf` words the names of
+ * catalogue entries (`useCatalogueText().entry`); without it they read as they are saved.
+ */
+export function messageText(
+  t: Translator,
+  { key, values }: Message,
+  nameOf: (entry: EntryName) => string = ({ name }) => name,
+): string {
   if (!values) return t(key);
-  return t(
-    key,
-    Object.fromEntries(
-      Object.entries(values).map(([name, value]) => [name, typeof value === 'object' ? messageText(t, value) : value]),
-    ),
-  );
+  const worded = (value: MessageValues[string]) => {
+    if (typeof value !== 'object') return value;
+    return 'key' in value ? messageText(t, value, nameOf) : nameOf(value);
+  };
+  return t(key, Object.fromEntries(Object.entries(values).map(([name, value]) => [name, worded(value)])));
 }
 
 /** Whether two messages say the same thing: the same key with the same values, nested ones included. */
@@ -58,7 +72,9 @@ export function sameMessage(first: Message | null, second: Message | null): bool
     values.length === Object.keys(others).length &&
     values.every(([name, value]) => {
       const other = others[name];
-      return typeof value === 'object' && typeof other === 'object' ? sameMessage(value, other) : value === other;
+      if (typeof value !== 'object' || typeof other !== 'object') return value === other;
+      if ('key' in value && 'key' in other) return sameMessage(value, other);
+      return !('key' in value) && !('key' in other) && sameEntry(value, other);
     })
   );
 }
@@ -92,4 +108,13 @@ export function createI18n(requestedLocale: string, messages: MessageTables = me
       },
     );
   return { locale, t };
+}
+
+function sameEntry(first: EntryName, second: EntryName): boolean {
+  return (
+    first.entity === second.entity &&
+    first.id === second.id &&
+    first.version === second.version &&
+    first.name === second.name
+  );
 }

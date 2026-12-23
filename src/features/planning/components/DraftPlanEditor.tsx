@@ -13,11 +13,13 @@ import { DraftPlanActions } from './DraftPlanActions';
 import { DraftPlanStatus } from './DraftPlanStatus';
 import { PlanActivityList } from './PlanActivityList';
 import { PlanError } from './PlanError';
+import { SuggestedDates } from './SuggestedDates';
 
 /** The plan of a draft that has not been recorded: its rows, the calendar they go to and the seedbed behind them. */
 export function DraftPlanEditor(props: DraftPlanEditorProps) {
   const { t } = useI18n();
-  const { planner, status, list, actions, calendar, seedbed, listError, record, leave } = useDraftPlanController(props);
+  const { planner, status, dates, list, actions, calendar, seedbed, listError, record, leave } =
+    useDraftPlanController(props);
   const form = useFormLeave(leave);
   const seedbedSection = useRef<HTMLDetailsElement>(null);
   return (
@@ -36,6 +38,7 @@ export function DraftPlanEditor(props: DraftPlanEditorProps) {
           <div className="grid min-w-0 items-start gap-4 lg:grid-cols-[minmax(0,4fr)_minmax(0,5fr)]">
             <DraftCalendar today={calendar.today} entries={calendar.entries} onActivity={calendar.open} />
             <section aria-label={t('planning.draftActivities')} className="min-w-0 space-y-4">
+              <SuggestedDates dates={dates} />
               <PlanActivityList list={list} />
               {listError && <PlanError error={listError} busy={status.busy} reload={status.reload} />}
               <DraftPlanActions

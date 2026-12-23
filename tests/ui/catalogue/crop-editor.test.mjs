@@ -15,12 +15,14 @@ import {
   change,
   click,
   createElement,
+  discardChanges,
   fixture,
   I18nProvider,
   navigationFixture,
   open,
   root,
   showCatalogueSection,
+  statusText,
 } from '../../support/ui/catalogue.mjs';
 
 // The catalogue page in the language `locale`, as the app shows it after a switch.
@@ -68,7 +70,6 @@ test('after a crop saved while the catalogue cannot be read again, Refresh saved
   data.afterCropSave = (draft) => {
     const crop = data.catalogue.crops[0];
     crop.name = draft.details.name;
-    crop.version++;
     data.referenceLoadError = data.writes.length === 1;
   };
   await editCrop(data);
@@ -219,8 +220,189 @@ test('a calendar activity removed and saved while the catalogue cannot be read a
     (item) => item.textContent.trim() === 'Remove' && !item.closest('li li'),
   );
   await act(async () => remove.click());
-  assert.match(document.body.textContent, /Will be removed when you save/);
+  assert.match(document.body.textContent, /will be removed when you save/);
   await click('Save');
   assert.match(alertText(), /could not be read again/);
-  assert.doesNotMatch(document.body.textContent, /Will be removed when you save/);
+  assert.doesNotMatch(document.body.textContent, /will be removed when you save/);
+});
+
+test("a crop save whose answer was lost, pressed again, is the person's own save", async () => {
+  const data = fixture();
+  await editCrop(data);
+  data.losing('saveCrop');
+  await change('details-name', 'Sugar melon');
+  await click('Save');
+  assert.match(alertText(), /connection/i);
+  await click('Save');
+  assert.equal(alertText(), '');
+  assert.match(statusText(), /All changes saved/);
+  assert.equal(data.writes.length, 1, 'the crop is written once');
+});
+
+test('what changed after a lost answer is saved over what the first press wrote', async () => {
+  const data = fixture();
+  await editCultivar(data);
+  data.losing('saveCrop');
+  await change('companion_rules-companion-add', 'crop:crop');
+  await click('Save');
+  assert.match(alertText(), /connection/i);
+  await change('details-name', 'Sweeter');
+  await click('Save');
+  assert.equal(alertText(), '');
+  const [first, second] = data.writes;
+  assert.equal(first.changes.length, 1);
+  assert.equal(second.version, 2, 'the version the first press wrote');
+  assert.equal(second.details.name, 'Sweeter');
+  assert.deepEqual(second.changes, [], 'the companion is not added twice');
+});
+
+test('a link added by a press whose answer was lost, then removed, is removed', async () => {
+  const data = fixture();
+  await editCultivar(data);
+  data.losing('saveCrop');
+  await change('companion_rules-companion-add', 'crop:crop');
+  await click('Save');
+  await click('Remove Watermelon');
+  await change('details-name', 'Sweeter');
+  await click('Save');
+  assert.equal(alertText(), '');
+  const [change_] = data.writes.at(-1).changes;
+  assert.equal(change_.remove, true);
+  assert.ok(change_.id, 'the row the first press made');
+});
+
+test('a crop someone else changed is refused, after a lost answer too', async () => {
+  const data = fixture();
+  await editCrop(data);
+  data.losing('saveCrop');
+  await change('details-name', 'Mine');
+  await click('Save');
+  data.catalogue.crops[0].version++;
+  data.lastRequests = {};
+  await click('Save');
+  assert.match(alertText(), /changed/);
+  assert.equal(document.getElementById('details-name').value, 'Mine', 'what was typed stays');
+});
+
+test('Discard changes asks before it undoes the page', async () => {
+  await editCrop(fixture());
+  await change('details-name', 'Changed');
+  await click('Discard changes');
+  const question = document.querySelector('dialog');
+  assert.match(question?.textContent ?? '', /Discard your changes to Watermelon\?/);
+  await click('Keep editing');
+  assert.equal(document.querySelector('dialog'), null);
+  assert.equal(document.getElementById('details-name').value, 'Changed');
+  button('Discard changes').focus();
+  await discardChanges();
+  assert.equal(document.activeElement.textContent, 'Watermelon', 'the button is gone: the title has the focus');
+  assert.equal(document.querySelector('dialog'), null);
+  assert.equal(document.getElementById('details-name').value, 'Watermelon');
+});
+
+test('the buttons of a calendar activity say which activity and which months', async () => {
+  await editCrop(fixture());
+  assert.ok(button('Remove Apr–Jun'), 'the months of a range');
+  await click('Remove Activity 1');
+  assert.match(document.body.textContent, /Activity 1 will be removed when you save\./);
+  await click('Undo removing Activity 1');
+  assert.ok(button('Remove Activity 1'));
+});
+
+test('every note of a crop is written on several lines', async () => {
+  await editCrop(fixture());
+  for (const id of ['details-notes', 'depth-seed-notes'])
+    assert.equal(document.getElementById(id).tagName, 'TEXTAREA', id);
+});
+
+test('what was discarded after a lost answer is not saved with the next change', async () => {
+  const data = fixture();
+  data.catalogue.cultivars[0].photoPath = 'catalogue/old';
+  await editCultivar(data);
+  data.losing('saveCrop');
+  await click('Remove photo');
+  await click('Save');
+  assert.match(alertText(), /connection/i);
+  await discardChanges();
+  assert.equal(document.querySelectorAll('form img').length, 0, 'the entry as the first press left it');
+  assert.equal(alertText(), '');
+  await change('details-notes', 'Only this');
+  await click('Save');
+  assert.equal(data.writes.length, 2);
+  assert.equal(data.writes[1].version, 2);
+  assert.equal('photoPath' in data.writes[1], false);
+});
+
+test('a press that never arrived and was discarded is never written', async () => {
+  const data = fixture();
+  await editCultivar(data);
+  data.saveWait = async () => {
+    throw { message: 'TypeError: Failed to fetch', code: '' };
+  };
+  await change('details-name', 'Discarded');
+  await click('Save');
+  data.saveWait = undefined;
+  await discardChanges();
+  await change('details-notes', 'Only this');
+  await click('Save');
+  assert.deepEqual(
+    data.writes.map(({ details }) => details.name),
+    ['Crimson Sweet'],
+  );
+});
+
+test('discarding with no connection after a lost answer waits for Refresh saved entry', async () => {
+  const data = fixture();
+  await editCultivar(data);
+  data.losing('saveCrop');
+  await change('details-name', 'Mine');
+  await click('Save');
+  data.referenceLoadError = true;
+  await discardChanges();
+  assert.equal(document.getElementById('details-name').disabled, true);
+  data.referenceLoadError = false;
+  await click('Refresh saved entry');
+  assert.equal(document.getElementById('details-name').disabled, false);
+  await change('details-notes', 'Only this');
+  await click('Save');
+  assert.equal(alertText(), '');
+});
+
+test('a press sent again and refused for a passing reason is kept', async () => {
+  const data = fixture();
+  await editCrop(data);
+  data.losing('saveCrop');
+  await change('details-name', 'Mine');
+  await click('Save');
+  data.refusedOnce = '57014';
+  await click('Save');
+  assert.notEqual(alertText(), '');
+  assert.doesNotMatch(alertText(), /changed/);
+  await click('Save');
+  assert.equal(alertText(), '');
+  assert.equal(data.writes.length, 1);
+});
+
+test('an entry left after a lost answer opens again as it was saved', async () => {
+  const data = fixture();
+  await editCultivar(data);
+  data.losing('saveCrop');
+  await change('details-name', 'Mine');
+  await click('Save');
+  await click('Back to catalogue');
+  await click('Discard and leave');
+  await act(async () => document.querySelector('[data-detail-entry="cultivar"]').click());
+  await change('details-notes', 'Again');
+  await click('Save');
+  assert.equal(alertText(), '');
+});
+
+test('a crop with no name says so at its field, and saves nothing', async () => {
+  const data = fixture();
+  await editCrop(data);
+  await change('details-name', '');
+  await act(async () => document.getElementById('details-name').form.requestSubmit());
+  assert.equal(document.getElementById('details-name-error').textContent, 'Fill in this field.');
+  assert.equal(document.activeElement.id, 'details-name');
+  assert.deepEqual(data.writes ?? [], []);
 });

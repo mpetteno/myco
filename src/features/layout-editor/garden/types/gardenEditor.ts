@@ -21,6 +21,7 @@ import type {
 import type { GardenLayout, GardenPersistence } from '@/features/layout-editor/garden/types/gardenLayout';
 import type { GardenViewEvent, GardenViewState } from '@/features/layout-editor/garden/utils/gardenView';
 
+import type { GardenPanel } from './gardenPanel';
 import type { GardenScreenCallbacks } from './gardenScreenCallbacks';
 
 /** What the editor is opened with. */
@@ -39,6 +40,12 @@ export type GardenViewActions = {
   readonly editBed: (id: string) => void;
   readonly undo: () => void;
   readonly redo: () => void;
+  /** Opens a panel, or closes it when it is the one open. */
+  readonly togglePanel: (panel: GardenPanel) => void;
+  readonly toggleHistory: () => void;
+  readonly toggleResize: () => void;
+  /** Closes the panels for a paste, then runs it. */
+  readonly pasteWith: (paste: () => void) => void;
   readonly removeBed: (id: string) => void;
   /** Takes back the removal of the bed, the last change, and selects the bed. */
   readonly restoreBed: (id: string) => void;
@@ -95,4 +102,6 @@ export type GardenEditorModel = GardenEditorInput & {
   readonly flags: GardenEditorFlags;
   readonly onGardenSettings: (() => void) | undefined;
   readonly viewActions: GardenViewActions;
+  /** The element around the side panels, whose changed forms are asked about before a panel goes. */
+  readonly sidebars: RefObject<HTMLDivElement | null>;
 };

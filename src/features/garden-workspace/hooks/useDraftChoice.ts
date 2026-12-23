@@ -151,7 +151,7 @@ export function useDraftChoice(workspace: Parts, { refresh }: WorkspaceRefresh):
     selection?: ShownState,
     { duplicate = false, onStart }: { duplicate?: boolean; onStart?: () => void } = {},
   ) {
-    saveDraftThen(async () => {
+    saveDraftThen(async (inFront) => {
       const document = selection || duplicate ? shownDocument(selection) : await initialDocument();
       if (!document) throw dataError('workspace.noState');
       if (
@@ -160,6 +160,7 @@ export function useDraftChoice(workspace: Parts, { refresh }: WorkspaceRefresh):
         !document.beds.some((bed) => bed.id === phoneBedEdit.id)
       )
         return missingBed('record.missingBed', phoneBedEdit.name);
+      if (!inFront()) return;
       onStart?.();
       const action: WorkspaceAction = {
         kind: 'copy',
@@ -181,10 +182,12 @@ export function useDraftChoice(workspace: Parts, { refresh }: WorkspaceRefresh):
     kind: ChangeAction,
     { date = localDay(), bedId, title, surface, manualDate, activityFocus }: DraftStart = {},
   ) {
-    saveDraftThen(async () => {
+    saveDraftThen(async (inFront) => {
       const current = draftEditor.current?.lastSavedGarden();
       const selected = workspace.savedDraft();
       if (!current || !selected) return;
+      // The plan is a page of the drafts; the others are dialogs, which would open over what is in front.
+      if (kind !== 'plan' && !inFront()) return;
       send({
         type: 'dialogOpened',
         action: {

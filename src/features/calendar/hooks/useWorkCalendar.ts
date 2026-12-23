@@ -16,6 +16,7 @@ import { useReducer, useState } from 'react';
 import { combineWork, filterWork } from '@/domain/calendar/calendarEntries';
 import type { CalendarEntry } from '@/domain/calendar/calendarEntries';
 import type { GardenListItem, SavedGarden } from '@/domain/gardens/gardenDocument';
+import { wordedRecords } from '@/domain/records/composterChange';
 import type { CalendarDates, CalendarHost, WorkFilterState } from '@/features/calendar/types/workCalendar';
 import {
   activeFilterCount,
@@ -74,6 +75,8 @@ export type ShownWorkCalendar = {
     readonly error: string;
   };
   readonly open: (entry: CalendarEntry) => void;
+  /** Records work as done, from its card. */
+  readonly record: (entry: CalendarEntry) => void;
   readonly refresh: () => void;
   /** Opens the planner on the day shown, or today. */
   readonly plan: () => void;
@@ -88,7 +91,7 @@ export function useWorkCalendar({
   host: timeline,
   planRequest,
 }: WorkCalendarScope): ShownWorkCalendar {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const userId = useSignedInUser().id;
   const today = useToday();
   const [state, send] = useReducer(workCalendarReducer, undefined, () =>
@@ -100,7 +103,15 @@ export function useWorkCalendar({
   const day = shownDay(range);
   const read = useCoveredWork(garden, filters, visible);
   const refresh = useRefresh(read.keys);
-  const opening = useSave({ name: 'calendar entry', save: (entry: CalendarEntry) => timeline.onEntry(entry) });
+  const opening = useSave({
+    name: 'calendar entry',
+    save: ({ entry, recording }: { entry: CalendarEntry; recording: boolean }) =>
+      recording ? timeline.onRecord(entry) : timeline.onEntry(entry),
+  });
+  const openEntry = (entry: CalendarEntry, { recording = false } = {}) => {
+    refresh.clear();
+    void opening.run({ entry, recording });
+  };
   usePlanRequest({
     visible,
     request: planRequest,
@@ -109,7 +120,7 @@ export function useWorkCalendar({
     failed: read.failed,
     onPlan: (title) => timeline.onPlan(day || today, title),
   });
-  const entries = combineWork(read.activities, read.records, today);
+  const entries = combineWork(read.activities, wordedRecords(read.records, { t, locale }), today);
   const shown = { gardenIds: read.ids, bed: filters.bedKey, status: filters.status, activity: filters.activity, month };
   const harvest = useHarvestCalendar({
     userId,
@@ -175,10 +186,8 @@ export function useWorkCalendar({
       opening: opening.pending,
       error: failure ? errorText(failure, t) : staleText,
     },
-    open: (entry) => {
-      refresh.clear();
-      void opening.run(entry);
-    },
+    open: (entry) => openEntry(entry),
+    record: (entry) => openEntry(entry, { recording: true }),
     refresh: () => {
       opening.clear();
       refresh.run();

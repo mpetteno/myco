@@ -8,7 +8,7 @@
 import type { PlanArea, SeedSelection } from '@/domain/layout/areaPlan';
 import type { CropSnapshot } from '@/domain/layout/cropSnapshot';
 import { plantedPatternComponents } from '@/domain/layout/rowPattern';
-import type { Translator } from '@/shared/i18n/i18n';
+import type { EntryName, Translator } from '@/shared/i18n/i18n';
 import { english } from '@/shared/i18n/i18n';
 import { isOneOf } from '@/shared/types/isOneOf';
 
@@ -81,6 +81,8 @@ type FieldText = CatalogueText['field'];
 export type CatalogueText = {
   readonly field: (entity: CatalogueEntity, entry: EntryRevision, key: string, fallback: string) => string;
   readonly name: (entity: CatalogueEntity, entry: NamedEntry) => string;
+  /** The name of an entry a message holds, for `messageText`. */
+  readonly entry: (entry: EntryName) => string;
   readonly crop: (saved: SavedCrop) => string;
   /** `captured: false` for an entry read from the catalogue itself, which is always current. */
   readonly material: (saved: MulchType, options?: { readonly captured?: boolean }) => string;
@@ -135,7 +137,9 @@ export function catalogueText(translations: CatalogueTranslations, locale: strin
         );
   const area = (value: PlanArea, t: Translator = english) => areaName(value, field, seed, t);
   const productCategory = (entry: NamedEntry) => name('product_categories', entry);
-  return { field, name, crop, material, seed, area, productCategory };
+  const entry = (saved: EntryName) =>
+    isOneOf(catalogueEntities, saved.entity) ? name(saved.entity, saved) : saved.name;
+  return { field, name, entry, crop, material, seed, area, productCategory };
 }
 
 export function isTranslatableCatalogueField(entity: string | undefined, field: string): entity is CatalogueEntity {

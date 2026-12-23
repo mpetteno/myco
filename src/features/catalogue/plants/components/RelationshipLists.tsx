@@ -68,7 +68,7 @@ export function RelationshipLists({
           />
         ))}
       </div>
-      {rows.some((row) => row.inherited) && <Hint>{t('catalogue.relationshipInheritance')}</Hint>}
+      {editable && rows.some((row) => row.inherited) && <Hint>{t('catalogue.relationshipInheritance')}</Hint>}
       {automaticTarget && <Hint>{t('catalogue.automaticRotationHint')}</Hint>}
     </div>
   );

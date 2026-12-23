@@ -31,7 +31,7 @@ export function FullCalendarOverlay({ shown, data, commands, fullCalendarSelecti
       header={
         <PageHeader
           back={<BackButton label={t('calendar.backToActivities')} onClick={commands.back} />}
-          actions={<HeaderMenu />}
+          actions={<HeaderMenu helpTopic="calendar" />}
         >
           <PageTitle title={t('calendar.title')} subtitle={selection?.garden.name ?? data.gardenName} />
         </PageHeader>

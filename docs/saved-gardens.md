@@ -6,7 +6,8 @@ After signing in, create a garden with a name, width and length in centimetres.
 Choose a supported region for regional guidance. An optional city gives the
 location a display label. The new garden starts without beds. Use the garden picker to create or open
 another garden, and **Garden settings** to manage the current garden's name,
-location, sharing or deletion. Duplicate names are allowed. The open garden is
+location, sharing or deletion. Duplicate names are allowed. The title of the
+browser's tab names the screen and the garden (`useTabTitle.ts`). The open garden is
 in the browser's address (`/g/<garden>`), so a reload or a link opens it. The
 plain address opens the garden the current tab had open last; when none is
 remembered or it is no longer accessible, the most recently updated accessible
@@ -43,8 +44,8 @@ newest layout. Expected versions protect against another session overwriting
 a newer save. The editor keeps local changes after failures. A failed save
 offers **Retry save**, or **Discard changes and reload gardens**, which drops
 the waiting changes and reloads the gardens, for a save refused for good; if
-the garden itself is gone, the screen says so and offers those still available. A save that met a newer version offers one reload of the saved
-garden; until then the editor accepts no change (fields, area and bed actions,
+the garden itself is gone, the screen says so and offers those still available. A save that met a newer version offers **Reload the saved
+garden**, and says that the unsaved changes are lost with it; until then the editor accepts no change (fields, area and bed actions,
 the drawing, Undo and Redo), while the camera still moves and beds still open
 to read. Nor does it while a correction's review or reload runs. Resolve invalid fields and failed or pending saves before switching
 gardens or signing out. Save revisions support concurrency.
@@ -60,8 +61,9 @@ Supabase and which stay in the current workspace or browser.
 Row Level Security grants access to owners and added editors. Owners manage
 membership through [sharing](sharing.md). Owner-only **Delete garden** waits for
 pending saves and checks the garden revision using `delete_garden(uuid, bigint)`.
-A stale revision requires reload. Deletion permanently cascades to associated
-sharing, history, drafts, work and notes. Retired photos are collected separately.
+A stale revision requires reload. Deletion is permanent, for everyone who shares
+the garden: it cascades to its sharing, drafts, planned and recorded work, notes
+and photos, composters, seedbed and calendar links. Retired photos are collected separately.
 A retry after a successful deletion is safe.
 
 ## Composters
@@ -80,9 +82,16 @@ never include them. Direct draft recording carries forward the recorded bins
 for the selected date and can fail if the draft layout collides with them.
 
 Adding, editing, moving, or removing a bin records today's layout through
-`save_garden_composters`, so bins change only on the garden as it is today. Additions, edits and removals appear in
-Activities with the bin name and any changes to its name, shape or dimensions.
-Moving a bin only updates the recorded layout.
+`save_garden_composters`, so bins change only on the garden as it is today, one bin at a time.
+**Remove composter** asks first. A saved bin is selected on the map, which says it was saved.
+Additions, edits and removals appear in Activities, under the kind **Composter**, with the bin name
+and any changes to its name, shape or dimensions. Moving a bin only updates the recorded layout.
+
+The record keeps what happened to the bin (`garden_records.composter_change`), which the database
+works out from the two layouts. Its title and notes are written from that in each reader's language
+(`recordWords` in `src/domain/records/composterChange.ts`); the ones saved with it are in the
+language of whoever made the change, and the calendar feed uses them. A correction that changes the
+title or the notes marks the change as reworded, and every reader then sees the words given.
 
 ## Garden Notes
 

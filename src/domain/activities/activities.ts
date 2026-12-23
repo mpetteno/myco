@@ -20,7 +20,13 @@ export const layoutActivityTypes = ['planting', 'mulch', 'care', 'harvest', 'oth
 
 export const plannedActivityTypes = [...layoutActivityTypes, 'seedbed_sowing', 'transplant'] as const;
 
-export const activityTypes = ['layout', ...plannedActivityTypes, 'seedbed_loss', 'seedbed_discard'] as const;
+export const activityTypes = [
+  'layout',
+  ...plannedActivityTypes,
+  'composter',
+  'seedbed_loss',
+  'seedbed_discard',
+] as const;
 
 export type ActivityType = (typeof activityTypes)[number];
 
@@ -34,6 +40,7 @@ export const activityTypeLabels = {
   other: 'activity.type.other',
   seedbed_sowing: 'activity.type.seedbed_sowing',
   transplant: 'activity.type.transplant',
+  composter: 'activity.type.composter',
   seedbed_loss: 'activity.type.seedbed_loss',
   seedbed_discard: 'activity.type.seedbed_discard',
 } as const satisfies Record<ActivityType, TranslationKey>;

@@ -272,7 +272,7 @@ test('linked lists deduplicate inherited targets using the most specific relatio
     target: 'crop:other',
     relationship: 'caution',
   });
-  const changes = model.cropChanges(moved, draft, 'crop', 'variety');
+  const changes = model.cropChanges(moved, draft, 'crop', 'variety').map(({ change }) => change);
   assert.equal(changes.length, 1);
   assert.equal(changes[0].id, null);
   assert.equal(changes[0].source_id, 'specific');

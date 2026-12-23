@@ -38,6 +38,9 @@ type ChangeOwner = { readonly owner: CompanionTarget; readonly cropId: string; r
 
 export type CropDraft = { details: Record<string, string>; rows: readonly EditorRow[] };
 
+/** The draft as loaded, which a save compares against, and the draft as edited. */
+export type CropDraftState = { readonly initialDraft: CropDraft; readonly draft: CropDraft };
+
 /**
  * A row beside the draft as loaded: as loaded, changed, an inherited row changed for this entry
  * (overridden), added by the draft, or a saved row the draft removes.
@@ -53,6 +56,16 @@ export type CropChange = {
   source_id?: string;
   source_version?: number;
   windows: EditorRow['windows'];
+};
+
+/** The id and the version a save wrote a row at. */
+export type RowRevision = { readonly id: string; readonly version: number };
+
+/** What save_crop wrote: the entry's version and its crop's, and each changed row by its key, none for a row removed. */
+export type WrittenCrop = {
+  readonly version: number;
+  readonly cropVersion: number;
+  readonly rows: ReadonlyMap<string, RowRevision | null>;
 };
 
 export const editorOwner = (cropId: string, cultivarId?: string): CompanionTarget => ({
@@ -93,20 +106,27 @@ export function cropDetailsPayload(draft: CropDraft): Record<string, string | nu
   return Object.fromEntries(Object.entries(draft.details).map(([key, value]) => [key, detailValue(key, value)]));
 }
 
+/**
+ * What a save changes of the entry's rows, each under the key of its row, in the order save_crop
+ * makes and answers them: the rows taken away first, so one added may be of the same activity, or
+ * the same link, as one that goes.
+ */
 export function cropChanges(
   draft: CropDraft,
   initialDraft: CropDraft,
   cropId: string,
   cultivarId?: string,
-): CropChange[] {
+): { readonly key: string; readonly change: CropChange }[] {
   const edited: ChangeOwner = { owner: editorOwner(cropId, cultivarId), cropId, cultivarId };
-  return draft.rows.flatMap((row) => {
+  const rows = [...draft.rows.filter((row) => row.removed), ...draft.rows.filter((row) => !row.removed)];
+  return rows.flatMap((row) => {
     if (rowStatus(row, initialDraft) === 'unchanged' || (row.removed && !row.original)) return [];
-    return rowChanges(
+    const change = rowChange(
       row,
       initialDraft.rows.find((item) => item.key === row.key),
       edited,
     );
+    return change ? [{ key: row.key, change }] : [];
   });
 }
 
@@ -168,29 +188,28 @@ function detailValue(key: string, value: string): string | number | boolean | nu
   return value.trim();
 }
 
-function rowChanges(row: EditorRow, before: EditorRow | undefined, edited: ChangeOwner): CropChange[] {
+// What a save sends of a changed row; nothing for a depth emptied that was never saved.
+function rowChange(row: EditorRow, before: EditorRow | undefined, edited: ChangeOwner): CropChange | undefined {
   let details: Record<string, unknown> = { ...row.values };
   let remove = row.removed;
   if (row.table === 'plant_guidance') details = guidanceDetails(row, before);
   else if (row.table === 'plant_depths') {
     remove ||= row.values.depth_cm === '' && row.values.notes === '';
-    if (remove && !row.original) return [];
+    if (remove && !row.original) return undefined;
     details.depth_cm = Number(row.values.depth_cm || row.source?.depth_cm);
   } else if (row.table === 'companion_rules' || row.table === 'rotation_rules')
     details = relationshipDetails(row, edited.owner);
   if (['plant_guidance', 'plant_depths', 'plant_calendar_entries'].includes(row.table))
     Object.assign(details, { crop_id: edited.cropId, cultivar_id: edited.cultivarId ?? null });
-  return [
-    {
-      table: row.table,
-      id: row.original?.id ?? null,
-      version: row.original?.version ?? null,
-      details,
-      remove,
-      ...(row.source ? { source_id: row.source.id, source_version: row.source.version } : {}),
-      windows: row.windows,
-    },
-  ];
+  return {
+    table: row.table,
+    id: row.original?.id ?? null,
+    version: row.original?.version ?? null,
+    details,
+    remove,
+    ...(row.source ? { source_id: row.source.id, source_version: row.source.version } : {}),
+    windows: row.windows,
+  };
 }
 
 // The care fields to save. Growing days go only when one of them changed, and the seedbed

@@ -555,3 +555,58 @@ test('retrying a failed review after saving a crop removal reads the updated dra
   assert.equal(planRows().length, 0);
   assert.match(currentForm().textContent, /Draft changes saved/);
 });
+
+test('a removal that leaves too little room names the crop in the language of the reader', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-03-10T10:00:00Z') });
+  const area = patternArea('single', { lengthCm: 100, rowCount: 12, rowSpacingCm: 5 });
+  const { pattern, rowCount: _count, rowSpacingCm: _spacing, rowDirection: _direction, ...bounds } = area;
+  const { crop } = pattern;
+  const gardenWith = (value) => ({ ...garden, beds: [{ ...garden.beds[0], areaPlan: patternPlan(value) }] });
+  const place = ({ xCm, yCm, widthCm, lengthCm }) => ({ xCm, yCm, widthCm, lengthCm });
+  const recorded = { ...bounds, widthCm: 50, kind: 'unplanted', prepared: true };
+  const planned = gardenWith(area);
+  await open({
+    garden: planned,
+    locale: 'it',
+    drafts: [draft('draft-a', 'Spring', planned)],
+    records: [record('r', '2026-01-01', gardenWith(recorded))],
+    translations: {
+      entries: [],
+      translations: [
+        {
+          entity: 'crops',
+          entry_id: crop.id,
+          locale: 'it',
+          source_version: crop.typeVersion,
+          source_fields: { name: crop.name },
+          version: 1,
+          fields: { name: 'Carciofo' },
+        },
+      ],
+    },
+    activityProposals: [
+      {
+        type: 'layout',
+        bedId: 'bed-a',
+        areaId: 'area-a',
+        changes: [{ facet: 'area', bed: 'bed-a', area: 'area-a', before: place(recorded), after: place(area) }],
+      },
+      {
+        type: 'planting',
+        bedId: 'bed-a',
+        areaId: 'area-a',
+        changes: [{ facet: 'crop', bed: 'bed-a', area: 'area-a', before: null, after: { pattern } }],
+      },
+    ],
+  });
+  await editDraft('draft-a', 'Vai alla bozza');
+  await click('Pianifica bozza');
+  const preparation = [...currentForm().querySelectorAll('fieldset[id]')].find((row) =>
+    row.querySelector('legend')?.textContent.startsWith('Lavori di preparazione'),
+  );
+  await act(async () => rowButton(preparation, 'Rimuovi dalla bozza').click());
+  await click('Salva modifiche alla bozza');
+  const refusal = [...document.querySelectorAll('[role="alert"]')].map((line) => line.textContent).join(' ');
+  assert.match(refusal, /Area Carciofo/);
+  assert.doesNotMatch(refusal, new RegExp(crop.name));
+});

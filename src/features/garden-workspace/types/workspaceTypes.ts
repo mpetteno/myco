@@ -249,6 +249,8 @@ export type FullCalendarState = {
   /** Leaves the calendar for the garden's pages, where a step begun in it goes on. */
   leaveFullCalendar: () => void;
   openFullCalendarEntry: (entry: CalendarEntry) => Promise<void>;
+  /** Reads planned work to record it: answers it when it still is planned, else selects what it is now. Nothing once its card is covered. */
+  readWorkToRecord: (entry: CalendarEntry) => Promise<FullCalendarSelection | undefined>;
 };
 
 export type WorkspaceHistory = {
@@ -279,7 +281,7 @@ export type WorkspaceSteps = {
   /** Runs `operation` once unsaved work has been saved or given up. */
   whenLeaveAllowed: (operation: () => void) => void;
   /** Like `whenLeaveAllowed`, and saves the open draft first, as one request. */
-  saveDraftThen: (operation: () => Promise<void>) => void;
+  saveDraftThen: (operation: (inFront: () => boolean) => Promise<void>) => void;
   /**
    * Makes a move that leaves something once the steps of its row in `leaveSteps` are done (see
    * utils/workspaceModel.ts): `then` is the move, run at once, after a question, or inside the

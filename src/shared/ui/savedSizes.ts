@@ -1,6 +1,7 @@
 /*
  * What the forms of a position or a size share: a typed measure is brought to the step the layout
- * keeps to, and the form then says which ones it changed.
+ * keeps to, and the form then says which ones it changed; and when the value of a field changes under
+ * the form, as with Undo, a field still being typed keeps what was typed.
  */
 
 import type { TranslationKey, Translator } from '@/shared/i18n/i18n';
@@ -23,6 +24,11 @@ const roundedTexts = {
 
 // The fields are typed in centimetres, so a long measure is not said in metres.
 const FIELD_UNIT = 0;
+
+/** What a field shows when its value goes from `before` to `now`: the new value, unless something else was typed. */
+export function followed(typed: string, before: string | number | undefined, now: string | number): string {
+  return before === undefined || typed === String(before) ? String(now) : typed;
+}
 
 /** The measures whose saved value is not the one typed. */
 export function roundedSizes(

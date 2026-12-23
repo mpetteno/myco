@@ -7,5 +7,5 @@ import { dangerText } from './classNames';
  * can stay in the page with `role="alert"` and be announced when its text arrives.
  */
 export function ErrorText(props: Omit<ComponentProps<'p'>, 'className'>) {
-  return <p {...props} className={`text-sm empty:hidden ${dangerText}`} />;
+  return <p {...props} className={`text-sm empty:sr-only ${dangerText}`} />;
 }

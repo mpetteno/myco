@@ -145,10 +145,22 @@ export function AmendmentEntry({
       )}
       {invalid && <p role="alert">{t('amendment.invalidAmount')}</p>}
       {!hasSpace && <p>{t('work.itemLimit')}</p>}
-      <Button type="button" width="auto" variant="secondary" disabled={!category || !target || !hasSpace} onClick={add}>
-        {t(addLabelKey(advice, items))}
-      </Button>
-      {!advice && added && <p role="status">{t('amendment.added')}</p>}
+      <div>
+        <Button
+          type="button"
+          width="auto"
+          variant="secondary"
+          disabled={!category || !target || !hasSpace}
+          onClick={add}
+        >
+          {t(addLabelKey(advice, items))}
+        </Button>
+        {!advice && (
+          <p role="status" className="mt-2 empty:sr-only">
+            {added && t('amendment.added')}
+          </p>
+        )}
+      </div>
     </div>
   );
 }

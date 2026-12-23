@@ -425,3 +425,13 @@ test('Italian work uses saved catalogue translations, quantities and scope witho
   assert.deepEqual(model.validateActivity(activity({ plannedDate: '' })), { key: 'activity.invalidDate' });
   assert.deepEqual(garden, original);
 });
+
+test("a composter's change is an entry of the kind Composter", () => {
+  const composter = { name: 'Bin', shape: 'cube', sideCm: 50 };
+  const [entry] = model.combineWork(
+    [],
+    [record({ kind: 'layout', bedId: undefined, composterChange: { kind: 'added', composter } })],
+    '2026-11-25',
+  );
+  assert.equal(entry.activityType, 'composter');
+});

@@ -24,6 +24,7 @@ export function RelationshipEntry({ context, row, other }: Props) {
     row.values.relationship === 'favourable_after' &&
     !!rotationFamilyId &&
     linkChoices.find((target) => target.value === row.values.target)?.familyId === rotationFamilyId;
+  const saved = row.original ?? row.source;
   return (
     <li className="flex min-w-0 flex-wrap items-center gap-2 rounded-lg bg-stone-50 px-3 py-2 text-sm dark:bg-stone-950">
       <span className="min-w-0 flex-1 break-words">
@@ -39,17 +40,17 @@ export function RelationshipEntry({ context, row, other }: Props) {
           </span>
         )}
       </span>
-      <CatalogueLanguageButton
-        entity={table}
-        current={row.original ?? row.source}
-        field="notes"
-        label={`${t('catalogue.relationshipReason')} · ${name(row.values.target)}`}
-        sourceValue={String(row.values.notes ?? '')}
-        disabled={pending}
-        readOnly={!editable || row.inherited}
-      />
       {editable && (
         <div className="flex shrink-0 items-center gap-1">
+          <CatalogueLanguageButton
+            entity={table}
+            current={saved}
+            field="notes"
+            label={`${t('catalogue.relationshipReason')} · ${name(row.values.target)}`}
+            sourceValue={row.values.notes ?? ''}
+            disabled={pending}
+            readOnly={row.inherited}
+          />
           <IconButton
             label={t('catalogue.moveRelationship', { name: name(row.values.target), list: other.label })}
             disabled={pending}

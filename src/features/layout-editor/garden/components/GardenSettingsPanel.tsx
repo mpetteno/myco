@@ -50,7 +50,6 @@ export function GardenSettingsPanel({ settings, size, saving, onClose, openedFro
   const [section, setSection] = useState<SettingsSection>('menu');
   const [name, setName] = useState(settings?.garden.name ?? '');
   const { pending, error, clearError } = saving;
-  // On a phone the panel is a sheet, which asks before a changed form is left.
   const sheet = !!openedFromRecap || phoneLayout;
   const navigation = useWorkspaceNavigation();
   const forms = useRef<HTMLDivElement>(null);
@@ -64,18 +63,18 @@ export function GardenSettingsPanel({ settings, size, saving, onClose, openedFro
     setSection('menu');
   }
 
-  // Back to the menu leaves the form of a section, so in a sheet it asks as closing the sheet does.
+  // Back to the menu leaves the form of a section, so it asks as closing the panel does.
   function back() {
-    if (sheet) navigation.requestLeave(showMenu, forms.current);
-    else showMenu();
+    navigation.requestLeave(showMenu, forms.current);
   }
 
   const garden = settings?.garden;
   const isOwner = !!garden && garden.ownerId === user.id;
   const asking = section === 'delete' || section === 'leave';
   const page: SettingsPage = asking ? 'menu' : section;
+  // The forms that Back to the menu asks about.
   const content = (
-    <>
+    <div ref={forms} className={sheet ? 'contents' : 'space-y-4'}>
       {error && <ErrorText role="alert">{error}</ErrorText>}
       {page === 'menu' && (
         <GardenSettingsMenu
@@ -101,14 +100,13 @@ export function GardenSettingsPanel({ settings, size, saving, onClose, openedFro
               size={size}
               name={{ value: name, onChange: setName }}
               saving={saving}
-              sheet={sheet}
               onMenu={() => setSection('menu')}
               onClose={onClose}
             />
           )}
         </>
       )}
-    </>
+    </div>
   );
   if (sheet)
     return (
@@ -120,10 +118,7 @@ export function GardenSettingsPanel({ settings, size, saving, onClose, openedFro
         backLabel={t(settingsBackLabel({ openedFromRecap: !!openedFromRecap, resizable: !!size }))}
         page={page}
       >
-        {/* The forms that Back to the menu asks about. */}
-        <div ref={forms} className="contents">
-          {content}
-        </div>
+        {content}
       </Sheet>
     );
   return (

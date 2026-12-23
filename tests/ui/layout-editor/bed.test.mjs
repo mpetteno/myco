@@ -287,7 +287,7 @@ test('a bed opens without a selected area and clicking an area replaces the acti
   assert.ok(inspector.contains(document.getElementById('planting-row-count')));
   assert.ok(!classHidden(inspector));
   assert.ok(canvas.compareDocumentPosition(inspector) & window.Node.DOCUMENT_POSITION_FOLLOWING);
-  await click('Hide controls');
+  await click('Close');
   assert.ok(classHidden(document.getElementById('bed-inspector')));
   assert.equal(document.activeElement.id, 'bed-area-canvas');
   await selectArea();

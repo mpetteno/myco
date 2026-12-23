@@ -28,7 +28,8 @@ type Props = {
     onBed: (id: string) => void;
     onComposter: (id: string, button: HTMLElement) => void;
     onMap: (view: GardenWorkspaceView) => void;
-    onGardenActions: () => void;
+    onDrafts: () => void;
+    onSettings: () => void;
     onRefresh: () => void;
   };
 };
@@ -95,8 +96,11 @@ export function PhoneRecapTab({
           <Button variant="secondary" onClick={() => recapActions.onMap('seedbed')}>
             {t('seedbed.title')}
           </Button>
-          <Button variant="secondary" aria-haspopup="dialog" onClick={recapActions.onGardenActions}>
-            {t('phone.gardenActions')}
+          <Button variant="secondary" onClick={recapActions.onDrafts}>
+            {t('draft.list')}
+          </Button>
+          <Button variant="secondary" aria-haspopup="dialog" onClick={recapActions.onSettings}>
+            {t('workspace.settings')}
           </Button>
           <Button variant="secondary" disabled={refreshing} onClick={recapActions.onRefresh}>
             {t('phone.refresh')}

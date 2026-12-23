@@ -44,13 +44,16 @@ export function CatalogueEntries({ catalogue, kind, search, isAdmin, onOpen, onR
           search,
           locale,
           name: nameOf,
-          texts: (item) => [
-            item.name,
-            nameOf(item),
-            display.field(table, { id: item.id }, 'notes', item.notes),
-            item.scientificName,
-            catalogue.families.find((family) => family.id === item.familyId)?.name,
-          ],
+          texts: (item) => {
+            const family = catalogue.families.find((entry) => entry.id === item.familyId);
+            return [
+              item.name,
+              nameOf(item),
+              display.field(table, { id: item.id }, 'notes', item.notes),
+              item.scientificName,
+              ...(family ? [family.name, display.name('plant_families', family)] : []),
+            ];
+          },
         });
   if (!shown.length) return <Hint size="sm">{search ? t('catalogue.noMatches') : t('catalogue.noEntriesYet')}</Hint>;
   return (

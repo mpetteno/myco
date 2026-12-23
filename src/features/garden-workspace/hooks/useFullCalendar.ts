@@ -20,6 +20,7 @@ import { loadGarden } from '@/features/gardens/api/gardenRepository';
 import { useChanged } from '@/shared/hooks/useChanged';
 import { useLatest } from '@/shared/hooks/useLatest';
 import { useWorkspaceNavigation } from '@/shared/navigation/workspaceNavigationContext';
+import { isShown } from '@/shared/ui/focusIfShown';
 
 type FullCalendarNeeds = Pick<WorkspaceRequests, 'isAlive'> &
   Pick<WorkspacePosition, 'send'> & { phoneLayout: boolean; garden: SavedGarden };
@@ -66,14 +67,28 @@ export function useFullCalendar(
     props.fullCalendar.onShowGarden();
   }
 
-  async function openFullCalendarEntry(entry: CalendarEntry) {
+  // The entry as it is now, with its garden; nothing once another was chosen or the calendar has closed.
+  async function readSelection(entry: CalendarEntry): Promise<FullCalendarSelection | undefined> {
     const id = ++latestEntryRead.current;
     const [value, entryGarden] = await Promise.all([
       phoneLayout ? readPhoneActivity(entry) : readEntry(entry),
       entry.gardenId === garden.id ? Promise.resolve(garden) : loadGarden(entry.gardenId),
     ]);
-    if (isAlive() && fullCalendarOpenRef.current && id === latestEntryRead.current)
-      setFullCalendarSelection({ garden: entryGarden, value, entry });
+    const wanted = isAlive() && fullCalendarOpenRef.current && id === latestEntryRead.current;
+    return wanted ? { garden: entryGarden, value, entry } : undefined;
+  }
+
+  async function openFullCalendarEntry(entry: CalendarEntry) {
+    const selection = await readSelection(entry);
+    if (selection) setFullCalendarSelection(selection);
+  }
+
+  async function readWorkToRecord(entry: CalendarEntry) {
+    const selection = await readSelection(entry);
+    // Help, a menu, a plan or another view opened while it was read stays as it is.
+    if (!cardInFront(entry)) return;
+    if (selection?.value.kind === 'planned' && selection.value.activity.status === 'planned') return selection;
+    if (selection) setFullCalendarSelection(selection);
   }
 
   if (fullCalendarOpen && !fullCalendarVisited) setFullCalendarVisited(true);
@@ -92,5 +107,12 @@ export function useFullCalendar(
     closeFullCalendar,
     leaveFullCalendar,
     openFullCalendarEntry,
+    readWorkToRecord,
   };
+}
+
+// Whether the calendar's card of `entry` is what the person sees.
+function cardInFront(entry: CalendarEntry): boolean {
+  const card = document.querySelector(`[data-focus-place="${entry.id}"]`);
+  return !!card && isShown(card) && !document.querySelector('dialog[open]');
 }

@@ -8,11 +8,11 @@
 import type { GardenDraft } from '@/domain/activities/drafts';
 import { documentOf } from '@/domain/gardens/gardenDocument';
 import type { SavedGarden } from '@/domain/gardens/gardenDocument';
+import { describeComposterChange } from '@/domain/records/composterChange';
 import type { PlantOutcomeInput } from '@/domain/records/plantOutcomes';
 import type { RecordWithScene } from '@/domain/records/records';
 import type { SaveComposters } from '@/features/actual-state/types/actualStatePage';
 import { saveComposters } from '@/features/composters/api/composterRepository';
-import { describeComposterChange } from '@/features/composters/utils/composterActivity';
 import type { WorkspaceState } from '@/features/garden-workspace/types/workspaceTypes';
 import type { GardenEditorHost } from '@/features/layout-editor/garden/types/gardenEditorHost';
 import { saveDraft } from '@/features/records/api/draftRepository';
@@ -119,11 +119,11 @@ export function useWorkspaceSaves(
     if (sent.status === 'failed') throw sent.failure;
   }
 
-  const sendComposters: SaveComposters = async (composters, change, { inBanner = false } = {}) => {
+  const sendComposters: SaveComposters = async (composters, change, { inBanner = false, savedId } = {}) => {
     const recorded = shownState.kind === 'recorded' ? shownState.record : undefined;
     const layout = recorded ? { id: recorded.id, version: recorded.version } : null;
     const date = shownState.date;
-    const details = { date, ...describeComposterChange(change, t, locale) };
+    const details = { date, ...describeComposterChange(change, { t, locale }) };
     const dayMark = dayRead.mark();
     const sent = await sendChange({
       key: JSON.stringify(['composters', garden.id, layout, details, composters]),
@@ -132,7 +132,7 @@ export function useWorkspaceSaves(
         const record = await saveComposters(target, requestId, details, composters);
         if (!isAlive()) return;
         if (!dayRead.movedSince(dayMark)) {
-          showResult({ kind: 'recorded', date, record });
+          showResult({ kind: 'recorded', date, record, savedComposterId: savedId });
           const { phoneFocus } = workspace;
           if (phoneFocus?.composterId && !composters.some((composter) => composter.id === phoneFocus.composterId))
             workspace.send({ type: 'phoneFocusClosed' });

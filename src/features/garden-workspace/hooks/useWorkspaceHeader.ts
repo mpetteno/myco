@@ -30,7 +30,7 @@ export function useWorkspaceHeader(
     isPhone: data.phoneLayout,
     isBed: !!context.back,
     busy: data.busy || !!context.disabled,
-    controls: headerControls(page, context, showsDraftList),
+    controls: headerControls(page, context, { showsDraftList, t }),
     onChooseGardens: commands.chooseGardens,
   };
   const recap = data.phoneLayout && data.page === 'actualState' ? data.phoneFocus : undefined;
@@ -57,7 +57,7 @@ export function useWorkspaceHeader(
     ...shared,
     isPlain: false,
     isCorrection: correction,
-    title: headerTitle(data, context),
+    title: headerTitle(data, context, { t, locale }),
     subtitle: subtitleParts.filter(Boolean).join(' · ') || undefined,
     status: context.status,
     focusKey: context.focusKey,
@@ -66,6 +66,6 @@ export function useWorkspaceHeader(
       go: headerBack(page, context.back),
     },
     stateBesideTitle: data.page === 'drafts' && !correction,
-    toolsSheet: !showsDraftList && (!correction || !!context.actions),
+    toolsSheet: !showsDraftList && !correction,
   };
 }

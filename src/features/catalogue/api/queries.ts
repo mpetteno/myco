@@ -106,13 +106,21 @@ export async function fetchWithPlantCatalogue<Rows, Data>(
 }
 
 /**
+ * Marks the whole catalogue out of date and reads nothing: a screen opened next reads it first, as
+ * after a save that may have been written though its answer was lost.
+ */
+export function catalogueOutOfDate(client: QueryClient): Promise<void> {
+  return client.invalidateQueries({ queryKey: catalogueKey, refetchType: 'none' });
+}
+
+/**
  * Marks every catalogue read out of date and reads those on screen again, the administrator flag
  * among them. Resolves once they were read; rejects with the failure of one that could not be
  * read, but not with the flag's: a failed check is said by the page that reads it, with its own
  * Try again, while the data it read is shown.
  */
 export async function reloadCatalogue(client: QueryClient): Promise<void> {
-  await client.invalidateQueries({ queryKey: catalogueKey, refetchType: 'none' });
+  await catalogueOutOfDate(client);
   await Promise.all([
     client.refetchQueries({ queryKey: administratorKey, exact: true, type: 'active' }),
     client.refetchQueries(

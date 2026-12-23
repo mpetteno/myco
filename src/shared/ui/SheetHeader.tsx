@@ -15,10 +15,21 @@ type Props = {
   dismissible: boolean;
   onClose: () => void;
   phoneLayout: boolean;
+  /** The title is a question, which a phone shows whole: it names what is asked about. */
+  question?: boolean;
 };
 
 /** The header of a sheet that does not fill the screen: back, title and a close button. */
-export function SheetHeader({ title, titleId, headingRef, back, dismissible, onClose, phoneLayout }: Props) {
+export function SheetHeader({
+  title,
+  titleId,
+  headingRef,
+  back,
+  dismissible,
+  onClose,
+  phoneLayout,
+  question = false,
+}: Props) {
   const { t } = useI18n();
   return (
     <header
@@ -32,7 +43,7 @@ export function SheetHeader({ title, titleId, headingRef, back, dismissible, onC
         id={titleId}
         tabIndex={-1}
         title={title}
-        className={`col-start-2 row-start-1 min-w-0 flex-1 text-center leading-6 font-semibold text-stone-900 focus:outline-none dark:text-stone-100 ${phoneLayout ? 'truncate text-lg' : 'text-base break-words'}`}
+        className={`col-start-2 row-start-1 min-w-0 flex-1 text-center leading-6 font-semibold text-stone-900 focus:outline-none dark:text-stone-100 ${phoneLayout && !question ? 'truncate text-lg' : 'text-base break-words'}`}
       >
         {title}
       </h2>

@@ -26,6 +26,7 @@ import type { TranslationKey } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { usePhotoDraft } from '@/shared/photos/usePhotoDraft';
 import type { PhotoDraft } from '@/shared/photos/usePhotoDraft';
+import type { FieldCheck } from '@/shared/ui/useFieldCheck';
 
 export type ProductFields = {
   readonly name: string;
@@ -40,7 +41,6 @@ export type ProductFields = {
 export type ProductEntryFormOptions = {
   readonly section: ProductSection;
   readonly current: ProductEntry | undefined;
-  readonly readOnly: boolean;
   readonly onBack: () => void;
   /** Called with the entry as saved, and whether the catalogue was read again after it. */
   readonly onSaved: (entry: ProductEntry, readAgain: boolean) => void;
@@ -53,12 +53,14 @@ export type ProductEntryForm = {
   readonly change: (values: Partial<ProductFields>) => void;
   readonly photo: PhotoDraft;
   /** Changes the photo and clears the last message. */
-  readonly changePhoto: (value: File | null) => void;
+  readonly changePhoto: (value?: File | null) => void;
   readonly pending: boolean;
   readonly error: string;
   readonly message: string;
   readonly dirty: boolean;
   readonly formRef: RefObject<HTMLFormElement | null>;
+  /** What the fields say is wrong with them, for the `CheckedForm`. */
+  readonly check: FieldCheck;
   readonly submit: (event?: FormEvent<HTMLFormElement>) => Promise<boolean>;
   /** Archives the product, or restores it. */
   readonly archive: () => void;
@@ -68,13 +70,7 @@ export type ProductEntryForm = {
 type ProductFormDetails = Omit<ProductDetails, 'photoPath'>;
 
 /** The edited product or category and its save. */
-export function useProductEntryForm({
-  section,
-  current,
-  readOnly,
-  onBack,
-  onSaved,
-}: ProductEntryFormOptions): ProductEntryForm {
+export function useProductEntryForm({ section, current, onBack, onSaved }: ProductEntryFormOptions): ProductEntryForm {
   const { t } = useI18n();
   const client = useQueryClient();
   const photo = usePhotoDraft();
@@ -92,7 +88,6 @@ export function useProductEntryForm({
       return saveProduct({ ...details, photoPath: await photo.resolve(stage) }, saved, created);
     },
     saved: (entry, fields) => ({ ...fields, name: entry.name, ...(isProduct(entry) && { notes: entry.notes }) }),
-    readOnly,
     unsaved: photo.dirty,
     blocked: photo.blocked,
     onDiscard: onBack,
@@ -118,7 +113,7 @@ export function useProductEntryForm({
     archiving.clear();
     form.change(values);
   }
-  function changePhoto(value: File | null) {
+  function changePhoto(value?: File | null) {
     change({});
     photo.change(value);
   }
@@ -152,6 +147,7 @@ export function useProductEntryForm({
     message: words.message,
     dirty: form.dirty,
     formRef: form.formRef,
+    check: form.check,
     submit,
     archive,
   };

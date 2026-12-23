@@ -15,6 +15,8 @@ type Props = {
   onToggleAllTypes: () => void;
   /** Set while a request runs or a reset or disable waits for confirmation. */
   locked: boolean;
+  /** The choices are being saved. */
+  saving: boolean;
   subscribed: boolean;
   onSave: () => void;
 };
@@ -25,6 +27,7 @@ export function CalendarSyncFilters({
   onToggleType,
   onToggleAllTypes,
   locked,
+  saving,
   subscribed,
   onSave,
 }: Props) {
@@ -64,7 +67,12 @@ export function CalendarSyncFilters({
         ))}
       </fieldset>
       <div data-phone-form-actions>
-        <Button type="submit" disabled={locked || !filters.statuses.length || !filters.activityTypes.length}>
+        <Button
+          type="submit"
+          disabled={locked || !filters.statuses.length || !filters.activityTypes.length}
+          busy={saving}
+          busyLabel={t('common.saving')}
+        >
           {t(subscribed ? 'calendarSync.save' : 'calendarSync.enable')}
         </Button>
       </div>

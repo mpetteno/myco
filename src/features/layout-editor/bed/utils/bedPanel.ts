@@ -55,6 +55,8 @@ export type BedPanelView = {
   /** Whether a phone shows the selected area's fields in place of the bed. */
   readonly editingArea: boolean;
   readonly settingsOpen: boolean;
+  /** Whether choosing an area opens its fields: not on a phone, nor beside advice or the draft history. */
+  readonly choosingOpensFields: boolean;
   /** Whether the toolbar offers Edit area: the area's fields are not what shows. */
   readonly editAreaShown: boolean;
   /** The toolbar's tool pressed, or none while the panel is closed or covered. */
@@ -92,6 +94,7 @@ export function bedPanelView(panel: BedPanel, screen: BedPanelScreen): BedPanelV
     fieldsShown,
     editingArea,
     settingsOpen: shown && tool === 'bed',
+    choosingOpensFields: !phoneLayout && !historyOpen && !adviceOpen,
     editAreaShown: selected && ((phoneLayout && !editingArea) || adviceOpen || historyOpen),
     pressedTool: shown ? tool : null,
     adviceView: panel.adviceView,
@@ -107,9 +110,7 @@ function changed(panel: BedPanel, event: BedPanelEvent): BedPanel {
       return { ...panel, tool: event.tool, shown: again ? 'closed' : 'open' };
     }
     case 'areaSelected': {
-      const { phoneLayout, historyOpen } = event.screen;
-      if (!event.openDetails || phoneLayout || historyOpen || bedPanelView(panel, event.screen).adviceOpen)
-        return panel;
+      if (!event.openDetails || !bedPanelView(panel, event.screen).choosingOpensFields) return panel;
       return { ...panel, tool: 'area', shown: 'open' };
     }
     case 'deselected':

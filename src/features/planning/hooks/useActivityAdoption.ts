@@ -19,6 +19,8 @@ import type { DraftActivity } from '@/domain/activities/draftActivities';
 import { draftProposals } from '@/domain/activities/draftProposals';
 import { rowProblem, activityToSchedule } from '@/domain/activities/planChecks';
 import type { DraftPlanState, ReviewedDraftPlan } from '@/features/planning/types/draftPlan';
+import { loadDraftActivities, saveDraftActivities } from '@/features/records/api/draftRepository';
+import { toDataError } from '@/shared/errors/dataError';
 import type { DataError } from '@/shared/errors/dataError';
 import type { TranslationKey } from '@/shared/i18n/i18n';
 
@@ -73,6 +75,22 @@ export function useActivityAdoption(plan: DraftPlanState): CalendarRows {
     plan.openPlannerActivity(row.id);
   }
 
+  // Another member saved the list: the scheduled rows leave theirs too, or a reload would show them as drafts again.
+  async function takeOutOfNewest(replaced: ReadonlySet<string>) {
+    const { draftId, version } = source;
+    if (!draftId) return;
+    try {
+      const newest = await loadDraftActivities(draftId);
+      const rows = newest.rows.filter((row) => !replaced.has(draftRowKey(row)));
+      if (rows.length === newest.rows.length) return;
+      const key = JSON.stringify(['take-out-scheduled', draftId, version, newest.version, rows]);
+      const draft = { gardenId: garden.id, id: draftId, version };
+      await plan.request(key, (id) => saveDraftActivities(draft, newest.version, rows, id));
+    } catch {
+      // The plan says already that its list is out of date.
+    }
+  }
+
   async function adoptActivities(
     selected: readonly DraftActivity[],
     activities: readonly Activity[],
@@ -86,8 +104,9 @@ export function useActivityAdoption(plan: DraftPlanState): CalendarRows {
     let failure: unknown;
     // The saved list changes only when a scheduled row or a promoted cut is in it.
     if (kept.length < plan.stored.rows.length || promotedCuts.length)
-      await plan.storeRows(source, [...kept, ...promotedCuts.map(savedRow)]).catch((problem: unknown) => {
+      await plan.storeRows(source, [...kept, ...promotedCuts.map(savedRow)]).catch(async (problem: unknown) => {
         failure = problem;
+        if (toDataError(problem).kind === 'conflict') await takeOutOfNewest(replaced);
       });
     const stored = failure === undefined;
     const [activity] = activities;

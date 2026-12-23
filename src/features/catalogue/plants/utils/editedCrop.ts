@@ -7,7 +7,7 @@
 import type { EditedCrop, LoadedCrop } from '@/features/catalogue/plants/types/cropEditorView';
 import { cropColumns, cultivarColumns, familyColumns } from '@/features/catalogue/utils/catalogueColumns';
 
-import type { CropDraftState } from './cropDraftReducer';
+import type { CropDraftState } from './cropEditor';
 
 /**
  * The editor's scope, or nothing while the catalogue is loading or when the entry is not in it;

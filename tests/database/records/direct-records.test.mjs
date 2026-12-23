@@ -187,7 +187,7 @@ test('composter moves stay in layout history and out of subscribed activities', 
   assert.equal(edited.notes, notes);
   assert.equal(edited.scene.composters[0].xCm, 300);
   const { subscription } = await one(
-    "select public.save_garden_calendar_subscription($1,null,array['completed'],array['other']) as subscription",
+    "select public.save_garden_calendar_subscription($1,null,array['completed'],array['composter']) as subscription",
     [garden],
   );
   await asService();
@@ -351,4 +351,52 @@ test('a fill reading for a composter missing from the record the user saw is ref
   await rejectsWith(read(composter.id, seen), '40001');
   await rejectsWith(read(composter.id, removed), '22023');
   await rejectsWith(read(id(), removed), '22023');
+});
+
+test('what happened to a composter is saved with its record, and nothing else counts as one change', async () => {
+  const garden = await createGarden();
+  const composter = { id: id(), name: 'Bin', shape: 'cube', sideCm: 50, xCm: 250, yCm: 0 };
+  const { id: _id, xCm: _x, yCm: _y, ...details } = composter;
+  const changeOf = async (composters) => (await recordComposters(garden, composters)).composter_change;
+  assert.deepEqual(await changeOf([composter]), { kind: 'added', composter: details });
+  assert.deepEqual(await changeOf([{ ...composter, xCm: 300 }]), { kind: 'moved', composter: details });
+  const larger = { ...composter, xCm: 300, sideCm: 60 };
+  assert.deepEqual(await changeOf([larger]), {
+    kind: 'edited',
+    composter: { ...details, sideCm: 60 },
+    previous: details,
+  });
+  const second = { ...composter, id: id(), name: 'Second', xCm: 400 };
+  await rejectsWith(recordComposters(garden, [larger]), '22023');
+  await rejectsWith(recordComposters(garden, [{ ...larger, sideCm: 70 }, second]), '22023');
+  await changeOf([larger, second]);
+  const removed = await recordComposters(garden, [second]);
+  assert.deepEqual(removed.composter_change, { kind: 'removed', composter: { ...details, sideCm: 60 } });
+  assert.deepEqual(await one('select composter_change from public.garden_record_summaries where id=$1', [removed.id]), {
+    composter_change: removed.composter_change,
+  });
+  assert.equal((await save(garden, base)).composter_change, undefined);
+});
+
+test('a correction says whether the words of a composter record were changed', async () => {
+  const garden = await createGarden();
+  const composter = { id: id(), name: 'Bin', shape: 'cube', sideCm: 50, xCm: 250, yCm: 0 };
+  const recorded = await recordComposters(garden, [composter]);
+  const correct = (version, title, notes) =>
+    one("select * from public.save_garden_record($1,$2,$3,$4,$5::date,'UTC',$6,$7,$8,'layout',null)", [
+      garden,
+      recorded.id,
+      version,
+      id(),
+      '2026-01-02',
+      title,
+      notes,
+      JSON.stringify(recorded.scene),
+    ]);
+  const dated = await correct(1, recorded.title, recorded.notes);
+  assert.deepEqual(dated.composter_change, recorded.composter_change);
+  const reworded = await correct(2, recorded.title, 'The big one');
+  assert.deepEqual(reworded.composter_change, { ...recorded.composter_change, reworded: true });
+  const again = await correct(3, recorded.title, 'The big one');
+  assert.equal(again.composter_change.reworded, true, 'it stays');
 });

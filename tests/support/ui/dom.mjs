@@ -34,6 +34,7 @@ for (const key of [
   'Event',
   'MouseEvent',
   'KeyboardEvent',
+  'MutationObserver',
 ])
   globalThis[key] = dom.window[key];
 
@@ -48,6 +49,12 @@ window.HTMLDialogElement.prototype.close = function () {
   this.removeAttribute('open');
   setTimeout(() => this.dispatchEvent(new window.Event('close')), 0);
 };
+
+// Like a browser, a control switched off while it has the focus loses it; jsdom leaves it there.
+new window.MutationObserver(() => {
+  const { activeElement } = document;
+  if (activeElement?.matches(':disabled')) activeElement.blur();
+}).observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ['disabled'] });
 
 // A comparison that involves page nodes is made here and, when it fails,
 // reports each node in a line. Left to assert, a failure prints both values

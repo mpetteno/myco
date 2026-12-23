@@ -4,7 +4,7 @@ import type { PlantCatalogue } from '@/domain/catalogue/catalogue';
 import { pickerKey } from '@/domain/layout/pickerKey';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import { useI18n } from '@/shared/i18n/I18nProvider';
-import { Hint } from '@/shared/ui/Hint';
+import { StatusText } from '@/shared/ui/StatusText';
 import { TextField } from '@/shared/ui/TextField';
 
 type Named = { id: string; name: string };
@@ -45,7 +45,7 @@ export function CropSearchField({ idPrefix, catalogue, crops, onPick }: Props) {
     results.sort((a, b) => a.name.localeCompare(b.name, locale) || a.label.localeCompare(b.label, locale));
   }
   return (
-    <div className="space-y-2">
+    <div className={query ? 'space-y-2' : undefined}>
       <TextField
         ref={searchInput}
         id={`${idPrefix}-search`}
@@ -54,30 +54,26 @@ export function CropSearchField({ idPrefix, catalogue, crops, onPick }: Props) {
         value={search}
         onChange={(event) => setSearch(event.target.value)}
       />
-      {query &&
-        (results.length ? (
-          <ul className="max-h-56 overflow-y-auto rounded-lg border border-stone-300 dark:border-stone-700">
-            {results.map((result) => (
-              <li key={result.key}>
-                <button
-                  type="button"
-                  className="min-h-11 w-full cursor-pointer px-3 py-2 text-start text-sm hover:bg-stone-100 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-green-600 dark:hover:bg-stone-800"
-                  onClick={() => {
-                    onPick(result.key);
-                    setSearch('');
-                    searchInput.current?.focus();
-                  }}
-                >
-                  {result.label}
-                </button>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <Hint size="sm" role="status">
-            {t('catalogue.noMatches')}
-          </Hint>
-        ))}
+      {results.length > 0 && (
+        <ul className="max-h-56 overflow-y-auto rounded-lg border border-stone-300 dark:border-stone-700">
+          {results.map((result) => (
+            <li key={result.key}>
+              <button
+                type="button"
+                className="min-h-11 w-full cursor-pointer px-3 py-2 text-start text-sm hover:bg-stone-100 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-green-600 dark:hover:bg-stone-800"
+                onClick={() => {
+                  onPick(result.key);
+                  setSearch('');
+                  searchInput.current?.focus();
+                }}
+              >
+                {result.label}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <StatusText>{query && !results.length && t('catalogue.noMatches')}</StatusText>
     </div>
   );
 }

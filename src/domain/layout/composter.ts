@@ -131,6 +131,13 @@ export function saveComposterInLayout(
   };
 }
 
+/** Whether two composters have the same name, shape and sizes, wherever they stand. */
+export function sameComposterDetails(first: ComposterDetails, second: ComposterDetails): boolean {
+  if (first.name.trim() !== second.name.trim()) return false;
+  if (first.shape === 'cube') return second.shape === 'cube' && first.sideCm === second.sideCm;
+  return second.shape === 'cylinder' && first.radiusCm === second.radiusCm && first.heightCm === second.heightCm;
+}
+
 export function capacityLitres(shape: ComposterShape): number {
   return capacityCm3(shape) / CM3_PER_LITRE;
 }

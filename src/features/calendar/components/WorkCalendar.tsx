@@ -108,8 +108,7 @@ export function WorkCalendar({ garden, visible, planRequest, onOpenSync, host: t
           loading={status.loading}
           failed={!!status.error}
           disabled={status.opening}
-          gardenName={work.gardenName}
-          onOpen={work.open}
+          work={work}
         >
           <HarvestAgenda harvest={work.harvest} showGarden={work.covered.length > 1} />
         </WorkAgenda>

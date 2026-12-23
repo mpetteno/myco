@@ -54,7 +54,7 @@ test('Garden Advice opens a single reviewed activity and schedules a chosen day 
   await editDraft();
   await click('Advice');
   const panel = () => visible('#garden-advice')[0];
-  assert.match(panel().textContent, /Direct planting · Type A/);
+  assert.match(panel().textContent, /Direct sowing · Type A/);
   assert.match(panel().textContent, /Regional window/);
   assert.match(panel().textContent, /planned layout work/);
 
@@ -122,9 +122,9 @@ test('bed Advice updates Upcoming work and Crop ideas when the area changes', as
   await click('Advice');
   const panel = () => visible('#bed-inspector')[0];
   const cards = () => [...panel().querySelectorAll('article h3')].map((heading) => heading.textContent);
-  assert.deepEqual(cards(), ['Direct planting · Type A', 'Direct planting · Type B']);
+  assert.deepEqual(cards(), ['Direct sowing · Type A', 'Direct sowing · Type B']);
   await act(async () => canvasProps().selection.onSelect(second.id));
-  assert.deepEqual(cards(), ['Direct planting · Type B']);
+  assert.deepEqual(cards(), ['Direct sowing · Type B']);
   await click('Crop ideas');
   assert.equal(
     disclosureNote('Crop in this draft', panel().querySelector('section[aria-label="Suggestions"]')),
@@ -290,12 +290,13 @@ test('after a save conflict, Upcoming work points to the reload the banner offer
   // The draft changed in another session.
   f().failing('saveDraft', { code: '40001' });
   await move(75);
-  assert.ok(button('Discard changes and reload saved garden'), 'the banner offers the reload');
+  assert.ok(button('Reload the saved garden'), 'the banner offers the reload');
+  assert.match(document.body.textContent, /If you reload it, your unsaved changes will be lost\./);
   assert.equal(button('Retry save'), undefined);
   await click('Advice');
   const panel = document.getElementById('garden-advice').textContent;
   assert.doesNotMatch(panel, /Retry save/);
-  assert.match(panel, /Discard changes and reload saved garden/);
+  assert.match(panel, /Reload the saved garden/);
 });
 
 test('garden crop ideas show the region note, a mixed area’s pattern note and the ground with no recorded crop', async () => {
@@ -348,18 +349,18 @@ const panel = () => visible('#garden-advice')[0].textContent;
 test('a read of the review the store makes after a quiet failure keeps the upcoming work on screen', async (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-06-17T10:00:00Z') });
   await openUpcomingWork();
-  assert.match(panel(), /Direct planting · Type A/);
+  assert.match(panel(), /Direct sowing · Type A/);
   t.mock.timers.setTime(Date.now() + 61_000);
   f().reviewRead = () => {
     throw Object.assign(new Error('Offline'), { status: 0 });
   };
   await focusWindow();
-  assert.match(panel(), /Direct planting · Type A/);
+  assert.match(panel(), /Direct sowing · Type A/);
   let release;
   f().reviewRead = () => new Promise((resolve) => (release = resolve));
   t.mock.timers.setTime(Date.now() + 61_000);
   await focusWindow();
-  assert.match(panel(), /Direct planting · Type A/);
+  assert.match(panel(), /Direct sowing · Type A/);
   assert.doesNotMatch(panel(), /Loading garden arrangement/);
   await act(async () => release());
 });

@@ -583,7 +583,7 @@ test('after a focus followed a newer record, a correction made elsewhere and a R
 test('with the catalogue over the garden a focus reads nothing, and Back to the garden reads once', async (t) => {
   await openWithRecords(t);
   const before = reads().work;
-  await click('App menu');
+  await click('Menu');
   await act(async () =>
     [...document.querySelectorAll('dialog[open] button')]
       .find((item) => item.textContent.trim() === 'Catalogue')
@@ -606,4 +606,21 @@ test('a failed read of the work on screen follows a language switch', async () =
     alerts().some((text) => /Connessione non riuscita/.test(text)),
     `in Italian: ${alerts()}`,
   );
+});
+
+test('Notes says why it is off when the work could not be loaded', async () => {
+  await open({ timelineLoad: () => Promise.reject(Error('Could not load work')) });
+  const notes = button('Notes');
+  assert.equal(notes.disabled, true);
+  const reason = document.getElementById(notes.getAttribute('aria-describedby'));
+  assert.equal(reason.textContent, 'Notes need the garden’s work, which could not be loaded.');
+  assert.equal(reason.parentElement, notes.parentElement, 'beside the button');
+});
+
+test('Notes says no reason while the work loads', async () => {
+  let load;
+  await open({ timelineLoad: () => new Promise((resolve) => (load = resolve)) });
+  assert.equal(button('Notes').disabled, true);
+  assert.equal(button('Notes').hasAttribute('aria-describedby'), false);
+  await act(async () => load());
 });

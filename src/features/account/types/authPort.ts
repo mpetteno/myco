@@ -30,4 +30,9 @@ export type AuthPort = {
   updateLanguage: (userId: string, language: InterfaceLanguage) => Promise<AppUser>;
   /** Sets the signed-in account's password and clears `mustChangePassword`. */
   changePassword: (password: string) => Promise<AppUser>;
+  /**
+   * Sets the signed-in account's password after checking the current one, and ends the account's
+   * sessions on its other devices.
+   */
+  replacePassword: (current: string, next: string) => Promise<void>;
 };

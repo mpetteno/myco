@@ -12,11 +12,8 @@ import type { DataError } from '@/shared/errors/dataError';
 
 import type { EditorBridge } from './editorBridge';
 
-/** What the history panel of a draft is opened on: the whole garden, a bed (and one of its areas) or the seedbed. */
-export type DraftHistoryScope =
-  | { kind: 'garden' }
-  | { kind: 'bed'; bed: Bed; plan?: AreaPlan; areaId?: string }
-  | { kind: 'seedbed' };
+/** What the history panel of a draft is opened on: the whole garden or a bed (and one of its areas). */
+export type DraftHistoryScope = { kind: 'garden' } | { kind: 'bed'; bed: Bed; plan?: AreaPlan; areaId?: string };
 
 // What both kinds of host give the editor: its header, its bridge, its save and whether a
 // workflow holds it.

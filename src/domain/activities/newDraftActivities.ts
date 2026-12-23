@@ -15,6 +15,7 @@ import type { ActivityReview, ActivityToSchedule, ActivityProposal } from './act
 import { activityTitle, isPreparationActivity } from './activityTitle';
 import { generateActivityWork, MAX_WORK_ITEM_LENGTH, MAX_WORK_ITEMS, MAX_WORK_RECAP_LENGTH } from './activityWork';
 import type { ActivityWork } from './activityWork';
+import { cutRowId } from './draftActivities';
 import type { DraftActivity, SavedDraftActivity } from './draftActivities';
 import type { DraftSource } from './drafts';
 import { greenManureArea, greenManureCutWork } from './greenManurePlan';
@@ -93,7 +94,7 @@ export function pairedCut(sowing: DraftActivity, context: PlanInput, language: P
   const activity = { type: 'mulch' as const, bedId: sowing.bedId, areaId: sowing.areaId, greenManureCut };
   return [
     {
-      id: `${sowing.id}-cut`,
+      id: cutRowId(sowing),
       cutParentId: sowing.id,
       activityType: 'mulch',
       bedId: sowing.bedId,

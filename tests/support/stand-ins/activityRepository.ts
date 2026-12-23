@@ -37,6 +37,7 @@ function replaceActivity(saved: FixtureActivity): void {
 }
 
 export const loadActivity: typeof Real.loadActivity = async (id) => {
+  await passGate(fixture().activityLoad, activityFailure);
   const activity = fixture().activities?.find((value) => value.id === id);
   if (!activity) throw activityFailure(refusal(errorCodes.notAllowed));
   return clone(activity);

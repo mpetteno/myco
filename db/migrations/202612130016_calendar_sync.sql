@@ -128,7 +128,8 @@ language sql stable security definer set search_path = '' as $$
     from subscription s
     join public.garden_records r on r.garden_id = s.garden_id
     where 'completed' = any(s.statuses) and r.deleted_at is null and not r.layout_only
-      and (case when r.plant_outcome->>'kind' in ('picked', 'harvested') then 'harvest' else 'other' end) = any(s.activity_types)
+      and (case when r.composter_change is not null then 'composter'
+        when r.plant_outcome->>'kind' in ('picked', 'harvested') then 'harvest' else 'other' end) = any(s.activity_types)
       and not exists (
         select 1 from public.garden_activities a where a.garden_id = s.garden_id and a.completion_record_id = r.id
       )

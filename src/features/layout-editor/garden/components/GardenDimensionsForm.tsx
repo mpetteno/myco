@@ -1,19 +1,20 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 
-import { GRID_SIZE_CM, parseDimensionCm } from '@/domain/layout/garden';
+import { dimensionProblem, GRID_SIZE_CM, parseDimensionCm } from '@/domain/layout/garden';
 import type { SizeCm } from '@/domain/layout/garden';
 import { useChanged } from '@/shared/hooks/useChanged';
 import { messageText } from '@/shared/i18n/i18n';
 import type { Message } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
+import { useFormLeave } from '@/shared/navigation/workspaceNavigationContext';
 import { Button } from '@/shared/ui/Button';
 import { ErrorText } from '@/shared/ui/ErrorText';
 import { useScopedId } from '@/shared/ui/FieldScope';
 import { useInvalidFocus } from '@/shared/ui/focusFirstInvalid';
 import { Hint } from '@/shared/ui/Hint';
 import { NumberField } from '@/shared/ui/NumberField';
-import { roundedSizes, roundedText } from '@/shared/ui/savedSizes';
+import { followed, roundedSizes, roundedText } from '@/shared/ui/savedSizes';
 import type { RoundedSizes } from '@/shared/ui/savedSizes';
 import { StatusText } from '@/shared/ui/StatusText';
 
@@ -31,41 +32,57 @@ export function GardenDimensionsForm({ onApply, dimensions, onApplied }: GardenD
   const { t, locale } = useI18n();
   const helpId = useScopedId('dimension-help'),
     errorId = useScopedId('dimension-error');
-  const { form, refuse } = useInvalidFocus();
   const [width, setWidth] = useState(String(dimensions.widthCm));
   const [length, setLength] = useState(String(dimensions.lengthCm));
+  // The size the fields were last brought to.
+  const [shown, setShown] = useState(dimensions);
   const [refusal, setRefusal] = useState<Refusal>({});
   // The size of the last press that applied one, and the sides it rounded.
   const [applied, setApplied] = useState<{ size: string; rounded: RoundedSizes }>();
   const size = sizeKey(dimensions);
   // Undo, Redo or another editor can change the size while the form is open: show the size now in
-  // force, and drop the message of a size no longer in force.
+  // force, but for a side still being typed, and drop the message of a size no longer in force.
   if (useChanged([dimensions.widthCm, dimensions.lengthCm])) {
-    setWidth(String(dimensions.widthCm));
-    setLength(String(dimensions.lengthCm));
+    setWidth(followed(width, shown.widthCm, dimensions.widthCm));
+    setLength(followed(length, shown.lengthCm, dimensions.lengthCm));
+    setShown(dimensions);
     setRefusal({});
     if (applied && applied.size !== size) setApplied(undefined);
   }
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  const leave = useFormLeave({
+    dirty: width !== String(dimensions.widthCm) || length !== String(dimensions.lengthCm),
+    submit: async (event) => handleSubmit(event),
+    discard: () => {
+      setWidth(String(dimensions.widthCm));
+      setLength(String(dimensions.lengthCm));
+      setRefusal({});
+    },
+  });
+  const { form, refuse } = useInvalidFocus(leave);
+
+  // Answers whether the size was applied, as the leave prompt asks.
+  function handleSubmit(event?: FormEvent<HTMLFormElement>): boolean {
+    event?.preventDefault();
     setApplied(undefined);
     const widthCm = parseDimensionCm(width);
     const lengthCm = parseDimensionCm(length);
     if (widthCm === null || lengthCm === null) {
       setRefusal({ width: widthCm === null, length: lengthCm === null });
       refuse();
-      return;
+      return false;
     }
     const next = { widthCm, lengthCm };
     const problem = onApply(next);
     setRefusal(problem ? { whole: problem } : {});
-    if (problem) return;
+    if (problem) return false;
     const rounded = roundedSizes({ widthCm: width, lengthCm: length }, next);
     setWidth(String(widthCm));
     setLength(String(lengthCm));
+    setShown(next);
     setApplied({ size: sizeKey(next), rounded });
     if (!Object.keys(rounded).length) onApplied?.();
+    return true;
   }
 
   return (
@@ -80,7 +97,7 @@ export function GardenDimensionsForm({ onApply, dimensions, onApplied }: GardenD
         step={GRID_SIZE_CM}
         required
         value={width}
-        error={refusal.width ? t('gardens.dimensionInvalid') : undefined}
+        error={refusal.width ? t(dimensionProblem(width)) : undefined}
         onChange={(event) => {
           setWidth(event.target.value);
           setApplied(undefined);
@@ -95,7 +112,7 @@ export function GardenDimensionsForm({ onApply, dimensions, onApplied }: GardenD
         step={GRID_SIZE_CM}
         required
         value={length}
-        error={refusal.length ? t('gardens.dimensionInvalid') : undefined}
+        error={refusal.length ? t(dimensionProblem(length)) : undefined}
         onChange={(event) => {
           setLength(event.target.value);
           setApplied(undefined);

@@ -54,6 +54,10 @@ const rows = {
     'supabaseAuth.observeSession': asksNothing,
     'supabaseAuth.updateLanguage': { signedIn: true, call: (m) => m.supabaseAuth.updateLanguage(fixtureUser.id, 'it') },
     'supabaseAuth.changePassword': { signedIn: true, call: (m) => m.supabaseAuth.changePassword('Fixture-password!') },
+    'supabaseAuth.replacePassword': {
+      signedIn: true,
+      call: (m) => m.supabaseAuth.replacePassword('Fixture-password!', 'A-new-password!'),
+    },
     toAppUser: asksNothing,
   },
   calendarSyncRepository: {
@@ -92,6 +96,7 @@ const rows = {
       m.saveCropEditor(
         { cropId: 'crop-a', entryVersion: 1, cropVersion: 1 },
         { draft: { details: {}, rows: [] }, initialDraft: { details: {}, rows: [] } },
+        { requestId: 'request-a' },
       ),
   },
   productRepository: {

@@ -61,6 +61,7 @@ export function AreaMulchLayers({ area, catalogue, loading, actions }: Props) {
       </ol>
       <Button
         variant="secondary"
+        data-add-item
         disabled={loading || !available.size || area.mulch.length >= MAX_MULCH_LAYERS}
         onClick={actions.addLayer}
       >

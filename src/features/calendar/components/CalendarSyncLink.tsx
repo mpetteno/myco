@@ -24,7 +24,7 @@ export function CalendarSyncLink({ link, showLink, linkField, pending, onAsk, on
       {showLink && (
         <input
           ref={linkField}
-          aria-label={t('calendarSync.copy')}
+          aria-label={t('calendarSync.link')}
           value={link}
           readOnly
           className="w-full rounded-lg border border-stone-400 bg-transparent p-2"

@@ -16,6 +16,8 @@ create table public.catalogue_administrators (
 );
 alter table public.catalogue_administrators enable row level security;
 grant select on public.catalogue_administrators to authenticated;
+-- For npm run account: a hosted project gives the secret key nothing on a new table by itself.
+grant select, insert, delete on public.catalogue_administrators to service_role;
 create policy catalogue_administrators_read_self on public.catalogue_administrators
   for select to authenticated using (user_id = (select auth.uid()));
 

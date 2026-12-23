@@ -25,7 +25,6 @@ export type MulchTypeFormOptions = {
   readonly current: MulchType | undefined;
   /** The category a new material starts in. */
   readonly defaultCategoryId: string;
-  readonly readOnly: boolean;
   /** Called with the material as saved, and whether the catalogue was read again after it. */
   readonly onSaved: (entry: MulchType, readAgain: boolean) => void;
   readonly onCancel: () => void;
@@ -35,7 +34,6 @@ export type MulchTypeFormOptions = {
 export function useMulchTypeForm({
   current,
   defaultCategoryId,
-  readOnly,
   onSaved,
   onCancel,
 }: MulchTypeFormOptions): CatalogueForm<MulchFields, MulchType> {
@@ -47,7 +45,6 @@ export function useMulchTypeForm({
     details: mulchDetails,
     check: refusal,
     save: saveMulchType,
-    readOnly,
     onDiscard: onCancel,
     onSaved,
   });

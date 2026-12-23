@@ -11,6 +11,7 @@ import { useEffect, useImperativeHandle, useReducer, useRef } from 'react';
 import type { SavedGarden } from '@/domain/gardens/gardenDocument';
 import type { AdviceDraft } from '@/features/advice/types/gardenAdvice';
 import { useCameraHandle } from '@/features/canvas/hooks/useCameraControls';
+import { conflicted } from '@/features/gardens/utils/GardenSaveQueue';
 import { useAreaClipboard } from '@/features/layout-editor/area/hooks/useAreaClipboard';
 import type { BedPageHandle } from '@/features/layout-editor/bed/types/bedPage';
 import { gardenCanvasId } from '@/features/layout-editor/garden/components/GardenCanvas';
@@ -30,11 +31,13 @@ import { useEditorShortcuts } from '@/shared/keyboard/useEditorShortcuts';
 import { useWorkspaceHelp } from '@/shared/navigation/WorkspaceHelp';
 import { useWorkspaceNavigation } from '@/shared/navigation/workspaceNavigationContext';
 import { useScopedId } from '@/shared/ui/FieldScope';
+import { focusIfShown } from '@/shared/ui/focusIfShown';
 import { useUndoMessage } from '@/shared/ui/undoMessages';
 
 import { useGardenDocument } from './useGardenDocument';
 import { useGardenSignOutCheck } from './useGardenSignOutCheck';
 import { useSettingsSave } from './useSettingsSave';
+import { useSidebarLeave } from './useSidebarLeave';
 
 export function useGardenEditor(input: GardenEditorInput): GardenEditorModel {
   const { host, active = true, garden, screenCallbacks } = input;
@@ -59,21 +62,30 @@ export function useGardenEditor(input: GardenEditorInput): GardenEditorModel {
     // Any change after a removal makes "Undo" mean something else, so its message goes.
     onEdit: undoMessage.dismiss,
     // The workspace words a draft's failed save among its own messages.
-    onStatus: (status) => draft?.onSaveError?.(status.state === 'error' ? status.error : null),
+    onStatus: (status) => {
+      draft?.onSaveError?.(status.state === 'error' ? status.error : null);
+      // Changed elsewhere: nothing may be undone until the garden is read again.
+      if (conflicted(status)) undoMessage.dismiss();
+    },
     busy: !!host.busy,
   });
   const cropColors = useGardenCropColors(layout.beds);
+  const { sidebars, leaveForms } = useSidebarLeave(view);
   const viewActions = gardenViewActions({
+    view,
     send,
     layout,
     correctionBedId,
-    onBedRemoved: (id) =>
+    leaveForms,
+    onBedRemoved: (id) => {
+      focusIfShown(document.getElementById(canvasId));
       undoMessage.show({
         message: { key: 'editor.bedRemoved' },
         // Pressed in a later render than the one that showed it.
         onUndo: () => latest.current.restoreBed(id),
         focus: () => document.getElementById(canvasId),
-      }),
+      });
+    },
   });
   const latest = useLatest(viewActions);
   const selection = editorSelection(view, layout, host, persistence);
@@ -153,10 +165,9 @@ export function useGardenEditor(input: GardenEditorInput): GardenEditorModel {
     savedGarden,
     advicePlanning: draft && advicePlanning(draft, active, persistence, savedGarden),
     onGardenSettings:
-      draft?.settings || (correction && !correctionBedId)
-        ? () => send({ type: 'panelToggled', panel: 'settings' })
-        : undefined,
+      draft?.settings || (correction && !correctionBedId) ? () => viewActions.togglePanel('settings') : undefined,
     viewActions,
+    sidebars,
   };
 }
 

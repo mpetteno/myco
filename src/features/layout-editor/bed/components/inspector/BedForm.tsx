@@ -3,7 +3,8 @@ import type { FormEvent } from 'react';
 
 import { MAX_NAME_LENGTH } from '@/domain/fieldLimits';
 import type { Bed, BedDetails } from '@/domain/layout/bed';
-import { GRID_SIZE_CM, parseDimensionCm } from '@/domain/layout/garden';
+import { dimensionProblem, GRID_SIZE_CM, parseDimensionCm } from '@/domain/layout/garden';
+import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import { useChanged } from '@/shared/hooks/useChanged';
 import { messageText } from '@/shared/i18n/i18n';
 import type { Message } from '@/shared/i18n/i18n';
@@ -15,7 +16,7 @@ import { useScopedId } from '@/shared/ui/FieldScope';
 import { useInvalidFocus } from '@/shared/ui/focusFirstInvalid';
 import { Hint } from '@/shared/ui/Hint';
 import { NumberField } from '@/shared/ui/NumberField';
-import { roundedSizes, roundedText } from '@/shared/ui/savedSizes';
+import { followed, roundedSizes, roundedText } from '@/shared/ui/savedSizes';
 import type { RoundedSizes } from '@/shared/ui/savedSizes';
 import { StatusText } from '@/shared/ui/StatusText';
 import { TextField } from '@/shared/ui/TextField';
@@ -36,21 +37,25 @@ type Refusal = {
 
 export function BedForm({ bed, onSave, showHeading = true }: BedFormProps) {
   const { t, locale } = useI18n();
+  const display = useCatalogueText();
   const helpId = useScopedId('bed-help'),
     errorId = useScopedId('bed-error');
   const [name, setName] = useState(bed?.name ?? '');
   const [width, setWidth] = useState(bed ? String(bed.widthCm) : '');
   const [length, setLength] = useState(bed ? String(bed.lengthCm) : '');
+  // The bed the fields were last brought to.
+  const [shown, setShown] = useState<BedDetails | undefined>(bed);
   // Why the last save was refused, and the sides the last one rounded, worded while the form draws.
   const [refusal, setRefusal] = useState<Refusal>({});
   const [saved, setSaved] = useState<{ bed: BedDetails; rounded: RoundedSizes }>();
 
-  // A bed read again or saved elsewhere replaces what the form shows.
+  // A bed read again or saved elsewhere replaces what the form shows, but for a field still being typed.
   const bedChanged = useChanged([bed?.name, bed?.widthCm, bed?.lengthCm]);
   if (bedChanged && bed) {
-    setName(bed.name);
-    setWidth(String(bed.widthCm));
-    setLength(String(bed.lengthCm));
+    setName(followed(name, shown?.name, bed.name));
+    setWidth(followed(width, shown?.widthCm, bed.widthCm));
+    setLength(followed(length, shown?.lengthCm, bed.lengthCm));
+    setShown(bed);
     setRefusal({});
     // Undo or the drawing resized it since: what the form said is no longer so.
     if (saved && (saved.bed.widthCm !== bed.widthCm || saved.bed.lengthCm !== bed.lengthCm)) setSaved(undefined);
@@ -71,6 +76,7 @@ export function BedForm({ bed, onSave, showHeading = true }: BedFormProps) {
     const problem = onSave(details);
     setRefusal(problem ? { whole: problem } : {});
     if (problem) return false;
+    setShown(details);
     setSaved({ bed: details, rounded: roundedSizes({ widthCm: width, lengthCm: length }, details) });
     setName(bed ? name.trim() : '');
     setWidth(bed ? String(widthCm) : '');
@@ -122,7 +128,7 @@ export function BedForm({ bed, onSave, showHeading = true }: BedFormProps) {
         step={GRID_SIZE_CM}
         required
         value={width}
-        error={refusal.width ? t('gardens.dimensionInvalid') : undefined}
+        error={refusal.width ? t(dimensionProblem(width)) : undefined}
         onChange={(event) => {
           setWidth(event.target.value);
           setSaved(undefined);
@@ -137,7 +143,7 @@ export function BedForm({ bed, onSave, showHeading = true }: BedFormProps) {
         step={GRID_SIZE_CM}
         required
         value={length}
-        error={refusal.length ? t('gardens.dimensionInvalid') : undefined}
+        error={refusal.length ? t(dimensionProblem(length)) : undefined}
         onChange={(event) => {
           setLength(event.target.value);
           setSaved(undefined);
@@ -147,7 +153,7 @@ export function BedForm({ bed, onSave, showHeading = true }: BedFormProps) {
       />
       <div data-phone-form-actions className="space-y-2">
         <ErrorText id={errorId} role="alert">
-          {refusal.whole && messageText(t, refusal.whole)}
+          {refusal.whole && messageText(t, refusal.whole, display.entry)}
         </ErrorText>
         <Button type="submit">{bed ? t('editor.saveBed') : t('editor.addBed')}</Button>
         <StatusText>{bed && saved && roundedText(saved.rounded, { t, locale })}</StatusText>

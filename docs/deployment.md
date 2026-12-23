@@ -56,7 +56,8 @@ Docker volumes: it survives `db:stop` and `db:start` and only `db:reset` wipes i
    takes that port or stops if it is busy.
    With the default password, the app asks for a new one before it opens; a
    password you configured is used as is.
-6. Sign up any further test accounts in the app; email confirmation is off.
+6. Make any further test accounts with [`npm run account`](authentication.md#giving-people-access),
+   or with **Create an account** in the app, which only this local mode offers.
 7. In the app, open **Catalogue → Data → Export and import** and import a
    catalogue file exported from production. See [Catalogue transfer](#catalogue-transfer).
    Migrations leave the catalogue empty, and a garden can only be created in a
@@ -338,8 +339,11 @@ and it has not been rehearsed.
    - Let the workflow migrate and deploy the functions on the next push to
      `dev`, or run `npm run db:migrate` with dev's `MYCO_DATABASE_URL`.
    - Turn on import: `node scripts/db/migrate.mjs setting catalogue_import_enabled true`.
-   - Set the Auth Site URL and redirect to `http://localhost:5173/`, sign up,
-     make yourself [catalogue administrator](catalogues.md) and import the file.
+   - Set the Auth Site URL and redirect to `http://localhost:5173/`,
+     make your account, which can edit the catalogue
+     (`npm run account -- add <email> --admin --project myco-dev`, see
+     [Giving people access](authentication.md#giving-people-access)), and import
+     the file.
    - Set a fresh `CALENDAR_SYNC_SIGNING_KEY`, and recreate the
      [photo cleanup](#photo-cleanup) cron job and its Vault secret.
    - Run the release smoke checks with `npm run dev:remote`.
@@ -352,7 +356,8 @@ and it has not been rehearsed.
    - Merge `dev` into `main` and approve the deploy. It applies the
      migrations, publishes the functions and uploads the frontend built for the
      new project. Until the next steps are done the app has an empty catalogue.
-   - Sign up in the production app and make yourself catalogue administrator.
+   - Make your account, which can edit the catalogue:
+     `npm run account -- add <email> --admin --project myco-prod`.
    - Turn import on and import the file. A successful import turns import off
      by itself; if the import was refused, turn it off by hand:
 
@@ -386,9 +391,9 @@ name is display-only; the ref and URLs do not change.
   data: to recover a lost dev project, create a new one, apply the migrations,
   import the catalogue and update its GitHub Environment and `.env.remote.local`.
   [Project pausing](https://supabase.com/docs/guides/platform/free-project-pausing)
-- Built-in Supabase SMTP delivers only to project team addresses and allows two
-  messages per hour. Use a team test address for email flows on hosted projects.
-  Locally, Auth email goes to the mail inbox. [Supabase SMTP limitations](https://supabase.com/docs/guides/auth/auth-smtp)
+- Myco sends no email: accounts are made with [`npm run account`](authentication.md#giving-people-access).
+  Supabase's built-in SMTP delivers only to project team addresses, two messages
+  per hour. Locally, Auth email goes to the mail inbox. [Supabase SMTP limitations](https://supabase.com/docs/guides/auth/auth-smtp)
 
 ## Edge Function dependencies
 
@@ -494,7 +499,8 @@ garden, draws a bed in a draft, schedules and records its layout work, and
 reads the recorded garden on a computer and on a phone (see
 [Verify changes](architecture.md#verify-changes)). Then check by hand:
 
-- Sign up/sign in, test confirmation redirects when enabled, and reload the app.
+- Sign in with an account made by `npm run account`, choose its password, and
+  reload the app.
 - Use two test accounts to verify owner/editor access, a stale draft save, and
   access revocation. Verify catalogue writes separately with an administrator.
 - Create a draft, save and reload it, schedule an activity, then complete it and

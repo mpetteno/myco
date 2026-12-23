@@ -63,7 +63,7 @@ export const plantingMessages = {
 
 export const italianPlantingMessages: Record<keyof typeof plantingMessages, string> = {
   'planting.filterFamily': 'Filtra per famiglia',
-  'planting.searchCropsCultivars': 'Cerca colture e cultivar',
+  'planting.searchCropsCultivars': 'Cerca colture e varietà',
   'planting.allFamilies': 'Tutte le famiglie',
   'planting.chooseFilteredCrop': 'Scegli una coltura di questa famiglia',
   'planting.noCrops': 'Nessuna coltura disponibile nel catalogo.',
@@ -117,7 +117,7 @@ export const italianPlantingMessages: Record<keyof typeof plantingMessages, stri
   'planting.validation.bedGrid': 'Le dimensioni della proda devono rispettare la griglia di 5 cm.',
   'planting.validation.resizeFit': 'Le aree richiedono più spazio per le piante e la griglia di 5 cm. {error}',
   'planting.validation.eachFit': 'Ogni area di impianto deve mantenere spazio sufficiente per le piante.',
-  'planting.validation.resizePlanted': 'Prepara l’area piantata in parte prima di ridimensionare l’aiuola.',
+  'planting.validation.resizePlanted': 'Prepara l’area piantata in parte prima di ridimensionare la proda.',
   'planting.validation.smallSplit': 'Questa area è troppo piccola per essere divisa.',
   'planting.validation.splitFit': 'Entrambe le metà devono rispettare le proprie impostazioni di impianto. {error}',
 };

@@ -7,11 +7,12 @@ import type { PlantDetailTarget, PlantDetailProps } from '@/features/catalogue/p
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { useWorkspaceNavigation } from '@/shared/navigation/workspaceNavigationContext';
 
+import { FamilyReading } from './FamilyReading';
 import { KeyedCropEditor } from './KeyedCropEditor';
 import { PlantDetailLinks } from './PlantDetailLinks';
 import { PlantEntryForm } from './PlantEntryForm';
 
-/** A family's form or a crop's editor, with links to the entries beside it in the list it was opened from. */
+/** A family's page or a crop's, the form for an administrator and text for a reader, with links to the entries beside it in the list it was opened from. */
 export function PlantDetailContent({ initial, siblings: initialSiblings, onBack }: PlantDetailProps) {
   const { t } = useI18n();
   const navigation = useWorkspaceNavigation();
@@ -56,6 +57,12 @@ export function PlantDetailContent({ initial, siblings: initialSiblings, onBack 
     );
   // A family saved while the catalogue could not be read again opens as saved (useCatalogueForm).
   const family = catalogue?.families.find((item) => item.id === target.id);
+  if (catalogue && family && !isAdmin)
+    return (
+      <div ref={container}>
+        <FamilyReading family={family} onBack={onBack} navigation={links(catalogue)} />
+      </div>
+    );
   return (
     <div ref={container}>
       {catalogue && family ? (
@@ -64,7 +71,6 @@ export function PlantDetailContent({ initial, siblings: initialSiblings, onBack 
           kind="family"
           families={catalogue.families}
           current={family}
-          readOnly={!isAdmin}
           onCancel={onBack}
           navigation={links(catalogue)}
         />

@@ -2,11 +2,17 @@ import assert from 'node:assert/strict';
 import { after, test } from 'node:test';
 
 import { cleanupModules, loadModule } from '../../support/loader.mjs';
-import { act, createElement, render as mount } from '../../support/ui/dom.mjs';
+import { act, createElement } from '../../support/ui/dom.mjs';
+import { renderInWorkspace } from '../../support/ui/navigation.mjs';
 
-const { GeometryForm } = await loadModule('src/shared/ui/GeometryForm.tsx', 'geometry-form', {
-  external: ['react', 'react/jsx-runtime'],
+const m = await loadModule('tests/ui/shared/geometry-form-modules.ts', 'geometry-form', {
+  external: ['react', 'react-dom', 'react/jsx-runtime'],
 });
+
+const { GeometryForm } = m;
+
+// The form asks before a typed place is left, through the workspace's navigation.
+const mount = renderInWorkspace(m);
 
 after(cleanupModules);
 
@@ -25,7 +31,7 @@ async function type(key, text) {
   });
 }
 
-test('the position fields keep what is typed until the saved position itself changes', async () => {
+test('a position field being typed keeps what is typed while the others follow the saved position', async () => {
   await render(place);
   assert.equal(field('xCm').value, '10');
   await type('xCm', '15');
@@ -36,7 +42,7 @@ test('the position fields keep what is typed until the saved position itself cha
 
   // Moved another way: dragged on the canvas, or an undo.
   await render({ ...place, yCm: 40 });
-  assert.equal(field('xCm').value, '10');
+  assert.equal(field('xCm').value, '15');
   assert.equal(field('yCm').value, '40');
 });
 

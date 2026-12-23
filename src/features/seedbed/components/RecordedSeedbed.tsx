@@ -77,7 +77,7 @@ export function RecordedSeedbed({
 // The record is still loading, or its load failed and can be tried again.
 function RecordStatus({ error, onRefresh }: Omit<RecordedSeedbedLoad, 'events'>) {
   const { t } = useI18n();
-  if (!error) return <StatusText>{t('workspace.readingVersion')}</StatusText>;
+  if (!error) return <StatusText>{t('seedbed.loadingRecorded')}</StatusText>;
   return (
     <div className="space-y-2">
       <StatusText alert>{error}</StatusText>

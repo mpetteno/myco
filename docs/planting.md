@@ -31,7 +31,10 @@ A bed removed from the garden is gone at once, and "Bed removed · Undo" shows
 at the bottom for eight seconds, longer while it is pointed at or holds the
 focus. Its Undo is the editor's Undo: it brings the bed back, selects it and
 puts the focus on the drawing. The message goes with the next change to the
-garden, when its Undo would no longer mean the bed.
+garden, when its Undo would no longer mean the bed. An area, a mulch layer and a
+crop of a mixture go the same way in the bed editor ("Area removed · Undo"); the
+focus goes to the next layer or crop, or to the drawing after an area, and Undo
+takes it back to what was restored.
 
 ## Using the bed editor
 
@@ -44,9 +47,9 @@ Select a bed in Drafts, then choose **Edit bed** or double-click it on desktop. 
 editor with a top bar, bed drawing and bottom command toolbar. Any garden editor can plan plants;
 catalogue administrator access is only needed to change the shared references.
 
-Desktop controls sit beside the canvas. On phones, **Areas**, **Bed** and **Summary**
-expand controls below the drawing; **Hide controls** restores the full drawing
-area. These controls are part of the page, not modal dialogs. Both editor screens
+Desktop controls sit beside the canvas in a panel that **Close** closes. On phones, **Edit area**,
+Settings, **Summary** and **Advice** open a page over the drawing, and its Back returns to the
+bed. Both ask first when something was typed and not saved. Both editor screens
 follow the visual viewport so the drawing resizes when the on-screen keyboard
 opens, and keep the safe-area padding for device edges.
 
@@ -106,8 +109,8 @@ the row count; spacing between individual plants remains the chosen spacing.
 Plant-type spacing inherits each missing distance from the family. A missing
 plant spacing has to be entered by hand as a positive distance; a missing row
 spacing is filled in (see "Placement and overrides"). The form shows
-the saved reference, chosen distances and actual grid spacing. **Use current
-catalogue spacing** explicitly reloads that type's current reference values.
+the saved reference, chosen distances and actual grid spacing. Reset brings back
+the saved values, not the catalogue's current ones.
 
 Open **Drafts** to edit. Valid planting and mulch changes autosave through one
 revision-checked queue. Returning waits for pending saves. Invalid fields stay
@@ -126,8 +129,7 @@ its neighbours. Live previews use the same checks as the atomic save.
 
 **Bed** controls save the bed name and size immediately through the
 garden save queue. Size changes must leave enough room for every scaled area and its planting.
-**Areas** also provides reference
-refresh and **Clear area plan** (autosaved). **Summary** is a read-only summary:
+**Summary** has **Delete all areas**, which asks first and is autosaved. The rest of it is read-only:
 plant totals grouped by type, per-area plant/row counts and dimensions, bed and
 assigned surface sizes in m², space outside planting areas, companion guidance
 and mulch-area/layer totals. Counts follow the current preview using each area's row and border spacing. Broadcast seed quantities are shown separately from

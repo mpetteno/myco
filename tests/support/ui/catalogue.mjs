@@ -115,6 +115,13 @@ export async function click(text) {
   await act(async () => button(text).click());
 }
 
+/** Discards what was changed on a crop's page: the button, then the same words in the question it asks. */
+export async function discardChanges() {
+  await click('Discard changes');
+  const agree = [...document.querySelectorAll('dialog button')].find((item) => item.textContent === 'Discard changes');
+  await act(async () => agree.click());
+}
+
 /** Clicks a Back that returns through the browser's history, and waits until it has arrived. */
 export async function clickBack(text) {
   assert.ok(button(text), 'Missing ' + text);
@@ -296,3 +303,10 @@ export function navigationFixture(admin = true) {
   data.catalogue.cultivars.push({ ...data.catalogue.cultivars[0], id: 'sugar-baby', name: 'Sugar Baby' });
   return data;
 }
+
+/** The elements of `selector` in what is shown: a section left is kept, hidden. */
+export const shownAll = (selector) =>
+  [...document.querySelectorAll(selector)].filter((item) => !item.closest('[hidden]'));
+
+/** The title of the entry's page that is open. */
+export const entryTitle = () => shownAll('h3')[0].textContent;

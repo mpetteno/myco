@@ -71,6 +71,13 @@
 }
 
 @layer base {
+  /* On iOS the native date control adds its padding to its width and runs out of the form. */
+  @supports (-webkit-touch-callout: none) {
+    input[type='date'] {
+      appearance: none;
+    }
+  }
+
   html {
     background-color: var(--color-stone-50);
   }
@@ -96,6 +103,16 @@
     align-items: center;
     gap: 0.5rem;
     padding: 0.75rem 1rem;
+  }
+  /* The same controls in the title's row, on a phone held sideways: they scroll when they do not fit. */
+  .phone-title-controls {
+    display: flex;
+    min-width: 0;
+    align-items: center;
+    gap: 0.25rem;
+    margin-block: -4px;
+    padding: 4px;
+    overflow-x: auto;
   }
   .phone-page-scroll {
     scroll-padding-block: 0.75rem 5rem;

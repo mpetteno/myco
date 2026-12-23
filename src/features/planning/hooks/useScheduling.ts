@@ -16,6 +16,7 @@ import { refusedActivity } from '@/features/records/api/activityErrors';
 import { scheduleDraftActivities } from '@/features/records/api/activityRepository';
 import { dataError, toDataError } from '@/shared/errors/dataError';
 import type { DataError } from '@/shared/errors/dataError';
+import { watchScreen } from '@/shared/ui/screenInFront';
 
 import type { DraftPlanner } from './plannerContext';
 import type { CalendarRows } from './useActivityAdoption';
@@ -98,8 +99,12 @@ export function useScheduling(plan: DraftPlanState, calendar: CalendarRows): Sch
 
   async function openRecordDialogForActivity(scheduled: RelatedActivity) {
     if (disabled || needsDraftSave) return;
-    await plan.run(async () => {
+    plan.clearFailure();
+    const inFront = watchScreen();
+    // A read: it leaves nothing to save, so Back to draft asks nothing for it.
+    await plan.read(async () => {
       const activity = await loadOwnPlannedActivity(scheduled.id, { gardenId: garden.id, draftId: source.draftId });
+      if (!inFront()) return;
       plan.edit({ type: 'recordingOpened', recording: { activity: { ...activity, title: scheduled.title } } });
     });
   }

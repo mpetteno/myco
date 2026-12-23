@@ -9,18 +9,18 @@ import type {
   PhoneStatus,
   PhoneWork,
 } from '@/features/garden-workspace/types/phoneWorkspace';
-import { detailSubject, notesBackLabel } from '@/features/garden-workspace/utils/phoneDetail';
+import { detailSubject, notesBackLabel, phoneTitle } from '@/features/garden-workspace/utils/phoneDetail';
 import { showsWork } from '@/features/garden-workspace/utils/phoneTabs';
 import { GardenSettingsPanel } from '@/features/layout-editor/garden/components/GardenSettingsPanel';
 import { useSettingsSave } from '@/features/layout-editor/garden/hooks/useSettingsSave';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import type { GardenWorkspaceView } from '@/shared/navigation/address';
+import { useTabTitle } from '@/shared/navigation/useTabTitle';
 import { Button } from '@/shared/ui/Button';
 
 import { PhoneActivityList } from './PhoneActivityList';
 import { PhoneAgendaTab } from './PhoneAgendaTab';
 import { PhoneDetailScreen } from './PhoneDetailScreen';
-import { PhoneGardenActionsSheet } from './PhoneGardenActionsSheet';
 import { PhoneMainHeader } from './PhoneMainHeader';
 import { PhoneNoteOverlay } from './PhoneNoteOverlay';
 import { PhoneNoteSaved } from './PhoneNoteSaved';
@@ -49,7 +49,6 @@ export function PhoneGardenWorkspace({ display, place, status, work, actions }: 
   const [completed, setCompleted] = useState(false);
   const [notesEditing, setNotesEditing] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [gardenActionsOpen, setGardenActionsOpen] = useState(false);
   const { visible, active } = display;
   const { garden, name: gardenName } = place;
   const closeSettings = () => setSettingsOpen(false);
@@ -63,11 +62,12 @@ export function PhoneGardenWorkspace({ display, place, status, work, actions }: 
   const mainVisible = visible && !detail && !noteView;
   const notesVisible = mainVisible && tab === 'notes';
   const subject = detailSubject(detail, garden, entries);
+  useTabTitle(visible ? phoneTitle({ tab, detail, noteView }, subject, t) : undefined, gardenName);
   const noteProps = { garden: place.notes, onChooseGardens: actions.onChooseGarden };
   const retryWork = status.workError && (
     <PhoneRetry message="phone.loadWorkFailed" disabled={status.refreshing} onRetry={actions.onRefresh} />
   );
-  const savedNotice = navigation.noteSaved && <PhoneNoteSaved />;
+  const savedNotice = <PhoneNoteSaved saved={navigation.noteSaved} />;
   const recentWork = showsWork(status, entries) && (
     <PhoneRecentWork
       entries={entries}
@@ -126,7 +126,8 @@ export function PhoneGardenWorkspace({ display, place, status, work, actions }: 
           onBed: (bedId) => navigation.openDetail({ bedId }),
           onComposter: openComposter,
           onMap: showMap,
-          onGardenActions: () => setGardenActionsOpen(true),
+          onDrafts: actions.onDrafts,
+          onSettings: () => setSettingsOpen(true),
           onRefresh: actions.onRefresh,
         }}
       />
@@ -170,19 +171,6 @@ export function PhoneGardenWorkspace({ display, place, status, work, actions }: 
           backLabel={notesBackLabel(subject.bed, detail, t)}
           onClose={navigation.closeNotes}
           onSaved={noteSaved}
-        />
-      )}
-      {gardenActionsOpen && visible && (
-        <PhoneGardenActionsSheet
-          onClose={() => setGardenActionsOpen(false)}
-          onDrafts={() => {
-            setGardenActionsOpen(false);
-            actions.onDrafts();
-          }}
-          onSettings={() => {
-            setGardenActionsOpen(false);
-            setSettingsOpen(true);
-          }}
         />
       )}
       {settingsOpen && visible && (

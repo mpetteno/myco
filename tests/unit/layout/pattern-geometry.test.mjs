@@ -223,10 +223,14 @@ test('mixed counts, activity quantities, companion guidance and spatial history 
   const garden = { name: 'Garden', dimensions: { widthCm: 500, lengthCm: 500 }, beds: [current] };
   const work = model.generateActivityWork(garden, { bedId: bed.id, activity: 'planting' });
   assert.ok(
-    work.workItems.some((item) => item.text.includes('9 Crop a plants') && item.text.includes('row sequence entry 1')),
+    work.workItems.some(
+      (item) => item.text.includes('9 Crop a plants') && item.text.includes('follow Crop A in the pattern'),
+    ),
   );
   assert.ok(
-    work.workItems.some((item) => item.text.includes('6 Crop b plants') && item.text.includes('row sequence entry 2')),
+    work.workItems.some(
+      (item) => item.text.includes('6 Crop b plants') && item.text.includes('follow Crop B in the pattern'),
+    ),
   );
   const observations = model.groundHistory(
     [{ id: 'record', date: '2026-11-24', order: 1, scene: garden }],
@@ -366,7 +370,7 @@ test('within-row copy, area/bed resize, splitting, measurements and work/history
     assert.ok(
       model
         .generateActivityWork(garden, { bedId: bed.id, activity: 'planting' })
-        .workItems.some((item) => item.text.includes(`within-row sequence entry 2 (${sequence})`)),
+        .workItems.some((item) => item.text.includes(`Crop B in the pattern (${sequence})`)),
     );
     const observations = model.groundHistory(
       [{ id: 'record', date: '2026-11-24', order: 1, scene: garden }],

@@ -4,7 +4,7 @@
  * themselves run in the hooks, which send what they learned. The three results that rebuild the
  * rows (the draft kept, the plan refreshed, activities adopted) set the rows, the baseline they are
  * compared with and the reviewed draft through one helper, `rebuilt`, which also drops the
- * seedbed changes and the refused row. An activity taken off the calendar comes back beside the
+ * seedbed changes, the refused row and the Undo of the suggested dates. An activity taken off the calendar comes back beside the
  * rows instead, as seedbed changes may wait while it is. See docs/architecture.md, "Follow the code".
  */
 
@@ -12,6 +12,7 @@ import { activityKey } from '@/domain/activities/activityProposals';
 import { draftRowKey, greenManureDraftFromCut, savedRow } from '@/domain/activities/draftActivities';
 import type { DraftActivity } from '@/domain/activities/draftActivities';
 import type { SeedbedLinkChange } from '@/domain/activities/planSeedbed';
+import { rowsWithDates, rowsWithoutDates } from '@/domain/activities/suggestedDates';
 import { seedbedLinkKey } from '@/domain/seedbed/seedbed';
 import type { SeedbedLinkTarget } from '@/domain/seedbed/seedbed';
 import type { ReviewedDraftPlan } from '@/features/planning/types/draftPlan';
@@ -42,6 +43,7 @@ export function openedPlan(opening: PlanOpening): PlanModel {
     removedStoredRowKeys: new Set(),
     stagedRemovals: [],
     pendingRefresh: undefined,
+    suggestedDates: new Map(),
     recording: undefined,
     reviewRefreshNeeded: false,
   };
@@ -66,6 +68,23 @@ function editedPlan(model: PlanModel, event: PlanEdit): PlanModel {
       return droppedRow(model, event.row, event.stored);
     case 'activityRevealed':
       return revealedActivity(model, event);
+    case 'suggestedDatesUsed':
+      return {
+        ...withoutNotices(model),
+        editedRows: rowsWithDates(model.editedRows, event.dates),
+        suggestedDates: new Map([...model.suggestedDates, ...event.dates]),
+      };
+    case 'suggestedDatesUndone':
+      return {
+        ...withoutNotices(model),
+        editedRows: rowsWithoutDates(model.editedRows, model.suggestedDates),
+        // An activity whose removal waits comes back without its date too.
+        stagedRemovals: model.stagedRemovals.map((removal) => ({
+          ...removal,
+          row: rowsWithoutDates([removal.row], model.suggestedDates)[0],
+        })),
+        suggestedDates: new Map(),
+      };
     case 'removalStaged':
       return {
         ...model,
@@ -140,17 +159,20 @@ function rebuilt(
     savedRows: next.baseline,
     seedbedChanges: new Map(),
     invalidRows: new Set(),
+    suggestedDates: new Map(),
   };
+}
+
+// What the last request left to say goes once the plan changes.
+function withoutNotices(model: PlanModel): PlanModel {
+  return { ...model, saved: false, unplannedTitle: '', activityStatus: undefined };
 }
 
 // A change to a green manure cut is copied onto the draft of the sowing that plans it.
 function changedRow(model: PlanModel, { id, change, hidden, cut }: Extract<PlanEdit, { type: 'rowChanged' }>) {
   const joins = (rows: readonly DraftActivity[]) => !!hidden && !rows.some((row) => row.id === id);
   return {
-    ...model,
-    saved: false,
-    unplannedTitle: '',
-    activityStatus: undefined,
+    ...withoutNotices(model),
     savedRows: hidden && joins(model.savedRows) ? [...model.savedRows, hidden] : model.savedRows,
     editedRows:
       hidden && joins(model.editedRows)
@@ -171,7 +193,7 @@ function withCutDraft(row: DraftActivity, cut: DraftActivity): DraftActivity {
 function revealedActivity(model: PlanModel, { id, parent, date }: Extract<PlanEdit, { type: 'activityRevealed' }>) {
   const fillDate = (row: DraftActivity) =>
     row.id === id && date && !row.plannedDate ? { ...row, plannedDate: date } : row;
-  const dated = date ? { ...model, saved: false, unplannedTitle: '', activityStatus: undefined } : model;
+  const dated = date ? withoutNotices(model) : model;
   if (!parent) return date ? { ...dated, editedRows: model.editedRows.map(fillDate) } : dated;
   const shown = model.editedRows.some((row) => row.id === parent.id);
   return {

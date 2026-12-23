@@ -61,11 +61,9 @@ export function TransplantDaySowing({ entry, line, count }: Props) {
           : t('planning.sowingDateManual')}
       </p>
       {!suggested && noSuggestion && <p className={subduedText}>{noSuggestion}</p>}
-      {outside && (
-        <p role="status" className={warningText}>
-          {t('planning.linkedSowingOutsideWindow')}
-        </p>
-      )}
+      <p role="status" className={`empty:sr-only ${warningText}`}>
+        {outside && t('planning.linkedSowingOutsideWindow')}
+      </p>
       {linked && (
         <Button
           type="button"
@@ -79,7 +77,9 @@ export function TransplantDaySowing({ entry, line, count }: Props) {
             : t('planning.openLinkedSowing')}
         </Button>
       )}
-      {entry.batch.sowingBatchId && !linked && <p role="status">{t('planning.linkedSowingUnavailable')}</p>}
+      <p role="status" className="empty:sr-only">
+        {entry.batch.sowingBatchId && !linked && t('planning.linkedSowingUnavailable')}
+      </p>
       {options.length > 0 && (
         <label className="block">
           {t('planning.useExistingSowing')}

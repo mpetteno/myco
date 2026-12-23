@@ -9,6 +9,7 @@ import { UserLanguageProvider } from '@/features/account/components/UserLanguage
 import { writeActiveGarden } from '@/features/gardens/utils/workspaceSession';
 import { useRetrySession, useSession } from '@/shared/account/SessionProvider';
 import type { Session } from '@/shared/account/sessionStore';
+import type { TranslationKey } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { useAddress } from '@/shared/navigation/AddressProvider';
 import { WorkspaceNavigationProvider } from '@/shared/navigation/WorkspaceNavigationProvider';
@@ -19,6 +20,9 @@ import { Hint } from '@/shared/ui/Hint';
 import { AccountQueries } from './AccountQueries';
 import { createQueryClient } from './queryClient';
 import { AppShell } from './shell/AppShell';
+
+// People get their account from the owner; only a build that says so lets them make one.
+const signUpOpen = import.meta.env.VITE_SIGN_UP === 'open';
 
 /** `createClient` makes the store of loaded data of each signed-in person; a test passes its own. */
 export function App({ createClient = createQueryClient }: { createClient?: () => QueryClient }) {
@@ -48,7 +52,12 @@ export function App({ createClient = createQueryClient }: { createClient?: () =>
   if (session === 'signed-out' || session.user.mustChangePassword)
     return beforeWorkspace(
       createClient,
-      session === 'signed-out' ? <AuthScreen /> : <PasswordChangeScreen email={session.user.email} />,
+      session === 'signed-out' ? (
+        <AuthScreen signUp={signUpOpen} />
+      ) : (
+        <PasswordChangeScreen email={session.user.email} />
+      ),
+      session === 'signed-out' ? 'auth.backToSignin' : undefined,
     );
   const { user } = session;
   return (
@@ -63,10 +72,12 @@ export function App({ createClient = createQueryClient }: { createClient?: () =>
 // The pages before the workspace go nowhere; their sheets and Help work as the workspace's.
 // Nothing is loaded there: the store is for the saves, the leave prompt's included, and one
 // store stays from the session check to the sign-in.
-function beforeWorkspace(createClient: () => QueryClient, page: ReactNode) {
+function beforeWorkspace(createClient: () => QueryClient, page: ReactNode, helpBack?: TranslationKey) {
   return (
     <AccountQueries key="nobody" createClient={createClient}>
-      <WorkspaceNavigationProvider destination={null}>{page}</WorkspaceNavigationProvider>
+      <WorkspaceNavigationProvider destination={null} helpBack={helpBack}>
+        {page}
+      </WorkspaceNavigationProvider>
     </AccountQueries>
   );
 }

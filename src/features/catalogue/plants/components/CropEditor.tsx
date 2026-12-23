@@ -1,9 +1,13 @@
+import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 
 import type { PlantCatalogue } from '@/domain/catalogue/catalogue';
 import { CatalogueLoadState } from '@/features/catalogue/components/CatalogueLoadState';
+import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import { useCropEditor } from '@/features/catalogue/plants/hooks/useCropEditor';
+import { formText } from '@/features/catalogue/plants/utils/cropEditor';
 import { useI18n } from '@/shared/i18n/I18nProvider';
+import { CheckedForm } from '@/shared/ui/CheckedForm';
 import { Hint } from '@/shared/ui/Hint';
 
 import { CropCalendarSection } from './CropCalendarSection';
@@ -13,6 +17,7 @@ import { CropDetailsSection } from './CropDetailsSection';
 import { CropEditorFooter } from './CropEditorFooter';
 import { CropEditorHeading } from './CropEditorHeading';
 import { CropEditorSection } from './CropEditorSection';
+import { CropReading } from './CropReading';
 import { CropRelationships } from './CropRelationships';
 
 type Props = {
@@ -24,8 +29,13 @@ type Props = {
   onReady?: () => void;
 };
 
+/**
+ * A crop's or a cultivar's page: the form of the whole entry for an administrator, its text for
+ * a person who may only read it.
+ */
 export function CropEditor({ cropId, cultivarId, name, onBack, navigation, onReady }: Props) {
   const { t } = useI18n();
+  const display = useCatalogueText();
   // The refs are taken out of what the hook answers: the compiler reads them only so.
   const {
     status,
@@ -38,10 +48,16 @@ export function CropEditor({ cropId, cultivarId, name, onBack, navigation, onRea
     save,
     dirty,
     formRef,
+    check,
     headingRef,
     submit,
     discard,
   } = useCropEditor({ cropId, cultivarId, onReady });
+  // Discard changes goes with the changes: the focus goes from it to the title, once the question has closed.
+  const [discards, setDiscards] = useState(0);
+  useEffect(() => {
+    if (discards) headingRef.current?.focus({ preventScroll: true });
+  }, [discards, headingRef]);
   if (status === 'missing')
     return (
       <CatalogueLoadState
@@ -52,16 +68,30 @@ export function CropEditor({ cropId, cultivarId, name, onBack, navigation, onRea
     );
   if (!view)
     return <CatalogueLoadState loading="catalogue.loadingReference" error={error} onBack={onBack} onRetry={retry} />;
+  const { owner, catalogue, locked } = view;
+  const table = cultivarId ? 'plant_cultivars' : 'crops';
+  const shownName = display.field(table, { id: owner.id }, 'name', formText(owner.name ?? name));
+  const heading = (
+    <>
+      <CropEditorHeading view={view} name={shownName} headingRef={headingRef} onBack={onBack} />
+      {navigation && <fieldset disabled={locked}>{navigation(catalogue)}</fieldset>}
+    </>
+  );
+  if (!view.admin)
+    return (
+      <CropReading view={view} rows={rows} actions={actions}>
+        {heading}
+      </CropReading>
+    );
   return (
-    <form ref={formRef} onSubmit={submit} className="space-y-5 pb-3">
-      <CropEditorHeading view={view} name={name} headingRef={headingRef} onBack={onBack} />
-      {navigation && <fieldset disabled={view.locked}>{navigation(view.catalogue)}</fieldset>}
+    <CheckedForm ref={formRef} check={check} onSubmit={submit} className="space-y-5 pb-3">
+      {heading}
       {cultivarId && (
         <p className="rounded-lg bg-green-50 p-3 text-sm text-green-900 dark:bg-green-950 dark:text-green-200">
           {t('catalogue.inheritPageHint')}
         </p>
       )}
-      {view.admin && <Hint size="sm">{t('translation.editHint')}</Hint>}
+      <Hint size="sm">{t('translation.editHint')}</Hint>
       <CropDetailsSection view={view} actions={actions} photo={photo} />
       <CropCareSection view={view} actions={actions} />
       <CropDepthsSection view={view} rows={rows.depths} actions={actions} />
@@ -76,7 +106,16 @@ export function CropEditor({ cropId, cultivarId, name, onBack, navigation, onRea
         <CropRelationships table="rotation_rules" rows={rows.rotations} view={view} actions={actions} />
       </CropEditorSection>
       <CropCalendarSection view={view} rows={rows.calendar} actions={actions} />
-      {view.admin && <CropEditorFooter save={save} dirty={dirty} photoBlocked={photo.blocked} onDiscard={discard} />}
-    </form>
+      <CropEditorFooter
+        name={shownName}
+        save={save}
+        dirty={dirty}
+        photoBlocked={photo.blocked}
+        onDiscard={() => {
+          discard();
+          setDiscards((count) => count + 1);
+        }}
+      />
+    </CheckedForm>
   );
 }

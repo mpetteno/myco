@@ -36,10 +36,12 @@ export type LosableRequest =
   | 'recordCompletion'
   | 'saveCatalogueEntry'
   | 'saveCorrection'
+  | 'saveCrop'
   | 'saveFillReading'
   | 'saveNote'
   | 'saveOutcome'
-  | 'saveSeedbedAdjustment';
+  | 'saveSeedbedAdjustment'
+  | 'saveComposter';
 
 /** A saved garden as `loadGarden` returns it. */
 export type FixtureGarden = Awaited<ReturnType<typeof Gardens.loadGarden>>;
@@ -113,6 +115,8 @@ export type StandInFixture = {
   writes?: FixtureWrite[];
   /** The database code a catalogue save is refused with. */
   saveError?: string | null;
+  /** The code the next crop save is refused with before anything is looked at, as by a time limit. */
+  refusedOnce?: string;
   saveWait?: Gate;
   afterCropSave?: (draft: unknown) => void;
   afterMixtureSave?: () => void;
@@ -139,6 +143,8 @@ export type StandInFixture = {
   draftActivities?: Record<string, SavedDraftActivities>;
   activities?: FixtureActivity[];
   timelineLoad?: Gate;
+  /** Holds or fails the read of one activity (`loadActivity`). */
+  activityLoad?: Gate;
   /** The reads of the work (`loadGardensWork`), counted by the stand-in. */
   workReads?: number;
   planSave?: Gate;

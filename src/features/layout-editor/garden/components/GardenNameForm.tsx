@@ -14,16 +14,14 @@ type Props = {
   /** The garden's name now. */
   saved: string;
   pending: boolean;
-  /** Whether leaving with a changed name asks first: in a sheet it does, in the side panel it does not. */
-  guarded: boolean;
   /** Saves the typed name and answers whether it was saved. */
   onSave: () => Promise<boolean>;
 };
 
-export function GardenNameForm({ name, saved, pending, guarded, onSave }: Props) {
+export function GardenNameForm({ name, saved, pending, onSave }: Props) {
   const { t } = useI18n();
   const form = useFormLeave({
-    dirty: guarded && name.value !== saved,
+    dirty: name.value !== saved,
     pending,
     submit,
     discard: () => name.onChange(saved),
@@ -46,7 +44,9 @@ export function GardenNameForm({ name, saved, pending, guarded, onSave }: Props)
         onChange={(event) => name.onChange(event.target.value)}
       />
       <div data-phone-form-actions>
-        <Button disabled={pending}>{t('catalogue.save')}</Button>
+        <Button busy={pending} busyLabel={t('common.saving')}>
+          {t('workspace.saveName')}
+        </Button>
       </div>
     </form>
   );

@@ -198,7 +198,7 @@ test('work done from the full calendar shows in Actual state back in the garden,
   await switchPage('actualState');
   const nothingRecorded = /No completed garden state has been recorded/;
   assert.match(document.body.textContent, nothingRecorded, 'nothing recorded yet');
-  await click('App menu');
+  await click('Menu');
   await click('Calendar');
   await settle();
   const entry = visible('section[aria-label="Activities agenda"] li').find((item) =>
@@ -243,7 +243,7 @@ test('work done from the full calendar keeps the finished work Actual state was 
   const shown = () => visible('h2').map((item) => item.textContent);
   assert.ok(shown().includes(weeded.title), 'the finished work is shown');
   await closeCalendar();
-  await click('App menu');
+  await click('Menu');
   await click('Calendar');
   await settle();
   const entry = visible('section[aria-label="Activities agenda"] li').find((item) =>
@@ -269,7 +269,7 @@ test('work done from the full calendar on a day already recorded shows its newer
   await open({ activities: [structuredClone(care)], records: [record('morning', day(), { ...garden, beds: [] })] });
   await switchPage('actualState');
   assert.equal(canvasProps('garden').beds.length, 0, 'this morning, no bed');
-  await click('App menu');
+  await click('Menu');
   await click('Calendar');
   await settle();
   const entry = visible('section[aria-label="Activities agenda"] li').find((item) =>
@@ -288,4 +288,17 @@ test('work done from the full calendar on a day already recorded shows its newer
   await settle();
   assert.equal(selectedPage(), 'actualState');
   assert.equal(canvasProps('garden').beds.length, garden.beds.length, 'the day shows its newer record');
+});
+
+test('Record done and Save correction say they are saving', async () => {
+  const submitButton = () => currentForm().querySelector('button[type="submit"]');
+  await open({ activities: [structuredClone(care)] });
+  await switchPage('actualState');
+  await recordCareDone();
+  let answer;
+  f().completionSave = () => new Promise((resolve) => (answer = resolve));
+  await submit();
+  assert.equal(submitButton().textContent, 'Saving…');
+  assert.equal(submitButton().disabled, true);
+  await act(async () => answer());
 });

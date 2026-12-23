@@ -4,6 +4,7 @@ import type {
   RelationshipListContext,
 } from '@/features/catalogue/plants/types/relationshipListContext';
 import { useI18n } from '@/shared/i18n/I18nProvider';
+import { inTextOrder } from '@/shared/i18n/textOrder';
 import { Button } from '@/shared/ui/Button';
 import { Hint } from '@/shared/ui/Hint';
 import { SelectField } from '@/shared/ui/SelectField';
@@ -22,9 +23,11 @@ type Props = {
 export function RelationshipGroup({ context, group, other, rows, automaticTarget }: Props) {
   const { t, locale } = useI18n();
   const { table, linkChoices, editable, pending, name } = context;
-  const selected = rows
-    .filter((row) => !row.removed && row.values.relationship === group.value)
-    .sort((a, b) => name(a.values.target).localeCompare(name(b.values.target), locale));
+  const selected = inTextOrder(
+    rows.filter((row) => !row.removed && row.values.relationship === group.value),
+    (row) => name(row.values.target),
+    locale,
+  );
   const removed = rows.filter((row) => row.removed && row.values.relationship === group.value);
   const automaticInGroup = automaticTarget !== undefined;
   const choices = linkChoices.filter(
@@ -70,7 +73,7 @@ export function RelationshipGroup({ context, group, other, rows, automaticTarget
                 type="button"
                 variant="link"
                 disabled={pending}
-                aria-label={t('catalogue.undoRelationship', { name: name(row.values.target) })}
+                aria-label={t('catalogue.undoRemoval', { name: name(row.values.target) })}
                 onClick={() => context.onLink(row.values.target, group.value)}
               >
                 {t('catalogue.undo')}

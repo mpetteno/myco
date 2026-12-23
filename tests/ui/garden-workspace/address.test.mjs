@@ -48,7 +48,7 @@ const screen = () => visible('[data-workspace-screen]').at(-1).dataset.workspace
 
 // Goes to a screen from the app menu.
 async function goTo(name) {
-  await click('App menu');
+  await click('Menu');
   await click(name);
 }
 
@@ -221,7 +221,7 @@ test('on a phone, Back from the catalogue returns to the garden list it was open
     await click('Back to gardens');
     await click('Create another garden');
     assert.equal(document.querySelector('dialog[open] h2')?.textContent, 'Create garden');
-    await click('More');
+    await click('Menu');
     await click('Catalogue');
     assert.equal(screen(), 'catalogue');
     assert.equal(path(), '/catalogue');
@@ -307,12 +307,11 @@ test('the menu returns from the catalogue to the address of the open draft', asy
 test("the browser's Back asks before it leaves a form with changes, and Stay keeps the address and the text", async (t) => {
   t.after(emulatePhone());
   await open();
-  await click('More');
+  await click('Menu');
   await click('Catalogue');
-  await click('More');
+  await click('Menu');
   await click('Gardens');
   assert.equal(path(), '/g/garden-a');
-  await click('Garden actions');
   await click('Garden settings');
   await click('Rename garden');
   const name = () => document.querySelector('dialog[open] input[id$="garden-identity-name"]');
@@ -338,7 +337,7 @@ test("the browser's Back asks before it leaves a form with changes, and Stay kee
 test("the browser's Back with the menu open closes the menu with the screen it leaves", async () => {
   await open();
   await goTo('Catalogue');
-  await click('App menu');
+  await click('Menu');
   assert.equal(openDialogs().length, 1);
   await travel(() => window.history.back());
   assert.equal(screen(), 'gardens');
@@ -348,11 +347,10 @@ test("the browser's Back with the menu open closes the menu with the screen it l
 test("Discard and leave on the browser's Back closes the sheet of the form it left", async (t) => {
   t.after(emulatePhone());
   await open();
-  await click('More');
+  await click('Menu');
   await click('Catalogue');
-  await click('More');
+  await click('Menu');
   await click('Gardens');
-  await click('Garden actions');
   await click('Garden settings');
   await click('Rename garden');
   await change(document.querySelector('dialog[open] input[id$="garden-identity-name"]'), 'Orchard');

@@ -51,7 +51,7 @@ export function PhoneWorkCommands({ filters, fields, toolsOpen, onTools, plannin
                 refresh.onRefresh();
               }}
             >
-              {t('calendar.refreshWork')}
+              {t('calendar.refresh')}
             </Button>
             {onOpenSync && (
               <Button

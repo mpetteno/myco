@@ -93,7 +93,6 @@ test('a phone keeps only Schedule activities at the bottom', async (t) => {
   const restore = emulatePhone();
   try {
     await open(withManualSowing(transplantReadinessFixture()));
-    await click('Garden actions');
     await click('Drafts');
     await click('Go to draft');
     await click('Plan draft');

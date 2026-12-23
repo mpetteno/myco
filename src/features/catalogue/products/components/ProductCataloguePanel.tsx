@@ -40,7 +40,7 @@ export function ProductCataloguePanel({ section }: { section: ProductSection }) 
   const container = useDetailFocus(view.kind === 'editor' ? view.editor.key : undefined);
   if (!data) return <CatalogueLoadState loading="catalogue.loadingProducts" error={error} onRetry={reload} />;
   const name = (entry: ProductEntry) => productEntryName(entry, display);
-  if (view.kind === 'editor') {
+  if (view.kind === 'editor' && (isAdmin || view.editor.current)) {
     const detail = view.editor;
     return (
       <div ref={container}>

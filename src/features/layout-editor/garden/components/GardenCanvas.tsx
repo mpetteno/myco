@@ -14,6 +14,7 @@ import { boundsWithFootprints } from '@/features/canvas/utils/fittedCamera';
 import { ComposterDrawing } from '@/features/composters/components/ComposterDrawing';
 import { BedDrawing } from '@/features/layout-editor/drawing/components/BedDrawing';
 import { GardenGrid } from '@/features/layout-editor/drawing/components/GardenGrid';
+import { SelectionStatus } from '@/features/layout-editor/drawing/components/SelectionStatus';
 import {
   CropColorIndexContext,
   useGardenCropColors,
@@ -113,11 +114,13 @@ export function GardenCanvas({
   const locked = readOnly || panning || gesturing;
   const canMoveComposter =
     !!onMoveComposter && !correctionBedId && !panning && !gesturing && (!readOnly || allowReadOnlyComposterMove);
-  const description = canvasDescription({ t, locale }, { dimensions, beds, selected, readOnly });
+  const composterText = composter ? t('composter.selected', { name: composter.name }) : '';
+  const description = canvasDescription({ t, locale }, { dimensions, beds, selected, readOnly, onEditBed });
   const canOpen = (bed: Bed) => (!readOnly || allowReadOnlyOpen) && (!correctionBedId || correctionBedId === bed.id);
 
   return (
     <CropColorIndexContext value={cropColors}>
+      <SelectionStatus selectedId={selectedId} text={selectionText({ t, locale }, selected, composterText)} />
       <div
         id={canvasId}
         ref={ref}
@@ -127,7 +130,7 @@ export function GardenCanvas({
         aria-label={[
           description,
           composters.length ? t('composter.canvasCount', { count: composters.length }) : '',
-          composter ? t('composter.selected', { name: composter.name }) : '',
+          composterText,
         ]
           .filter(Boolean)
           .join(' ')}
@@ -233,19 +236,28 @@ function canvasDescription(
     beds,
     selected,
     readOnly,
+    onEditBed,
   }: {
     dimensions: SizeCm;
     beds: readonly Bed[];
     selected: Bed | undefined;
     readOnly: boolean;
+    onEditBed: ((id: string) => void) | undefined;
   },
 ): string {
   return t(readOnly ? 'editor.canvasGardenReadOnly' : 'editor.canvasGarden', {
     ...formatSides(dimensions, locale),
     count: beds.length,
-    selected: selected ? t('editor.canvasSelectedBed', { name: selected.name, ...formatSides(selected, locale) }) : '',
+    selected: selected ? `${selectedBedText({ t, locale }, selected)} ` : '',
+    inspect: onEditBed ? `${t('editor.canvasInspect')} ` : '',
   });
 }
+
+const selectionText = (i18n: I18n, bed: Bed | undefined, composterText: string): string =>
+  bed ? selectedBedText(i18n, bed) : composterText;
+
+const selectedBedText = ({ t, locale }: I18n, bed: Bed): string =>
+  t('editor.canvasSelectedBed', { name: bed.name, ...formatSides(bed, locale) });
 
 function stageCursor(grabbable: boolean, gesturing: boolean): string {
   if (!grabbable) return '';

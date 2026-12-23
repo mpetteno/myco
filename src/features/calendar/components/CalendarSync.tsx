@@ -25,6 +25,7 @@ export function CalendarSync({
   const { subscription, link, pending, failure } = sync;
   const [notice, setNotice] = useState<'calendarSync.saved' | 'calendarSync.copied'>();
   const [showLink, setShowLink] = useState(false);
+  const [saving, setSaving] = useState(false);
   const [confirm, setConfirm] = useState<'reset' | 'disable'>();
   const linkField = useRef<HTMLInputElement>(null);
 
@@ -45,7 +46,16 @@ export function CalendarSync({
     });
   }
 
+  async function saveFilters() {
+    setSaving(true);
+    // The sheet's own line says that a save failed.
+    await change('save').catch(() => undefined);
+    setSaving(false);
+  }
+
   async function copyLink() {
+    // Written again by a second copy, so it is announced again.
+    setNotice(undefined);
     try {
       await navigator.clipboard.writeText(link);
       setNotice('calendarSync.copied');
@@ -92,11 +102,11 @@ export function CalendarSync({
                 onToggleType={sync.toggleType}
                 onToggleAllTypes={sync.toggleAllTypes}
                 locked={pending}
+                saving={saving}
                 subscribed={!!subscription}
-                // The sheet's own line says that a save failed.
-                onSave={() => void change('save').catch(() => undefined)}
+                onSave={() => void saveFilters()}
               />
-              {notice && <StatusText>{t(notice)}</StatusText>}
+              <StatusText>{notice && t(notice)}</StatusText>
               {subscription && (
                 <CalendarSyncLink
                   link={link}

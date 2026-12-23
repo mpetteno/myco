@@ -30,28 +30,39 @@ export function NotesFeed({ garden, filters, onAction, phoneLayout, asked }: Pro
       {items.map((note) => {
         const current = currentTargets.get(noteTargetKey(note.target));
         const location = current ?? note.target;
+        const kind = t(noteTargetKindLabels[location.kind]);
+        const place = 'label' in location ? `${kind} · ${location.label}` : kind;
+        const date = formatDay(note.observedOn, locale);
         return (
           <article
             key={note.id}
             className="space-y-3 rounded-xl border border-stone-200 bg-white p-4 dark:border-stone-700 dark:bg-stone-900"
           >
             <p className="text-sm font-semibold break-words">
-              {!('label' in location)
-                ? t(noteTargetKindLabels[location.kind])
-                : `${t(noteTargetKindLabels[location.kind])} · ${location.label}`}
+              {place}
               {!locationsUnavailable && !current && 'label' in location && ` · ${t('notes.removed')}`}
             </p>
             <p className={`text-sm ${subduedText}`}>
-              <time dateTime={note.observedOn}>{formatDay(note.observedOn, locale)}</time>
+              <time dateTime={note.observedOn}>{date}</time>
               {note.category && ` · ${t(noteCategoryLabels[note.category])}`}
             </p>
             <p className="break-words whitespace-pre-wrap">{note.body}</p>
             <NotePhoto path={note.photoPath} lazy={phoneLayout} />
             <div className="grid grid-cols-2 gap-2 sm:max-w-xs">
-              <Button type="button" variant="secondary" onClick={() => onAction({ kind: 'edit', note })}>
+              <Button
+                type="button"
+                variant="secondary"
+                aria-label={t('notes.editNamed', { place, date })}
+                onClick={() => onAction({ kind: 'edit', note })}
+              >
                 {t('notes.edit')}
               </Button>
-              <Button type="button" variant="secondary" onClick={() => onAction({ kind: 'delete', note })}>
+              <Button
+                type="button"
+                variant="secondary"
+                aria-label={t('notes.deleteNamed', { place, date })}
+                onClick={() => onAction({ kind: 'delete', note })}
+              >
                 {t('notes.delete')}
               </Button>
             </div>

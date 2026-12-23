@@ -10,9 +10,9 @@ its email must be confirmed. Email matching ignores case and surrounding spaces.
 Adding an existing editor again has no effect. The owner always retains access.
 This flow sends no email and does not create pending signup invitations.
 
-On phones, reach **Garden settings** through **Garden actions** on Recap.
+On phones, **Garden settings** is on Recap.
 The owner sees editors by their current account email and can use **Remove**
-to revoke access. After an editor is added or removed the list is read again,
+to revoke access, which asks first: they lose access at once. After an editor is added or removed the list is read again,
 and the editors shown stay on screen until it answers; a list that could not be
 read again says so, with **Refresh access list**. Owners and editors can edit drafts, schedule and record work,
 and manage notes. Only the owner renames the garden, changes its location (the
@@ -32,10 +32,13 @@ and the garden list opens. The drafts they made stay in the garden, listed under
 Leave garden: they delete the garden instead.
 
 Recipients can open the garden picker to see gardens marked **Shared · Can edit**.
-The picker refreshes on opening and has a **Refresh gardens** action. The initial
+The picker shows the gardens known already and reads the list again on opening;
+**Refresh gardens** reads it once more. The garden open now says **Open now**,
+and choosing it only closes the picker. The initial
 empty workspace also offers refresh to discover a newly shared garden.
 
-Other people's edits load when reopening the garden. Editing is not a live
+Other people's edits load with **Reload this garden** in the picker, or when
+reopening the garden. Editing is not a live
 collaborative session: existing version checks reject a stale save instead of
 overwriting someone else's changes. After access is revoked, an already-open
 editor can retain its local drawing, but database reads and writes are denied.

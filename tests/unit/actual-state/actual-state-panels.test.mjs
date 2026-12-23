@@ -24,7 +24,7 @@ test('the page opens with nothing open, and a composter from the phone recap ope
     panel: undefined,
     selected: null,
     seedbedCrop: undefined,
-    removeError: null,
+    composterSaved: false,
     panning: false,
     newComposterId: null,
     bedTool: undefined,
@@ -41,7 +41,6 @@ test('another state shown starts the panels afresh and keeps the bed tool and th
     { type: 'composterStarted', id: 'bin-new' },
     { type: 'objectSelected', id: 'bed-a', openDetails: false, opensComposter: false },
     { type: 'seedbedCropChosen', key: 'basil' },
-    { type: 'removeAnswered', error: 'Refused' },
     { type: 'panToggled' },
     { type: 'bedToolShown', key: 'bed-a', tool: 'area', open: true },
   );
@@ -120,17 +119,9 @@ test('adding a composter takes its id as state, clears the selection and stops p
   assert.equal(adding.panel, 'add-composter');
 });
 
-test('editing a composter clears its last refusal; a removal answer keeps the refusal or clears it', () => {
-  const refused = apply(
-    { ...start(), panel: 'composter', selected: 'bin-a' },
-    { type: 'removeAnswered', error: 'Refused' },
-  );
-  assert.equal(refused.removeError, 'Refused');
-  const editing = apply(refused, { type: 'composterEditStarted' });
+test('closing the editor goes back to the composter it edited, or to nothing after adding one', () => {
+  const editing = apply({ ...start(), panel: 'composter', selected: 'bin-a' }, { type: 'composterEditStarted' });
   assert.equal(editing.panel, 'edit-composter');
-  assert.equal(editing.removeError, null);
-  assert.equal(apply(refused, { type: 'removeAnswered', error: null }).removeError, null, 'a retry clears the refusal');
-  // Closing the editor goes back to the composter it edited, or to nothing after adding one.
   assert.equal(apply(editing, { type: 'editorClosed', editing: true }).panel, 'composter');
   assert.equal(
     apply({ ...start(), panel: 'add-composter' }, { type: 'editorClosed', editing: false }).panel,
@@ -138,13 +129,19 @@ test('editing a composter clears its last refusal; a removal answer keeps the re
   );
 });
 
-test('adding a composter after a refused removal shows no refusal', () => {
-  const refused = apply(
-    { ...start(), panel: 'edit-composter', selected: 'bin-a' },
-    { type: 'removeAnswered', error: 'Refused' },
-    { type: 'editorClosed', editing: true },
+test('a saved composter is selected and said to be saved, until the next step', () => {
+  const saved = apply(
+    { ...start(), panel: 'add-composter' },
+    { type: 'shownStateChanged', directComposterId: undefined, savedComposterId: 'bin-new' },
   );
-  assert.equal(apply(refused, { type: 'composterStarted', id: 'bin-b' }).removeError, null);
+  assert.equal(saved.panel, undefined);
+  assert.equal(saved.selected, 'bin-new');
+  assert.equal(saved.composterSaved, true);
+  // The record it was saved in is another state of the bed shown, which no one asked for.
+  assert.equal(apply(saved, { type: 'bedChanged' }).composterSaved, true);
+  const next = apply(saved, { type: 'objectSelected', id: 'bin-new', openDetails: true, opensComposter: true });
+  assert.equal(next.composterSaved, false);
+  assert.equal(next.panel, 'composter');
 });
 
 test('panning toggles', () => {

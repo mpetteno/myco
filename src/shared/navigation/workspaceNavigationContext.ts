@@ -16,6 +16,9 @@ import { ScreenShownScope } from './ScreenShownScope';
 
 export type Destination = 'gardens' | 'catalogue' | 'calendar';
 
+/** What runs once a person may leave: `saved` when the leave prompt saved a form for it. */
+export type LeaveAction = (saved: boolean) => void;
+
 /** Where the person is among gardens, catalogue and calendar, and the guards asked before leaving. */
 export type Navigation = {
   /** Null on the pages before the workspace (sign-in, the session check, the password change), which go nowhere. */
@@ -24,9 +27,15 @@ export type Navigation = {
   navigate: (destination: Destination, leaveScreen?: () => void) => void;
   /**
    * Runs `action`, after the leave prompt when a form has changes. With `within`, only the
-   * forms inside that element are asked: the ones of a sheet that is being closed.
+   * forms inside that element are asked: the ones of a sheet that is being closed. The action may
+   * run in a later render than the one it was asked in, and hears whether a form was saved first.
    */
-  requestLeave: (action: () => void, within?: Element | null) => void;
+  requestLeave: (action: LeaveAction, within?: Element | null) => void;
+  /**
+   * Runs `signOut`, after the leave prompt when a form has changes. The prompt then stays until
+   * it has answered, with why it failed: Account may have closed with the form it was opened over.
+   */
+  requestSignOut: (signOut: () => Promise<DataError | undefined>) => void;
   /** Whether a form with changes is inside `within`. */
   changedWithin: (within: Element | null) => boolean;
   register: (guard: LeaveGuard) => () => void;
@@ -139,11 +148,24 @@ export function useGuardedClose(
   const navigation = useWorkspaceNavigation();
   return {
     guarded: () => navigation.changedWithin(within.current),
-    close: () => navigation.requestLeave(onClose, within.current),
+    close: () => navigation.requestLeave(() => onClose(), within.current),
   };
+}
+
+/**
+ * For a screen with panels that hold a form: `leaveForms` runs what closes a panel or puts another in
+ * its place, after the leave prompt when a form inside `forms` has changes.
+ */
+export function useFormsLeave<T extends HTMLElement>(): {
+  forms: RefObject<T | null>;
+  leaveForms: (action: LeaveAction) => void;
+} {
+  const navigation = useWorkspaceNavigation();
+  const forms = useRef<T>(null);
+  return { forms, leaveForms: (action) => navigation.requestLeave(action, forms.current) };
 }
 
 export function useGuardedBack(onBack: () => void): () => void {
   const navigation = useWorkspaceNavigation();
-  return () => navigation.requestLeave(onBack);
+  return () => navigation.requestLeave(() => onBack());
 }

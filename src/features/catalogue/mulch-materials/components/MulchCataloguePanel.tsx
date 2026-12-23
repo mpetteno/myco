@@ -71,7 +71,7 @@ export function MulchCataloguePanel() {
   if (!data) return <CatalogueLoadState loading="catalogue.loadingMulch" error={error} onRetry={reload} />;
   if (view.kind === 'plant')
     return <PlantDetailContent initial={view.page.target} siblings={view.page.siblings} onBack={backToList} />;
-  if (view.kind === 'editor')
+  if (view.kind === 'editor' && (isAdmin || view.editor.current))
     return (
       <div ref={detailContainer}>
         <MulchTypeDetail

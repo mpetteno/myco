@@ -46,7 +46,7 @@ const offline = { message: 'TypeError: Failed to fetch', code: '' };
 
 // Goes to a screen from the app menu.
 async function goTo(name) {
-  await click('App menu');
+  await click('Menu');
   await click(name);
 }
 

@@ -25,6 +25,13 @@ names or counts on narrow screens. Select a day for full details. A bed's
 header shows how much work still needs planning. **All planned** means every
 activity is scheduled or completed. **All completed** means all were recorded.
 
+**Use suggested dates** above the list gives every activity without a date the day
+suggested for it, those timed from another activity's day too, such as the
+preparation of a bed. The dates you chose stay, a transplant with no plants
+chosen gets none, and **Undo** takes away the dates it added that you did not
+change since, until the plan is saved or one of its activities is scheduled. Two
+activities of one card do not get the same day (`suggestedDates.ts`).
+
 Choose a date and use **Schedule** to save one activity, or **Schedule activities**
 to save the draft’s activities together. **Record done** confirms one finished
 activity directly from the draft, including any actual seedbed quantities. Review
@@ -110,7 +117,7 @@ Use **Move back to draft** on the cutting activity before removing its pending s
 New plans generate editable recaps and checklists from the reviewed draft.
 Planting uses saved counts, components and broadcast quantities. Mulch uses
 saved layers. Care and harvest instructions ask you to assess what is needed.
-Changing scope retains manual instructions. **Generate** regenerates the work
+Changing scope retains manual instructions. **Generate from saved plan** regenerates the work
 from the reviewed draft. Newly generated work uses the active interface
 language and available catalogue translations. Scheduling saves the reviewed
 text with the activity. Saved instructions can be edited with **Edit planned
@@ -146,8 +153,7 @@ bed’s activities and whole-garden work. **Open full calendar** provides Activi
 Seasonal guidance. In **Drafts**, open **History** for recorded crops, mulch,
 and completed work while keeping the draft drawing editable.
 
-**Show month grid** reveals the month picker. The calendar's
-activity list follows the selected date, and its filters apply to the list
+The calendar's activity list follows the selected date, and its filters apply to the list
 and month markers. Select a planned activity to see its frozen arrangement.
 **Today** returns to the current recorded state. Linked completions appear
 once and overdue status follows the local date.
@@ -159,6 +165,8 @@ Use **All dates**, **Whole month** or a day on the grid to change the date
 range. The calendar keeps what it shows while it reads again; **Refresh
 calendar** reads every covered garden's work again and says so when it
 fails, and a chosen garden that is no longer available says so too. Use the activity's controls to inspect, edit, cancel or complete it.
+**Record done** on the card of work that is due or overdue opens the confirmation
+over the calendar.
 
 Use **Plan activity** to open the draft planner for the selected date. If
 there is no open draft, choose one first. In the planner, **Add activity**
@@ -173,15 +181,16 @@ the sheet alone, and closing it keeps the filters as they were.
 
 The canvases of Actual state allow bed/area selection, focus, pan/zoom, mulch and
 summaries. Today's bed map also lets you record plant outcomes. **Correct record** opens the Drafts editor in
-explicit correction mode. Save correction changes only that record; Cancel
+explicit correction mode. **Save correction** changes only that record; **Cancel correction**
 requires confirmation for local changes. Later records and drafts stay unchanged.
 
 On Drafts, select an area and **Focus area**, or double-click it on desktop, to
 zoom within the bed. Wheel/pinch zoom follows the pointer/fingers; Pan moves the
 view; Fit bed restores it. Camera changes create no saves or Undo entries.
 The bed editor opens its controls on the right by default on desktop. On phones,
-panels open below the drawing. **Hide controls** closes the panel and keeps
-unapplied bed fields. Garden settings and Add bed use the sidebar, and **More**
+they are pages over the drawing. **Close**, or Back on a phone, asks first when bed fields are
+not applied; on desktop, pressing the panel's own button again hides it and keeps them.
+Garden settings and Add bed use the sidebar, and **More**
 opens as a dialog. Advice
 keeps suggestions separate from editable areas and bed settings. The 5 cm grid,
 measurements, clearances, patterns and mulch remain unchanged. Localized display

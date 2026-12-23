@@ -24,7 +24,7 @@ const activityLabels = {
 const colouredKinds = ['direct_sowing', 'transplant', 'seedbed_sowing'] as const;
 
 const neutralDay =
-  'border-transparent bg-white/70 text-stone-800 group-aria-pressed:bg-white/15 group-aria-pressed:text-white dark:bg-black/25 dark:text-stone-100 dark:group-aria-pressed:bg-black/10 dark:group-aria-pressed:text-green-950';
+  'border-transparent bg-white/70 text-stone-800 group-aria-pressed:bg-white/15 group-aria-pressed:text-white dark:bg-black/25 dark:text-stone-100 dark:group-aria-pressed:bg-white/25 dark:group-aria-pressed:text-green-950';
 
 const neutralMarker = 'border-stone-600 bg-stone-300 dark:border-stone-300 dark:bg-stone-500';
 

@@ -1,21 +1,21 @@
 /*
  * The crop editor's draft and the draft as loaded, changed by one named action at a time, so
  * every change of one event starts from the change before it. A saved draft becomes the loaded
- * one as it was written, its removed rows gone and its overrides its own, as its save answers no
- * rows to read; a reset goes back to it. Each action carries any key it adds, so the same state and
- * action always give the same next state. See docs/catalogues.md, "Crops, cultivars and reference guidance".
+ * one as it was written (writtenDraft); a reset goes back to the loaded one. Each action carries any
+ * key it adds, so the same state and action always give the same next state. See docs/catalogues.md,
+ * "Crops, cultivars and reference guidance".
  */
 
-import { linkCropRelationship, removeCropRelationship, rowStatus } from './cropEditor';
-import type { CropDraft, EditorRow, RelationshipTable } from './cropEditor';
-
-/** The draft as loaded, which a save compares against, and the draft as edited. */
-export type CropDraftState = { readonly initialDraft: CropDraft; readonly draft: CropDraft };
+import { linkCropRelationship, removeCropRelationship } from './cropEditor';
+import type { CropDraft, CropDraftState, EditorRow, RelationshipTable } from './cropEditor';
+import { writtenDraft } from './writtenCrop';
 
 /** A change of the draft, named by what the person did. */
 export type CropDraftAction =
   | { readonly type: 'loaded'; readonly initialDraft: CropDraft }
   | { readonly type: 'saved' }
+  // A press whose answer was lost was written: the draft now stands on what it wrote.
+  | { readonly type: 'rebased'; readonly state: CropDraftState }
   | { readonly type: 'reset' }
   | { readonly type: 'changeDetail'; readonly key: string; readonly value: string }
   | { readonly type: 'changeRowValue'; readonly key: string; readonly field: string; readonly value: string }
@@ -40,11 +40,12 @@ export function cropDraftReducer(
   if (action.type === 'loaded')
     return { initialDraft: action.initialDraft, draft: structuredClone(action.initialDraft) };
   if (!state) return state;
+  if (action.type === 'rebased') return action.state;
   const { initialDraft, draft } = state;
   const next = (changed: CropDraft): CropDraftState => ({ initialDraft, draft: changed });
   switch (action.type) {
     case 'saved': {
-      const written = writtenDraft(draft, initialDraft);
+      const written = writtenDraft(state);
       return { initialDraft: written, draft: written };
     }
     case 'reset':
@@ -71,16 +72,6 @@ export function cropDraftReducer(
 // `draft` with the row `key` replaced by what `change` makes of it.
 function withRow(draft: CropDraft, key: string, change: (row: EditorRow) => EditorRow): CropDraft {
   return { ...draft, rows: draft.rows.map((row) => (row.key === key ? change(row) : row)) };
-}
-
-// The draft as its save wrote it: a removed row gone, and an inherited row changed the entry's own.
-function writtenDraft(draft: CropDraft, initialDraft: CropDraft): CropDraft {
-  return {
-    ...draft,
-    rows: draft.rows
-      .filter((row) => !row.removed)
-      .map((row) => (rowStatus(row, initialDraft) === 'overridden' ? { ...row, inherited: false } : row)),
-  };
 }
 
 // A saved row stays, marked removed, until the save; a row the draft added goes.

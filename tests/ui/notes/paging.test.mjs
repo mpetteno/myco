@@ -127,7 +127,7 @@ test('on a phone, the notes tab behind the catalogue is not read on a focus', as
     await open({ notes: structuredClone(notes) });
     await click('Notes');
     const reads = f().noteQueries.length;
-    await click('More');
+    await click('Menu');
     await act(async () =>
       [...document.querySelectorAll('dialog[open] button')]
         .find((item) => item.textContent.trim() === 'Catalogue')

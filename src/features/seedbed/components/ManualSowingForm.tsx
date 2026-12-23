@@ -36,7 +36,7 @@ export function ManualSowingForm({ opened, groups, disabled, failure, onCancel, 
   const [dirty, setDirty] = useState(!!typed);
   const [invalidCount, setInvalidCount] = useState(false);
   const [removing, setRemoving] = useState(false);
-  const [refused, setRefused] = useState(false);
+  const [lastSave, setLastSave] = useState<'running' | 'refused'>();
   const selected = crop && groups.find((item) => cropSelectionKey(item.crop) === cropSelectionKey(crop));
   const form = useFormLeave({ dirty, submit, discard: onCancel });
 
@@ -60,9 +60,9 @@ export function ManualSowingForm({ opened, groups, disabled, failure, onCancel, 
   }
 
   async function save(sown: SeedbedCrop, seeds: number) {
-    setRefused(false);
+    setLastSave('running');
     const saved = await onSave(sown, seeds);
-    setRefused(!saved);
+    setLastSave(saved ? undefined : 'refused');
     return saved;
   }
 
@@ -96,8 +96,8 @@ export function ManualSowingForm({ opened, groups, disabled, failure, onCancel, 
             />
             <div data-phone-form-actions className="space-y-2">
               {invalidCount && <StatusText alert>{t('seedbed.countInvalid')}</StatusText>}
-              <StatusText alert>{refused ? failure.error : ''}</StatusText>
-              {refused && failure.reload && (
+              <StatusText alert>{lastSave === 'refused' ? failure.error : ''}</StatusText>
+              {lastSave === 'refused' && failure.reload && (
                 <Button
                   type="button"
                   variant="secondary"
@@ -107,7 +107,7 @@ export function ManualSowingForm({ opened, groups, disabled, failure, onCancel, 
                   {t('planning.reloadPlan')}
                 </Button>
               )}
-              <Button type="submit" disabled={disabled}>
+              <Button type="submit" disabled={disabled} busy={lastSave === 'running'} busyLabel={t('common.saving')}>
                 {t('catalogue.save')}
               </Button>
             </div>

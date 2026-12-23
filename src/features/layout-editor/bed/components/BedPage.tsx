@@ -14,7 +14,7 @@ export function BedPage(input: BedPageInput) {
   const { bed, garden, host, frame } = input;
   const { workflowBusy = false, draftHistory } = host;
   const page = useBedPage(input);
-  const { plan, catalogues, leave, tools, historyOpen } = page;
+  const { plan, catalogues, leave, tools, historyOpen, inspectorRef } = page;
   return (
     <CropColorIndexContext value={plan.cropColors}>
       <EditorScreen
@@ -64,7 +64,12 @@ export function BedPage(input: BedPageInput) {
                 { kind: 'bed', bed, plan: plan.areaPlan, areaId: plan.selected?.id },
                 tools.selectPanelArea,
               )}
-            <div hidden={historyOpen} inert={historyOpen} className={historyOpen ? 'hidden' : 'contents'}>
+            <div
+              ref={inspectorRef}
+              hidden={historyOpen}
+              inert={historyOpen}
+              className={historyOpen ? 'hidden' : 'contents'}
+            >
               <BedEditorInspector
                 bed={bed}
                 plan={plan}

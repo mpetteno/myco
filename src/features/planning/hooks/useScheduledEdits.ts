@@ -25,7 +25,8 @@ export function useScheduledEdits(plan: DraftPlanState, calendar: CalendarRows, 
 
   async function beginScheduledEdit(id: string) {
     if (disabled || needsDraftSave) return;
-    await plan.run(async () => {
+    plan.clearFailure();
+    await plan.read(async () => {
       const activity = await loadOwnPlannedTransplant(id, owner);
       plan.openScheduledEdit(id, { activity, batch: activity.transplantBatch });
     });

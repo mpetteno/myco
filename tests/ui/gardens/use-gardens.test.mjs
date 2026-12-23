@@ -198,3 +198,34 @@ test('a reload opens the garden of the address, the plain address the garden tha
   assert.equal(store.active, null);
   assert.equal(store.missing, 'garden');
 });
+
+test('a list read before a garden was opened keeps that garden when it answers after', async () => {
+  const garden = (id) => ({ id, ownerId: 'owner', name: id, beds: [], version: 1, updatedAt: '2026-11-24' });
+  globalThis.__fixture = gardensFixture({ gardens: [garden('first')] });
+  let store;
+  function Probe() {
+    store = useGardens('owner');
+    return null;
+  }
+  const root = setRoot(createRoot(document.getElementById('root')));
+  await act(async () => root.render(underAddress(createElement(Probe))));
+  let finish;
+  globalThis.__fixture.gardenListGate = new Promise((resolve) => {
+    finish = resolve;
+  });
+  let refreshing;
+  await act(async () => {
+    refreshing = store.refresh();
+  });
+  globalThis.__fixture.gardens.push(garden('new'));
+  await act(async () => store.choose('new'));
+  await act(async () => {
+    finish([garden('first'), garden('shared')]);
+    await refreshing;
+  });
+  assert.deepEqual(
+    store.gardens.map((item) => item.id),
+    ['first', 'shared', 'new'],
+  );
+  await unmount();
+});

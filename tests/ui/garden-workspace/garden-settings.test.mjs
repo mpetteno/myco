@@ -242,7 +242,8 @@ test('a failed rename says why, and the message is gone when Garden settings ope
   await change(nameField(), 'Orchard');
   await submit();
   assert.match(document.querySelector('[role="alert"]')?.textContent ?? '', /Check your connection/);
-  await click('Hide controls');
+  await click('Close');
+  await click('Discard and leave');
   await click('Garden settings');
   assert.equal(document.querySelector('[role="alert"]'), null);
 });
@@ -272,11 +273,31 @@ test('a rename that fails after Actual state closed Garden settings by itself le
 test("on a phone, the recap's Garden settings renames the garden", async (t) => {
   t.after(emulatePhone());
   await open();
-  await click('Garden actions');
   await click('Garden settings');
   await click('Rename garden');
   await change(nameField(), 'Orchard');
   await submit();
   assert.equal(visible('dialog[open]').length, 0, 'the sheet closes once the name is saved');
   assert.match(visible('h1')[0].textContent, /Orchard/);
+});
+
+test('after the last garden is deleted, the title of the gardens has the focus', async () => {
+  await open({ gardenDeletions: [] });
+  await click('Garden settings');
+  await click('Delete garden');
+  await click('Delete garden');
+  await act(tick);
+  assert.equal(document.querySelector('[data-garden-page]'), null);
+  assert.equal(document.activeElement, document.querySelector('h1'));
+  assert.equal(document.activeElement.textContent, 'Your gardens');
+});
+
+test('Delete garden says everything that goes with it', async () => {
+  await open();
+  await click('Garden settings');
+  await click('Delete garden');
+  assert.match(
+    text(),
+    /for everyone who shares it: beds, drafts, planned and recorded work, notes and photos, composters, seedbed and calendar links/,
+  );
 });

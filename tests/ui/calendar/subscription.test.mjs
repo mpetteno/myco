@@ -30,6 +30,7 @@ const everyType = [
   'other',
   'seedbed_sowing',
   'transplant',
+  'composter',
   'seedbed_loss',
   'seedbed_discard',
 ];
@@ -192,11 +193,32 @@ test('Copy puts the feed link on the clipboard and says so', async () => {
   assert.match(text(), /Subscription link copied\./);
 });
 
+test('the line that says a link was copied is there before it, and is written again by a second copy', async () => {
+  clipboard(true);
+  await open({ calendarSubscription: feed() });
+  const line = [...document.querySelectorAll('[role="status"]')].find((item) => !item.textContent);
+  assert.ok(line, 'an empty status line waits in the sheet');
+  const said = [];
+  const watch = new window.MutationObserver(() => said.push(line.textContent));
+  watch.observe(line, { childList: true, characterData: true, subtree: true });
+  await click(button('Copy subscription link'));
+  await click(button('Copy subscription link'));
+  watch.disconnect();
+  assert.deepEqual(said, ['Subscription link copied.', '', 'Subscription link copied.']);
+});
+
+test('the field with the link has a name of its own', async () => {
+  clipboard(false);
+  await open({ calendarSubscription: feed() });
+  await click(button('Copy subscription link'));
+  assert.ok(document.querySelector('input[aria-label="Subscription link"]'));
+});
+
 test('when the clipboard refuses, the link is shown in a field to copy by hand', async () => {
   clipboard(false);
   await open({ calendarSubscription: feed() });
   await click(button('Copy subscription link'));
-  const field = document.querySelector('input[aria-label="Copy subscription link"]');
+  const field = document.querySelector('input[aria-label="Subscription link"]');
   assert.equal(field?.value, 'https://fixture.supabase.co/functions/v1/calendar-sync/token-1.ics');
 });
 

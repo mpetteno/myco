@@ -7,7 +7,6 @@
  */
 
 import type { NoteTarget } from '@/domain/notes/notes';
-import type { DataError } from '@/shared/errors/dataError';
 
 /** The side panel or sheet the page shows. */
 export type ActualStatePanel = 'summary' | 'settings' | 'more' | 'composter' | 'add-composter' | 'edit-composter';
@@ -21,8 +20,8 @@ export type ActualStatePanels = {
   /** The selected bed or composter of the garden. */
   readonly selected: string | null;
   readonly seedbedCrop: string | undefined;
-  /** Why the last removal of a composter was refused. */
-  readonly removeError: DataError | null;
+  /** The selected composter was just saved, which the page says until the next step. */
+  readonly composterSaved: boolean;
   /** A drag on the garden's canvas pans the view. */
   readonly panning: boolean;
   /** The id a composter being added will get. */
@@ -34,7 +33,12 @@ export type ActualStatePanels = {
 };
 
 export type ActualStatePanelsEvent =
-  | { readonly type: 'shownStateChanged'; readonly directComposterId: string | undefined }
+  | {
+      readonly type: 'shownStateChanged';
+      readonly directComposterId: string | undefined;
+      /** The composter saved with the record shown now. */
+      readonly savedComposterId?: string;
+    }
   | { readonly type: 'bedChanged' }
   | {
       readonly type: 'objectSelected';
@@ -50,7 +54,6 @@ export type ActualStatePanelsEvent =
   | { readonly type: 'composterStarted'; readonly id: string }
   | { readonly type: 'composterEditStarted' }
   | { readonly type: 'editorClosed'; readonly editing: boolean }
-  | { readonly type: 'removeAnswered'; readonly error: DataError | null }
   | { readonly type: 'seedbedCropChosen'; readonly key: string | undefined }
   | { readonly type: 'panToggled' }
   | { readonly type: 'bedToolShown'; readonly key: string; readonly tool: BedTool; readonly open: boolean }
@@ -73,10 +76,12 @@ export function actualStatePanelsStart(directComposterId: string | undefined): A
   };
 }
 
-export function actualStatePanelsReducer(state: ActualStatePanels, event: ActualStatePanelsEvent): ActualStatePanels {
+export function actualStatePanelsReducer(before: ActualStatePanels, event: ActualStatePanelsEvent): ActualStatePanels {
+  // The bed's tool starts afresh with the record a composter was saved in; any other step is the person's.
+  const state = event.type === 'bedChanged' ? before : { ...before, composterSaved: false };
   switch (event.type) {
     case 'shownStateChanged':
-      return { ...state, ...freshScene(event.directComposterId) };
+      return { ...state, ...freshScene(event.directComposterId, event.savedComposterId) };
     case 'bedChanged':
       return { ...state, bedTool: undefined, noteArea: undefined };
     case 'objectSelected':
@@ -95,15 +100,12 @@ export function actualStatePanelsReducer(state: ActualStatePanels, event: Actual
         newComposterId: event.id,
         selected: null,
         panning: false,
-        removeError: null,
         panel: 'add-composter',
       };
     case 'composterEditStarted':
-      return { ...state, removeError: null, panel: 'edit-composter' };
+      return { ...state, panel: 'edit-composter' };
     case 'editorClosed':
       return { ...state, panel: event.editing ? 'composter' : undefined };
-    case 'removeAnswered':
-      return { ...state, removeError: event.error };
     case 'seedbedCropChosen':
       return { ...state, seedbedCrop: event.key };
     case 'panToggled':
@@ -118,12 +120,12 @@ export function actualStatePanelsReducer(state: ActualStatePanels, event: Actual
 }
 
 // What another state shown starts afresh: all but the bed's tool and the new composter's id.
-function freshScene(directComposterId: string | undefined) {
+function freshScene(directComposterId: string | undefined, savedComposterId?: string) {
   return {
     panel: directComposterId ? ('composter' as const) : undefined,
-    selected: directComposterId ?? null,
+    selected: directComposterId ?? savedComposterId ?? null,
     seedbedCrop: undefined,
-    removeError: null,
+    composterSaved: savedComposterId !== undefined,
     panning: false,
   };
 }

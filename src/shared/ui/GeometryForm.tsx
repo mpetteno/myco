@@ -5,6 +5,7 @@ import { useChanged } from '@/shared/hooks/useChanged';
 import { messageText } from '@/shared/i18n/i18n';
 import type { Message, TranslationKey } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
+import { useFormLeave } from '@/shared/navigation/workspaceNavigationContext';
 
 import { Button } from './Button';
 import { dividedSection } from './classNames';
@@ -14,7 +15,7 @@ import { useScopedId } from './FieldScope';
 import { useInvalidFocus } from './focusFirstInvalid';
 import { Hint } from './Hint';
 import { NumberField } from './NumberField';
-import { roundedSizes, roundedText, sizeKeys } from './savedSizes';
+import { followed, roundedSizes, roundedText, sizeKeys } from './savedSizes';
 import type { RoundedSizes, SizeKey } from './savedSizes';
 import { StatusText } from './StatusText';
 
@@ -49,17 +50,28 @@ const positionKeys = ['xCm', 'yCm'] as const;
 export function GeometryForm({ id, value, container, gridCm, size = false, onSave }: Props) {
   const { t, locale } = useI18n();
   const errorId = useScopedId(`${id}-error`);
-  const { form, refuse } = useInvalidFocus();
   const [fields, setFields] = useState(() => asTyped(value));
+  // The geometry the fields were last brought to.
+  const [shown, setShown] = useState(value);
   const [saved, setSaved] = useState<Saved | null>(null);
   const [refusal, setRefusal] = useState<Refusal>({});
   if (useChanged([value.xCm, value.yCm, value.widthCm, value.lengthCm])) {
-    setFields(asTyped(value));
+    setFields(followedFields(fields, shown, value));
+    setShown(value);
     setRefusal({});
     // Undo or the drawing moved it since: what the form said is no longer so.
     if (saved && !sameGeometry(saved.geometry, value)) setSaved(null);
   }
   const keys = size ? sizeKeys : positionKeys;
+  const leave = useFormLeave({
+    dirty: keys.some((key) => fields[key] !== String(value[key])),
+    submit: async (event) => submit(event),
+    discard: () => {
+      setFields(asTyped(value));
+      setRefusal({});
+    },
+  });
+  const { form, refuse } = useInvalidFocus(leave);
   const labels = {
     xCm: t(container === 'garden' ? 'editor.fromGardenLeft' : 'editor.fromBedLeft'),
     yCm: t(container === 'garden' ? 'editor.fromGardenTop' : 'editor.fromBedTop'),
@@ -67,22 +79,25 @@ export function GeometryForm({ id, value, container, gridCm, size = false, onSav
     lengthCm: t('editor.length'),
   };
 
-  function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  // Answers whether the geometry was saved, as the leave prompt asks.
+  function submit(event?: FormEvent<HTMLFormElement>): boolean {
+    event?.preventDefault();
     setSaved(null);
     const entered = Object.fromEntries(keys.map((key) => [key, gridValue(fields[key], leastCm(key, gridCm), gridCm)]));
     const wrong = keys.filter((key) => entered[key] === null);
     if (wrong.length) {
-      setRefusal({ fields: Object.fromEntries(wrong.map((key) => [key, problemOf(key)])) });
+      setRefusal({ fields: Object.fromEntries(wrong.map((key) => [key, problemOf(key, fields[key], gridCm)])) });
       refuse();
-      return;
+      return false;
     }
     const geometry: Geometry = { ...value, ...entered };
     const problem = onSave(geometry);
     setRefusal(problem ? { whole: problem } : {});
-    if (problem) return;
+    if (problem) return false;
     setFields(asTyped(geometry));
+    setShown(geometry);
     setSaved({ geometry, rounded: roundedSizes(fields, entered) });
+    return true;
   }
 
   const savedText =
@@ -133,8 +148,10 @@ const isSize = (key: SizeKey) => key === 'widthCm' || key === 'lengthCm';
 
 const leastCm = (key: SizeKey, gridCm: number) => (isSize(key) ? gridCm : 0);
 
-const problemOf = (key: SizeKey): TranslationKey =>
-  isSize(key) ? 'gardens.dimensionInvalid' : 'editor.positionInvalid';
+function problemOf(key: SizeKey, typed: string, gridCm: number): TranslationKey {
+  if (!isSize(key)) return 'editor.positionInvalid';
+  return Number(typed) > gridCm ? 'gardens.dimensionTooLarge' : 'gardens.dimensionInvalid';
+}
 
 const asTyped = (value: Geometry): Record<SizeKey, string> => ({
   xCm: String(value.xCm),
@@ -142,6 +159,12 @@ const asTyped = (value: Geometry): Record<SizeKey, string> => ({
   widthCm: String(value.widthCm),
   lengthCm: String(value.lengthCm),
 });
+
+// What was typed and not saved stays when the geometry changes under the form.
+function followedFields(fields: Record<SizeKey, string>, before: Geometry, now: Geometry): Record<SizeKey, string> {
+  const of = (key: SizeKey) => followed(fields[key], before[key], now[key]);
+  return { xCm: of('xCm'), yCm: of('yCm'), widthCm: of('widthCm'), lengthCm: of('lengthCm') };
+}
 
 const sameGeometry = (first: Geometry, second: Geometry) => sizeKeys.every((key) => first[key] === second[key]);
 

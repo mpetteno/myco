@@ -22,12 +22,13 @@ export function GardenSaveFeedback({ status, onRetry, onReload, onDiscardChanges
       className="shrink-0 space-y-2 border-b border-red-200 bg-red-50 p-3 text-sm text-red-900 dark:border-red-900 dark:bg-red-950 dark:text-red-100"
     >
       <p>
-        {errorText(reload.failure ?? status.error, t)} {t('editor.unsavedChanges')}
+        {errorText(reload.failure ?? status.error, t)}{' '}
+        {t(conflicted(status) ? 'editor.reloadLosesChanges' : 'editor.unsavedChanges')}
       </p>
       <div className="flex flex-wrap gap-2">
         {conflicted(status) ? (
           <Button variant="secondary" disabled={reload.pending} onClick={() => void reload.run()}>
-            {t('editor.discardSavedGarden')}
+            {t('editor.reloadSavedGarden')}
           </Button>
         ) : (
           <>

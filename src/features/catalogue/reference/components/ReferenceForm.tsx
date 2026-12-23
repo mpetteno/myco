@@ -1,4 +1,7 @@
-import { referenceSections } from '@/domain/catalogue/referenceTables';
+import { useState } from 'react';
+import type { FormEvent } from 'react';
+
+import { isCalendarCode, referenceSections } from '@/domain/catalogue/referenceTables';
 import type { ReferenceTablesWithCrops, ReferenceRow } from '@/domain/catalogue/referenceTables';
 import { CatalogueBack } from '@/features/catalogue/components/CatalogueBack';
 import { useReferenceDraft } from '@/features/catalogue/reference/hooks/useReferenceDraft';
@@ -10,6 +13,10 @@ import { useFormLeave } from '@/shared/navigation/workspaceNavigationContext';
 import { PhotoField } from '@/shared/photos/PhotoField';
 import { usePhotoDraft } from '@/shared/photos/usePhotoDraft';
 import { Button } from '@/shared/ui/Button';
+import { CheckedForm } from '@/shared/ui/CheckedForm';
+import { useInvalidFocus } from '@/shared/ui/focusFirstInvalid';
+import { StatusText } from '@/shared/ui/StatusText';
+import { useFieldCheck } from '@/shared/ui/useFieldCheck';
 
 import { ReferenceFieldInput } from './ReferenceFieldInput';
 
@@ -29,14 +36,28 @@ export function ReferenceForm({ table, references, current, onCancel, onSaved }:
   const photo = usePhotoDraft();
   const save = useReferenceSave({ table, fields, draft, photo, editedEntry: current, onSaved });
   const { pending } = save;
-  const formRef = useFormLeave({
+  const [refused, setRefused] = useState(false);
+  const codeWrong = table === 'calendar_profiles' && !isCalendarCode(draft.values.code.trim());
+  // A code the database would refuse is not sent: the field says what it takes.
+  async function submit(event?: FormEvent<HTMLFormElement>): Promise<boolean> {
+    const filled = check.passes();
+    if (filled && !codeWrong) return save.submit(event);
+    event?.preventDefault();
+    save.clear();
+    setRefused(true);
+    if (filled) refuse();
+    return false;
+  }
+  const leave = useFormLeave({
     dirty: draft.dirty || photo.dirty,
     pending,
-    submit: save.submit,
+    submit,
     discard: onCancel,
   });
+  const { form, refuse } = useInvalidFocus(leave);
+  const check = useFieldCheck(leave);
   return (
-    <form ref={formRef} className="space-y-3" onSubmit={save.submit}>
+    <CheckedForm ref={form} check={check} className="space-y-3" onSubmit={submit}>
       <CatalogueBack onBack={onCancel} disabled={pending} />
       <h3 className="font-semibold">{t(label)}</h3>
       {showsInheritance(table) && <p className="text-sm">{t('catalogue.inheritance')}</p>}
@@ -49,6 +70,7 @@ export function ReferenceForm({ table, references, current, onCancel, onSaved }:
           values={draft.values}
           editedEntry={save.editedEntry}
           disabled={pending}
+          error={field.key === 'code' && refused && codeWrong ? t('catalogue.codeInvalid') : undefined}
           onChange={draft.change}
         />
       ))}
@@ -61,18 +83,17 @@ export function ReferenceForm({ table, references, current, onCancel, onSaved }:
             photo.change(value);
           }}
           onBlocked={photo.setBlocked}
+          name={draft.values.name}
           disabled={pending}
         />
       )}
-      <p role="alert">{save.error}</p>
-      <p role="status" className="text-sm empty:hidden">
-        {save.message}
-      </p>
+      <StatusText alert>{save.error}</StatusText>
+      <StatusText>{save.message}</StatusText>
       <div data-phone-form-actions>
-        <Button type="submit" disabled={pending || photo.blocked}>
+        <Button type="submit" disabled={photo.blocked} busy={pending} busyLabel={t('common.saving')}>
           {t('catalogue.save')}
         </Button>
       </div>
-    </form>
+    </CheckedForm>
   );
 }

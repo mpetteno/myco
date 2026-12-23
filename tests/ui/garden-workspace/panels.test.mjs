@@ -50,7 +50,7 @@ test('Garden settings changes draft size with existing validation and Undo', asy
   await open();
   await click('Garden settings');
   assert.equal(button('Garden size'), undefined);
-  await click('Hide controls');
+  await click('Close');
   await editDraft();
   await move(150);
   assert.equal(button('More garden actions'), undefined);
@@ -139,7 +139,7 @@ test('garden toolbar panels replace each other and return focus the same way in 
     const activityPanel = document.getElementById(activityButton.getAttribute('aria-controls'));
     assert.equal(activityPanel.getAttribute('aria-label'), activityTool);
     assert.equal(document.querySelector('dialog'), null);
-    await click('Hide controls');
+    await click('Close');
     assert.equal(document.activeElement, activityButton);
     assert.equal(activityButton.getAttribute('aria-expanded'), 'false');
     await click(activityTool);
@@ -156,7 +156,7 @@ test('garden toolbar panels replace each other and return focus the same way in 
     await click('Garden settings');
     assert.equal(visible('#garden-settings-panel').length, 0);
     await click('Garden settings');
-    await click('Hide controls');
+    await click('Close');
     assert.equal(document.activeElement, settingsButton);
     await click('Garden settings');
     await click('Summary');
@@ -172,7 +172,7 @@ test('garden toolbar panels replace each other and return focus the same way in 
   await click('Add bed');
   assert.equal(document.querySelector('dialog'), null);
   assert.ok(visible('#garden-add-bed form')[0]);
-  await click('Hide controls');
+  await click('Close');
   assert.equal(document.activeElement, button('Add bed'));
   assert.equal(f().draftWrites, undefined);
 });
@@ -217,7 +217,7 @@ test('Garden and bed summaries open beside their drawings', async () => {
   assert.equal(f().draftWrites, undefined);
 });
 
-test('garden Summary estimates compost needs and bin output for the displayed layout', async () => {
+test('garden Summary estimates compost needs and the output of the composters for the displayed layout', async () => {
   const first = { ...garden.beds[0], widthCm: 200, lengthCm: 250 };
   const second = { ...first, id: 'bed-b', name: 'Beans', xCm: 200 };
   const beds = [first, second];
@@ -254,13 +254,13 @@ test('garden Summary estimates compost needs and bin output for the displayed la
     assert.ok(section);
     assert.deepEqual(
       [...section.querySelectorAll('dt')].map((item) => item.textContent),
-      ['Needed for a 3 cm layer', 'Estimated compost from bins', 'Additional compost needed'],
+      ['Needed for a 3 cm layer', 'Estimated compost from composters', 'Additional compost needed'],
     );
     assert.deepEqual(
       [...section.querySelectorAll('dd')].map((item) => item.textContent),
       values,
     );
-    assert.match(section.textContent, /One batch per bin at 80% of maximum capacity/);
+    assert.match(section.textContent, /One batch per composter at 80% of maximum capacity/);
     assert.match(section.textContent, /Weight estimate based on 4 kg\/m² for a 3 cm layer/);
   }
 
@@ -303,7 +303,7 @@ test('Actual state uses the same summary sidebar and keeps the selected record',
   assert.equal(canvasProps('garden').mode.readOnly, true);
   assert.equal(canvasProps('garden').dimensions.widthCm, 400);
   assert.equal(button('Calendar').getAttribute('aria-expanded'), 'false');
-  await click('Hide controls');
+  await click('Close');
   assert.equal(document.activeElement, summary);
   assert.equal(document.getElementById(panel.id), null);
   await click('Summary');
@@ -374,4 +374,32 @@ test('a sheet that may not be dismissed is shown again when the browser closes i
   });
   assert.equal(sheet.open, true);
   await act(async () => release());
+});
+
+test('garden size: Undo with the form open keeps the side that is still being typed', async () => {
+  await open();
+  await editDraft();
+  await click('Garden settings');
+  await click('Garden size');
+  const size = (id) => visible(`#garden-${id}`)[0];
+  const before = canvasProps('garden').dimensions;
+  await change(size('width'), '603');
+  await act(async () => size('width').form.requestSubmit());
+  await change(size('length'), '700');
+  await click('Undo');
+  assert.deepEqual(canvasProps('garden').dimensions, before);
+  assert.deepEqual([size('width').value, size('length').value], [String(before.widthCm), '700']);
+});
+
+test('garden size: a size too large to keep says so', async () => {
+  await open();
+  await editDraft();
+  await click('Select fixture bed');
+  await click('Garden settings');
+  await click('Garden size');
+  await change(document.getElementById('garden-width'), '99999999999999999999');
+  await change(document.getElementById('garden-length'), '2');
+  await click('Update garden');
+  assert.equal(document.getElementById('garden-width-error').textContent, 'The size is too large.');
+  assert.equal(document.getElementById('garden-length-error').textContent, 'Enter at least 5 cm.');
 });

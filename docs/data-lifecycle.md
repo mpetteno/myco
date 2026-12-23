@@ -36,7 +36,7 @@ See [Saved gardens](saved-gardens.md), [Drafts and history](history.md), and
 | Notes and composters | Notes save as dated garden observations with their target and label. Note photos use private object storage. Deleting a note keeps only its id and garden, so a retried save cannot bring it back. Composter layout edits save dated records, and fill readings save as separate dated observations. |
 | Catalogues | Administrator edits save shared reference rows, including crop and cultivar guidance, relationship rules, seed mixtures, calendars, mulch and products. Translations and photo attachments have their own saves. Existing plans retain captured references and measurements. Display labels can use current translations. |
 | Sharing | The owner grants or revokes access in Supabase. Shared editors work on the same saved drafts and activities. Reopen to load another editor’s changes. Version checks protect against stale saves. |
-| Account and interface | Supabase Auth manages the account and interface-language preference. This browser retains the sign-in session. The theme is stored in this browser and follows the device setting until you choose a theme. |
+| Account and interface | Supabase Auth manages the account and interface-language preference. This browser retains the sign-in session. The theme is stored in this browser and follows the device setting until you choose a theme, and again after **Same as device**. |
 
 See the [documentation index](README.md) for the feature guides and
 [Architecture](architecture.md#persistence-and-state-ownership) for implementation

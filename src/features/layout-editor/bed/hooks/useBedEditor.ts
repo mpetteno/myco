@@ -28,6 +28,7 @@ import type { PlanPreview } from '@/domain/layout/planPreview';
 import type { SuggestionContext } from '@/features/advice/hooks/useBedSuggestions';
 import { useBedSuggestions } from '@/features/advice/hooks/useBedSuggestions';
 import type { BedAdvice } from '@/features/advice/types/bedAdvice';
+import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import {
   bedPlanReducer,
   planUnsaved,
@@ -89,6 +90,8 @@ export type BedPlanHistory = {
   readonly canRedo: boolean;
   readonly undo: () => void;
   readonly redo: () => void;
+  /** Whether a step takes the selected area away. */
+  readonly dropsSelected: (direction: HistoryDirection) => boolean;
 };
 
 /** Leaving the editor: Back asks first while the plan is unsaved. */
@@ -135,6 +138,8 @@ export type BedEditorOptions = {
   suggestionContext?: SuggestionContext;
   gardenBeds?: readonly Bed[];
   initialAreaId?: string;
+  /** Told before each new plan is saved: what the page said about the change before it no longer holds. */
+  onEdit?: () => void;
 };
 
 export function useBedEditor({
@@ -145,8 +150,10 @@ export function useBedEditor({
   suggestionContext,
   gardenBeds,
   initialAreaId,
+  onEdit,
 }: BedEditorOptions): BedPlanEditor {
   const { t } = useI18n();
+  const display = useCatalogueText();
   const [state, dispatch] = useReducer(bedPlanReducer, bed, (opened) =>
     startBedPlan(areaPlanFromBed(opened), initialAreaId),
   );
@@ -174,6 +181,7 @@ export function useBedEditor({
     const before = latest().history.present;
     const next = run(event);
     const made = next.history.present;
+    if (made !== before) onEdit?.();
     if (made === before || !planUnsaved(next) || validateAreaPlan(made, size ? { ...bed, ...size } : bed)) return;
     const problem = onSavePlan({ areaPlan: made }, size);
     run(problem ? { type: 'errorShown', error: invalidError(problem) } : { type: 'saved' });
@@ -199,10 +207,8 @@ export function useBedEditor({
   // Kept by hand: the advice compares every pair of crops in the plan.
   const advice = useMemo(() => (catalogue ? areaCompanionAdvice(plan, catalogue) : []), [plan, catalogue]);
   // Kept by hand: the check lays out every row of the plan.
-  const validationError = useMemo(() => {
-    const problem = validateAreaPlan(plan, bed);
-    return problem && messageText(t, problem);
-  }, [plan, bed, t]);
+  const problem = useMemo(() => validateAreaPlan(plan, bed), [plan, bed]);
+  const validationError = problem && messageText(t, problem, display.entry);
   const leave = useBedLeave({ beforeLeaving, onBack, showError });
   const sources = { catalogue, mixtures, bed };
   const changes = useAreaChanges({ plan, selected, send, sources, loading, suggestionComponentId });
@@ -212,10 +218,7 @@ export function useBedEditor({
   // An unsaved plan makes closing the tab ask first.
   useEffect(() => {
     if (!dirty) return;
-    const warn = (event: BeforeUnloadEvent) => {
-      event.preventDefault();
-      event.returnValue = '';
-    };
+    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
     window.addEventListener('beforeunload', warn);
     return () => window.removeEventListener('beforeunload', warn);
   }, [dirty]);
@@ -247,7 +250,7 @@ export function useBedEditor({
       advice,
       fieldProblem: validationError ? firstFieldProblem(plan) : null,
       validationError,
-      error: error ? errorText(error, t) : '',
+      error: error ? errorText(error, t, display.entry) : '',
       dirty,
       resizing: !!resizingId && resizingId === selectedId && plan.areas.some((area) => area.id === resizingId),
     },
@@ -277,6 +280,7 @@ export function useBedEditor({
       canRedo: history.future.length > 0,
       undo: () => restore('undo'),
       redo: () => restore('redo'),
+      dropsSelected: (direction) => !!selected && !holdsArea(steppedPlan(state, direction), selected.id),
     },
     leave: {
       leaving: leave.leaving,
@@ -300,3 +304,5 @@ export function useBedEditor({
     },
   };
 }
+
+const holdsArea = (plan: AreaPlan | null, id: string) => !!plan?.areas.some((area) => area.id === id);

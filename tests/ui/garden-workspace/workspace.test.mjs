@@ -92,11 +92,19 @@ test('garden view controls sit beside the garden selector and draft state contro
   assert.equal(canvasProps('garden').mode.readOnly, true);
 });
 
-test('the compact app menu gives drafts access to Undo and Redo', async () => {
+test('Undo and Redo of a draft stay in the header, and the app menu holds the choice of theme', async () => {
   await open();
   await editDraft();
   await move(75);
-  await click('App menu');
+  await click('Menu');
+  const menu = document.querySelector('dialog[open]');
+  assert.deepEqual(
+    [...menu.querySelectorAll('[role="group"][aria-label="Theme"] button')].map((item) => item.textContent),
+    ['Light', 'Dark', 'Same as device'],
+  );
+  assert.equal(button('Undo'), undefined, 'not in the menu');
+  await closeDialog();
+  assert.ok(button('Undo').closest('header'));
   await click('Undo');
   assert.equal(canvasProps('garden').beds[0].xCm, 0);
   await click('Redo');
@@ -222,12 +230,12 @@ test('canvas-first chrome uses one header and opens Calendar and draft managemen
   assert.equal(planner.querySelector('h1').textContent, 'Plan draft');
   assert.equal(visible('aside[aria-label="Calendar"]').length, 0);
   const header = planner.querySelector('header');
-  assert.ok(header.contains(button('App menu')));
+  assert.ok(header.contains(button('Menu')));
   const theme = button('Switch to dark mode') ? 'Switch to dark mode' : 'Switch to light mode';
   assert.ok(header.contains(button(theme)));
   await click(theme);
   await click(theme === 'Switch to dark mode' ? 'Switch to light mode' : 'Switch to dark mode');
-  await click('App menu');
+  await click('Menu');
   assert.ok(visible('dialog[open] [aria-label="App navigation"]')[0]);
   await click('Close');
   await click('Back to draft');
@@ -245,7 +253,7 @@ test('canvas-first chrome uses one header and opens Calendar and draft managemen
   assert.equal(f().draftWrites, undefined);
 });
 
-test('bed tools start with a desktop sidebar and preserve fields when it closes', async () => {
+test('bed tools start with a desktop sidebar, which its tool hides with its fields kept and Close asks about', async () => {
   await open();
   await editDraft();
   await click('Select fixture bed');
@@ -255,11 +263,16 @@ test('bed tools start with a desktop sidebar and preserve fields when it closes'
   await click('Settings');
   assert.equal(visible('#bed-inspector').length, 1);
   await change(document.getElementById('bed-name'), 'Pending bed name');
-  await click('Hide controls');
+  await click('Settings');
+  assert.equal(visible('#bed-inspector').length, 0);
+  await click('Settings');
+  assert.equal(document.getElementById('bed-name').value, 'Pending bed name');
+  await click('Close Bed settings');
+  await click('Discard and leave');
   assert.equal(visible('#bed-inspector').length, 0);
   assert.equal(document.activeElement, button('Settings'));
   await click('Settings');
-  assert.equal(document.getElementById('bed-name').value, 'Pending bed name');
+  assert.equal(document.getElementById('bed-name').value, 'Herbs');
   assert.equal(f().draftWrites, undefined);
 });
 
@@ -383,14 +396,14 @@ test('reload restores Calendar and Back returns to the named draft underneath it
   };
   await mountWorkspace();
   await editDraft();
-  await click('App menu');
+  await click('Menu');
   await click('Calendar');
   await mountWorkspace();
   assert.equal(visible('[data-workspace-screen="calendar"]').length, 1);
   await clickBack('Back to garden');
   assert.equal(selectedPage(), 'drafts');
   assert.ok(!canvasProps('garden').mode.readOnly);
-  await click('App menu');
+  await click('Menu');
   await click('Calendar');
   f().gardens = [];
   await mountWorkspace();
@@ -413,18 +426,18 @@ test('the signed-in workspace opens recorded Garden and lets the user choose a n
   assert.ok(!canvasProps('garden').mode.readOnly);
   await click('History');
   const draftHistory = historyPanel();
-  await click('App menu');
+  await click('Menu');
   await click('Help');
-  await click('Back to previous screen');
+  await click('Back to draft');
   assert.equal(historyPanel(), draftHistory);
-  await click('App menu');
+  await click('Menu');
   await click('Calendar');
   assert.equal(visible('[data-workspace-screen="calendar"]').length, 1);
   await click('Seasonal guidance');
   const calendarScreen = visible('[data-workspace-screen="calendar"]')[0];
-  await click('App menu');
+  await click('Menu');
   await click('Help');
-  await click('Back to previous screen');
+  await click('Back to calendar');
   assert.equal(visible('[data-workspace-screen="calendar"]')[0], calendarScreen);
   assert.equal(button('Seasonal guidance').getAttribute('aria-pressed'), 'true');
   await click('Activities');
@@ -439,7 +452,7 @@ test('the signed-in workspace opens recorded Garden and lets the user choose a n
   await closeHistory();
   await click('Select fixture bed');
   await click('Edit bed');
-  await click('App menu');
+  await click('Menu');
   await click('Calendar');
   assert.equal(visible('[data-workspace-screen="calendar"]').length, 1);
   await clickBack('Back to bed');
@@ -449,7 +462,7 @@ test('the signed-in workspace opens recorded Garden and lets the user choose a n
 
 test('the Italian guide finds translated details and keywords without accents', async () => {
   await open({ locale: 'it' });
-  await click('Menu dell’app');
+  await click('Menu');
   await click('Guida');
   const guide = document.querySelector('[data-workspace-screen="help"]');
   assert.equal(document.activeElement.textContent, 'Come usare Myco');
@@ -457,14 +470,51 @@ test('the Italian guide finds translated details and keywords without accents', 
   await change(document.getElementById('guide-search'), 'PROFONDITA botanica');
   assert.equal(guide.querySelector('[role="status"]').textContent, '1 argomento trovato');
   assert.equal(guide.querySelector('nav button').textContent, 'Consultare e gestire il catalogo');
-  await click('Torna alla schermata precedente');
-  assert.equal(document.activeElement.getAttribute('aria-label'), 'Menu dell’app');
+  await click('Torna all’orto');
+  assert.equal(document.activeElement.getAttribute('aria-label'), 'Menu');
+});
+
+test('Help opens at the topic of the planner, the calendar and the catalogue, and at the top from the garden', async () => {
+  const helpFocus = async () => {
+    await click('Menu');
+    await click('Help');
+    await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
+    const focused = document.activeElement.id || document.activeElement.textContent;
+    await act(async () => document.querySelector('[data-workspace-screen="help"] [aria-label^="Back to"]').click());
+    return focused;
+  };
+  await open();
+  assert.equal(await helpFocus(), 'How to use Myco');
+  await editDraft();
+  await click('Plan draft');
+  assert.equal(await helpFocus(), 'guide-topic-activities');
+  await click('Back to draft');
+  await click('Menu');
+  await click('Calendar');
+  assert.equal(await helpFocus(), 'guide-topic-calendar');
+  await click('Menu');
+  await click('Catalogue');
+  assert.equal(await helpFocus(), 'guide-topic-catalogue');
+});
+
+test('on a phone, Help opened from the planner opens at its topic, and closes back to the menu button', async (t) => {
+  t.after(emulatePhone());
+  await open();
+  await click('Drafts');
+  await click('Go to draft');
+  await click('Plan draft');
+  await click('Menu');
+  await click('Help');
+  await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
+  assert.equal(document.activeElement.id, 'guide-topic-activities');
+  await click('Back to plan');
+  assert.equal(document.activeElement.getAttribute('aria-label'), 'Menu');
 });
 
 test('on a phone, typing in the Help search scrolls the sheet body back to the top', async (t) => {
   t.after(emulatePhone());
   await open();
-  await click('More');
+  await click('Menu');
   await click('Help');
   const search = document.getElementById('guide-search');
   const body = search.closest('[data-phone-overlay] [data-page-scroll]');
@@ -485,7 +535,7 @@ test('garden and bed bottom toolbars keep the button to look into a bed and gard
   assert.deepEqual(labels('Garden tools'), ['Summary', 'Advice', 'History', 'Garden settings']);
   await click('Select fixture bed');
   await click('Edit bed');
-  assert.deepEqual(labels('Bed tools'), ['Summary', 'History', 'Suggestions']);
+  assert.deepEqual(labels('Bed tools'), ['Summary', 'History', 'Advice']);
 });
 
 test('garden and bed headers have separate controls for choosing and managing drafts', async () => {
@@ -498,7 +548,7 @@ test('garden and bed headers have separate controls for choosing and managing dr
   assert.equal(group()[1], button('Draft actions'));
   assert.equal(group()[2], button('Choose draft'));
   assert.equal(button('Draft activities'), undefined);
-  assert.ok(group().includes(button('App menu')));
+  assert.ok(group().includes(button('Menu')));
   const draftActionsButton = button('Draft actions');
   draftActionsButton.focus();
   await click('Draft actions');
@@ -518,7 +568,7 @@ test('garden and bed headers have separate controls for choosing and managing dr
   assert.equal(group()[1], button('Draft actions'));
   assert.equal(group()[2], button('Choose draft'));
   assert.equal(button('Draft activities'), undefined);
-  assert.ok(group().includes(button('App menu')));
+  assert.ok(group().includes(button('Menu')));
   await click('Draft actions');
   assert.equal(visible('#garden-draft-choice').length, 0);
   assert.ok(button('Rename draft'));
@@ -687,7 +737,7 @@ test('choosing a draft after a failed work load keeps the work error and its Ref
   assert.ok(workError(), 'the work error stays');
   f().timelineLoad = undefined;
   await act(async () =>
-    [...workError().querySelectorAll('button')].find((item) => item.textContent === 'Refresh calendar').click(),
+    [...workError().querySelectorAll('button')].find((item) => item.textContent === 'Reload').click(),
   );
   for (let turn = 0; turn < 5; turn++) await act(async () => {});
   assert.equal(workError(), undefined);
@@ -705,7 +755,7 @@ test('on a desktop, Refresh reads the recorded garden again after its first read
   assert.ok(failure(), 'the failed read shows');
   reachable = true;
   await act(async () =>
-    [...failure().querySelectorAll('button')].find((item) => item.textContent === 'Refresh calendar').click(),
+    [...failure().querySelectorAll('button')].find((item) => item.textContent === 'Reload').click(),
   );
   for (let turn = 0; turn < 5; turn++) await act(async () => {});
   assert.equal(failure(), undefined);
@@ -760,14 +810,14 @@ test('Back from the calendar names Actual state after a bed was edited in a draf
   await click('Edit bed');
   assert.equal(visible('[data-page-header] h1')[0].textContent, 'Herbs');
   await switchPage('actualState');
-  await click('App menu');
+  await click('Menu');
   await click('Calendar');
   assert.equal(button('Back to bed'), undefined);
   await clickBack('Back to garden');
   assert.equal(selectedPage(), 'actualState');
   await switchPage('drafts');
   assert.equal(visible('[data-page-header] h1')[0].textContent, 'Herbs');
-  await click('App menu');
+  await click('Menu');
   await click('Calendar');
   await clickBack('Back to bed');
   assert.equal(visible('[data-page-header] h1')[0].textContent, 'Herbs');
@@ -798,7 +848,7 @@ test('a seasonal Plan pressed while the work cannot load is dropped, not passed 
       throw Error('Could not load work');
     },
   });
-  await click('App menu');
+  await click('Menu');
   await click('Calendar');
   await click('Seasonal guidance');
   await click('Annual view');
@@ -832,7 +882,7 @@ test('a family renamed in the catalogue shows its new name in the open bed edito
   await click('Select fixture bed');
   await click('Edit bed');
   await act(async () => canvasProps().selection.onSelect('area-a'));
-  await click('App menu');
+  await click('Menu');
   await act(async () =>
     [...document.querySelectorAll('dialog[open] button')]
       .find((item) => item.textContent.trim() === 'Catalogue')
@@ -864,7 +914,7 @@ test('an area being resized stops when History covers the bed editor, and when a
   await closeHistory();
   await click('Resize area');
   assert.equal(resizing(), true);
-  await click('App menu');
+  await click('Menu');
   await click('Catalogue');
   await clickBack('Back to bed');
   assert.equal(resizing(), false);
@@ -883,9 +933,79 @@ test('a draft whose open bed has unfinished area fields keeps the Calendar from 
   await click('Edit bed');
   await act(async () => canvasProps().selection.onSelect(canvasProps().plan.areas[0].id));
   await change(document.getElementById('planting-plant-spacing'), '');
-  await click('App menu');
+  await click('Menu');
   await click('Calendar');
   assert.equal(visible('[data-workspace-screen="calendar"]').length, 0);
   assert.match(document.body.textContent, /Complete or discard the area settings/);
   assert.equal(document.getElementById('planting-plant-spacing').value, '');
+});
+
+test("Help's Back names the screen it goes to", async () => {
+  const back = () =>
+    [...document.querySelectorAll('[data-workspace-screen="help"] button')]
+      .map((item) => item.getAttribute('aria-label') ?? item.textContent)
+      .find((name) => name.startsWith('Back'));
+  const helpBack = async () => {
+    await click('Menu');
+    await click('Help');
+    const name = back();
+    await act(async () =>
+      [...document.querySelectorAll('[data-workspace-screen="help"] button')]
+        .find((item) => (item.getAttribute('aria-label') ?? item.textContent) === name)
+        .click(),
+    );
+    return name;
+  };
+  await open();
+  await switchPage('actualState');
+  assert.equal(await helpBack(), 'Back to garden');
+  await editDraft();
+  assert.equal(await helpBack(), 'Back to draft');
+  await click('Plan draft');
+  assert.equal(await helpBack(), 'Back to plan');
+  await click('Back to draft');
+  await click('Select fixture bed');
+  await click('Edit bed');
+  assert.equal(await helpBack(), 'Back to bed');
+  await click('Menu');
+  await click('Calendar');
+  assert.equal(await helpBack(), 'Back to calendar');
+  await click('Menu');
+  await click('Catalogue');
+  assert.equal(await helpBack(), 'Back to catalogue');
+});
+
+test("Help's Back names the seedbed", async () => {
+  await open();
+  await switchPage('actualState');
+  await switchView('seedbed');
+  await click('Menu');
+  await click('Help');
+  await click('Back to seedbed');
+  assert.equal(document.querySelector('[data-workspace-screen="help"]'), null);
+});
+
+test('the banner that reads the garden again says Reload', async () => {
+  await open({
+    historyLoad: async () => {
+      throw Error('Could not read the recorded garden');
+    },
+  });
+  const failure = visible('[role="alert"]').find((item) => /Check your connection/.test(item.textContent));
+  assert.equal(failure.querySelector('button').textContent, 'Reload');
+});
+
+test('a draft opened after the seedbed was viewed is the draft: Back names its bed, and its notes are the garden’s', async () => {
+  await open();
+  await switchPage('actualState');
+  await switchView('seedbed');
+  await editDraft();
+  await click('Select fixture bed');
+  await click('Edit bed');
+  await click('Menu');
+  await click('Calendar');
+  await clickBack('Back to bed');
+  await click('Notes');
+  await click('Add note');
+  assert.equal(field('Location').value, 'garden');
 });

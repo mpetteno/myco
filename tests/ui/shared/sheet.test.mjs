@@ -6,6 +6,8 @@
 import assert from 'node:assert/strict';
 import { after, afterEach, test } from 'node:test';
 
+import { useState } from 'react';
+
 import { cleanupModules, loadModule } from '../../support/loader.mjs';
 import { account, signedIn } from '../../support/session.mjs';
 import { act, createElement as h } from '../../support/ui/dom.mjs';
@@ -79,6 +81,33 @@ test('a closed sheet gives the focus to the element it names, or back to the one
   await render(page(h(m.Sheet, { title: 'Filter', onClose() {}, returnFocusId: 'named' }, 'text')));
   await render(page());
   assert.equal(document.activeElement.id, 'named');
+});
+
+test('a sheet closed with a question open over it gives the focus once both are gone', async () => {
+  const screen = (open) => [
+    h('button', { key: 'map', id: 'map' }, 'Map'),
+    open &&
+      h(m.Sheet, { key: 'editor', title: 'Edit composter', onClose() {}, returnFocusId: 'map' }, [
+        h('button', { key: 'remove', id: 'remove' }, 'Remove'),
+        h(Question, { key: 'question' }),
+      ]),
+  ];
+  let ask;
+  function Question() {
+    const [asked, setAsked] = useState(false);
+    ask = () => setAsked(true);
+    return asked && h(m.Sheet, { title: 'Remove it?', onClose() {} }, 'Its removal is recorded.');
+  }
+  await render(screen(true));
+  document.getElementById('remove').focus();
+  await act(async () => ask());
+  // A browser gives no focus to what is behind an open modal dialog; jsdom would.
+  const map = document.getElementById('map');
+  map.focus = () => {
+    if (!dialogs().length) window.HTMLElement.prototype.focus.call(map);
+  };
+  await render(screen(false));
+  assert.equal(document.activeElement, map);
 });
 
 test('Escape on a sheet opened over another closes that one only', async () => {
@@ -159,19 +188,19 @@ test('the menu of a sheet that fills a phone marks the entry its scope names', a
     );
 
   await render(screen('account'));
-  await press(labelled('More'));
+  await press(labelled('Menu'));
   assert.equal(labelled('Account').getAttribute('aria-current'), 'page');
   await press(labelled('Account'));
   assert.equal(dialogs().length, 1, 'the entry of the sheet that is open opens nothing');
 
   await render(null);
   await render(screen(undefined));
-  await press(labelled('More'));
+  await press(labelled('Menu'));
   assert.equal(labelled('Account').hasAttribute('aria-current'), false);
   await press(labelled('Account'));
   assert.equal(dialogs().length, 2, 'Account opens over the page');
   assert.match(dialog().textContent, /Your account/);
-  await press(labelled('More'));
+  await press(labelled('Menu'));
   assert.equal(labelled('Account').getAttribute('aria-current'), 'page', 'the Account sheet names itself');
 });
 
@@ -199,7 +228,7 @@ test('scrollPanelTop shows the top of the page or the panel around an element', 
       h('p', { id: 'inner' }, 'text'),
     ),
   );
-  const panel = document.querySelector('#panel [role="region"]');
+  const panel = document.querySelector('#panel [data-panel-scroll]');
   panel.scrollTop = 70;
   m.scrollPanelTop(inner());
   assert.equal(panel.scrollTop, 0);

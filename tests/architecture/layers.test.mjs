@@ -58,7 +58,6 @@ const areaImports = {
     'layout-editor':
       "The draft history panel answers the garden editor's history button and scopes a bed's areas as the bed editor does.",
     records: "Drafts read the garden's records.",
-    seedbed: "A draft's history shows a seedbed event.",
   },
   'garden-workspace': {
     'actual-state': 'The workspace shows Actual state, its change dialogs and its details.',

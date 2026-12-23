@@ -12,18 +12,16 @@ import { GardenLocationFields } from './GardenLocationFields';
 type Props = {
   initial?: GardenLocation;
   pending?: boolean;
-  /** Whether leaving with a changed location asks first: in a sheet it does, in the side panel it does not. */
-  guarded?: boolean;
   /** Saves the location and answers whether it was saved. */
   onSave: (location: GardenLocation) => Promise<boolean>;
 };
 
-export function GardenLocationForm({ initial, pending = false, guarded = false, onSave }: Props) {
+export function GardenLocationForm({ initial, pending = false, onSave }: Props) {
   const { t } = useI18n();
   const [location, setLocation] = useState(initial);
   // How often the form was discarded. The location fields keep their own text, so they start again with it.
   const [discards, setDiscards] = useState(0);
-  const form = useFormLeave({ dirty: guarded && !samePlace(location, initial), pending, submit, discard });
+  const form = useFormLeave({ dirty: !samePlace(location, initial), pending, submit, discard });
 
   function discard() {
     setLocation(initial);

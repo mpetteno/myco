@@ -43,7 +43,7 @@ test('a border distance off the 5 cm grid shows the app message', async () => {
   await choose('catalogue-family', 'family-a');
   await type('catalogue-border-distance', '12');
   await act(async () => document.querySelector('form').requestSubmit());
-  assert.match(document.body.textContent, /steps of 5 cm/);
+  assert.equal(document.getElementById('catalogue-border-distance-error').textContent, 'Enter a multiple of 5.');
 });
 
 test('a spacing the browser cannot read refuses the save with the app message and focus', async () => {
@@ -54,7 +54,7 @@ test('a spacing the browser cannot read refuses the save with the app message an
   Object.defineProperty(spacing, 'validity', { value: { badInput: true, valid: false } });
   await act(async () => document.querySelector('form').requestSubmit());
   assert.equal(saved().length, 0, 'nothing is saved');
-  assert.match(document.querySelector('form [role="alert"]')?.textContent ?? '', /spacing/i);
+  assert.equal(document.getElementById('catalogue-plant-spacing-error').textContent, 'Enter a number.');
   assert.equal(document.activeElement, spacing);
 });
 

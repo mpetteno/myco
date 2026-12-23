@@ -77,6 +77,10 @@ export function combineWork(
   );
 }
 
+/** Whether the work is planned for today or an earlier day, so it may have been done. */
+export const isDueWork = (entry: CalendarEntry, today: string): boolean =>
+  entry.activity?.status === 'planned' && entry.date <= today;
+
 /** With no status chosen, cancelled work is left out. */
 export function filterWork(entries: readonly CalendarEntry[], filters: WorkFilters): CalendarEntry[] {
   return entries.filter(
@@ -139,8 +143,9 @@ function recordEntry(record: ListedRecord): CalendarEntry {
   };
 }
 
-// A harvest outcome counts as a harvest; other records by their kind.
+// A composter's change is of its own kind and a harvest outcome counts as a harvest; other records by their kind.
 function recordActivityType(record: ListedRecord): CalendarEntry['activityType'] {
+  if (record.composterChange) return 'composter';
   if (record.plantOutcome && record.plantOutcome.kind !== 'dead') return 'harvest';
   if (record.kind === 'mulch') return 'mulch';
   if (record.kind === 'planting') return 'planting';

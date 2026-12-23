@@ -6,11 +6,13 @@ import { CatalogueLanguageField } from '@/features/catalogue/localization/compon
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import type { CatalogueLanguageTarget } from '@/features/catalogue/localization/types/catalogueLanguageTarget';
 import { useSeedMixtureForm } from '@/features/catalogue/seed-mixtures/hooks/useSeedMixtureForm';
-import type { TranslationKey } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
+import { CheckedForm } from '@/shared/ui/CheckedForm';
 import { ErrorText } from '@/shared/ui/ErrorText';
 import { Hint } from '@/shared/ui/Hint';
+import { StatusText } from '@/shared/ui/StatusText';
+import { TextAreaField } from '@/shared/ui/TextAreaField';
 import { TextField } from '@/shared/ui/TextField';
 
 import { MixtureComponentFields } from './MixtureComponentFields';
@@ -20,17 +22,15 @@ export function SeedMixtureForm({
   current: given,
   onCancel,
   onSaved,
-  readOnly = false,
 }: {
   catalogue: PlantCatalogue;
   current?: SeedMixture;
   onCancel: () => void;
-  readOnly?: boolean;
   onSaved: (mixture: SeedMixture) => void;
 }) {
   const { t } = useI18n();
   const display = useCatalogueText();
-  const mixture = useSeedMixtureForm({ catalogue, current: given, readOnly, onSaved, onCancel });
+  const mixture = useSeedMixtureForm({ catalogue, current: given, onSaved, onCancel });
   // The mixture as saved last, which the catalogue may not show yet.
   const current = mixture.entry;
   const { fields, pending, formRef } = mixture;
@@ -43,56 +43,45 @@ export function SeedMixtureForm({
     label,
     sourceValue,
     disabled: pending,
-    readOnly,
   });
   return (
-    <form ref={formRef} className="space-y-4" onSubmit={mixture.submit}>
+    <CheckedForm ref={formRef} check={mixture.check} className="space-y-4" onSubmit={mixture.submit}>
       <CatalogueBack onBack={onCancel} disabled={pending} />
-      <h3 className="font-semibold">{t(titleKey(readOnly, !!current))}</h3>
-      {!readOnly && <Hint size="sm">{t('translation.editHint')}</Hint>}
+      <h3 className="font-semibold">{current ? display.name('seed_mixtures', current) : t('catalogue.addMixture')}</h3>
+      <Hint size="sm">{t('translation.editHint')}</Hint>
       <CatalogueLanguageField target={languageTarget('name', t('catalogue.label.name'), name)}>
         <TextField
           id="mixture-name"
           label={t('catalogue.label.name')}
           required
           maxLength={MAX_NAME_LENGTH}
-          value={readOnly && current ? display.name('seed_mixtures', current) : name}
-          disabled={pending || readOnly}
+          value={name}
+          disabled={pending}
           onChange={(event) => mixture.change({ name: event.target.value })}
         />
       </CatalogueLanguageField>
       <CatalogueLanguageField target={languageTarget('notes', t('catalogue.notesOptional'), notes)}>
-        <TextField
+        <TextAreaField
           id="mixture-notes"
           label={t('catalogue.notesOptional')}
           maxLength={MAX_NOTES_LENGTH}
-          value={readOnly && current ? display.field('seed_mixtures', { id: current.id }, 'notes', notes) : notes}
-          disabled={pending || readOnly}
+          value={notes}
+          disabled={pending}
           onChange={(event) => mixture.change({ notes: event.target.value })}
         />
       </CatalogueLanguageField>
       <MixtureComponentFields
         catalogue={catalogue}
         components={fields.components}
-        disabled={pending || readOnly}
+        disabled={pending}
         onUpdate={mixture.update}
         onChange={(components) => mixture.change({ components })}
       />
       <ErrorText role="alert">{mixture.error}</ErrorText>
-      <p role="status" className="text-sm empty:hidden">
-        {mixture.message}
-      </p>
-      {!readOnly && (
-        <Button type="submit" disabled={pending}>
-          {t('catalogue.saveEntry')}
-        </Button>
-      )}
-    </form>
+      <StatusText>{mixture.message}</StatusText>
+      <Button type="submit" busy={pending} busyLabel={t('common.saving')}>
+        {t('catalogue.saveEntry')}
+      </Button>
+    </CheckedForm>
   );
-}
-
-// A reader views the mixture; an administrator edits it, or adds one.
-function titleKey(readOnly: boolean, existing: boolean): TranslationKey {
-  if (readOnly) return 'catalogue.seedMixture';
-  return existing ? 'catalogue.editMixture' : 'catalogue.addMixture';
 }

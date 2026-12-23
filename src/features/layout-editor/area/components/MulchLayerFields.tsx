@@ -11,6 +11,7 @@ import { catalogueLayerUpdate } from '@/domain/layout/mulchPlan';
 import type { MulchLayer } from '@/domain/layout/mulchPlan';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import { useFieldReasons } from '@/features/layout-editor/area/hooks/useFieldReasons';
+import { changeListItem, itemAfterRemoval } from '@/features/layout-editor/area/utils/listItemFocus';
 import type { MulchLayerActions } from '@/features/layout-editor/bed/hooks/useMulchLayers';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
@@ -41,8 +42,14 @@ export function MulchLayerFields({ area, layer, index, available, materials, act
   const defaultWeight = settings && defaultMulchWeightPerUnit(layer.material, settings.estimateMode);
   const error = useFieldReasons(area);
   const invalid = !!(error('mulchDepth', layer.id) || error('mulchWeight', layer.id));
+  // Lower is earlier in the list, which starts from the bottom.
+  const move = (pressed: HTMLElement, action: 'earlier' | 'later') =>
+    changeListItem(pressed, () => actions.reorderLayer(layer.id, action === 'earlier' ? -1 : 1), {
+      item: layer.id,
+      action,
+    });
   return (
-    <li className={fieldGroup}>
+    <li data-list-item={layer.id} className={fieldGroup}>
       <SelectField
         id={`mulch-layer-${layer.id}`}
         label={t(index === area.mulch.length - 1 ? 'editor.topLayer' : 'editor.layer', { number: index + 1 })}
@@ -108,7 +115,8 @@ export function MulchLayerFields({ area, layer, index, available, materials, act
           variant="secondary"
           disabled={index === 0}
           aria-label={t('editor.moveLayerDown', { number: index + 1 })}
-          onClick={() => actions.reorderLayer(layer.id, -1)}
+          data-item-action="earlier"
+          onClick={(event) => move(event.currentTarget, 'earlier')}
         >
           {t('editor.lower')}
         </Button>
@@ -116,14 +124,21 @@ export function MulchLayerFields({ area, layer, index, available, materials, act
           variant="secondary"
           disabled={index === area.mulch.length - 1}
           aria-label={t('editor.moveLayerUp', { number: index + 1 })}
-          onClick={() => actions.reorderLayer(layer.id, 1)}
+          data-item-action="later"
+          onClick={(event) => move(event.currentTarget, 'later')}
         >
           {t('editor.higher')}
         </Button>
         <Button
           variant="danger"
           aria-label={t('editor.removeLayer', { number: index + 1 })}
-          onClick={() => actions.removeLayer(layer.id)}
+          data-item-action="remove"
+          onClick={(event) =>
+            changeListItem(event.currentTarget, () => actions.removeLayer(layer.id), {
+              item: itemAfterRemoval(area.mulch, index),
+              action: 'remove',
+            })
+          }
         >
           {t('editor.remove')}
         </Button>

@@ -104,6 +104,25 @@ test('an activity added here is still there after Reload plan', async (t) => {
   assert.ok(planRows().some((row) => row.querySelector('input[maxlength="120"]').value === 'Mend the fence'));
 });
 
+test('an activity scheduled here is not a draft again when another member saved the plan', async (t) => {
+  await openPlan(t);
+  await saveFence();
+  fenceChangedElsewhere((row) => [{ ...row, notes: 'New note' }]);
+  const { id } = titled('Fence');
+  await choosePlanDate(document.getElementById(id), '2026-03-20');
+  await act(async () => rowButton(document.getElementById(id), 'Schedule').click());
+  assert.deepEqual(
+    f()
+      .activities.filter((item) => item.title === 'Fence')
+      .map((item) => item.status),
+    ['planned'],
+  );
+  await click('Reload plan');
+  assert.equal(titled('Fence'), undefined);
+  const [saved] = Object.values(f().draftActivities);
+  assert.ok(!saved.rows.some((row) => row.title === 'Fence'), 'nor in the list saved with the draft');
+});
+
 test('a schedule refused for a draft saved elsewhere reloads it', async (t) => {
   await openPlan(t);
   await choosePlanDate(activityRow('Seedbed sowing'), '2026-03-20');
@@ -196,7 +215,7 @@ test('the activity the plan was opened to add is still there after Reload plan',
   t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-03-10T10:00:00Z') });
   await open(withManualSowing(transplantReadinessFixture()));
   await editDraft();
-  await click('App menu');
+  await click('Menu');
   await click('Calendar');
   await click('Plan activity');
   const count = planRows().length;
@@ -266,4 +285,15 @@ test('Record done refused as out of date offers Reload plan behind the dialog', 
   assert.match(document.querySelector('dialog[open]').textContent, /Someone changed this/);
   await click('Cancel');
   assert.ok(button('Reload plan'));
+});
+
+test('work another member already scheduled is refused with Reload plan', async (t) => {
+  await openPlan(t);
+  await choosePlanDate(activityRow('Seedbed sowing'), '2026-03-20');
+  f().failing('savePlan', { code: 'P4513', details: 'activity 1' });
+  await submit();
+  assert.match(currentForm().textContent, /already/);
+  assert.ok(button('Reload plan'));
+  await click('Reload plan');
+  assert.equal(button('Reload plan'), undefined);
 });

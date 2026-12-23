@@ -12,6 +12,8 @@ export const gardensMessages = {
   'gardens.chooseHint': 'Choose one of your gardens, or create another.',
   'gardens.choose': 'Choose a garden',
   'gardens.pageMissing': 'This page does not exist.',
+  'gardens.openNow': 'Open now',
+  'gardens.reload': 'Reload this garden',
   'gardens.refresh': 'Refresh gardens',
   'gardens.refreshing': 'Refreshing gardens…',
   'gardens.create': 'Create garden',
@@ -20,6 +22,7 @@ export const gardensMessages = {
   'gardens.own': 'Your garden',
   'gardens.shared': 'Shared · Can edit',
   'gardens.dimensionInvalid': 'Enter at least 5 cm.',
+  'gardens.dimensionTooLarge': 'The size is too large.',
   'gardens.mayExist':
     'The earlier try may already have made a garden with the details sent then. Press Create garden again: it opens that garden if it was made, or makes one with these details.',
   'gardens.newDimensions': 'Dimensions snap to the nearest 5 cm. The garden starts without beds.',
@@ -40,6 +43,8 @@ export const italianGardensMessages: Record<keyof typeof gardensMessages, string
   'gardens.chooseHint': 'Scegli uno dei tuoi orti oppure creane un altro.',
   'gardens.choose': 'Scegli un orto',
   'gardens.pageMissing': 'Questa pagina non esiste.',
+  'gardens.openNow': 'Aperto ora',
+  'gardens.reload': 'Ricarica questo orto',
   'gardens.refresh': 'Aggiorna gli orti',
   'gardens.refreshing': 'Aggiornamento degli orti…',
   'gardens.create': 'Crea orto',
@@ -48,6 +53,7 @@ export const italianGardensMessages: Record<keyof typeof gardensMessages, string
   'gardens.own': 'Il tuo orto',
   'gardens.shared': 'Condiviso · Puoi modificarlo',
   'gardens.dimensionInvalid': 'Inserisci almeno 5 cm.',
+  'gardens.dimensionTooLarge': 'La misura è troppo grande.',
   'gardens.mayExist':
     'Il tentativo precedente potrebbe aver già creato un orto con i dati inviati allora. Premi di nuovo Crea orto: apre quell’orto se è stato creato, altrimenti ne crea uno con questi dati.',
   'gardens.newDimensions':

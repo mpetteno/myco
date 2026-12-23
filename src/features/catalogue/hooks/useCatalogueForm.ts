@@ -21,6 +21,8 @@ import { useSave } from '@/shared/hooks/useSave';
 import type { TranslationKey } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { useFormLeave } from '@/shared/navigation/workspaceNavigationContext';
+import { useFieldCheck } from '@/shared/ui/useFieldCheck';
+import type { FieldCheck } from '@/shared/ui/useFieldCheck';
 
 export type CatalogueFormOptions<Fields, Details, Entry extends Versioned> = {
   /** Names the save among the person's saves, and the entries kept of it (writtenEntry). */
@@ -39,7 +41,6 @@ export type CatalogueFormOptions<Fields, Details, Entry extends Versioned> = {
   readonly save: (details: Details, current: Entry | undefined, created: string | undefined) => Promise<Entry>;
   /** The fields once `entry` was saved from them; the fields as they are unless given. */
   readonly saved?: (entry: Entry, fields: Fields) => Fields;
-  readonly readOnly: boolean;
   /** Something besides the fields is unsaved, such as a photo. */
   readonly unsaved?: boolean;
   /** Something besides the fields stops a save for now, such as a photo being prepared. */
@@ -66,6 +67,8 @@ export type CatalogueForm<Fields, Entry> = {
   /** That the last save worked and the catalogue was read again; or empty. */
   readonly message: string;
   readonly formRef: RefObject<HTMLFormElement | null>;
+  /** What the fields say is wrong with them, for the `CheckedForm`. */
+  readonly check: FieldCheck;
   /** Saves the form; true once the entry is saved, as the leave prompt asks. */
   readonly submit: (event?: FormEvent<HTMLFormElement>) => Promise<boolean>;
   /** Drops what the last press said, its failure or its words, as another save of the form does. */
@@ -84,7 +87,7 @@ type Versioned = { readonly id: string; readonly version: number };
 export function useCatalogueForm<Fields extends object, Details, Entry extends Versioned>(
   options: CatalogueFormOptions<Fields, Details, Entry>,
 ): CatalogueForm<Fields, Entry> {
-  const { readOnly, unsaved = false, blocked = false } = options;
+  const { unsaved = false, blocked = false } = options;
   const compared = options.compared ?? itself;
   const { t } = useI18n();
   const client = useQueryClient();
@@ -113,15 +116,20 @@ export function useCatalogueForm<Fields extends object, Details, Entry extends V
   // The newer of what this form wrote and what the screen hands it, as another save of the
   // screen (a product's archive) may have written the entry since.
   const entry = newer(written, options.current);
-  const dirty = !readOnly && (unsaved || JSON.stringify(compared(fields)) !== JSON.stringify(compared(baseline)));
+  const dirty = unsaved || JSON.stringify(compared(fields)) !== JSON.stringify(compared(baseline));
   const formRef = useFormLeave({ dirty, pending: write.pending, submit, discard: options.onDiscard });
+  const check = useFieldCheck(formRef);
   function change(values: Partial<Fields>) {
     setSaid(undefined);
     setFields((previous) => ({ ...previous, ...values }));
   }
   async function submit(event?: FormEvent<HTMLFormElement>): Promise<boolean> {
     event?.preventDefault();
-    if (readOnly || blocked || write.pending) return false;
+    if (blocked || write.pending) return false;
+    if (!check.passes()) {
+      clear();
+      return false;
+    }
     const details = options.details(fields, formRef.current);
     const problem = options.check?.(details) ?? null;
     setRefusal(problem ?? undefined);
@@ -161,6 +169,7 @@ export function useCatalogueForm<Fields extends object, Details, Entry extends V
     error,
     message,
     formRef,
+    check,
     submit,
     clear,
     wrote,

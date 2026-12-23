@@ -20,7 +20,7 @@ export function WorkspaceStateSelect({ page, disabled, onChange }: Props) {
         aria-label={t('workspace.pages')}
         value={page}
         disabled={disabled}
-        className="absolute inset-0 h-full w-full cursor-pointer opacity-0 disabled:cursor-default"
+        className="absolute inset-0 h-full w-full cursor-pointer text-base opacity-0 disabled:cursor-default"
         onChange={(event) => onChange(event.target.value === 'drafts' ? 'drafts' : 'actualState')}
       >
         <option value="actualState">{actualState}</option>

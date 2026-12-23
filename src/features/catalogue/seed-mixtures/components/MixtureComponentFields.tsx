@@ -3,6 +3,7 @@ import { MAX_MIXTURE_COMPONENTS } from '@/domain/catalogue/seedMixture';
 import type { SeedMixtureComponent } from '@/domain/catalogue/seedMixture';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
+import { StatusText } from '@/shared/ui/StatusText';
 
 import { MixtureComponentRow } from './MixtureComponentRow';
 
@@ -33,11 +34,11 @@ export function MixtureComponentFields({ catalogue, components, disabled, onUpda
           onRemove={() => onChange(components.filter((_, other) => other !== index))}
         />
       ))}
-      <p role="status" className="text-sm">
+      <StatusText>
         {t('catalogue.totalPercentage', {
           value: Number(components.reduce((sum, item) => sum + item.percentage, 0).toFixed(6)),
         })}
-      </p>
+      </StatusText>
       <Button
         variant="secondary"
         disabled={disabled || components.length >= MAX_MIXTURE_COMPONENTS}

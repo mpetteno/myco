@@ -15,7 +15,6 @@ import type {
   TranslationEntry,
 } from '@/domain/catalogue/catalogueTranslation';
 import { catalogueKey } from '@/features/catalogue/api/queries';
-import { useCatalogueAdmin } from '@/features/catalogue/hooks/useCatalogueAdmin';
 import { saveEntryTranslations } from '@/features/catalogue/localization/api/translationRepository';
 import type { TranslationChange } from '@/features/catalogue/localization/api/translationRepository';
 import { useCatalogueTranslations } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
@@ -23,6 +22,8 @@ import { errorText } from '@/shared/errors/dataError';
 import { useSave } from '@/shared/hooks/useSave';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { useFormLeave } from '@/shared/navigation/workspaceNavigationContext';
+import { useFieldCheck } from '@/shared/ui/useFieldCheck';
+import type { FieldCheck } from '@/shared/ui/useFieldCheck';
 
 type LanguageValues = Record<ContentLanguage, TranslatedFields>;
 
@@ -38,16 +39,16 @@ export type LanguageDraft = {
   readonly fields: LanguageValues;
   /** The languages whose values differ from those last saved. */
   readonly changed: readonly ContentLanguage[];
-  /** The person administers the catalogue, so the form offers its Save. */
-  readonly isAdmin: boolean;
   readonly pending: boolean;
   readonly error: string;
   /** The last save met a newer version, so the form offers to reload. */
   readonly conflict: boolean;
   readonly dirty: boolean;
-  /** The fields take no input: read-only, not an administrator, or saving. */
+  /** The fields take no input: read-only or saving. */
   readonly disabled: boolean;
   readonly formRef: RefObject<HTMLFormElement | null>;
+  /** What the fields say is wrong with them, for the `CheckedForm`. */
+  readonly check: FieldCheck;
   readonly change: (language: ContentLanguage, field: string, value: string | null) => void;
   /** Saves the changed languages; true when they were saved. */
   readonly submit: (event?: FormEvent<HTMLFormElement>) => Promise<boolean>;
@@ -57,7 +58,6 @@ export type LanguageDraft = {
 export function useLanguageDraft({ entry, readOnly }: LanguageDraftOptions): LanguageDraft {
   const { t } = useI18n();
   const state = useCatalogueTranslations();
-  const isAdmin = useCatalogueAdmin().value;
   const [savedRows, setSavedRows] = useState(() => rowsByLanguage(entry, state.translations.translations));
   const initial = () => initialValues(entry, savedRows);
   const [baseline, setBaseline] = useState(initial);
@@ -73,13 +73,14 @@ export function useLanguageDraft({ entry, readOnly }: LanguageDraftOptions): Lan
   const { pending, failure } = save;
   const changed = changedLanguages(fields, baseline);
   const dirty = changed.length > 0;
-  const disabled = readOnly || !isAdmin || pending;
+  const disabled = readOnly || pending;
   const reset = () => {
     setFields(structuredClone(baseline));
     setBlank(false);
     save.clear();
   };
-  const formRef = useFormLeave({ dirty: !readOnly && isAdmin && dirty, pending, submit, discard: reset });
+  const formRef = useFormLeave({ dirty: !readOnly && dirty, pending, submit, discard: reset });
+  const check = useFieldCheck(formRef);
   function change(language: ContentLanguage, field: string, value: string | null) {
     setFields((previous) => ({ ...previous, [language]: { ...previous[language], [field]: value } }));
   }
@@ -87,6 +88,11 @@ export function useLanguageDraft({ entry, readOnly }: LanguageDraftOptions): Lan
     event?.preventDefault();
     event?.stopPropagation?.();
     if (disabled || !dirty) return false;
+    if (!check.passes()) {
+      setBlank(false);
+      save.clear();
+      return false;
+    }
     const missing = contentLanguages.some((value) => blankName(fields[value]));
     setBlank(missing);
     if (missing) {
@@ -109,13 +115,13 @@ export function useLanguageDraft({ entry, readOnly }: LanguageDraftOptions): Lan
     savedRows,
     fields,
     changed,
-    isAdmin,
     pending,
     error,
     conflict,
     dirty,
     disabled,
     formRef,
+    check,
     change,
     submit,
   };

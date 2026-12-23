@@ -134,7 +134,7 @@ export function BedEditorInspector({
                   <Button variant="secondary" onClick={settings.copy}>
                     {t('editor.copyBed')}
                   </Button>
-                  <p role="status" className="text-sm empty:hidden">
+                  <p role="status" className="text-sm empty:sr-only">
                     {settings.copyMessage}
                   </p>
                 </div>

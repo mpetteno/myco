@@ -7,7 +7,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { act, button, change, click, f, garden, open, visible } from '../../support/ui/workspace.mjs';
+import { act, button, change, click, f, garden, open, travel, visible } from '../../support/ui/workspace.mjs';
 
 const orchard = { ...garden, id: 'garden-b', name: 'Orchard' };
 const offline = { message: 'TypeError: Failed to fetch', code: '' };
@@ -86,4 +86,93 @@ test('a list opened on its gardens stays on them when its read finds none', asyn
   assert.equal(title(), 'Your gardens');
   assert.ok(button('Refresh gardens'));
   assert.ok(button('Create another garden'));
+});
+
+// The row of a garden in the open list, by the start of its text.
+const row = (name) => visible('dialog[open] button').find((item) => item.textContent.startsWith(name));
+
+const gardenButton = () => button('Choose garden. Current garden: Garden.');
+
+test('the known list shows at once while it is read again', async () => {
+  await open({ gardens: [garden, orchard] });
+  let answer;
+  f().gardenListGate = new Promise((resolve) => (answer = resolve));
+  await openList();
+  assert.ok(row('Orchard'), 'the gardens known already');
+  assert.match(document.querySelector('dialog[open]').textContent, /Refreshing gardens…/);
+  await act(async () => answer([garden, { ...orchard, name: 'Shared plot' }]));
+  await settle();
+  assert.ok(row('Shared plot'), 'the gardens as read again');
+  assert.doesNotMatch(document.querySelector('dialog[open]').textContent, /Refreshing gardens…/);
+});
+
+test('the open garden says Open now, and is the current one', async () => {
+  await open({ gardens: [garden, orchard] });
+  await openList();
+  assert.match(row('Garden').textContent, /Open now/);
+  assert.equal(row('Garden').getAttribute('aria-current'), 'true');
+  assert.equal(row('Garden').hasAttribute('aria-pressed'), false);
+  assert.doesNotMatch(row('Orchard').textContent, /Open now/);
+  assert.equal(row('Orchard').hasAttribute('aria-current'), false);
+});
+
+test('choosing the open garden only closes the list', async () => {
+  await open({ gardens: [garden, orchard] });
+  const page = document.querySelector('[data-garden-page]');
+  await openList();
+  f().gardens = [{ ...garden, name: 'Renamed elsewhere' }, orchard];
+  await pick('Garden');
+  assert.equal(title(), undefined);
+  assert.equal(document.querySelector('[data-garden-page]'), page, 'the same page, with its Undo and its place');
+  assert.ok(gardenButton());
+});
+
+test('Reload this garden reads what others changed', async () => {
+  await open({ gardens: [garden, orchard] });
+  await openList();
+  f().gardens = [{ ...garden, name: 'Renamed elsewhere' }, orchard];
+  await click('Reload this garden');
+  await settle();
+  assert.equal(title(), undefined);
+  assert.ok(button('Choose garden. Current garden: Renamed elsewhere.'));
+  assert.equal(document.activeElement?.tagName, 'H1', 'the focus is on the title of the garden read again');
+});
+
+test('Create another garden moves the focus to the title of the form', async () => {
+  await open({ gardens: [garden, orchard] });
+  await openList();
+  await act(async () => button('Create another garden').focus());
+  await click('Create another garden');
+  assert.equal(document.activeElement, document.querySelector('dialog[open] h2'));
+  assert.equal(title(), 'Create garden');
+  await click('Back to gardens');
+  assert.equal(document.activeElement, document.querySelector('dialog[open] h2'));
+  assert.equal(title(), 'Your gardens');
+});
+
+test('a garden opened after another was deleted has the focus on its title', async () => {
+  await open({ gardens: [garden, orchard], gardenDeletions: [] });
+  await click('Garden settings');
+  await click('Delete garden');
+  await click('Delete garden');
+  await settle();
+  assert.equal(title(), 'Your gardens');
+  await pick('Orchard');
+  assert.equal(document.activeElement.tagName, 'H1');
+  assert.match(document.activeElement.closest('header').textContent, /Orchard/);
+});
+
+test('the app opens with the focus at the top of the page', async () => {
+  await open({ gardens: [garden] });
+  assert.equal(document.activeElement, document.body);
+});
+
+test('Back to the garden open before has the focus on its title', async () => {
+  await open({ gardens: [garden, orchard] });
+  await openList();
+  await pick('Orchard');
+  await travel(() => window.history.back());
+  await settle();
+  assert.equal(document.activeElement.tagName, 'H1');
+  assert.match(document.activeElement.closest('header').textContent, /Garden/);
 });

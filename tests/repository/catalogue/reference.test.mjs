@@ -66,8 +66,12 @@ test('the crop editor submits a single RPC for the complete draft and preserves 
   };
   const draft = structuredClone(initial);
   draft.details.name = 'Renamed';
-  const { requests } = fakeSupabase(() => ({ data: null }));
-  await repo.saveCropEditor({ cropId: 'crop', entryVersion: 4, cropVersion: 4 }, { draft, initialDraft: initial });
+  const { requests } = fakeSupabase(() => ({ data: { version: 5, crop_version: 5, rows: [] } }));
+  const written = await repo.saveCropEditor(
+    { cropId: 'crop', entryVersion: 4, cropVersion: 4 },
+    { draft, initialDraft: initial },
+    { requestId: 'request' },
+  );
   assert.equal(requests.length, 1);
   assert.equal(requests[0].url.pathname, '/rest/v1/rpc/save_crop');
   assert.equal(requests[0].body.p_expected_version, 4);
@@ -76,15 +80,25 @@ test('the crop editor submits a single RPC for the complete draft and preserves 
   assert.equal(requests[0].body.p_details.plant_spacing_cm, null);
   assert.equal(requests[0].body.p_details.living_mulch_enabled, false);
   assert.deepEqual(requests[0].body.p_changes, []);
+  assert.equal(requests[0].body.p_request_id, 'request');
+  assert.deepEqual({ ...written, rows: [...written.rows] }, { version: 5, cropVersion: 5, rows: [] });
   assert.equal('p_set_photo' in requests[0].body, false, 'saving without a photo choice leaves the stored photo alone');
   fakeSupabase(() => ({ data: { code: '40001' }, status: 409 }));
   await assert.rejects(
-    repo.saveCropEditor({ cropId: 'crop', entryVersion: 4, cropVersion: 4 }, { draft, initialDraft: initial }),
+    repo.saveCropEditor(
+      { cropId: 'crop', entryVersion: 4, cropVersion: 4 },
+      { draft, initialDraft: initial },
+      { requestId: 'request' },
+    ),
     /changed/,
   );
   fakeSupabase(() => ({ data: { code: '42501' }, status: 403 }));
   await assert.rejects(
-    repo.saveCropEditor({ cropId: 'crop', entryVersion: 4, cropVersion: 4 }, { draft, initialDraft: initial }),
+    repo.saveCropEditor(
+      { cropId: 'crop', entryVersion: 4, cropVersion: 4 },
+      { draft, initialDraft: initial },
+      { requestId: 'request' },
+    ),
     /Only catalogue administrators/,
   );
 });

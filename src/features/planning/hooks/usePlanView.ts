@@ -7,6 +7,8 @@
 import { useMemo } from 'react';
 
 import { planView } from '@/domain/activities/planView';
+import type { PlanViewInput } from '@/domain/activities/planView';
+import { datesKept, hasSuggestedDates, suggestedDates } from '@/domain/activities/suggestedDates';
 import { transplantCandidates } from '@/domain/seedbed/recordedSeedbed';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import { useProductCatalogue } from '@/features/catalogue/products/hooks/useProductCatalogue';
@@ -27,7 +29,7 @@ export function usePlanView(plan: PlanState): PlanViewState {
   const { garden, activityFocus, stagedRemovals } = plan;
   // Kept by hand: it sums the seedbed of every bed.
   const transplantOptions = useMemo(() => transplantCandidates(garden.beds), [garden.beds]);
-  const view = planView({
+  const input: PlanViewInput = {
     source: plan.source,
     review: plan.review,
     proposals: plan.proposals,
@@ -42,7 +44,8 @@ export function usePlanView(plan: PlanState): PlanViewState {
     transplantOptions,
     today: plan.today,
     language: { t, locale, display },
-  });
+  };
+  const view = planView(input);
   const amendments = view.amendmentScopes.size > 0;
   const amendmentCatalogue = useProductCatalogue({ enabled: amendments });
   const amendmentHistory = useAmendmentHistory(garden.id, amendments);
@@ -51,6 +54,9 @@ export function usePlanView(plan: PlanState): PlanViewState {
 
   return {
     ...view,
+    suggestedDatesOffered: !activityFocus && hasSuggestedDates(view),
+    suggestedDatesKept: datesKept(plan.editedRows, plan.suggestedDates),
+    takeSuggestedDates: () => plan.edit({ type: 'suggestedDatesUsed', dates: suggestedDates(input) }),
     reference,
     amendmentCatalogue,
     amendmentHistory,

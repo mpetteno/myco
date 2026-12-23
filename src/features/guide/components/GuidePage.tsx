@@ -1,10 +1,12 @@
-import { useLayoutEffect, useRef } from 'react';
+import { useEffectEvent, useLayoutEffect, useRef } from 'react';
 
 import { useGuideSearch } from '@/features/guide/hooks/useGuideSearch';
 import { englishGuide } from '@/features/guide/utils/guideContent.en';
 import { italianGuide } from '@/features/guide/utils/guideContent.it';
+import { showTopic } from '@/features/guide/utils/showTopic';
 import { usePhoneLayout } from '@/shared/hooks/usePhoneLayout';
 import { useI18n } from '@/shared/i18n/I18nProvider';
+import type { HelpTopic } from '@/shared/navigation/helpTopics';
 import { SheetPanelScope } from '@/shared/navigation/SheetMenuScope';
 import { ThemeToggle } from '@/shared/theme/ThemeToggle';
 import { BackButton } from '@/shared/ui/BackButton';
@@ -18,7 +20,15 @@ import { GuideIndex } from './GuideIndex';
 import { GuideReading } from './GuideReading';
 import { GuideTopicList } from './GuideTopicList';
 
-export function GuidePage({ onBack }: { onBack: () => void }) {
+type Props = {
+  onBack: () => void;
+  /** Names the screen Back returns to. */
+  backLabel: string;
+  /** The topic to open on: the page scrolls to it and its heading has the focus. */
+  topic?: HelpTopic;
+};
+
+export function GuidePage({ onBack, backLabel, topic }: Props) {
   const { locale, t } = useI18n();
   const phoneLayout = usePhoneLayout();
   const guide = locale === 'it' ? italianGuide : englishGuide;
@@ -31,8 +41,13 @@ export function GuidePage({ onBack }: { onBack: () => void }) {
   }
   const search = useGuideSearch(guide.topics, phoneLayout, showTop);
 
+  const showFirst = useEffectEvent(() => {
+    if (topic) showTopic(topic);
+    else title.current?.focus({ preventScroll: true });
+  });
+
   useLayoutEffect(() => {
-    title.current?.focus({ preventScroll: true });
+    showFirst();
   }, []);
 
   const content = (
@@ -55,7 +70,7 @@ export function GuidePage({ onBack }: { onBack: () => void }) {
   if (phoneLayout)
     return (
       <SheetPanelScope value="help">
-        <Sheet full title={t('guide.title')} backLabel={t('guide.back')} onClose={onBack}>
+        <Sheet full title={t('guide.title')} backLabel={backLabel} onClose={onBack}>
           {content}
         </Sheet>
       </SheetPanelScope>
@@ -66,7 +81,7 @@ export function GuidePage({ onBack }: { onBack: () => void }) {
       <EditorScreen
         toolbar={null}
         header={
-          <PageHeader back={<BackButton label={t('guide.back')} onClick={onBack} />} actions={<ThemeToggle />}>
+          <PageHeader back={<BackButton label={backLabel} onClick={onBack} />} actions={<ThemeToggle />}>
             <PageTitle ref={title} title={t('guide.title')} />
           </PageHeader>
         }

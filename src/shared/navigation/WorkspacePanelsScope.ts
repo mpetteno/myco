@@ -6,7 +6,7 @@
 import { createContext } from 'react';
 import type { ComponentType } from 'react';
 
-import type { DataError } from '@/shared/errors/dataError';
+import type { HelpTopic } from './helpTopics';
 
 /**
  * The workspace menu opens two screens that belong to features: Account and
@@ -14,8 +14,13 @@ import type { DataError } from '@/shared/errors/dataError';
  * app/shell/AppProviders.tsx. Outside the shell the menu offers neither.
  */
 export type WorkspacePanels = {
-  Account: ComponentType<{ beforeSignOut?: () => Promise<DataError | null> }>;
-  Help: ComponentType<{ onBack: () => void }>;
+  /** `onBusy` is told when a change that must be answered starts and ends: Account stays open meanwhile. */
+  Account: ComponentType<{ onBusy?: (busy: boolean) => void }>;
+  /**
+   * `topic` is what the screen Help was opened from is about, if the guide has a topic of it;
+   * `backLabel` names that screen.
+   */
+  Help: ComponentType<{ onBack: () => void; backLabel: string; topic?: HelpTopic }>;
 };
 
 export const WorkspacePanelsScope = createContext<WorkspacePanels | null>(null);

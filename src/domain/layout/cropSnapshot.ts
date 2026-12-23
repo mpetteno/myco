@@ -7,6 +7,7 @@
 import type { PlantCatalogue, Crop, PlantCultivar } from '@/domain/catalogue/catalogue';
 import { DEFAULT_BORDER_DISTANCE_CM, effectiveCrop, validateBorderDistanceCm } from '@/domain/catalogue/catalogue';
 import { MAX_ID_LENGTH, MAX_NAME_LENGTH } from '@/domain/fieldLimits';
+import type { EntryName } from '@/shared/i18n/i18n';
 import { isObject } from '@/shared/types/isObject';
 
 export type CropSnapshot = {
@@ -29,6 +30,14 @@ export type CropIdentity = Pick<
   CropSnapshot,
   'id' | 'name' | 'typeVersion' | 'cultivarId' | 'cultivarName' | 'cultivarVersion'
 >;
+
+/** The crop's name for a message, which the screen words in the reader's language. */
+export const cropEntryName = ({ id, name, typeVersion }: CropIdentity): EntryName => ({
+  entity: 'crops',
+  id,
+  version: typeVersion,
+  name,
+});
 
 export function snapshotCrop(crop: Crop, catalogue: PlantCatalogue, cultivar?: PlantCultivar): CropSnapshot {
   const family = catalogue.families.find((item) => item.id === crop.familyId);

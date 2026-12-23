@@ -43,5 +43,5 @@ test('the header writes its days as a person reads them', () => {
 test("a draft's header does not repeat the name its title shows", () => {
   const draft = { title: 'Spring plan', createdAt: '2026-12-20T12:00:00Z' };
   assert.equal(subtitle({ page: 'drafts', draft }), 'Draft · Created Dec 20, 2026');
-  assert.equal(subtitle({ page: 'drafts', draft }, 'it'), 'Bozza · Creata il 20 dic 2026');
+  assert.equal(subtitle({ page: 'drafts', draft }, 'it'), 'Bozza · Creata · 20 dic 2026');
 });

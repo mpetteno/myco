@@ -166,7 +166,7 @@ test('recorded bed opens area details from the canvas in the shared inspector', 
   assert.match(details.textContent, /Lettuce/);
   assert.match(details.textContent, /Along bed width/);
   assert.match(details.textContent, /15 cm/);
-  await click('Hide controls');
+  await click('Close');
   assert.equal(inspector(), undefined);
   assert.equal(canvasProps().selection.selectedId, rows.id);
   assert.equal(document.activeElement.id, 'bed-area-canvas');

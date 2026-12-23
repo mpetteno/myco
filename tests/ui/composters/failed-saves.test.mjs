@@ -55,6 +55,14 @@ test('a fill level that fails to save stays chosen and says it was not saved', a
   assert.equal(f().fillReadings?.length ?? 0, 0);
 });
 
+test('the line that says a fill level was saved is there before it', async () => {
+  await openBin();
+  const lines = [...document.querySelectorAll('[role="status"]')];
+  await change(document.getElementById('composter-fill-level'), '60');
+  await click('Save fill level');
+  assert.ok(lines.some((line) => line.isConnected && line.textContent === 'Fill level saved.'));
+});
+
 test('a fill level refused because the readings changed asks for a refresh', async () => {
   await openBin();
   await change(document.getElementById('composter-fill-level'), '60');
@@ -84,7 +92,7 @@ test('a fill level whose answer was lost shows as saved once its form is opened 
   f().losing('saveFillReading');
   await click('Save fill level');
   assert.match(alerts(), /Could not connect\. Check your connection and try again\./);
-  await click('Hide controls');
+  await click('Close');
   await act(async () => canvasProps('garden').selection.onSelect(composter.id, { openDetails: true }));
   assert.equal(document.getElementById('composter-fill-level').value, '60');
   assert.equal(button('Save fill level').disabled, true, 'the saved level is the latest reading');
@@ -135,7 +143,7 @@ test('Load older readings adds the readings before the oldest one shown', async 
   assert.equal(button('Load older readings'), undefined);
 });
 
-test('a refresh after a conflict reads the latest readings again and drops the older ones shown', async () => {
+test('Reload after a conflict reads the latest readings again and drops the older ones shown', async () => {
   await open({
     records: [record('current', day(), { ...garden, composters: [composter] })],
     fillReadings: structuredClone(readings),
@@ -155,8 +163,45 @@ test('a refresh after a conflict reads the latest readings again and drops the o
   await click('Save fill level');
   assert.match(alerts(), /Someone changed this/);
   const reads = f().fillReads;
-  await click('Refresh calendar');
+  // It reads the readings again; it does not save the level again.
+  await click('Reload');
   assert.equal(f().fillReads, reads + 1, 'one page read');
   assert.deepEqual(levels(), ['100%', '60%']);
   assert.doesNotMatch(alerts(), /changed/);
+});
+
+test('a composter that cannot be saved says why under each field, and nowhere else', async () => {
+  await openBin();
+  await click('Edit composter');
+  const marked = () =>
+    visible('aside form [aria-invalid="true"]').map((field) => [
+      field.id,
+      document.getElementById(`${field.id}-error`).textContent,
+    ]);
+  await change(document.getElementById('composter-name'), ' ');
+  await change(document.getElementById('composter-side'), '52');
+  await act(async () => composterForm().requestSubmit());
+  assert.deepEqual(marked(), [
+    ['composter-name', 'Enter a name of 1 to 100 characters.'],
+    ['composter-side', 'Enter a positive side length in 5 cm steps.'],
+  ]);
+  assert.equal(document.activeElement.id, 'composter-name');
+  assert.equal(alerts(), '');
+  await change(document.getElementById('composter-name'), 'Bin');
+  await change(document.getElementById('composter-shape'), 'cylinder');
+  await change(document.getElementById('composter-radius'), '25');
+  await act(async () => composterForm().requestSubmit());
+  assert.deepEqual(marked(), [['composter-height', 'Enter a positive height in whole centimetres.']]);
+  assert.equal(document.activeElement.id, 'composter-height');
+});
+
+test('the button of a composter says it is saving', async () => {
+  await openBin();
+  await click('Edit composter');
+  await change(document.getElementById('composter-side'), '60');
+  let answer;
+  f().composterSave = () => new Promise((resolve) => (answer = resolve));
+  await click('Save composter');
+  assert.equal(button('Saving…').disabled, true);
+  await act(async () => answer());
 });

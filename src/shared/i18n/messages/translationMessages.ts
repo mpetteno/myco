@@ -13,7 +13,6 @@ export const translationMessages = {
   'translation.useOriginal': 'Use original text as fallback',
   'translation.reviewSource':
     'The original entry changed since this translation was saved. Review the text before saving.',
-  'translation.readOnly': 'Catalogue administrators can edit these translations.',
   'translation.save': 'Save translations',
   'translation.permission': 'Only catalogue administrators can edit translations.',
   'translation.invalid': 'Check the language, fields and text lengths.',
@@ -47,7 +46,6 @@ export const italianTranslationMessages: Record<keyof typeof translationMessages
   'translation.useOriginal': 'Usa il testo originale',
   'translation.reviewSource':
     'La voce originale è cambiata dopo il salvataggio della traduzione. Controlla il testo prima di salvare.',
-  'translation.readOnly': 'Gli amministratori del catalogo possono modificare queste traduzioni.',
   'translation.save': 'Salva traduzioni',
   'translation.permission': 'Solo gli amministratori del catalogo possono modificare le traduzioni.',
   'translation.invalid': 'Controlla la lingua, i campi e la lunghezza dei testi.',
@@ -59,11 +57,11 @@ export const italianTranslationMessages: Record<keyof typeof translationMessages
   'translation.languagesFor': 'Lingue per {field}',
   'translation.dialog': 'Lingue del catalogo',
   'translation.saveFirst':
-    'Memorizza la voce originale prima di modificarne le lingue. Le altre modifiche restano nel modulo della voce.',
+    'Salva la voce originale prima di modificarne le lingue. Le altre modifiche restano nel modulo della voce.',
   'translation.sourceChanged':
-    'Memorizza o ricarica la voce originale prima di modificarne le lingue. Questa finestra usa il testo originale memorizzato.',
+    'Salva o ricarica la voce originale prima di modificarne le lingue. Questa finestra usa il testo originale salvato.',
   'translation.close': 'Chiudi editor delle lingue',
   'translation.reloadDiscard': 'Ricarica le lingue e scarta le modifiche',
   'translation.dialogHelp':
-    'Modifica i testi in inglese e italiano di questa voce. Le due lingue vengono memorizzate insieme; la voce originale resta invariata.',
+    'Modifica i testi in inglese e italiano di questa voce. Le due lingue vengono salvate insieme; la voce originale resta invariata.',
 };

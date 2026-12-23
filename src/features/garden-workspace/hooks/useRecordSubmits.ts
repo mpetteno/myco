@@ -6,10 +6,12 @@
 
 import { isWorkOnlyCompletion } from '@/domain/activities/activities';
 import { documentOf } from '@/domain/gardens/gardenDocument';
+import { recordWords } from '@/domain/records/composterChange';
 import { isSeedbedOnlyActivity } from '@/domain/seedbed/recordedSeedbed';
 import type { WorkspaceChange, WorkspaceState } from '@/features/garden-workspace/types/workspaceTypes';
 import { cancelActivity, completeActivity, reviseActivity } from '@/features/records/api/activityRepository';
 import { deleteRecord, saveRecord } from '@/features/records/api/recordCorrectionRepository';
+import { useI18n } from '@/shared/i18n/I18nProvider';
 
 import type { ActualStateMoves } from './useActualStateMoves';
 import type { DialogChange, SubmitInput } from './useDraftSubmits';
@@ -37,6 +39,7 @@ export type RecordSubmits = {
 /** Saves the dialogs on activities and records. */
 export function useRecordSubmits(workspace: Parts, { showResult, showDate }: ActualStateMoves): RecordSubmits {
   const { garden, activityChanged } = workspace;
+  const { t, locale } = useI18n();
 
   function complete({ action, recordDetails, actual }: SubmitInput): WorkspaceChange {
     const { activity } = action;
@@ -60,12 +63,16 @@ export function useRecordSubmits(workspace: Parts, { showResult, showDate }: Act
 
   function correct({ current, recordDetails }: SubmitInput): WorkspaceChange {
     const old = workspace.correctionRef.current?.record;
+    // Words left as the app wrote them go back as they are saved, so each reader still gets their own.
+    const shown = old && recordWords(old, { t, locale });
+    const unchanged = shown?.title === recordDetails.title && shown.notes === recordDetails.notes;
+    const details = old && unchanged ? { ...recordDetails, title: old.title, notes: old.notes } : recordDetails;
     const scene = documentOf(current);
     return {
-      key: JSON.stringify(['correct', old?.id, old?.version, scene, recordDetails]),
+      key: JSON.stringify(['correct', old?.id, old?.version, scene, details]),
       send: async ([requestId]) => {
         if (!old) return;
-        const recorded = await saveRecord(garden.id, old, { scene, details: recordDetails }, requestId);
+        const recorded = await saveRecord(garden.id, old, { scene, details }, requestId);
         workspace.clearCorrection();
         showResult({ kind: 'recorded', date: recorded.date, record: recorded });
         // The work on screen takes the new version at once, so it stays the latest record meanwhile.

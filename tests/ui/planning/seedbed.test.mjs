@@ -60,7 +60,7 @@ test("the leave prompt's Save waits for a manual sowing and stays when it is not
   // pressed directly to reach the prompt's Save.
   const press = (label) =>
     act(async () => [...document.querySelectorAll('button')].find((item) => item.textContent.trim() === label).click());
-  await act(async () => document.querySelector('button[aria-label="App menu"]').click());
+  await act(async () => document.querySelector('button[aria-label="Menu"]').click());
   await press('Catalogue');
   await press('Save and leave');
   assert.match(document.body.textContent, /Unable to leave/);
@@ -114,4 +114,31 @@ test('a sowing that cannot be saved or removed says why in its own dialog', asyn
   );
   assert.equal(sheets().length, 1, 'the question closes and the form stays');
   assert.match(alerts(), /Check your connection/);
+});
+
+test('after a sowing is removed the focus goes to the next one, or to Add manual sowing', async () => {
+  const start = withManualSowing(transplantReadinessFixture());
+  const [first] = start.drafts[0].document.seedbed.manual;
+  start.drafts[0].document.seedbed.manual.push({
+    crop: { ...first.crop, id: 'zucchini', name: 'Zucchini' },
+    seeds: 3,
+  });
+  await open(start);
+  await editDraft();
+  await click('Plan draft');
+  await click('Seedbed planning');
+  const remove = async () => {
+    button('Edit manual sowing').focus();
+    await click('Edit manual sowing');
+    await click('Remove manual sowing');
+    const question = [...document.querySelectorAll('dialog[open]')].at(-1);
+    await act(async () =>
+      [...question.querySelectorAll('button')].find((item) => item.textContent === 'Remove manual sowing').click(),
+    );
+  };
+  await remove();
+  assert.equal(f().drafts[0].document.seedbed.manual.length, 1);
+  assert.equal(document.activeElement, button('Edit manual sowing'));
+  await remove();
+  assert.equal(document.activeElement, button('Add manual sowing'));
 });

@@ -15,6 +15,7 @@ import { HeaderMenu } from '@/shared/navigation/HeaderMenu';
 import { BackButton } from '@/shared/ui/BackButton';
 import { PageHeader } from '@/shared/ui/PageHeader';
 import { PageTitle } from '@/shared/ui/PageTitle';
+import { StatusText } from '@/shared/ui/StatusText';
 
 import { PhoneBedDetail } from './PhoneBedDetail';
 import { PhoneEntryDetail } from './PhoneEntryDetail';
@@ -84,11 +85,7 @@ export function PhoneDetailScreen({ navigation, subject, place, status, work, ac
               onNotes={navigation.openNotes}
             />
           )}
-          {!bed && !entry && (
-            <p role="status" className="text-sm">
-              {t('workspace.noState')}
-            </p>
-          )}
+          {!bed && !entry && <StatusText>{t('phone.gone')}</StatusText>}
         </div>
       </div>
     </div>

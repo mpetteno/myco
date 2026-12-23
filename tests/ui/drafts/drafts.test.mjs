@@ -234,7 +234,7 @@ test('the error of the workspace has a refresh that reads the garden again', asy
 
   await act(async () => alert.querySelector('button').click());
 
-  assert.equal(alert.querySelector('button').textContent, 'Refresh calendar');
+  assert.equal(alert.querySelector('button').textContent, 'Reload');
   assert.ok(reads > 0);
 });
 

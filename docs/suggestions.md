@@ -2,7 +2,7 @@
 
 The garden layout editor’s **Advice** sidebar shows **Upcoming work** and
 **Crop ideas**. Upcoming work reviews the saved draft against recorded history
-and lists unscheduled direct planting, seedbed sowing, and transplanting.
+and lists unscheduled direct sowing, seedbed sowing, and transplanting.
 Open **Plan activity** to schedule a single item. The header **Plan draft** button
 still opens the full draft review. Crop ideas previews choices for a selected
 bed and area. **Open bed Advice** carries the area and advice date into the
@@ -35,7 +35,7 @@ the list of unscheduled planting, seedbed sowing and transplant work with
 timing and readiness guidance. Opening Advice or browsing those results
 creates no scheduled or completed work.
 
-**Use in this area** and **Replace this crop** change the working draft and
+**Use this crop**, **Use this mixture** and **Replace this crop** change the working draft and
 use normal autosave. In **Plan draft**, saved unscheduled planner entries
 are saved with the draft. **Schedule activities** writes reviewed work to the
 calendar, and **Record done** saves completed work. See
@@ -156,7 +156,7 @@ warning. An explicitly unavailable calendar removes the Apply action. Other
 warnings are shown when you review the choice, and ordinary draft validation
 still applies.
 
-**Use in this area** changes the working plan, preserving area identity,
+**Use this crop** or **Use this mixture** changes the working plan, preserving area identity,
 geometry, and mulch. Existing validation and autosave still apply. Green manure
 switches to broadcast sowing and requires an explicit sowing density before it
 can save. Suggestions never record work as completed. An area must be selected

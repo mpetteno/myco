@@ -314,9 +314,9 @@ test('failed and pending field-language saves retain both drafts, block duplicat
     finish = resolve;
   });
   await click('Salva traduzioni');
-  assert.equal(button('Salva traduzioni').disabled, true);
+  assert.equal(button('Salvataggio…').disabled, true);
   assert.equal(button('Chiudi').disabled, true);
-  await act(async () => button('Salva traduzioni').click());
+  await act(async () => button('Salvataggio…').click());
   assert.equal(fixture.calls.length, 1);
   fixture.error = { code: '40001' };
   await act(async () => finish());
@@ -379,13 +379,7 @@ test('the language form’s Close with changes opens the shared leave prompt: St
   assert.equal(document.querySelector('dialog'), null);
 });
 
-test('readers can view field languages without write controls; a failed load leaves original fields intact', async () => {
-  setup(false);
-  await render();
-  await openName();
-  assert.equal(element('translation-name').disabled, true);
-  assert.equal(button('Salva traduzioni'), undefined);
-  await unmount();
+test('a failed load of the translations leaves original fields intact', async () => {
   setup();
   fixture.loadError = { code: 'PGRST205' };
   await render('it', { unread: true });
@@ -399,7 +393,7 @@ test('new entries and changed original text explain that the source must be save
   setup();
   await render('it', { newEntry: true });
   await openName();
-  assert.match(document.querySelector('dialog').textContent, /Memorizza la voce originale/);
+  assert.match(document.querySelector('dialog').textContent, /Salva la voce originale/);
   assert.equal(button('Salva traduzioni'), undefined);
   assert.equal(fixture.calls.length, 0);
   await click('Chiudi');
@@ -407,7 +401,7 @@ test('new entries and changed original text explain that the source must be save
   await render();
   await type('catalogue-entry-name', 'Original renamed but not saved');
   await openName();
-  assert.match(document.querySelector('dialog').textContent, /Memorizza o ricarica/);
+  assert.match(document.querySelector('dialog').textContent, /Salva o ricarica/);
   assert.equal(element('translation-name').disabled, true);
   assert.equal(button('Salva traduzioni'), undefined);
 });

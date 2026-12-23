@@ -21,9 +21,9 @@ export const italianGuide = {
         'Ogni orto raccoglie la disposizione delle prode, le bozze, il semenzaio e la cronologia dei lavori. Imposta la posizione per ottenere indicazioni regionali.',
       details: [
         'Scegli Crea un orto e inserisci nome, larghezza, lunghezza e regione. La città è facoltativa. Le misure seguono una griglia di 5 cm.',
-        'In Stato attuale, seleziona il nome dell’orto per aprirne un altro o crearne uno nuovo. Usa Aggiorna gli orti per trovare gli orti appena condivisi con te.',
+        'In Stato attuale, seleziona il nome dell’orto per aprirne un altro o crearne uno nuovo. Usa Aggiorna gli orti per trovare gli orti appena condivisi con te e Ricarica questo orto per vedere le modifiche degli altri in quello aperto.',
         'Il proprietario apre Impostazioni dell’orto per rinominare l’orto, aggiornarne la posizione o condividerlo. Modifica le dimensioni in Dimensioni orto dalla bozza. Tutte le prode devono rimanere entro il nuovo perimetro.',
-        'Il proprietario può scegliere Elimina orto nelle impostazioni. L’eliminazione è definitiva e rimuove anche bozze, registrazioni e accessi condivisi.',
+        'Il proprietario può scegliere Elimina orto nelle impostazioni. L’eliminazione è definitiva, vale per tutti quelli con cui l’orto è condiviso e comprende bozze, lavori, note e foto.',
       ],
       keywords: 'nuovo orto terreno rinomina misure posizione regione città elimina cancellare garden',
     },
@@ -34,9 +34,9 @@ export const italianGuide = {
       details: [
         'Scegli Vedi mappa dell’orto o Semenzaio per consultare lo stato registrato. Apri una proda dall’elenco per vedere le sue aree oppure scegli Vedi mappa della proda per aprire il disegno.',
         'Apri Attività per vedere i lavori in ritardo, quelli di oggi e quelli in arrivo. Passa a Completate per rivedere quelli svolti. Apri un’attività pianificata per leggere le istruzioni, vedere l’anteprima o registrarne l’esecuzione.',
-        'Usa Note per aprire il taccuino. Nella Panoramica, Azioni dell’orto apre le Bozze e le Impostazioni dell’orto. Il calendario completo è in Menu → Calendario.',
+        'Usa Note per aprire il taccuino. Le Bozze e le Impostazioni dell’orto sono nella Panoramica. Il calendario completo è in Menu → Calendario.',
       ],
-      keywords: 'telefono cellulare panoramica riepilogo mappa schede azioni agenda mobile',
+      keywords: 'telefono cellulare panoramica riepilogo mappa schede bozze impostazioni agenda mobile',
     },
     sharing: {
       title: 'Condividere un orto e recuperare le modifiche',
@@ -44,7 +44,7 @@ export const italianGuide = {
         'Il proprietario può concedere l’accesso in modifica tramite email. Myco salva automaticamente le modifiche valide e segnala eventuali conflitti se un’altra persona ha salvato una versione più recente.',
       details: [
         'Apri Impostazioni dell’orto → Condividi orto e inserisci l’indirizzo email confermato di un utente Myco già registrato. L’accesso è immediato. Il destinatario può aprire o aggiornare l’elenco degli orti per trovarlo.',
-        'I collaboratori possono modificare le bozze dell’orto e registrarne i lavori. Il proprietario rinomina l’orto, ne cambia la posizione, gestisce l’elenco dei collaboratori e può revocarne l’accesso. Riapri un orto condiviso per caricare le modifiche più recenti.',
+        'I collaboratori possono modificare le bozze dell’orto e registrarne i lavori. Il proprietario rinomina l’orto, ne cambia la posizione, gestisce l’elenco dei collaboratori e può revocarne l’accesso. Per caricare le modifiche più recenti degli altri, apri l’elenco degli orti e scegli Ricarica questo orto.',
         'Per smettere di modificare un orto condiviso con te, scegli Impostazioni dell’orto → Lascia orto. L’orto esce dal tuo elenco; le bozze che hai creato restano nell’orto e il proprietario può condividerlo di nuovo con te.',
         'Se il salvataggio fallisce, scegli Riprova a salvare. Se Myco segnala una versione più recente, ricaricala e controllala prima di continuare. Se l’accesso è stato revocato, scarta le modifiche locali e ricarica l’elenco degli orti.',
         'Completa o scarta i campi incompleti se richiesto. Myco attende la fine dei salvataggi prima di cambiare orto o disconnetterti.',
@@ -86,7 +86,7 @@ export const italianGuide = {
       details: [
         'Apri una proda in Bozze e scegli Aggiungi area. Imposta la finalità e il metodo di impianto, poi seleziona l’area nel disegno per riaprire i suoi controlli.',
         'Trascina un’area per spostarla o usa Ridimensiona area e le maniglie. In Posizione e dimensioni dell’area puoi inserire valori precisi a partire dall’angolo originale in alto a sinistra della proda.',
-        'Dividi l’area selezionata la separa in due se entrambe le parti entrano nella proda. Usa Rimuovi l’area selezionata per eliminarne una o Svuota il piano delle aree per eliminarle tutte con la relativa pacciamatura. Puoi annullare finché l’editor rimane aperto.',
+        'Dividi l’area selezionata la separa in due se entrambe le parti entrano nella proda. Usa Rimuovi l’area selezionata per eliminarne una o Elimina tutte le aree, nel Riepilogo della proda, per eliminarle tutte con la relativa pacciamatura, dopo una conferma. Puoi annullare finché l’editor rimane aperto.',
         'Il ridimensionamento può adattare le aree vicine. Si ferma se la disposizione uscirebbe dalla proda o non lascerebbe spazio sufficiente per lo schema di impianto e le distanze minime.',
       ],
       keywords: 'rettangolo settore ridimensionare dividere coordinate rimuovere svuota area',
@@ -99,7 +99,7 @@ export const italianGuide = {
         'Seleziona Coltura da raccolta, scegli una coltura ed eventualmente una varietà, poi imposta direzione e distanze. Le nuove aree partono con due file. Svuota Numero di file per calcolare quante file entrano con la distanza scelta.',
         'In Schema, scegli Coltura singola, File alternate o Piante alternate nelle file. Ordina le colture nella sequenza. Tra una fila e l’altra puoi ripetere, sfalsare o invertire la sequenza. Per blocchi di colture distinti, usa aree separate.',
         'Distanze dai bordi imposta lo spazio minimo tra i bordi dell’area e il centro delle piante. Myco distribuisce le file sulla griglia e può ridurre la distanza desiderata per mantenere il numero di file e i margini. Gli avvisi rossi indicano distanze ridotte.',
-        'Controlla distanze effettive e quantità nell’anteprima e nel riepilogo della proda. Ripristina singole impostazioni ai valori salvati o aggiorna i riferimenti per usare le indicazioni attuali del catalogo.',
+        'Controlla distanze effettive e quantità nell’anteprima e nel riepilogo della proda. Ripristina singole impostazioni ai valori salvati.',
       ],
       keywords:
         'distanza sesto impianto margini bordi consociazione misto cultivar varietà spaziatura interfilare rows',
@@ -136,7 +136,7 @@ export const italianGuide = {
         'In Pianifica bozza, scegli Trapianto per l’area in file. Scegli ogni data nella stessa scheda, seleziona le posizioni e indica quante piantine vengono dal semenzaio. Per scegliere molte piante insieme, usa Seleziona un intervallo, poi premi la prima pianta e l’ultima.',
         'Usa Pianifica la semina se devi ancora seminare. In Pianificazione del semenzaio puoi aggiungere semine senza destinazione o semi di riserva.',
         'Scegli una semina esistente per collegare più trapianti allo stesso lotto. Se il catalogo riporta una stima di sopravvivenza, controlla quanti semi in più vengono suggeriti prima di mettere in calendario una nuova semina.',
-        'In Registra esecuzione, conferma le posizioni trapiantate e quante piantine sono venute dal semenzaio. Per altre rettifiche, usa Registra perdita o scarto in Stato attuale → Semenzaio.',
+        'In Registra esecuzione, conferma le posizioni trapiantate e quante piantine sono venute dal semenzaio. Per altre rettifiche, usa Registra perdite o scarti in Stato attuale → Semenzaio.',
       ],
       keywords: 'vivaio piantine germinazione vassoio riserva scorta disponibilità bilancio seedbed transplant',
     },
@@ -159,32 +159,31 @@ export const italianGuide = {
       summary:
         'Metti in calendario il lavoro partendo da una bozza e registralo quando l’hai svolto. Ogni attività pianificata conserva la disposizione che hai confermato.',
       details: [
-        'Scegli Pianifica bozza per rivedere il lavoro suggerito e aggiungere attività per l’intero orto, una proda o un’area. Assegna una data a ogni attività e rivedi il riepilogo e la lista delle operazioni.',
+        'Scegli Pianifica bozza per rivedere il lavoro suggerito e aggiungere attività per l’intero orto, una proda o un’area. Assegna una data a ogni attività e rivedi il riepilogo e la lista delle operazioni. Usa le date suggerite assegna la data suggerita alle attività che non ne hanno ancora una; Annulla toglie le date aggiunte.',
         'Usa Salva modifiche alla bozza per salvare con la bozza, per tutti i membri dell’orto, le attività non ancora in calendario. Usa Metti tutto in calendario per aggiungere al calendario i lavori confermati.',
         'Apri un’attività nel Calendario per cambiare data, note o lista delle operazioni, oppure per annullarla. Per cambiare la disposizione che applicherà, torna in Pianifica bozza, scegli Riporta nella bozza, poi rivedi l’attività e mettila di nuovo in calendario.',
-        'Spunta le operazioni per salvare i progressi. Una volta finito il lavoro, scegli Registra esecuzione, controlla data e quantità effettive se richieste, poi conferma. Cura e raccolta registrano il lavoro svolto. Disposizione, impianto e pacciamatura applicano la modifica pianificata per ciascuna attività.',
+        'Spunta le operazioni per salvare i progressi. Una volta finito il lavoro, scegli Registra esecuzione, nell’attività o sulla sua scheda nel calendario completo se è per oggi o in ritardo, controlla data e quantità effettive se richieste, poi conferma. Cura e raccolta registrano il lavoro svolto. Disposizione, impianto e pacciamatura applicano la modifica pianificata per ciascuna attività.',
         'Dall’elenco delle bozze puoi registrare un’intera bozza senza pianificazione.',
       ],
       keywords:
         'lavori calendario promemoria programma completamento lista checklist data irrigazione raccolta scadenze task',
     },
     preparation: {
-      title: 'Pianificare la preparazione della proda e le cure',
+      title: 'Pianificare la preparazione della proda',
       summary:
         'In Pianifica bozza, apri l’attività di preparazione della proda per controllare i tempi, la cronologia del terreno e l’eventuale suggerimento per un ammendante.',
       details: [
         'La data di preparazione vale per tutta la proda. Myco propone date da 10 a 15 giorni prima del primo trapianto con piante assegnate o, se non ci sono trapianti, della prima semina diretta con una data.',
         'Controlla l’ammendante proposto e la quantità stimata per la proda o l’area. Applica il suggerimento per aggiungere una voce modificabile alla lista delle operazioni, oppure scegli una categoria e inserisci la quantità.',
-        'Apri Manutenzione per consultare i consigli di irrigazione. Quando ci sono dati sufficienti, Myco può suggerire la prima data di irrigazione e stimare la quantità d’acqua per l’area.',
       ],
-      keywords: 'terreno preparazione ammendante compost letame concime dose irrigazione acqua operazioni',
+      keywords: 'terreno preparazione ammendante compost letame concime dose operazioni',
     },
     calendar: {
       title: 'Consultare il calendario e i periodi di raccolta',
       summary:
         'Il Calendario mostra il lavoro per data e permette di visitare l’orto nel tempo. Le indicazioni stagionali mostrano i periodi di coltivazione che si ripetono ogni anno nella regione.',
       details: [
-        'In Stato attuale, apri il Calendario, scegli una data o mostra la griglia mensile. Seleziona una voce per esaminare la versione pianificata o registrata. Il calendario di una proda include anche i lavori per tutto l’orto.',
+        'In Stato attuale, apri il Calendario e scegli una data nel campo o nel mese. Seleziona una voce per esaminare la versione pianificata o registrata. Il calendario di una proda include anche i lavori per tutto l’orto.',
         'Scegli Apri il calendario completo o Menu → Calendario. In Attività puoi filtrare per orto, proda, stato o attività. Usa Tutte le date, consulta il mese o scegli un giorno. L’elenco parte dalle date più recenti. In stagione di raccolta indica quali colture controllare per verificare la maturità.',
         'Nella scheda Attività, usa Pianifica attività per partire dalla data selezionata. Se non hai una bozza aperta, scegline una. Puoi rivedere il lavoro proposto o aggiungere un’attività.',
         'In Indicazioni stagionali, passa dalla vista mensile a quella annuale e filtra per coltura, varietà o attività. In questo orto limita l’elenco alle colture dell’orto. Se la tua regione non è coperta, scegli un calendario di riferimento disponibile.',
@@ -223,7 +222,7 @@ export const italianGuide = {
       details: [
         'Apri Note o aggiungi una nota dall’orto, da una proda, da un’area, da una compostiera o dal semenzaio. Scegli la data, il luogo ed eventualmente una categoria. Scrivi la nota e, se vuoi, scatta o scegli una foto.',
         'Usa i filtri del taccuino per trovare le osservazioni. Usa i comandi di modifica o eliminazione sulla nota. Il luogo registrato nella nota rimane visibile anche se l’elemento viene rimosso.',
-        'Apri la mappa dell’orto in Stato attuale e aggiungi una compostiera. Selezionala per vedere capacità e cronologia del riempimento, modificare i dati o rimuoverla. Scegli una percentuale e usa Salva livello di riempimento.',
+        'Apri la mappa dell’orto in Stato attuale e aggiungi una compostiera. Selezionala per vedere capacità e cronologia del riempimento, modificare i dati o rimuoverla. Scegli una percentuale e usa Salva livello di riempimento. Quello che succede a una compostiera si trova in Attività e nel Calendario, alla voce Compostiera.',
       ],
       keywords: 'diario taccuino osservazioni foto immagine fotocamera filtro compost compostiera riempimento capacità',
     },
@@ -232,11 +231,11 @@ export const italianGuide = {
       summary:
         'Il Catalogo è condiviso tra gli orti. Le sezioni Piante, Pacciamatura e Prodotti raccolgono i riferimenti usati nei piani e nei consigli. Gli amministratori del catalogo possono gestire le voci.',
       details: [
-        'Apri Menu → Catalogo. Cerca famiglie, colture, varietà, miscugli o materiali da pacciamatura. Segui i collegamenti alle voci correlate o usa Precedente e Successivo per scorrere l’elenco.',
+        'Apri Menu → Catalogo. Cerca famiglie, colture, varietà, miscugli o materiali da pacciamatura. Segui i collegamenti alle voci correlate o usa Precedente e Successiva per scorrere l’elenco.',
         'Le schede delle colture riportano le distanze e possono includere cure, profondità di impianto, consociazioni, rotazioni, periodi stagionali e preferenze lunari. Le colture possono riprendere le distanze della famiglia e le varietà le impostazioni della coltura.',
         'Gli amministratori usano le azioni disponibili per aggiungere, modificare o rimuovere le voci. I collegamenti ad altre voci possono impedirne la rimozione. Dopo aver salvato l’originale, usa il globo accanto a un campo per gestirne il testo in inglese e in italiano.',
         'Dove disponibile, la traduzione nella lingua dell’interfaccia compare sotto il testo originale quando è diversa. Gli amministratori possono aggiungere una foto a una varietà o a un prodotto.',
-        'Le disposizioni e le registrazioni conservano i riferimenti acquisiti al salvataggio. Per usare i riferimenti più recenti in una bozza, aggiorna i riferimenti nell’editor dell’area.',
+        'Le disposizioni e le registrazioni conservano i riferimenti acquisiti al salvataggio. Per usare i riferimenti più recenti della pacciamatura in una bozza, scegli Usa le impostazioni del catalogo sullo strato.',
       ],
       keywords:
         'catalogue scheda botanica specie varietà cultivar famiglia miscuglio amministratore traduzioni riferimenti',
@@ -244,15 +243,15 @@ export const italianGuide = {
     preferences: {
       title: 'Account, lingua e scorciatoie',
       summary:
-        'Apri Menu → Account per gestire la sessione e la lingua dell’interfaccia. Il pulsante del tema cambia l’aspetto su questo dispositivo.',
+        'Apri Menu → Account per gestire la password, la sessione e la lingua dell’interfaccia. Il pulsante del tema e la scelta del tema nel Menu cambiano l’aspetto su questo dispositivo.',
       details: [
-        'Accedi con email e password, oppure scegli Crea un account e segui le istruzioni per la conferma dell’indirizzo, se richiesta. Apri Account per vedere quale indirizzo stai usando o per uscire.',
-        'In Lingua dell’interfaccia, scegli English, Italiano o Usa la lingua del browser. La scelta vale per il tuo account. Il tema chiaro o scuro segue il dispositivo finché non ne scegli uno.',
+        'Accedi con l’email e la password che hai ricevuto; la prima volta Myco ti chiede di sceglierne una tua. Se la dimentichi, chiedi a chi ti ha dato accesso. Apri Account per vedere quale indirizzo stai usando, cambiare la password o uscire.',
+        'In Lingua dell’interfaccia, scegli English, Italiano o Usa la lingua del browser. La scelta vale per il tuo account. Il tema segue il dispositivo finché non scegli Chiaro o Scuro nel Menu o non premi il pulsante del tema. Scegli Come il dispositivo per tornare a seguirlo.',
         'Usa Ctrl/Cmd+Z per annullare e Ctrl/Cmd+Maiusc+Z o Ctrl+Y per ripetere. Gli editor dell’orto e della proda conservano fino a 20 modifiche ciascuno finché rimangono aperti. Una nuova modifica azzera le azioni da ripetere.',
         'Con il disegno attivo, usa le frecce per selezionare, Invio per aprire ed Esc per deselezionare. Usa Ctrl/Cmd+C e Ctrl/Cmd+V per copiare e incollare prode o aree. Puoi incollare un’area in un’altra proda dello stesso orto se c’è spazio. Canc o Backspace elimina la proda selezionata nell’editor dell’orto. Tra le piante di un trapianto, le frecce passano dall’una all’altra.',
       ],
       keywords:
-        'accesso registrazione login logout preferenze interfaccia inglese italiano tema chiaro scuro tastiera annulla ripeti copia incolla',
+        'accesso registrazione password dimenticata login logout preferenze interfaccia inglese italiano tema chiaro scuro tastiera annulla ripeti copia incolla',
     },
   } satisfies Record<keyof typeof englishGuide.topics, GuideTopic>,
 };

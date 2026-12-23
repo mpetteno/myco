@@ -170,15 +170,20 @@ when focusing an area. A bed opens with no area selected. Click or tap an area
 on the bed to open its controls from any bed tab.
 Selection, resize controls, measurement warnings and save feedback do not resize
 or recenter the canvas. Focused areas keep their camera during edits and resize previews.
-**Advice** opens Suggestions separately from Areas, Summary and bed Settings.
-Suggestions retain their planning date across panels and apply only when chosen.
+**Advice** opens separately from Areas, Summary and bed Settings.
+It keeps its planning date across panels, and a suggestion applies only when chosen.
 
 The side panel is one reducer (`layout-editor/bed/utils/bedPanel.ts`): its tool
 (Summary, Settings, an area's fields or Advice), whether it is open, closed or
 follows the screen width, and the advice view; `bedPanelView` gives everything
 the page reads from it. Pressing the tool that shows closes the panel. Selecting
 an area on the canvas opens its fields, but not on a phone, over Advice or while
-the draft history covers the panel.
+the draft history covers the panel; there the help of the drawing does not
+promise that Enter opens them (`choosingOpensFields`). The area chosen is read
+aloud ("Area 2 selected: Carrot, 2 rows"), as is a bed on the garden's drawing
+(`SelectionStatus`).
+The removals of the bed editor, each with its Undo message and the place of the
+focus, are in `useBedRemovals.ts`.
 Every deselection (Escape, Delete, Undo, Redo, removing every area) leaves an
 area's fields for the Summary, so the arrow keys to another area never bring
 them back. The plan, its Undo history (the last 20 steps), the selected area,

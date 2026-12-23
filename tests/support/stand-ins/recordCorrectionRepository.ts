@@ -51,6 +51,10 @@ export const saveRecord: typeof Real.saveRecord = async (gardenId, record, chang
     sourceVersion: 1,
     recordedAt: stored?.recordedAt ?? '2026-11-16T12:00:00Z',
     scene: clone(scene),
+    composterChange: stored?.composterChange && {
+      ...stored.composterChange,
+      ...((details.title !== stored.title || details.notes !== stored.notes) && { reworded: true }),
+    },
   } as RecordWithScene;
   data.records = [...(data.records ?? []).filter((item) => item.id !== recordId), corrected];
   answer('saveCorrection', recordFailure);

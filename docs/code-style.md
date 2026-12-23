@@ -361,7 +361,11 @@ not add them. [lint: `file-layout/blank-lines`, which fixes it]
   focus goes to the first field in error, whose error the person is told;
   only when the app marked none, to the first field the browser would
   refuse (the two differ where the app snaps a size to its grid). Only what no single field explains
-  is an `ErrorText` beside the button. A number that is taken at each key, with
+  is an `ErrorText` beside the button. A form whose fields carry their rules
+  themselves (`required`, `min`, `max`, `step`), as the catalogue's do, is a
+  `CheckedForm` with the `check` of `useFieldCheck`: its submit asks
+  `check.passes()`, and each wrong field says why in the app's language, with
+  no `error` prop of its own. A number that is taken at each key, with
   no submit, is a `LiveNumberField`: it keeps the text being typed, takes no text
   that is not a number yet, and shows and announces its error once the field is
   left and the press that left it has ended. A button that belongs to one field goes in as
@@ -391,7 +395,8 @@ not add them. [lint: `file-layout/blank-lines`, which fixes it]
   after the leave prompt, so its modal dialog never stays open inside a
   hidden screen (`ScreenShownScope`). [`sheet-leave.test.mjs`]
 - A button that shows only an icon is the kit's `IconButton`: its `label`
-  is required, and is the name a screen reader says and the tooltip. A
+  is required, and is the name a screen reader says and the tooltip, which
+  adds the keys given in `shortcut`. A
   button whose action takes time gets `busy` while it runs and a
   `busyLabel` ("Saving…"): the kit's `Button` then cannot be pressed again,
   shows the label and announces it. A way to another page or section, and a
@@ -403,10 +408,17 @@ not add them. [lint: `file-layout/blank-lines`, which fixes it]
   for a choice that is on. Each look
   of `Button` is one row of the table at the top of its file. A row of a
   list that is pressed as a whole is `ListRow`: a `title` and a line of
-  `detail`, with `aria-pressed` on the chosen one. A line that says what is
+  `detail`, with `aria-current` and a `mark` in words on what is open now. A line that says what is
   happening or what was done is `StatusText`; with `alert` it says what went
-  wrong. It stays in the page while it is empty, so its text is announced
-  when it arrives. [`buttons.test.mjs`, `buttons-types.tsx`]
+  wrong. It stays in the page while it is empty (`empty:sr-only`, never
+  `empty:hidden`), so its text is announced when it arrives: write
+  `<StatusText>{saved && t(…)}</StatusText>`, not the line only once there is
+  something to say. [`buttons.test.mjs`, `buttons-types.tsx`]
+- What opens or moves after an awaited answer checks first that the person is
+  still where they asked: `watchScreen()` (`shared/ui/screenInFront.ts`)
+  before the wait, the check it returns after it. A button switched off
+  during the wait loses the focus, in a browser: a `Sheet` gives it back by
+  itself, and a panel whose controls go off together uses `useFocusKept`.
 - A question asked before something that cannot be taken back is the kit's
   `ConfirmSheet`: an alert dialog whose title is the question and whose
   content says what the action does. The action comes first and the way
@@ -421,7 +433,14 @@ not add them. [lint: `file-layout/blank-lines`, which fixes it]
   the screen that closes it stops drawing it. The bed inspector alone stays
   drawn while closed on a wide window, inside a hidden wrapper of its own,
   so that what was typed in it stays (`InspectorPanel`). A panel that
-  must stay a panel on a phone uses `SidebarPanel`. A screen that puts new
+  must stay a panel on a phone uses `SidebarPanel`. Both ask first when a form
+  inside has changes. A panel closes with "Close", whose spoken name adds the
+  panel's title, and gives the focus back to what opened it, or to the drawing
+  (`useFocusReturn`); on a phone the page has its Back. A form whose value
+  changes under it, as with Undo, keeps a field that is still being typed
+  (`followed` in `savedSizes.ts`). An action given to `requestLeave` may run
+  after a save, in a later render: it reads what it needs then (`useLatest`),
+  and closes a panel by name rather than toggling it. A screen that puts new
   content where the old was calls `scrollPanelTop(element)`, which shows the
   top of what scrolls around the element: the page, a sidebar, or a sheet
   that fills a phone. It does not find a sheet drawn as a panel. `Sheet` and
@@ -435,7 +454,8 @@ not add them. [lint: `file-layout/blank-lines`, which fixes it]
   removed"), how to take it back, and what gets the focus then. The screen
   calls `dismiss` when another change makes that Undo mean something else,
   and passes `visible` false while it is not shown: the message goes when
-  its screen is left.
+  its screen is left. In a list the focus goes to the item after the removed
+  one, the one before it, or the Add button (`listItemFocus.ts`).
   The shell holds the message (`UndoToastHost`), and the `Sheet` opened last
   draws it, so it is never under a pop-up. [`undo-toast.test.mjs`]
 - These parts are the one way to draw what they draw. A new file has no
@@ -451,8 +471,8 @@ not add them. [lint: `file-layout/blank-lines`, which fixes it]
 - A page header that ends with the theme chip and the menu draws
   `shared/navigation/HeaderMenu.tsx`. Three place the two themselves: the
   sign-in shell, whose menu is optional; a phone's full sheet, whose menu
-  comes from its scope; and the wide workspace header, which moves the chip
-  into the menu on a narrow window.
+  comes from its scope; and the wide workspace header, which leaves the chip
+  out on a narrow window, as the menu holds the themes.
 - A component gets its data and its actions as props, or reads server data
   through a query hook. It does not import a repository: loading and saving
   follow [State](#state).

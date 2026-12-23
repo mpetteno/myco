@@ -55,7 +55,7 @@ function shown(element) {
   return [...off.classList].some((name) => /^lg:(flex|contents)$/.test(name)) ? 'large' : 'never';
 }
 
-test('Hide controls closes a sidebar and gives the focus to the control it names', async () => {
+test('Close closes a sidebar and gives the focus to the control it names', async () => {
   showOn('wide');
   let closed = 0;
   await render(
@@ -73,8 +73,11 @@ test('Hide controls closes a sidebar and gives the focus to the control it names
   const panel = document.getElementById('panel');
   assert.equal(panel.tagName, 'ASIDE');
   assert.equal(panel.querySelector('h2').textContent, 'Calendar');
-  assert.equal(panel.querySelector('[role="region"]').getAttribute('aria-label'), 'Calendar');
-  await press(labelled('Hide controls', panel));
+  // Its own landmark has the name: the part that scrolls is a group in it, not a second one.
+  assert.equal(panel.querySelector('[role="region"]'), null);
+  assert.equal(panel.querySelector('[data-panel-scroll][role="group"]').getAttribute('aria-label'), 'Calendar');
+  assert.equal(labelled('Close', panel).getAttribute('aria-label'), 'Close Calendar');
+  await press(labelled('Close', panel));
   assert.equal(closed, 1);
   assert.equal(document.activeElement.id, 'opener');
 });
@@ -94,15 +97,16 @@ test('a sidebar that may not be closed has its control off, on a wide screen and
   );
   showOn('wide');
   await render(sidebar);
-  assert.equal(labelled('Hide controls').disabled, true);
+  assert.equal(labelled('Close').disabled, true);
 
   showOn('phone');
   await render(null);
   await render(sidebar);
   const page = document.querySelector('dialog[open]');
   assert.equal(page.dataset.phoneOverlay, 'full', 'a phone shows the sidebar as a page');
-  assert.equal(page.querySelector('aside').id, 'panel');
-  assert.equal(labelled('Hide controls', page).disabled, true, 'Back carries the words of the control');
+  assert.ok(page.querySelector('#panel'));
+  assert.equal(page.querySelector('aside'), null, 'the page has its title: no landmark repeats it');
+  assert.equal(labelled('Close', page).disabled, true, 'Back carries the words of the control');
   assert.equal(closed, 0);
 });
 
@@ -161,7 +165,7 @@ test('on a phone the bed inspector is a page while open and is not there otherwi
   }
 });
 
-test('a sidebar shows its subtitle under the title, or its controls before Hide controls', async () => {
+test('a sidebar shows its subtitle under the title, or its controls before Close', async () => {
   const sidebar = (header) =>
     h(m.EditorSidebar, { id: 'panel', title: 'Draft history', focusTarget: 'opener', onClose() {}, header }, 'text');
   const after = (first, second) => first.compareDocumentPosition(second) === 4;
@@ -171,17 +175,17 @@ test('a sidebar shows its subtitle under the title, or its controls before Hide 
   const top = document.querySelector('#panel header');
   const [title, subtitle] = [top.querySelector('h2'), top.querySelector('p')];
   assert.equal(subtitle.textContent, 'Spring');
-  assert.ok(after(title, subtitle) && after(subtitle, labelled('Hide controls', top)));
+  assert.ok(after(title, subtitle) && after(subtitle, labelled('Close', top)));
 
   await render(sidebar(h('button', { id: 'refresh' }, 'Refresh')));
   const refresh = document.getElementById('refresh');
   assert.ok(top.contains(refresh), 'controls sit in the header');
-  assert.ok(after(top.querySelector('h2'), refresh) && after(refresh, labelled('Hide controls', top)));
+  assert.ok(after(top.querySelector('h2'), refresh) && after(refresh, labelled('Close', top)));
 
   await render(sidebar(false));
   assert.deepEqual(
     [...top.querySelectorAll('h2, p, button')].map((item) => item.textContent),
-    ['Draft history', 'Hide controls'],
+    ['Draft history', 'Close'],
   );
 
   showOn('phone');
@@ -190,7 +194,7 @@ test('a sidebar shows its subtitle under the title, or its controls before Hide 
     await render(sidebar(header));
     const page = document.querySelector('dialog[open]');
     const line = [...page.querySelectorAll('p, button')].find((item) => item.textContent === 'Spring');
-    assert.ok(after(page.querySelector('h2'), line) && after(line, page.querySelector('aside')), 'above the content');
+    assert.ok(after(page.querySelector('h2'), line) && after(line, page.querySelector('#panel')), 'above the content');
   }
 });
 
@@ -224,6 +228,46 @@ test('a sidebar is a page on a phone, and a panel that must stay a panel says so
   await render(h(m.SidebarPanel, { ...props, onClose: () => closed++ }, 'text'));
   assert.equal(document.querySelector('dialog'), null);
   assert.equal(document.getElementById('panel').tagName, 'ASIDE');
-  await press(labelled('Hide controls'));
+  await press(labelled('Close'));
   assert.equal(closed, 1);
+});
+
+test('a sidebar that goes with the focus inside it gives the focus to its control, or to the drawing', async () => {
+  showOn('wide');
+  const page = (open, disabled = false) =>
+    h(
+      'div',
+      null,
+      h('button', { id: 'opener', disabled }, 'Settings'),
+      h('div', { id: 'drawing', 'data-editor-drawing': '', tabIndex: 0 }),
+      h('button', { id: 'elsewhere' }, 'Other'),
+      open &&
+        h(
+          m.EditorSidebar,
+          { id: 'panel', title: 'Settings', focusTarget: 'opener', onClose() {} },
+          h('button', { id: 'save' }, 'Save'),
+        ),
+    );
+  const openWithFocus = async (id) => {
+    await render(page(true));
+    await act(async () => document.getElementById(id).focus());
+  };
+  await openWithFocus('save');
+  await render(page(false));
+  assert.equal(document.activeElement.id, 'opener');
+
+  // The button lost the focus when it was disabled for its save, before the panel closed.
+  await openWithFocus('save');
+  await act(async () => document.activeElement.blur());
+  await render(page(false));
+  assert.equal(document.activeElement.id, 'opener');
+
+  // The control waits for the save that closed the panel.
+  await openWithFocus('save');
+  await render(page(false, true));
+  assert.equal(document.activeElement.id, 'drawing');
+
+  await openWithFocus('elsewhere');
+  await render(page(false));
+  assert.equal(document.activeElement.id, 'elsewhere', 'a focus outside the panel is left where it is');
 });

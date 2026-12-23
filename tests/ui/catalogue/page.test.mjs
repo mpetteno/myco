@@ -4,19 +4,21 @@ import { test } from 'node:test';
 import {
   act,
   alertText,
+  AppShell,
   button,
   CataloguePage,
   change,
   click,
   clickBack,
   createElement,
+  entryTitle,
   fixture,
-  AppShell,
-  SeasonalGuidance,
   open,
-  root,
   openFromMenu,
+  root,
+  SeasonalGuidance,
   showCatalogueSection,
+  shownAll,
 } from '../../support/ui/catalogue.mjs';
 import { queries } from '../../support/ui/dom.mjs';
 
@@ -79,7 +81,7 @@ test('catalogue is available before creating a garden', async () => {
   assert.equal(button('Plant catalogue'), undefined);
   assert.equal(button('Mulch catalogue'), undefined);
   assert.equal(button('Catalogue'), undefined);
-  assert.ok(button('App menu'));
+  assert.ok(button('Menu'));
   await openFromMenu('Catalogue');
   assert.ok(document.querySelector('[aria-label="Catalogue groups"]'));
   await clickBack('Back to gardens');
@@ -122,14 +124,14 @@ test("a calendar's address shows the gardens once they have loaded without an op
 
 test('Help is available without a garden and its search and index find and focus topics', async () => {
   await open(AppShell, {}, withStore(null));
-  const menu = button('App menu');
-  await click('App menu');
+  const menu = button('Menu');
+  await click('Menu');
   await click('Help');
   const page = document.querySelector('[data-workspace-screen="help"]');
   const index = page.querySelector('nav');
   const indexToggle = page.querySelector('button[aria-controls="guide-topic-list"]');
   const topics = index.querySelectorAll('button').length;
-  assert.ok(page.querySelector('aside').contains(index));
+  assert.equal(page.querySelector('aside'), null, 'the index is one landmark, not two of the same name');
   assert.equal(page.querySelector('[data-page-scroll]').contains(index), false);
   assert.match(page.querySelector('section').textContent, /garden planner and work log.*Actual state.*Record done/s);
   assert.equal(document.activeElement, page.querySelector('h1'));
@@ -150,7 +152,7 @@ test('Help is available without a garden and its search and index find and focus
   await click('Clear search');
   assert.equal(page.querySelectorAll('nav button').length, topics);
   assert.equal(document.activeElement, document.getElementById('guide-search'));
-  await click('Back to previous screen');
+  await click('Back to gardens');
   assert.equal(document.querySelector('[data-workspace-screen="help"]'), null);
   assert.equal(document.activeElement, menu);
   assert.ok(button('Create a garden'));
@@ -162,11 +164,11 @@ test('opening Help keeps an unsaved catalogue form and the original navigation g
   await click('Edit');
   await change('catalogue-entry-name', 'Unsaved family');
   const field = document.getElementById('catalogue-entry-name');
-  await click('App menu');
+  await click('Menu');
   await click('Help');
   assert.equal(document.querySelector('dialog'), null);
   assert.ok(field.closest('[inert]'));
-  await click('Back to previous screen');
+  await click('Back to catalogue');
   assert.equal(document.getElementById('catalogue-entry-name'), field);
   assert.equal(field.value, 'Unsaved family');
   assert.equal(data.writes.length, 0);
@@ -282,7 +284,7 @@ test('readers see the whole page without editing or saving controls', async () =
   assert.equal(document.querySelectorAll('h4').length, 6);
   assert.equal(button('Save'), undefined);
   assert.equal(button('Add companion'), undefined);
-  assert.ok([...document.querySelectorAll('form input,form select,form textarea')].every((field) => field.disabled));
+  assert.equal(shownAll('form').length, 0);
 });
 
 test('monthly calendar searches and filters crops, handles winter windows and shows cultivar overrides', async () => {
@@ -481,9 +483,8 @@ test('read-only family, mixture and mulch details preserve access without save a
   for (const section of ['families', 'seed_mixtures', 'materials']) {
     await showCatalogueSection(section);
     await click('View');
-    assert.ok(document.querySelector('form'));
-    assert.equal(document.querySelector('button[type="submit"]'), null);
-    assert.ok([...document.querySelectorAll('form input, form select')].every((field) => field.matches(':disabled')));
+    assert.equal(shownAll('form').length, 0);
+    assert.ok(entryTitle());
     await click('Back to catalogue');
   }
   assert.equal(globalThis.__fixture.writes.length, 0);
@@ -808,5 +809,108 @@ test('a family saved on its detail page while the catalogue cannot be read again
     data.writes.map((write) => write.current?.version),
     [1, 2],
     'the second save names the version the first one made',
+  );
+});
+
+test("a mixture's page is titled with its name", async () => {
+  await open(CataloguePage, { onBack() {} });
+  await showCatalogueSection('seed_mixtures');
+  await click('Edit Cover mix');
+  const title = () => [...document.querySelectorAll('h3')].find((item) => !item.closest('[hidden]')).textContent;
+  assert.equal(title(), 'Cover mix');
+  await click('Back to catalogue');
+  await click('Add seed mixture');
+  assert.equal(title(), 'Add seed mixture');
+});
+
+test("a calendar's code the database would refuse is explained at its field and not sent", async () => {
+  const data = fixture();
+  await open(SeasonalGuidance, {}, data);
+  await click('Calendar profiles');
+  await click('Add entry');
+  await change('reference-name', 'North');
+  const field = () => document.getElementById('reference-code');
+  const described = () =>
+    (field().getAttribute('aria-describedby') ?? '')
+      .split(' ')
+      .map((id) => document.getElementById(id)?.textContent)
+      .join(' ');
+  for (const wrong of ['North Italy', '1north', 'Nord', 'a'.repeat(65)]) {
+    await change('reference-code', wrong);
+    await click('Save entry');
+    assert.equal(data.writes.length, 0, wrong);
+    assert.equal(field().getAttribute('aria-invalid'), 'true', wrong);
+    assert.match(described(), /small letters, numbers, _ and -/i, wrong);
+    assert.equal(document.activeElement, field(), 'the field to correct has the focus');
+  }
+  await change('reference-code', 'north-italy_2');
+  assert.notEqual(field().getAttribute('aria-invalid'), 'true', 'a code put right is not refused any more');
+  await click('Save entry');
+  assert.equal(data.writes.at(-1).details.code, 'north-italy_2');
+});
+
+test("the region's own calendar chosen again is still the region's", async () => {
+  const data = fixture();
+  data.references.calendar_profiles.push({ id: 'other', name: 'Alps', code: 'alps', notes: '', version: 1 });
+  const location = { countryCode: 'IT', regionCode: 'IT-25', displayName: 'Lombardia' };
+  await open(SeasonalGuidance, { garden: { dimensions: { widthCm: 500, lengthCm: 500 }, beds: [], location } }, data);
+  await change('growing-profile', 'other');
+  assert.match(document.body.textContent, /Reference calendar/);
+  await change('growing-profile', 'calendar');
+  assert.doesNotMatch(document.body.textContent, /Reference calendar/);
+  assert.match(document.body.textContent, /Lombardia/);
+});
+
+test('the buttons that repeat in a list say what they act on', async () => {
+  const data = fixture();
+  await open(CataloguePage, { onBack() {} }, data);
+  await showCatalogueSection('plant_cultivars');
+  assert.ok(button('Edit Crimson Sweet'));
+  await showCatalogueSection('mulch_categories');
+  assert.ok(button('Edit Organic'));
+  await open(SeasonalGuidance, { onPlan() {} }, fixture());
+  await change('growing-month', '4');
+  assert.ok(button('View details of Watermelon'));
+  assert.ok(button('Plan an activity for Watermelon'));
+});
+
+test('notes have several lines in every form of the catalogue', async () => {
+  await open(CataloguePage, { onBack() {} });
+  const forms = [
+    ['families', 'Edit Cucurbitaceae', 'catalogue-entry-notes'],
+    ['seed_mixtures', 'Edit Cover mix', 'mixture-notes'],
+    ['materials', 'Edit Straw', 'mulch-type-notes'],
+  ];
+  for (const [section, open_, notes] of forms) {
+    await showCatalogueSection(section);
+    await click(open_);
+    assert.equal(document.getElementById(notes).tagName, 'TEXTAREA', section);
+    await click('Back to catalogue');
+  }
+  await showCatalogueSection('mulch_categories');
+  await click('Add entry');
+  assert.equal(document.getElementById('reference-notes').tagName, 'TEXTAREA', 'mulch_categories');
+});
+
+test('a refused calendar code takes the words of the last save away', async () => {
+  await open(SeasonalGuidance, {}, fixture());
+  await click('Calendar profiles');
+  await click('Add entry');
+  await change('reference-name', 'North');
+  await change('reference-code', 'north');
+  await click('Save entry');
+  assert.match(document.body.textContent, /Catalogue saved\./);
+  await change('reference-code', 'North Italy');
+  await click('Save entry');
+  assert.doesNotMatch(document.body.textContent, /Catalogue saved\./);
+});
+
+test('the calendars to choose from follow the alphabet', async () => {
+  const data = fixture();
+  data.references.calendar_profiles.push({ id: 'alps', name: 'Alps', code: 'alps', notes: '', version: 1 });
+  await open(SeasonalGuidance, {}, data);
+  assert.deepEqual(
+    [...document.getElementById('growing-profile').options].map((option) => option.textContent),
+    ['Alps', 'Italy'],
   );
 });

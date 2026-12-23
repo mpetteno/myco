@@ -1,7 +1,7 @@
 /*
  * Who a garden's owner shares it with, and the changes to it: the editors read through their
- * query while the screen is shown, an editor added by email or one removed through useSave, and
- * the list read again after the change, as Refresh reads it, so a failed read after either shows
+ * query while the screen is shown, an editor added by email through useSave, one removed through
+ * the question's own save, and the list read again after the change, as Refresh reads it, so a failed read after either shows
  * until a read answers. A read the store makes on its own fails quietly while a list is shown,
  * and the list on screen stays while it is read again. Only the owner reads it. See
  * docs/sharing.md.
@@ -18,9 +18,6 @@ import { toDataError } from '@/shared/errors/dataError';
 import { useSave } from '@/shared/hooks/useSave';
 import type { TranslationKey } from '@/shared/i18n/i18n';
 import { ScreenShownScope } from '@/shared/navigation/ScreenShownScope';
-
-// A change to who may edit: an editor added by email, or one removed.
-type AccessChange = { readonly email: string } | { readonly userId: string };
 
 /** The editors once read, the state of their read and of a change, and the changes. */
 export type GardenSharing = {
@@ -39,6 +36,7 @@ export type GardenSharing = {
   readonly typeEmail: (email: string) => void;
   /** Adds the editor whose email is typed; the field empties once they are added. */
   readonly add: () => Promise<void>;
+  /** Removes an editor and answers once the list was read again. Rejects when the removal is refused. */
   readonly remove: (userId: string) => Promise<void>;
   /** Reads the list again after it could not be read. */
   readonly retry: () => void;
@@ -50,14 +48,12 @@ export function useGardenSharing(gardenId: string, isOwner: boolean): GardenShar
   const read = useQuery({ ...membersQuery(gardenId), enabled: isOwner && shown });
   const [email, setEmail] = useState('');
   const [notice, setNotice] = useState<TranslationKey>();
-  const access = useSave<AccessChange, void>({
+  const access = useSave<string, void>({
     name: 'garden sharing',
-    save: async (wanted) => {
-      if ('email' in wanted) {
-        await shareGarden(gardenId, wanted.email);
-        setEmail('');
-      } else await unshareGarden(gardenId, wanted.userId);
-      setNotice('email' in wanted ? 'editor.editorAdded' : 'editor.accessRemoved');
+    save: async (added) => {
+      await shareGarden(gardenId, added);
+      setEmail('');
+      setNotice('editor.editorAdded');
     },
   });
   const readList = () => client.refetchQueries({ queryKey: membersKey(gardenId), exact: true }, { throwOnError: true });
@@ -69,14 +65,26 @@ export function useGardenSharing(gardenId: string, isOwner: boolean): GardenShar
   const askedFailure = read.isError ? (rereading.failure ?? refreshing.failure) : undefined;
   const readFailure = read.isError && read.data === undefined && !read.isFetching ? toDataError(read.error) : undefined;
 
-  async function change(wanted: AccessChange) {
-    if (access.pending || rereading.pending) return;
+  // A change starts without what the last one said.
+  function startChange() {
     access.clear();
     rereading.clear();
     refreshing.clear();
     setNotice(undefined);
-    const outcome = await access.run(wanted);
+  }
+
+  async function add() {
+    if (access.pending || rereading.pending) return;
+    startChange();
+    const outcome = await access.run(email);
     if (outcome.status === 'saved') await rereading.run();
+  }
+
+  async function remove(userId: string) {
+    startChange();
+    await unshareGarden(gardenId, userId);
+    setNotice('editor.accessRemoved');
+    await rereading.run();
   }
 
   return {
@@ -87,8 +95,8 @@ export function useGardenSharing(gardenId: string, isOwner: boolean): GardenShar
     notice,
     email,
     typeEmail: (typed) => setEmail(typed),
-    add: () => change({ email }),
-    remove: (userId) => change({ userId }),
+    add,
+    remove,
     retry: () => {
       access.clear();
       rereading.clear();

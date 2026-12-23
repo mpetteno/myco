@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef } from 'react';
 import type { ReactNode } from 'react';
 
 import type { CalendarEntry } from '@/domain/calendar/calendarEntries';
+import { recordWords } from '@/domain/records/composterChange';
 import { compareRecords } from '@/domain/records/records';
 import { useCalendarFilters } from '@/features/actual-state/hooks/useCalendarFilters';
 import type { CalendarFilterValues } from '@/features/actual-state/hooks/useCalendarFilters';
@@ -16,6 +17,7 @@ import { shownScene } from '@/features/actual-state/utils/shownState';
 import { HarvestAgenda } from '@/features/calendar/components/HarvestAgenda';
 import { useHarvestCalendar } from '@/features/calendar/hooks/useHarvestCalendar';
 import { useSignedInUser } from '@/shared/account/SessionProvider';
+import { useFocusKept } from '@/shared/hooks/useFocusKept';
 import { useToday } from '@/shared/hooks/useToday';
 import type { Translator } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
@@ -49,6 +51,7 @@ export function GardenCalendar({ source, status, navigation, panel, selectionAct
   const userId = useSignedInUser().id;
   const { visible, busy, refreshing, historyReady } = status;
   const content = useRef<HTMLDivElement>(null);
+  useFocusKept(content, busy);
   const hasForm = !!form;
   const today = useToday();
   const day = shownState.date;
@@ -88,7 +91,8 @@ export function GardenCalendar({ source, status, navigation, panel, selectionAct
   const selectedEntry = daily.find((entry) =>
     record ? entry.record?.id === record.id : activity && entry.activity?.id === activity.id,
   );
-  const selectionTitle = selectedEntry?.title ?? record?.title ?? activity?.title ?? '';
+  const recordTitle = record && recordWords(record, { t, locale }).title;
+  const selectionTitle = selectedEntry?.title ?? recordTitle ?? activity?.title ?? '';
   const layout = shownScene(shownState);
   const showActions =
     selectionActions && (record || (shownState.kind === 'planned' && (activity?.status === 'planned' || layout)));

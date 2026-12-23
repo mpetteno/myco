@@ -55,10 +55,9 @@ export function PlantCataloguePanel({ section }: { section: PlantListKind }) {
         }}
       />
     );
-  if (view.kind === 'editor')
+  if (view.kind === 'editor' && isAdmin)
     return (
       <PlantEntryForm
-        readOnly={!isAdmin}
         kind={section === 'families' ? 'family' : 'crop'}
         families={data.families}
         current={view.editor.current}

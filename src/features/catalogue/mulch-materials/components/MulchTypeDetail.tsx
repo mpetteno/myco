@@ -5,6 +5,7 @@ import { entriesBeside } from '@/features/catalogue/utils/catalogueList';
 import { useWorkspaceNavigation } from '@/shared/navigation/workspaceNavigationContext';
 
 import { MulchTypeForm } from './MulchTypeForm';
+import { MulchTypeReading } from './MulchTypeReading';
 
 type Props = {
   catalogue: MulchCatalogue;
@@ -15,7 +16,7 @@ type Props = {
   onSaved: (entry: MulchType, readAgain: boolean) => void;
 };
 
-/** A material's form, with links to the previous and next material of its group. */
+/** A material's page, the form for an administrator and text for a reader, with links to the previous and next of its group. */
 export function MulchTypeDetail({ catalogue, detail, readOnly, onOpen, onCancel, onSaved }: Props) {
   const navigation = useWorkspaceNavigation();
   const { previous, next } = entriesBeside(detail, catalogue.types);
@@ -23,21 +24,26 @@ export function MulchTypeDetail({ catalogue, detail, readOnly, onOpen, onCancel,
     const action = () => onOpen({ current: item, sequence: detail.sequence, key: item.id });
     navigation.requestLeave(action);
   }
+  const links =
+    detail.current && detail.sequence.length ? (
+      <CatalogueSiblingNavigation
+        onPrevious={previous ? () => open(previous) : undefined}
+        onNext={next ? () => open(next) : undefined}
+      />
+    ) : undefined;
+  if (readOnly)
+    return (
+      detail.current && (
+        <MulchTypeReading catalogue={catalogue} material={detail.current} onBack={onCancel} navigation={links} />
+      )
+    );
   return (
     <MulchTypeForm
       key={detail.key}
-      readOnly={readOnly}
       catalogue={catalogue}
       current={detail.current}
       onCancel={onCancel}
-      navigation={
-        detail.current && detail.sequence.length ? (
-          <CatalogueSiblingNavigation
-            onPrevious={previous ? () => open(previous) : undefined}
-            onNext={next ? () => open(next) : undefined}
-          />
-        ) : undefined
-      }
+      navigation={links}
       onSaved={onSaved}
     />
   );

@@ -7,7 +7,10 @@
 import type { SeedbedEvent } from '@/domain/seedbed/recordedSeedbed';
 import { SeedbedEventDetails } from '@/features/seedbed/components/SeedbedEventDetails';
 import { useGardenSeedbed } from '@/features/seedbed/hooks/useGardenSeedbed';
+import type { GardenSeedbed } from '@/features/seedbed/hooks/useGardenSeedbed';
+import type { TranslationKey } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
+import { StatusText } from '@/shared/ui/StatusText';
 
 export function SeedbedRecordPreview({
   gardenId,
@@ -26,8 +29,14 @@ export function SeedbedRecordPreview({
       {event ? (
         <SeedbedEventDetails event={event} />
       ) : (
-        <p role="status">{t(events || !read.reading ? 'seedbed.recordedLoadFailed' : 'workspace.readingVersion')}</p>
+        <StatusText alert={read.failed && !read.reading}>{t(missingText(read))}</StatusText>
       )}
     </div>
   );
+}
+
+// Why no event shows: the seedbed is being read, could not be, or was and has none of this activity.
+function missingText({ reading, failed }: GardenSeedbed): TranslationKey {
+  if (reading) return 'seedbed.loadingRecorded';
+  return failed ? 'seedbed.recordedLoadFailed' : 'seedbed.recordGone';
 }

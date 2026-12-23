@@ -22,7 +22,6 @@ type Parts = Pick<
   | 'bedOpened'
   | 'clearError'
   | 'draftEditor'
-  | 'gardenView'
   | 'leaveFullCalendar'
   | 'openFullCalendar'
   | 'page'
@@ -114,10 +113,7 @@ export function useWorkspaceMoves(workspace: Parts, { actualState, choice }: Mov
 
   function planFromFullCalendar(date: string, title?: string) {
     if (workspace.savedDraft()) {
-      const bedId =
-        workspace.page === 'drafts' && workspace.gardenView === 'layout'
-          ? (draftEditor.current?.getEditingBedId?.() ?? undefined)
-          : undefined;
+      const bedId = workspace.page === 'drafts' ? (draftEditor.current?.getEditingBedId?.() ?? undefined) : undefined;
       choice.openDraftDialog('plan', { date, bedId, title, surface: 'fullCalendar', manualDate: date });
     } else {
       send({ type: 'planRequested', date, title });

@@ -7,6 +7,7 @@ import { PhoneNoteActions } from '@/features/notes/components/PhoneNoteActions';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { EditorSidebar } from '@/shared/ui/EditorSidebar';
+import { StatusText } from '@/shared/ui/StatusText';
 
 type Props = { composter: Composter };
 
@@ -16,7 +17,7 @@ export function ShownComposter({ composter }: Props) {
   const shown = useActualStateShown();
   const commands = useActualStateCommands();
   const { shownState, screen, composters } = shown.props;
-  const { recorded, openNotes } = shown;
+  const { recorded, openNotes, panels } = shown;
   const target = { kind: 'composter', id: composter.id, label: composter.name } as const;
   return (
     <EditorSidebar
@@ -26,6 +27,7 @@ export function ShownComposter({ composter }: Props) {
       focusTarget={gardenCanvasId}
       onClose={commands.closeComposter}
     >
+      <StatusText>{panels.composterSaved ? t('composter.composterSaved') : ''}</StatusText>
       {openNotes &&
         (screen.phoneLayout && composters.onNotes ? (
           <PhoneNoteActions onOpen={composters.onNotes} target={target} />

@@ -24,21 +24,15 @@ export function DraftPlanStatus({ status }: { status: PlanStatusPart }) {
         />
       )}
       {error && (hasRemovals || pendingRefresh) && <PlanError error={error} busy={busy} reload={reload} />}
-      {status.saved && !pendingRefresh && !hasRemovals && (
-        <p role="status" className="text-sm">
-          {t('planning.removalSaved')}
-        </p>
-      )}
-      {status.activityNotice && (
-        <p role="status" className="text-sm">
-          {status.activityNotice}
-        </p>
-      )}
-      {status.unplannedTitle && (
-        <p role="status" className="text-sm">
-          {t('planning.activityUnplanned', { activity: status.unplannedTitle })}
-        </p>
-      )}
+      <p role="status" className="text-sm empty:sr-only">
+        {status.saved && !pendingRefresh && !hasRemovals && t('planning.removalSaved')}
+      </p>
+      <p role="status" className="text-sm empty:sr-only">
+        {status.activityNotice}
+      </p>
+      <p role="status" className="text-sm empty:sr-only">
+        {status.unplannedTitle && t('planning.activityUnplanned', { activity: status.unplannedTitle })}
+      </p>
       {pendingRefresh && !reload && (
         <div className="inline-block">
           <Button

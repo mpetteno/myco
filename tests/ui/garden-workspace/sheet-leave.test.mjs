@@ -207,7 +207,6 @@ test('Back to gardens from Create garden with a typed name asks first, and Stay 
 async function openPhoneSettings(t, section) {
   t.after(emulatePhone());
   await open();
-  await click('Garden actions');
   await click('Garden settings');
   await click(section);
 }
@@ -233,11 +232,10 @@ test('on a phone, Rename garden with a changed name asks before its sheet closes
 test('on a phone, a second Back while the leave prompt saves leaves the prompt as it is, and a refused save says why', async (t) => {
   t.after(emulatePhone());
   await open();
-  await click('More');
+  await click('Menu');
   await click('Catalogue');
-  await click('More');
+  await click('Menu');
   await click('Gardens');
-  await click('Garden actions');
   await click('Garden settings');
   await click('Rename garden');
   await change(document.querySelector('dialog[open] input[id$="garden-identity-name"]'), 'Orchard');
@@ -259,6 +257,18 @@ test('on a phone, a second Back while the leave prompt saves leaves the prompt a
   assert.equal(window.location.pathname, '/g/garden-a');
 });
 
+test('the leave prompt says it is saving, and only for Save and leave', async (t) => {
+  await openPhoneSettings(t, 'Rename garden');
+  await change(document.querySelector('dialog[open] input[id$="garden-identity-name"]'), 'Orchard');
+  await escape();
+  let answer;
+  f().gardenRename = () => new Promise((resolve) => (answer = resolve));
+  await click('Save and leave');
+  const inPrompt = () => [...visible('dialog[open]').at(-1).querySelectorAll('button')].map((item) => item.textContent);
+  assert.deepEqual(inPrompt().slice(-3), ['Saving…', 'Discard and leave', 'Stay']);
+  await act(async () => answer());
+});
+
 test('on a phone, Garden location with another region asks before its sheet closes', async (t) => {
   await openPhoneSettings(t, 'Garden location');
   const region = () => document.querySelector('dialog[open] select[id$="garden-location-region"]');
@@ -269,12 +279,19 @@ test('on a phone, Garden location with another region asks before its sheet clos
   assert.deepEqual(openDialogs(), []);
 });
 
-test('on a computer, the Garden settings panel leaves a changed name without asking', async () => {
+test('on a computer, the Garden settings panel asks before a changed name is left, by Back or by Close', async () => {
   await open();
   await click('Garden settings');
   await click('Rename garden');
   await change(document.getElementById('garden-identity-name'), 'Orchard');
   await click('Back to garden settings');
+  assert.deepEqual(openDialogs(), [prompt]);
+  await click('Stay');
+  assert.equal(document.getElementById('garden-identity-name').value, 'Orchard');
+  await click('Close Garden settings');
+  assert.deepEqual(openDialogs(), [prompt]);
+  await click('Discard and leave');
   assert.deepEqual(openDialogs(), []);
-  assert.ok(button('Rename garden'));
+  assert.equal(button('Close Garden settings'), undefined);
+  assert.equal(document.activeElement, button('Garden settings'));
 });
