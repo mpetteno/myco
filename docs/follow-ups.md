@@ -1562,6 +1562,12 @@ Run these once the items above are in, and before the fresh start checklist of S
 - **Screen reader (VoiceOver or NVDA):** keyboard selection on the canvases; confirmation sheets; the open garden in the picker; a heading inside a summary; composter coverage while typing; status lines drawn together with their text ("Link copied" in `CalendarSync.tsx`, "Note saved" in `PhoneNotesPage.tsx`, "Saved" in `ComposterFill.tsx`): `StatusText` stays in the page while empty so that its text is announced, and these draw it only once there is text. Keep the line mounted where it is not announced (Stage 5 review).
 - **Worth a look, not tied to an item:** the decimal comma in number fields with an Italian browser; long titles in small phone sheets, now cut with "…"; the status line in the stacked header on tablets between 640 and 1023 px.
 
+## After Stage 8. A complete review on phones
+
+Asked for by the owner on 23 December: once Stage 8 is done and before Stage 9, go through the whole app on an iPhone and an Android simulator, as a person would: every screen, upright and sideways, in both languages and both themes. It takes in the phone lines of the checks above, and adds what a browser made narrow cannot show: the on-screen keyboard over a form, the camera and photo picker, the system Back gesture, pinch and drag on the drawings, the browser's own bars, larger text, and VoiceOver or TalkBack as far as a simulator has them. Faults are fixed as in Stage 8: a failing test first where a test can show it, and the owner's agreement for each visible change.
+
+A quick try on 23 December: the app opens and draws a garden in Safari on the iPhone 17 simulator (iOS 27.3), but Safari's driver did not find the simulator, so nothing could be pressed yet; the Android command-line tool is there without an emulator or a system image.
+
 ## Stage 9. Around the code
 
 This stage covers what sits around the code: the hosted settings and the deploy job, speed, tooling, the guides and the repository. It ends with the fresh start checklist, which puts every stage in the order the switch needs. Most items are small, and many only change once the earlier stages have changed the code, so do the guide corrections last.
