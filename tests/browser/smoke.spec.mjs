@@ -35,7 +35,6 @@ test('every address of the app is served with its security headers', async ({ re
 });
 
 test('a photo of a note is shown again after a reload', async ({ page, account }) => {
-  test.fail(true, 'red: an account whose notes have a photo cannot be deleted (Stage 9)');
   await signIn(page, account);
   await createGarden(page);
   await page.getByRole('button', { name: 'Add note' }).first().click();

@@ -323,6 +323,14 @@ begin
         or jsonb_typeof(area->'mulch') is distinct from 'array'
         or jsonb_array_length(area->'mulch') > 8 then return false; end if;
 
+      -- Only the fields of its kind, as the app's types name them (`areaPlan.ts`).
+      if area - (array['id', 'name', 'kind', 'purpose', 'mulch', 'xCm', 'yCm', 'widthCm', 'lengthCm']
+        || case area->>'kind'
+          when 'rows' then array['rowDirection', 'rowCount', 'rowSpacingCm', 'pattern', 'clearancesCm',
+            'occupiedPlantPositions']
+          when 'broadcast' then array['sowing', 'density', 'densityUnit']
+          else array['prepared'] end) <> '{}'::jsonb then return false; end if;
+
       -- Position: on the grid, inside the bed, not over another area.
       foreach field in array array['xCm', 'yCm', 'widthCm', 'lengthCm'] loop
         if jsonb_typeof(area->field) is distinct from 'number' then return false; end if;
@@ -343,7 +351,6 @@ begin
         layer_ids := array_append(layer_ids, layer->>'id');
       end loop;
 
-      if area ? 'clearancesCm' and area->>'kind' <> 'rows' then return false; end if;
       if area->>'kind' = 'rows' then
         if area->>'purpose' <> 'crop' then return false; end if;
         -- Planted positions: unique row:crop:column names, the crop one of the pattern's.
@@ -360,8 +367,6 @@ begin
         if amount < 0 then return false; end if;
         candidates := candidates + amount; row_areas := row_areas + 1;
         if candidates > 20000 then return false; end if;
-      elsif area ? 'pattern' then
-        return false;
       elsif area->>'kind' = 'unplanted' then
         if area->>'purpose' <> 'crop' or area->'prepared' is distinct from 'true'::jsonb then return false; end if;
       else
@@ -369,6 +374,8 @@ begin
         if jsonb_typeof(area->'density') is distinct from 'number'
           or (area->>'density')::numeric <= 0 or (area->>'density')::numeric > 1000000
           or area->>'densityUnit' is distinct from 'g_m2' then return false; end if;
+        if jsonb_typeof(area->'sowing') is distinct from 'object'
+          or (area->'sowing') - array['kind', area->'sowing'->>'kind'] <> '{}'::jsonb then return false; end if;
         if area->>'purpose' = 'crop' and area->'sowing'->>'kind' = 'crop' then
           if not private.valid_plant_snapshot(area->'sowing'->'crop') then return false; end if;
         elsif area->>'purpose' = 'green_manure' and area->'sowing'->>'kind' = 'mixture' then
@@ -547,6 +554,10 @@ begin
   -- always for transplanting; the planner mark, when present, says the
   -- planner also schedules the sowing.
   for item in select value from jsonb_array_elements(seedbed->'links') loop
+    if jsonb_typeof(item) is distinct from 'object'
+      or item - array['bedId', 'areaId', 'cropKey', 'transplantOnly', 'sowingManagedInPlanner'] <> '{}'::jsonb then
+      return false;
+    end if;
     foreach field in array array['bedId', 'areaId', 'cropKey'] loop
       if jsonb_typeof(item->field) is distinct from 'string' or btrim(item->>field) = ''
         or length(item->>field) > (case when field = 'cropKey' then 257 else 128 end) then return false; end if;

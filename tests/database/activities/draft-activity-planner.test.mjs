@@ -16,6 +16,7 @@ import {
   today,
   users,
 } from '../../support/fixtures/activities.mjs';
+import { clearedGround } from '../../support/fixtures/areas.mjs';
 import { seedCatalogue } from '../../support/fixtures/catalogue.mjs';
 import { patternArea, patternPlan } from '../../support/fixtures/patterns.mjs';
 
@@ -446,8 +447,8 @@ test('an activity scoped to an area keeps the area’s number', async () => {
 
 // A garden whose prepared area is drafted with a crop to transplant from outside.
 const transplantDraft = async () => {
-  const { pattern, ...bounds } = cropArea;
-  const garden = await createGarden(layout([{ ...bounds, kind: 'unplanted', prepared: true }]));
+  const { pattern } = cropArea;
+  const garden = await createGarden(layout([clearedGround(cropArea)]));
   const links = [{ bedId: bed.id, areaId: cropArea.id, cropKey: pattern.crop.id, transplantOnly: true }];
   const draft = await save(garden, layout([cropArea], { seedbed: { links, manual: [] } }));
   const source = { bedId: bed.id, areaId: cropArea.id, bedName: bed.name, areaNumber: 1, count: 6 };
@@ -488,8 +489,8 @@ test('a transplant batch without whole seedling counts, positions or a seedling 
 });
 
 test('a seedbed line naming its source bed with more characters than a bed name has cannot be scheduled', async () => {
-  const { pattern, ...bounds } = cropArea;
-  const garden = await createGarden(layout([{ ...bounds, kind: 'unplanted', prepared: true }]));
+  const { pattern } = cropArea;
+  const garden = await createGarden(layout([clearedGround(cropArea)]));
   const links = [{ bedId: bed.id, areaId: cropArea.id, cropKey: pattern.crop.id, transplantOnly: true }];
   const draft = await save(garden, layout([cropArea], { seedbed: { links, manual: [] } }));
   const batch = { positions: ['0:0:0'], cropKey: pattern.crop.id, source: 'external', seedbedCount: 0 };
@@ -670,7 +671,7 @@ test('recording one draft activity atomically applies only its change and retrie
 });
 
 test('direct seedbed recording rolls back missing stock and invalid quantities before advancing the ledger', async () => {
-  const cleared = { ...cropArea, kind: 'unplanted', prepared: true, pattern: undefined, mulch: [] };
+  const cleared = clearedGround({ ...cropArea, mulch: [] });
   const garden = await createGarden(layout([cleared, neighbour]));
   const plant = cropArea.pattern.crop;
   const draft = await save(
@@ -748,9 +749,7 @@ test('layout swaps are grouped, batches are atomic, and late completion protects
 });
 
 test('the seedbed ledger and scoped transplant advance together', async () => {
-  const garden = await createGarden(
-    layout([{ ...cropArea, kind: 'unplanted', prepared: true, pattern: undefined, mulch: [] }, neighbour]),
-  );
+  const garden = await createGarden(layout([clearedGround({ ...cropArea, mulch: [] }), neighbour]));
   const plant = cropArea.pattern.crop;
   const source = { bedId: bed.id, areaId: cropArea.id, bedName: bed.name, areaNumber: 1, count: 4 };
   const draft = await save(
@@ -790,9 +789,9 @@ test('the seedbed ledger and scoped transplant advance together', async () => {
 });
 
 test('a transplant batch says how many seedlings come from the seedbed', async () => {
-  const { pattern, ...bounds } = cropArea;
+  const { pattern } = cropArea;
   const plant = pattern.crop;
-  const garden = await createGarden(layout([{ ...bounds, kind: 'unplanted', prepared: true }, neighbour]));
+  const garden = await createGarden(layout([clearedGround(cropArea), neighbour]));
   const destination = { bedId: bed.id, areaId: cropArea.id, bedName: bed.name, areaNumber: 1, count: 2 };
   const seedbedLines = [{ crop: plant, planned: 2, buffer: 0, sources: [destination] }];
   const draft = await save(
@@ -819,9 +818,9 @@ test('a transplant batch says how many seedlings come from the seedbed', async (
 
 test('twenty transplant positions can be assigned and recorded over several visits', async () => {
   const area = { ...cropArea, lengthCm: 125, rowCount: 5 };
-  const { pattern, ...bounds } = area;
+  const { pattern } = area;
   const plant = pattern.crop;
-  const garden = await createGarden(layout([{ ...bounds, kind: 'unplanted', prepared: true }, neighbour]));
+  const garden = await createGarden(layout([clearedGround(area), neighbour]));
   const destination = { bedId: bed.id, areaId: area.id, bedName: bed.name, areaNumber: 1, count: 20 };
   const seedbedLines = [{ crop: plant, planned: 20, buffer: 0, sources: [destination] }];
   const document = layout([area, neighbour], {
@@ -891,9 +890,9 @@ test('twenty transplant positions can be assigned and recorded over several visi
 });
 
 test('a calendar batch keeps its identity when its positions and seedling split are edited', async () => {
-  const { pattern, ...bounds } = cropArea;
+  const { pattern } = cropArea;
   const plant = pattern.crop;
-  const garden = await createGarden(layout([{ ...bounds, kind: 'unplanted', prepared: true }, neighbour]));
+  const garden = await createGarden(layout([clearedGround(cropArea), neighbour]));
   const draft = await save(
     garden,
     layout([cropArea, neighbour], {
@@ -970,9 +969,9 @@ test('a calendar batch keeps its identity when its positions and seedling split 
 });
 
 test('equal sowing batches on separate dates retain independent quantities and stable transplant links', async () => {
-  const { pattern, ...bounds } = cropArea;
+  const { pattern } = cropArea;
   const plant = pattern.crop;
-  const garden = await createGarden(layout([{ ...bounds, kind: 'unplanted', prepared: true }, neighbour]));
+  const garden = await createGarden(layout([clearedGround(cropArea), neighbour]));
   const draft = await save(
     garden,
     layout([cropArea, neighbour], {
@@ -1054,9 +1053,9 @@ test('equal sowing batches on separate dates retain independent quantities and s
 });
 
 test("a dated sowing batch's own seed buffer is a whole number, zero or more", async () => {
-  const { pattern, ...bounds } = cropArea;
+  const { pattern } = cropArea;
   const plant = pattern.crop;
-  const garden = await createGarden(layout([{ ...bounds, kind: 'unplanted', prepared: true }, neighbour]));
+  const garden = await createGarden(layout([clearedGround(cropArea), neighbour]));
   const draft = await save(
     garden,
     layout([cropArea, neighbour], {
@@ -1086,9 +1085,9 @@ test("a dated sowing batch's own seed buffer is a whole number, zero or more", a
 });
 
 test('a sowing batch id already used, even by a cancelled sowing, is refused as already planned', async () => {
-  const { pattern, ...bounds } = cropArea;
+  const { pattern } = cropArea;
   const plant = pattern.crop;
-  const garden = await createGarden(layout([{ ...bounds, kind: 'unplanted', prepared: true }, neighbour]));
+  const garden = await createGarden(layout([clearedGround(cropArea), neighbour]));
   const draft = await save(
     garden,
     layout([cropArea, neighbour], {
@@ -1120,9 +1119,9 @@ test('a sowing batch id already used, even by a cancelled sowing, is refused as 
 });
 
 test('a dated sowing batch whose destination carries its transplant target is accepted', async () => {
-  const { pattern, ...bounds } = cropArea;
+  const { pattern } = cropArea;
   const plant = pattern.crop;
-  const garden = await createGarden(layout([{ ...bounds, kind: 'unplanted', prepared: true }, neighbour]));
+  const garden = await createGarden(layout([clearedGround(cropArea), neighbour]));
   const draft = await save(
     garden,
     layout([cropArea, neighbour], {
@@ -1151,9 +1150,9 @@ test('a dated sowing batch whose destination carries its transplant target is ac
 });
 
 test('seedbed sowing can store a quantity above the transplant position limit', async () => {
-  const { pattern, ...bounds } = cropArea;
+  const { pattern } = cropArea;
   const plant = pattern.crop;
-  const garden = await createGarden(layout([{ ...bounds, kind: 'unplanted', prepared: true }, neighbour]));
+  const garden = await createGarden(layout([clearedGround(cropArea), neighbour]));
   const draft = await save(
     garden,
     layout([cropArea, neighbour], {
@@ -1183,9 +1182,9 @@ test('seedbed sowing can store a quantity above the transplant position limit', 
 
 test('seedbed position completion is atomic and different crops retain distinct positions', async () => {
   const area = { ...cropArea, pattern: { ...patternArea('in-row').pattern, sequence: 'shifted' } };
-  const { pattern, ...bounds } = area;
+  const { pattern } = area;
   const [a, b] = pattern.components.map((entry) => entry.crop);
-  const garden = await createGarden(layout([{ ...bounds, kind: 'unplanted', prepared: true }, neighbour]));
+  const garden = await createGarden(layout([clearedGround(area), neighbour]));
   const draft = await save(
     garden,
     layout([area, neighbour], {
@@ -1258,8 +1257,7 @@ test('seedbed position completion is atomic and different crops retain distinct 
 });
 
 test('a transplant without chosen positions cannot be scheduled or recorded', async () => {
-  const { pattern: _pattern, ...bounds } = cropArea;
-  const garden = await createGarden(layout([{ ...bounds, kind: 'unplanted', prepared: true }, neighbour]));
+  const garden = await createGarden(layout([clearedGround(cropArea), neighbour]));
   const mixed = { ...cropArea, pattern: patternArea('alternating').pattern };
   const plants = mixed.pattern.components.map(({ crop: plant }) => plant);
   const source = { bedId: bed.id, areaId: cropArea.id, bedName: bed.name, areaNumber: 1, count: 4 };
@@ -1284,8 +1282,8 @@ test('a transplant without chosen positions cannot be scheduled or recorded', as
 });
 
 test('saving crop removal in a draft preserves scheduled work and the recorded seedbed ledger', async () => {
-  const { pattern, rowCount, rowSpacingCm, rowDirection, ...bounds } = cropArea;
-  const cleared = { ...bounds, kind: 'unplanted', prepared: true, mulch: [] };
+  const { pattern } = cropArea;
+  const cleared = clearedGround({ ...cropArea, mulch: [] });
   const garden = await createGarden(layout([cleared, neighbour]));
   const plant = pattern.crop;
   const source = { bedId: bed.id, areaId: cropArea.id, bedName: bed.name, areaNumber: 1, count: 4 };

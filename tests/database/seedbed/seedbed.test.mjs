@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 
 import { createDatabase, rejectsWith } from '../../support/database.mjs';
+import { clearedGround } from '../../support/fixtures/areas.mjs';
 import { seedCatalogue } from '../../support/fixtures/catalogue.mjs';
 import { bed, patternArea, patternPlan } from '../../support/fixtures/patterns.mjs';
 
@@ -132,10 +133,9 @@ test('recorded seedbed work freezes the draft, deducts actual work, and rejects 
     },
   };
   // The bed exists with its area prepared, so the transplant has somewhere to go.
-  const { pattern: _pattern, rowDirection: _direction, rowCount: _count, rowSpacingCm: _spacing, ...bounds } = cropArea;
   await recordScene(gardenId, '2026-02-01', {
     ...gardenDocument,
-    beds: [{ ...bed, areaPlan: patternPlan({ ...bounds, kind: 'unplanted', prepared: true }) }],
+    beds: [{ ...bed, areaPlan: patternPlan(clearedGround(cropArea)) }],
   });
   const saveDraft = (version, next) =>
     row('select * from public.save_garden_draft($1,$2,$3,$4,$5,$6)', [

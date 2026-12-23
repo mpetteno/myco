@@ -16,6 +16,8 @@ import type { CropIdentity } from '@/domain/layout/cropSnapshot';
 import { previewPlan } from '@/domain/layout/planPreview';
 import type { AreaPreview } from '@/domain/layout/planPreview';
 import { patternComponents } from '@/domain/layout/rowPattern';
+import { hasOnlyFields } from '@/shared/types/hasOnlyFields';
+import type { FieldsOf } from '@/shared/types/hasOnlyFields';
 import type { Mutable } from '@/shared/types/mutable';
 import { FULL_PERCENT } from '@/shared/units/percent';
 
@@ -71,6 +73,14 @@ export const MAX_MANUAL_SEEDS = DATABASE_INTEGER_MAX;
 
 /** With the lowest survival, one seed in a hundred, every plant of a plan needs a hundred seeds. */
 export const MAX_DESTINATION_SEEDS = MAX_PLANTS_PER_BED * FULL_PERCENT;
+
+const linkFields: FieldsOf<SeedbedLink> = {
+  bedId: true,
+  areaId: true,
+  cropKey: true,
+  transplantOnly: true,
+  sowingManagedInPlanner: true,
+};
 
 /** The longest crop key: a crop's and a cultivar's identifiers joined by one character. */
 export const MAX_CROP_KEY_LENGTH = 2 * MAX_ID_LENGTH + 1;
@@ -154,6 +164,7 @@ export function validDraftSeedbed(value: DraftSeedbed): boolean {
     !value.links.every(
       (link) =>
         link &&
+        hasOnlyFields(link, linkFields) &&
         validText(link.bedId, MAX_ID_LENGTH) &&
         validText(link.areaId, MAX_ID_LENGTH) &&
         validText(link.cropKey, MAX_CROP_KEY_LENGTH) &&

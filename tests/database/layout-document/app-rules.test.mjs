@@ -143,27 +143,19 @@ test('the app and the database accept every field an area may have', async () =>
     assert.deepEqual(await areaAnswers(area), { app: true, database: true }, what);
 });
 
-test(
-  'the app and the database refuse a field an area does not have',
-  { todo: 'red: a field the app does not know is kept in a saved garden (Stage 9)' },
-  async () => {
-    const refused = { app: false, database: false };
-    for (const [what, area] of Object.entries(fullAreas))
-      assert.deepEqual(await areaAnswers({ ...area, colour: 'red' }), refused, what);
-    // A field of another kind of area is as unknown.
-    assert.deepEqual(await areaAnswers(rows({ prepared: true })), refused, 'rows with the mark of prepared ground');
-    assert.deepEqual(await areaAnswers(unplanted({ prepared: true, density: 5 })), refused, 'ground with a density');
-    const sowing = { kind: 'mixture', mixture: mixture(), crop: { ...snapshot } };
-    assert.deepEqual(await areaAnswers(broadcast({ sowing })), refused, 'a mixture sown with a crop');
-  },
-);
+test('the app and the database refuse a field an area does not have', async () => {
+  const refused = { app: false, database: false };
+  for (const [what, area] of Object.entries(fullAreas))
+    assert.deepEqual(await areaAnswers({ ...area, colour: 'red' }), refused, what);
+  // A field of another kind of area is as unknown.
+  assert.deepEqual(await areaAnswers(rows({ prepared: true })), refused, 'rows with the mark of prepared ground');
+  assert.deepEqual(await areaAnswers(unplanted({ prepared: true, density: 5 })), refused, 'ground with a density');
+  const sowing = { kind: 'mixture', mixture: mixture(), crop: { ...snapshot } };
+  assert.deepEqual(await areaAnswers(broadcast({ sowing })), refused, 'a mixture sown with a crop');
+});
 
-test(
-  'the app and the database refuse a field a seedbed link does not have',
-  { todo: 'red: a field the app does not know is kept in a saved garden (Stage 9)' },
-  async () => {
-    const seedbed = { links: [{ ...link, colour: 'red' }], manual: [] };
-    assert.equal(app.validDraftSeedbed(seedbed), false);
-    assert.equal(await server('valid_draft_seedbed($1)', seedbed), false);
-  },
-);
+test('the app and the database refuse a field a seedbed link does not have', async () => {
+  const seedbed = { links: [{ ...link, colour: 'red' }], manual: [] };
+  assert.equal(app.validDraftSeedbed(seedbed), false);
+  assert.equal(await server('valid_draft_seedbed($1)', seedbed), false);
+});

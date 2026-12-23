@@ -14,7 +14,11 @@ export const unplanted = (values = {}) => ({
   ...values,
 });
 
-/** A row of one crop. `crop` and `plantSpacingCm` are shorthand for its pattern. */
+// A row of one crop. `crop` and `plantSpacingCm` are shorthand for its pattern.
+/** The prepared ground left where a draft removed the planting of `area`, as the app saves it. */
+export const clearedGround = ({ id, name, xCm, yCm, widthCm, lengthCm, mulch }) =>
+  unplanted({ id, name, xCm, yCm, widthCm, lengthCm, mulch, prepared: true });
+
 export const rows = ({ crop = { ...snapshot }, plantSpacingCm = 30, ...values } = {}) =>
   unplanted({
     kind: 'rows',

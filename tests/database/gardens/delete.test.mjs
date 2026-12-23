@@ -279,12 +279,9 @@ test("deleting the owner's account deletes their gardens, and leaves the photos 
 // Postgres 17, which Supabase runs, fires an after trigger of a cascade as the role that began the
 // delete: Auth's, which may not use the app's functions. The tests run on Postgres 18, which no longer
 // does that, so they cannot fail as Supabase would; the browser smoke tests delete such an account there.
-test(
-  'what runs after a row goes with an account runs with its own rights',
-  { todo: 'red: an account whose notes have a photo cannot be deleted (Stage 9)' },
-  async () => {
-    await db.as(null);
-    const { rows } = await db.query(`
+test('what runs after a row goes with an account runs with its own rights', async () => {
+  await db.as(null);
+  const { rows } = await db.query(`
       with recursive reached as (
         select 'auth.users'::regclass::oid as id
         union
@@ -296,13 +293,12 @@ test(
       where t.tgrelid in (select id from reached) and not t.tgisinternal and t.tgtype & 2 = 0
         and (t.tgtype & 8 <> 0 or t.tgtype & 16 <> 0 and t.tgattr = '')
       order by 1`);
-    assert.ok(rows.some((trigger) => trigger.name === 'garden_notes_retire_photo'));
-    assert.deepEqual(
-      rows.filter((trigger) => !trigger.own_rights).map((trigger) => trigger.name),
-      [],
-    );
-  },
-);
+  assert.ok(rows.some((trigger) => trigger.name === 'garden_notes_retire_photo'));
+  assert.deepEqual(
+    rows.filter((trigger) => !trigger.own_rights).map((trigger) => trigger.name),
+    [],
+  );
+});
 
 test("deleting a member's account keeps the garden and all they did in it", async () => {
   await photoNote(garden);
