@@ -48,8 +48,9 @@ on for at most an hour, until its access token runs out.
 - Sign in with the email and the password you were given. Supabase keeps the
   session across reloads and refreshes it through its client library.
 - A temporary password must be replaced before the app opens, with one of at
-  least eight characters. Supabase can enforce additional password requirements
-  configured in the project.
+  least eight characters, within a day of signing in: after that the screen asks
+  to sign out and in again. Supabase can enforce additional password
+  requirements configured in the project.
 - For a forgotten password, ask the person who gave you access: the sign-in
   screen says so. They run the reset above.
 - Open **Menu → Account** to see the current email, change the password, choose the
