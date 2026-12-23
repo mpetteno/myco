@@ -127,12 +127,15 @@ applied stay applied. The test database applies the files with the same code. `l
 
 | Command | Does |
 | --- | --- |
-| `status [--strict]` | Lists pending files. Warns about applied files that changed, and applied versions with no file. `--strict` exits 1 unless nothing is pending and there are no warnings. |
+| `status [--applied \| --strict]` | Lists pending files. Warns about applied files that changed, and applied versions with no file. `--applied` exits 1 when a file is pending or was changed after it was applied; `--strict` also when a version has no file. |
 | `up [--dry-run]` | Applies pending files in version order. |
 | `setting <key> <json>` | Writes `myco_meta.settings`, for example `catalogue_import_enabled true`. |
 
 Without `MYCO_DATABASE_URL` the runner targets the local stack. With it, the
-runner targets that database and refuses one that is not Supabase. The
+runner targets that database and refuses one that is not Supabase. It reaches a
+hosted one only over an encrypted connection with Supabase's own certificate
+([`scripts/db/supabase-root-2021.crt`](../scripts/db/supabase-root-2021.crt),
+valid until April 2031), whatever `sslmode` the address carries. The
 project-specific name keeps a `DATABASE_URL` exported for
 another project from being used by mistake.
 
@@ -149,10 +152,10 @@ Rules for migration files:
   project by [Create a hosted project](#create-a-hosted-project).
 - Once the new production has applied them, the files are frozen: never edit
   an applied file. Put the change in a new file.
-- Keep each migration compatible with the frontend currently deployed. The
-  old frontend keeps serving for the seconds between the migration and the
-  frontend upload, and stays live if the frontend step fails. Add first,
-  remove in a later release.
+- Keep each migration compatible with the frontend and the Edge Functions
+  currently deployed. The old ones keep serving for the seconds between the
+  migration and their own deploy, and stay live if a later step fails. Add
+  first, remove in a later release.
 - New tables and functions are closed by default: the first migration revokes
   the privileges Supabase would otherwise grant. Grant only what the app calls,
   and put helpers in the `private` schema. `npm test` fails for a `public`
@@ -278,12 +281,20 @@ also an annotation on the run, naming the rule.
 `deploy` runs these steps in order and stops at the first failure:
 
 1. Check that the environment has every secret and variable it needs.
-2. `db:status`, so the log lists what will run.
-3. `db:migrate`.
-4. Deploy `calendar-sync` and `cleanup-photos` with `--no-verify-jwt`.
-5. Prod only: `npm run build` with the prod `VITE_` variables, then
-   `npm run deploy:frontend` (`wrangler deploy`), which uploads `dist/` to the
-   Worker described in [`wrangler.jsonc`](../wrangler.jsonc).
+2. Install the packages without running their install scripts.
+3. Prod only: `npm run build` with the prod `VITE_` variables.
+4. List the project's functions, which fails on an expired token before
+   anything has changed.
+5. `db:status`, so the log lists what will run, then `db:migrate`.
+6. `db:status -- --applied`, which fails when an applied file was edited: the
+   runner does not apply it again.
+7. Deploy every function in `supabase/functions/`, with the access
+   [`supabase/config.jsonc`](../supabase/config.jsonc) gives it.
+8. Prod only: `npm run deploy:frontend` (`wrangler deploy`), which uploads
+   `dist/` to the Worker described in [`wrangler.jsonc`](../wrangler.jsonc).
+
+Each secret reaches only the steps that use it, so neither a package nor the
+build can read the database password or a token.
 
 Deploys to one environment queue instead of overlapping. If a step fails, the
 remaining migrations and the frontend wait for a fixing commit. `dev` has no
@@ -306,7 +317,7 @@ different values:
 | Name | Kind | Value |
 | --- | --- | --- |
 | `DATABASE_URL` | Secret | The project's **session pooler** connection string, port 5432, from the dashboard's **Connect** dialog. GitHub runners are IPv4-only and the direct connection is IPv6. The session pooler also keeps the advisory lock working. |
-| `SUPABASE_ACCESS_TOKEN` | Secret | A Supabase personal access token, for function deploys |
+| `SUPABASE_ACCESS_TOKEN` | Secret | A Supabase access token made only for this, to list and deploy functions |
 | `SUPABASE_PROJECT_REF` | Variable | The project ref |
 | `CLOUDFLARE_API_TOKEN` | Secret, `prod` only | A Cloudflare API token from the **Edit Cloudflare Workers** template, limited to this account |
 | `CLOUDFLARE_ACCOUNT_ID` | Variable, `prod` only | The Cloudflare account ID |
@@ -339,7 +350,8 @@ A frontend change and the migration it needs can ship in the same merge: the
 job applies the migration before it uploads the frontend.
 
 To roll back the frontend, use **Deployments** on the Worker in the Cloudflare
-dashboard, or re-run an earlier successful workflow run. Once the new
+dashboard, or re-run an earlier successful workflow run, which also deploys that
+run's Edge Functions again and leaves the migrations as they are. Once the new
 production has applied the baseline, migrations only go forward: fix a bad one
 with a new migration.
 
@@ -445,7 +457,7 @@ The deploy job publishes the function. To deploy it by hand from the repository
 root:
 
 ```sh
-npx supabase functions deploy cleanup-photos --no-verify-jwt --remote=<project-ref>
+npx supabase functions deploy cleanup-photos --remote=<project-ref>
 ```
 
 Schedule an HTTP POST every five minutes via Supabase Cron to
@@ -470,7 +482,7 @@ links. The deploy job publishes the function; to
 deploy it by hand:
 
 ```sh
-npx supabase functions deploy calendar-sync --no-verify-jwt --remote=<project-ref>
+npx supabase functions deploy calendar-sync --remote=<project-ref>
 ```
 
 Google and Apple fetch the HTTPS feed without a Myco session. The function

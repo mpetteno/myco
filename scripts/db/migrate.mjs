@@ -1,7 +1,9 @@
 /*
  * Migration runner for db/migrations on Supabase.
  *
- *   node scripts/db/migrate.mjs status [--strict]   (--strict: exit 1 unless up to date with no warnings)
+ *   node scripts/db/migrate.mjs status [--applied | --strict]
+ *     --applied: exit 1 when a file is pending or was changed after it was applied
+ *     --strict: exit 1 also for an applied version with no file here
  *   node scripts/db/migrate.mjs up [--dry-run]
  *   node scripts/db/migrate.mjs setting <key> <json-value>
  *
@@ -15,8 +17,16 @@ import { readFile, readdir } from 'node:fs/promises';
 
 import pg from 'pg';
 
+import { connectionOptions } from './connection.mjs';
 import { migrationNameProblems } from './migration-names.mjs';
-import { HISTORY_TABLE, applyMigration, compare, migrationFile, transactionProblems } from './migration-runs.mjs';
+import {
+  HISTORY_TABLE,
+  applyMigration,
+  compare,
+  migrationFile,
+  notAsApplied,
+  transactionProblems,
+} from './migration-runs.mjs';
 
 const root = new URL('../../', import.meta.url);
 const migrationsDirectory = new URL('db/migrations/', root);
@@ -53,7 +63,7 @@ async function migrationFiles() {
 }
 
 async function connect({ url }) {
-  const client = new pg.Client({ connectionString: url, application_name: 'myco-migrate' });
+  const client = new pg.Client({ ...connectionOptions(url), application_name: 'myco-migrate' });
   await client.connect();
   return client;
 }
@@ -114,7 +124,7 @@ async function withLock(client, action) {
 async function main() {
   const [command, ...args] = process.argv.slice(2);
   if (!['status', 'up', 'setting'].includes(command)) {
-    fail('Usage: migrate.mjs status [--strict] | up [--dry-run] | setting <key> <json-value>');
+    fail('Usage: migrate.mjs status [--applied | --strict] | up [--dry-run] | setting <key> <json-value>');
   }
   const destination = target();
   const files = await migrationFiles();
@@ -154,19 +164,23 @@ async function saveSetting(client, [key, raw]) {
   console.log(`Set ${key} = ${JSON.stringify(value)}`);
 }
 
-// `status [--strict]`: reports applied, pending and changed files; --strict fails when any is not clean.
+// `status`: reports applied, pending and changed files; --applied and --strict fail when any is not clean.
 async function showStatus(client, files, args) {
   if (
     !(await client.query("select to_regclass('myco_meta.schema_migrations') is not null as present")).rows[0].present
   ) {
     console.log('No migration history yet. Every file is pending:');
     for (const file of files) console.log(`Pending: ${file.name}`);
-    if (args.includes('--strict') && files.length > 0) process.exitCode = 1;
+    if ((args.includes('--strict') || args.includes('--applied')) && files.length > 0) process.exitCode = 1;
     return;
   }
   const history = await applied(client);
   const state = compare(files, history);
   report(state, history);
+  if (args.includes('--applied') && notAsApplied(state).length > 0) {
+    console.error(`migrate: the database is not as db/migrations says: ${notAsApplied(state).join('; ')}.`);
+    process.exitCode = 1;
+  }
   if (args.includes('--strict') && state.pending.length + state.changed.length + state.unknown.length > 0) {
     console.error('migrate: the database is not up to date with db/migrations, or has warnings.');
     process.exitCode = 1;

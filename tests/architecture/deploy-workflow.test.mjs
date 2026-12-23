@@ -80,7 +80,7 @@ const position = (name) => {
   return found;
 };
 
-test('each secret reaches only the steps that use it', { todo: 'red: every step sees the database (Stage 9)' }, () => {
+test('each secret reaches only the steps that use it', () => {
   const readers = (secret) => steps.filter(({ text }) => text.includes(`secrets.${secret} `)).map(({ name }) => name);
   assert.doesNotMatch(deployJob.split('    steps:')[0], /secrets\./);
   assert.deepEqual(readers('DATABASE_URL'), [
@@ -97,44 +97,32 @@ test('each secret reaches only the steps that use it', { todo: 'red: every step 
   assert.deepEqual(readers('CLOUDFLARE_API_TOKEN'), ['Check environment settings', 'Deploy frontend']);
 });
 
-test(
-  'no package runs a script of its own while it is installed for a deploy',
-  { todo: 'red: npm ci runs them (Stage 9)' },
-  () => {
-    assert.ok(steps[position('run: npm ci --ignore-scripts')]);
-  },
-);
+test('no package runs a script of its own while it is installed for a deploy', () => {
+  assert.ok(steps[position('run: npm ci --ignore-scripts')]);
+});
 
-test(
-  'what can fail early does, before the database changes',
-  { todo: 'red: the build and the token come after it (Stage 9)' },
-  () => {
-    const order = [
-      'Check environment settings',
-      'Build frontend',
-      'Check Supabase access',
-      'Pending migrations',
-      'Apply migrations',
-      'Check applied migrations',
-      'Deploy Edge Functions',
-      'Deploy frontend',
-    ].map(position);
-    assert.deepEqual(
-      order,
-      [...order].sort((a, b) => a - b),
-    );
-  },
-);
+test('what can fail early does, before the database changes', () => {
+  const order = [
+    'Check environment settings',
+    'Build frontend',
+    'Check Supabase access',
+    'Pending migrations',
+    'Apply migrations',
+    'Check applied migrations',
+    'Deploy Edge Functions',
+    'Deploy frontend',
+  ].map(position);
+  assert.deepEqual(
+    order,
+    [...order].sort((a, b) => a - b),
+  );
+});
 
-test(
-  'the Edge Functions and their access are listed in config.jsonc alone',
-  { todo: 'red: the step lists them too (Stage 9)' },
-  () => {
-    const { text } = steps[position('Deploy Edge Functions')];
-    assert.doesNotMatch(text, /calendar-sync|cleanup-photos|--no-verify-jwt/);
-    const functions = new URL('../../supabase/functions/', import.meta.url);
-    const folders = readdirSync(functions, { withFileTypes: true }).filter((entry) => entry.isDirectory());
-    const config = readFileSync(new URL('../config.jsonc', functions), 'utf8');
-    for (const { name } of folders) assert.match(config, new RegExp(`"${name}": \\{\\s*"verify_jwt": false`));
-  },
-);
+test('the Edge Functions and their access are listed in config.jsonc alone', () => {
+  const { text } = steps[position('Deploy Edge Functions')];
+  assert.doesNotMatch(text, /calendar-sync|cleanup-photos|--no-verify-jwt/);
+  const functions = new URL('../../supabase/functions/', import.meta.url);
+  const folders = readdirSync(functions, { withFileTypes: true }).filter((entry) => entry.isDirectory());
+  const config = readFileSync(new URL('../config.jsonc', functions), 'utf8');
+  for (const { name } of folders) assert.match(config, new RegExp(`"${name}": \\{\\s*"verify_jwt": false`));
+});

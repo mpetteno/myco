@@ -471,7 +471,7 @@
   },
 
   // Both functions authenticate requests themselves (signed feed URLs and the
-  // secret API key), matching the --no-verify-jwt deploys in docs/deployment.md.
+  // secret API key). A deploy reads their access from here and nowhere else.
   "functions": {
     "calendar-sync": {
       "verify_jwt": false
