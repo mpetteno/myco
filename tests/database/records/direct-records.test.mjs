@@ -439,3 +439,86 @@ test('a correction says whether the words of a composter record were changed', a
   const again = await correct(3, recorded.title, 'The big one');
   assert.equal(again.composter_change.reworded, true, 'it stays');
 });
+
+test(
+  'a correction of the composter itself changes what its record says happened',
+  { todo: 'red: the record keeps what it said before the correction' },
+  async () => {
+    const garden = await createGarden();
+    const composter = { id: id(), name: 'Bin', shape: 'cube', sideCm: 50, xCm: 250, yCm: 0 };
+    const other = { ...composter, id: id(), name: 'Second', xCm: 400 };
+    const { id: _id, xCm: _x, yCm: _y, ...details } = composter;
+    const recorded = await recordComposters(garden, [composter]);
+    let version = recorded.version;
+    const correct = async (composters, { title = recorded.title, notes = recorded.notes, byApp = true } = {}) => {
+      const corrected = await one(
+        `select * from public.save_garden_record(p_garden_id => $1, p_record_id => $2, p_record_version => $3,
+          p_request_id => $4, p_record_date => $5::date, p_time_zone => 'UTC', p_title => $6, p_notes => $7,
+          p_document => $8, p_kind => 'layout', p_bed_id => null, p_words_by_app => $9)`,
+        [
+          garden,
+          recorded.id,
+          version,
+          id(),
+          recorded.record_date,
+          title,
+          notes,
+          JSON.stringify({ ...recorded.scene, composters }),
+          byApp,
+        ],
+      );
+      ({ version } = corrected);
+      return corrected;
+    };
+    const larger = await correct([{ ...composter, sideCm: 60 }], { notes: 'Side length: 60 cm' });
+    assert.deepEqual(larger.composter_change, { kind: 'added', composter: { ...details, sideCm: 60 } });
+    assert.equal(larger.notes, 'Side length: 60 cm', 'the words for the calendar feed are the new ones');
+
+    const gone = await correct([], { title: 'Garden layout', notes: '' });
+    assert.deepEqual(gone.composter_change, { kind: 'layout' });
+    assert.equal(gone.layout_only, true, 'nothing happened: the activities leave it out');
+
+    const both = await correct([composter, other]);
+    assert.deepEqual(both.composter_change, { kind: 'layout' });
+    assert.equal(both.layout_only, false);
+
+    const again = await correct([composter]);
+    assert.deepEqual(again.composter_change, { kind: 'added', composter: details });
+
+    const reworded = await correct([{ ...composter, sideCm: 70 }], { notes: 'The big one', byApp: false });
+    assert.deepEqual(reworded.composter_change, { kind: 'added', composter: details, reworded: true });
+    const kept = await correct([], { notes: 'The big one' });
+    assert.equal(kept.composter_change.reworded, true, 'words of a person stay');
+  },
+);
+
+test(
+  'a composter moved by its record and made larger by a correction is an activity',
+  { todo: 'red: the record stays one of the layout only' },
+  async () => {
+    const garden = await createGarden();
+    const composter = { id: id(), name: 'Bin', shape: 'cube', sideCm: 50, xCm: 250, yCm: 0 };
+    const { id: _id, xCm: _x, yCm: _y, ...details } = composter;
+    await recordComposters(garden, [composter]);
+    const moved = await recordComposters(garden, [{ ...composter, xCm: 300 }]);
+    assert.equal(moved.layout_only, true);
+    const corrected = await one(
+      "select * from public.save_garden_record($1,$2,1,$3,$4::date,'UTC',$5,$6,$7,'layout',null)",
+      [
+        garden,
+        moved.id,
+        id(),
+        moved.record_date,
+        moved.title,
+        moved.notes,
+        JSON.stringify({ ...moved.scene, composters: [{ ...composter, xCm: 300, sideCm: 60 }] }),
+      ],
+    );
+    assert.deepEqual(corrected.composter_change, {
+      kind: 'edited',
+      composter: { ...details, sideCm: 60 },
+      previous: details,
+    });
+    assert.equal(corrected.layout_only, false);
+  },
+);
