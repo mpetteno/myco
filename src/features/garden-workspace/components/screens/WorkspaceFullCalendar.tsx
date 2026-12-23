@@ -30,6 +30,7 @@ export function WorkspaceFullCalendar({ shown, data, commands, fullCalendarSelec
           open: data.open,
           initialDay: data.initialDay,
           onEntry: commands.openEntry,
+          onRecord: commands.recordEntry,
           onPlan: commands.plan,
           overlay: (data.selection || shown.inlineDialogSurface === 'fullCalendar') && (
             <FullCalendarOverlay

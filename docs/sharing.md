@@ -10,7 +10,7 @@ its email must be confirmed. Email matching ignores case and surrounding spaces.
 Adding an existing editor again has no effect. The owner always retains access.
 This flow sends no email and does not create pending signup invitations.
 
-On phones, reach **Garden settings** through **Garden actions** on Recap.
+On phones, **Garden settings** is on Recap.
 The owner sees editors by their current account email and can use **Remove**
 to revoke access, which asks first: they lose access at once. After an editor is added or removed the list is read again,
 and the editors shown stay on screen until it answers; a list that could not be

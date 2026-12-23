@@ -116,64 +116,60 @@ test('invalid preferences follow the device, and blocked storage still permits t
   }
 });
 
-test(
-  'a theme chosen as the device follows it again, and the stored choice is gone',
-  { todo: 'red: after one press the app stops following the device' },
-  async () => {
-    window.localStorage.clear();
-    const system = matchMedia(false);
-    const module = await fresh();
-    await mount(
-      createElement(
-        module.I18nProvider,
-        { locale: 'en' },
-        createElement(module.ThemeToggle),
-        createElement(module.ThemeChoice),
-      ),
-    );
-    const group = () => document.querySelector('[role="group"][aria-label="Theme"]');
-    const choices = () =>
-      [...group().querySelectorAll('button')].map((item) => [item.textContent, item.getAttribute('aria-pressed')]);
-    const choose = (name) =>
-      act(async () => [...group().querySelectorAll('button')].find((item) => item.textContent === name).click());
-    const theme = () => document.documentElement.dataset.theme;
-    assert.deepEqual(choices(), [
+test('a theme chosen as the device follows it again, and the stored choice is gone', async () => {
+  window.localStorage.clear();
+  const system = matchMedia(false);
+  const module = await fresh();
+  await mount(
+    createElement(
+      module.I18nProvider,
+      { locale: 'en' },
+      createElement(module.ThemeToggle),
+      createElement(module.ThemeOptions),
+    ),
+  );
+  const group = () => document.querySelector('[role="group"][aria-label="Theme"]');
+  const choices = () =>
+    [...group().querySelectorAll('button')].map((item) => [item.textContent, item.getAttribute('aria-pressed')]);
+  const choose = (name) =>
+    act(async () => [...group().querySelectorAll('button')].find((item) => item.textContent === name).click());
+  const theme = () => document.documentElement.dataset.theme;
+  assert.deepEqual(choices(), [
+    ['Light', 'false'],
+    ['Dark', 'false'],
+    ['Same as device', 'true'],
+  ]);
+  await choose('Dark');
+  assert.equal(theme(), 'dark');
+  assert.equal(window.localStorage.getItem('myco-theme'), 'dark');
+  await system(true);
+  await choose('Light');
+  assert.equal(theme(), 'light');
+  await choose('Same as device');
+  assert.equal(theme(), 'dark', 'the device is dark');
+  assert.equal(window.localStorage.getItem('myco-theme'), null);
+  await system(false);
+  assert.equal(theme(), 'light', 'and is followed again');
+  await click('Switch to dark mode');
+  assert.deepEqual(
+    choices(),
+    [
       ['Light', 'false'],
-      ['Dark', 'false'],
-      ['Same as device', 'true'],
-    ]);
-    await choose('Dark');
-    assert.equal(theme(), 'dark');
-    assert.equal(window.localStorage.getItem('myco-theme'), 'dark');
-    await system(true);
-    await choose('Light');
-    assert.equal(theme(), 'light');
-    await choose('Same as device');
-    assert.equal(theme(), 'dark', 'the device is dark');
-    assert.equal(window.localStorage.getItem('myco-theme'), null);
-    await system(false);
-    assert.equal(theme(), 'light', 'and is followed again');
-    await click('Switch to dark mode');
-    assert.deepEqual(
-      choices(),
-      [
-        ['Light', 'false'],
-        ['Dark', 'true'],
-        ['Same as device', 'false'],
-      ],
-      'the round button is a choice too',
-    );
-    await act(async () => {
-      window.localStorage.removeItem('myco-theme');
-      window.dispatchEvent(new window.StorageEvent('storage', { key: 'myco-theme', newValue: null }));
-    });
-    assert.deepEqual(
-      choices().map(([, pressed]) => pressed),
-      ['false', 'false', 'true'],
-      'as chosen in another tab',
-    );
-  },
-);
+      ['Dark', 'true'],
+      ['Same as device', 'false'],
+    ],
+    'the round button is a choice too',
+  );
+  await act(async () => {
+    window.localStorage.removeItem('myco-theme');
+    window.dispatchEvent(new window.StorageEvent('storage', { key: 'myco-theme', newValue: null }));
+  });
+  assert.deepEqual(
+    choices().map(([, pressed]) => pressed),
+    ['false', 'false', 'true'],
+    'as chosen in another tab',
+  );
+});
 
 test('main natural-palette text and button combinations retain readable contrast in both modes', () => {
   const css = readFileSync('src/app/styles.css', 'utf8');

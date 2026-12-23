@@ -1,6 +1,7 @@
 /*
  * Opens a sheet as a modal dialog with the focus on its title, and on close gives the focus back
- * to the element that asked for it or to the one that had it before.
+ * to the element that asked for it or to the one that had it before. When what was done in the sheet
+ * took that button off its card (`data-focus-card`), the card's title gets the focus.
  */
 
 import { useLayoutEffect, useRef } from 'react';
@@ -29,6 +30,7 @@ export function useSheetDialog(page: string | undefined, returnFocusId: string |
   const returnTarget = useLatest(returnFocusId);
   useLayoutEffect(() => {
     const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const card = previous?.closest('[data-focus-card]');
     const element = dialog.current;
     if (!element) return;
     // Read when the sheet closes, so the focus goes where the last render asked.
@@ -40,7 +42,8 @@ export function useSheetDialog(page: string | undefined, returnFocusId: string |
       const id = returnId();
       const target = id ? document.getElementById(id) : previous;
       const giveBack = () => {
-        if (!focusIfShown(target)) focusIfShown(previous);
+        if (focusIfShown(target) || focusIfShown(previous)) return;
+        focusIfShown(card?.querySelector<HTMLElement>('[tabindex="-1"]'));
       };
       giveBack();
       // A question open over the sheet goes just after it, and nothing behind it takes the focus until then.

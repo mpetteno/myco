@@ -312,7 +312,6 @@ test("the browser's Back asks before it leaves a form with changes, and Stay kee
   await click('Menu');
   await click('Gardens');
   assert.equal(path(), '/g/garden-a');
-  await click('Garden actions');
   await click('Garden settings');
   await click('Rename garden');
   const name = () => document.querySelector('dialog[open] input[id$="garden-identity-name"]');
@@ -352,7 +351,6 @@ test("Discard and leave on the browser's Back closes the sheet of the form it le
   await click('Catalogue');
   await click('Menu');
   await click('Gardens');
-  await click('Garden actions');
   await click('Garden settings');
   await click('Rename garden');
   await change(document.querySelector('dialog[open] input[id$="garden-identity-name"]'), 'Orchard');

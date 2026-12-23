@@ -25,6 +25,12 @@ names or counts on narrow screens. Select a day for full details. A bed's
 header shows how much work still needs planning. **All planned** means every
 activity is scheduled or completed. **All completed** means all were recorded.
 
+**Use suggested dates** above the list gives every activity without a date the day
+suggested for it, those timed from another activity's day too, such as the
+preparation of a bed. The dates you chose stay, a transplant with no plants
+chosen gets none, and **Undo** takes away the dates it added that you did not
+change since (`suggestedDates.ts`).
+
 Choose a date and use **Schedule** to save one activity, or **Schedule activities**
 to save the draft’s activities together. **Record done** confirms one finished
 activity directly from the draft, including any actual seedbed quantities. Review
@@ -159,6 +165,8 @@ Use **All dates**, **Whole month** or a day on the grid to change the date
 range. The calendar keeps what it shows while it reads again; **Refresh
 calendar** reads every covered garden's work again and says so when it
 fails, and a chosen garden that is no longer available says so too. Use the activity's controls to inspect, edit, cancel or complete it.
+**Record done** on the card of work that is due or overdue opens the confirmation
+over the calendar.
 
 Use **Plan activity** to open the draft planner for the selected date. If
 there is no open draft, choose one first. In the planner, **Add activity**

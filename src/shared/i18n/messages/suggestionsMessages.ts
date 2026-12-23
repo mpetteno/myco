@@ -104,8 +104,8 @@ export const italianSuggestionsMessages: Record<keyof typeof suggestionsMessages
   'suggestions.empty': 'Nessun riferimento di coltivazione disponibile.',
   'suggestions.candidates': 'Colture e sovescio',
   'suggestions.greenManure': 'Sovescio',
-  'suggestions.regionMissing': 'Imposta la regione in Modifica giardino per attivare i consigli stagionali.',
-  'suggestions.calendarMissing': 'Nessun calendario di coltivazione copre la regione del giardino.',
+  'suggestions.regionMissing': 'Imposta la regione in Impostazioni dell’orto per attivare i consigli stagionali.',
+  'suggestions.calendarMissing': 'Nessun calendario di coltivazione copre la regione dell’orto.',
   'suggestions.partialHistory':
     'Parte di questo terreno non ha colture registrate. L’idoneità della rotazione è sconosciuta.',
   'suggestions.historyEvidence': '{crop} registrata il {date}, sul {percent}% di questa area.',

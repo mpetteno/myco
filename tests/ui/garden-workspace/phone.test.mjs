@@ -254,7 +254,8 @@ test('phone recap sorts beds and keeps the desktop menu items separate from the 
     assert.ok(recapHeader.contains(button('Back to gardens')));
     assert.ok(recapHeader.contains(button('Menu')));
     assert.equal(recapHeader.parentElement.children.length, 1);
-    assert.ok(button('Garden actions'));
+    assert.ok(button('Drafts'));
+    assert.ok(button('Garden settings'));
     assert.equal(recapHeader.querySelector('h1').textContent, layout.name);
     await click('Menu');
     assert.deepEqual(
@@ -264,7 +265,6 @@ test('phone recap sorts beds and keeps the desktop menu items separate from the 
     await click('Close');
     await click('Activities');
     await click('Back to recap');
-    await click('Garden actions');
     await click('Drafts');
     assert.equal(button('Draft actions'), undefined);
     await click('Go to draft');
@@ -719,31 +719,27 @@ test('phone bed map records mixed-crop picking, dated comments, and death, with 
   }
 });
 
-test(
-  'on a phone, Drafts and Garden settings are on the recap itself',
-  { todo: 'red: a sheet holds the two' },
-  async () => {
-    const restore = emulatePhone();
-    try {
-      await open();
-      assert.equal(button('Garden actions'), undefined);
-      await click('Garden settings');
-      assert.ok(button('Rename garden'));
-      await click('Close');
-      assert.equal(document.activeElement, button('Garden settings'), 'the focus is back on its button');
-      await click('Drafts');
-      assert.ok(button('Go to draft'));
-    } finally {
-      restore();
-    }
-  },
-);
+test('on a phone, Drafts and Garden settings are on the recap itself', async () => {
+  const restore = emulatePhone();
+  try {
+    await open();
+    assert.equal(button('Garden actions'), undefined);
+    await act(async () => button('Garden settings').focus());
+    await click('Garden settings');
+    assert.ok(button('Rename garden'));
+    await click('Back to recap');
+    assert.equal(document.activeElement, button('Garden settings'), 'the focus is back on its button');
+    await click('Drafts');
+    assert.ok(button('Go to draft'));
+  } finally {
+    restore();
+  }
+});
 
 test('on a phone, Delete with Draft actions open keeps the bed', async () => {
   const restore = emulatePhone();
   try {
     await open();
-    await click('Garden actions');
     await click('Drafts');
     await click('Go to draft');
     await click('Select fixture bed');
@@ -797,7 +793,6 @@ test('on a phone held sideways, the row of controls is in the title line', async
   });
   try {
     await open();
-    await click('Garden actions');
     await click('Drafts');
     await click('Go to draft');
     const row = visible('[data-phone-top-row]')[0];

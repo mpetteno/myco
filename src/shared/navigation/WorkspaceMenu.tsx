@@ -1,9 +1,9 @@
 import { useContext, useRef, useState } from 'react';
-import type { ReactNode } from 'react';
 
 import { useSession } from '@/shared/account/SessionProvider';
 import { usePhoneLayout } from '@/shared/hooks/usePhoneLayout';
 import { useI18n } from '@/shared/i18n/I18nProvider';
+import { ThemeOptions } from '@/shared/theme/ThemeOptions';
 import { Button } from '@/shared/ui/Button';
 import { Sheet } from '@/shared/ui/Sheet';
 
@@ -14,14 +14,14 @@ import { WorkspacePanelsScope } from './WorkspacePanelsScope';
 
 type Props = WorkspaceMenuOptions & {
   calendarDisabled?: boolean;
-  /** What moves from the header into the menu on a narrow screen. */
-  compactActions?: ReactNode;
+  /** On a narrow window the button shows dots, as the header around it has no room for the word. */
+  compact?: boolean;
   disabled?: boolean;
 };
 
 export function WorkspaceMenu({
   calendarDisabled,
-  compactActions,
+  compact = false,
   disabled,
   phoneMenu = false,
   ...options
@@ -59,15 +59,10 @@ export function WorkspaceMenu({
         className="inline-flex min-h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center rounded-lg px-2 text-sm font-medium hover:bg-stone-100 focus-visible:outline-2 focus-visible:outline-green-600 disabled:opacity-40 in-data-phone-top-row:min-h-[44px] in-data-phone-top-row:min-w-[44px] dark:hover:bg-stone-800"
         onClick={() => setOpen(true)}
       >
-        <MenuButtonContent phoneLayout={phoneLayout} compact={!!compactActions} label={title} />
+        <MenuButtonContent phoneLayout={phoneLayout} compact={compact} label={title} />
       </button>
       {open && (
         <Sheet title={title} onClose={() => setOpen(false)}>
-          {compactActions && (
-            <div className="mb-3 flex flex-wrap items-center gap-2 border-b border-stone-200 pb-3 md:hidden dark:border-stone-700">
-              {compactActions}
-            </div>
-          )}
           <nav
             aria-label={t('menu.navigation')}
             className={phoneLayout ? 'grid gap-2 [&>button]:text-left' : 'space-y-2'}
@@ -114,6 +109,9 @@ export function WorkspaceMenu({
               </Button>
             )}
           </nav>
+          <div className="mt-4 border-t border-stone-200 pt-4 dark:border-stone-700">
+            <ThemeOptions />
+          </div>
         </Sheet>
       )}
       {accountOpen && accountOffered && AccountPanel && (
@@ -127,7 +125,7 @@ export function WorkspaceMenu({
   );
 }
 
-// Three dots on a phone; dots or the word Menu by width when the menu also holds screen actions.
+// Three dots on a phone; dots or the word Menu by width when the header asks for it.
 function MenuButtonContent({ phoneLayout, compact, label }: { phoneLayout: boolean; compact: boolean; label: string }) {
   if (phoneLayout) return <MenuDots />;
   if (!compact) return label;

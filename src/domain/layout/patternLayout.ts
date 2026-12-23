@@ -11,6 +11,7 @@ import type { PatternRowArea } from './areaPlan';
 import { MAX_AREA_ROWS, MAX_PLANTS_PER_BED } from './areaRows';
 import { rowFitError, rowPositions, spread } from './balancedAreaLayout';
 import type { RowPositions, Spread } from './balancedAreaLayout';
+import { cropEntryName } from './cropSnapshot';
 import type { RowFrame } from './geometry';
 import { patternComponents } from './rowPattern';
 import type { RowComponent } from './rowPattern';
@@ -94,7 +95,7 @@ function layoutPatternRows(area: PatternRowArea): PatternRowLayout {
   // One crop fits when its plants do; a mixed row when one grid position does, each crop's own
   // plants being the component check below.
   const plantsAlong = area.pattern.kind === 'single' ? bands[0].count : positions.maxColumns;
-  const fitError = rowFitError({ ...area, cropName: first.crop.name }, positions, plantsAlong);
+  const fitError = rowFitError({ ...area, cropName: cropEntryName(first.crop) }, positions, plantsAlong);
   const mixedError: Message | null =
     area.pattern.kind !== 'single' &&
     (!rows ||

@@ -183,6 +183,9 @@ export function companionCrop(activity: ActivityProposal): string | undefined {
   return activity.transplantBatch?.cropKey ?? positionCropKey(activity);
 }
 
+/** The id of the row of the cut a green manure sowing has planned. */
+export const cutRowId = (sowing: Pick<DraftActivity, 'id'>): string => `${sowing.id}-cut`;
+
 /** The draft a green manure sowing keeps of its cut, planted with `profile`. */
 export function greenManureDraftFromCut(cut: DraftActivity, profile: GreenManureDraft['profile']): GreenManureDraft {
   return {

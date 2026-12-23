@@ -90,6 +90,7 @@ export function useDraftPlanController({ draft, opened, reload, today }: DraftPl
       reload: outOfDate ? () => void refresh.reloadPlan() : undefined,
       activityNotice: plan.activityStatus ? t(plan.activityStatus.key, { activity: plan.activityStatus.activity }) : '',
     },
+    dates: { ...plan, undo: () => plan.edit({ type: 'suggestedDatesUndone' }) },
     list: { ...plan, documents: { garden, base } },
     actions: { ...screen, edited, unsavedCalendarEdit },
     calendar: {

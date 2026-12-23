@@ -4,6 +4,7 @@ import type { FormEvent } from 'react';
 import { MAX_NAME_LENGTH } from '@/domain/fieldLimits';
 import type { Bed, BedDetails } from '@/domain/layout/bed';
 import { GRID_SIZE_CM, parseDimensionCm } from '@/domain/layout/garden';
+import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import { useChanged } from '@/shared/hooks/useChanged';
 import { messageText } from '@/shared/i18n/i18n';
 import type { Message } from '@/shared/i18n/i18n';
@@ -36,6 +37,7 @@ type Refusal = {
 
 export function BedForm({ bed, onSave, showHeading = true }: BedFormProps) {
   const { t, locale } = useI18n();
+  const display = useCatalogueText();
   const helpId = useScopedId('bed-help'),
     errorId = useScopedId('bed-error');
   const [name, setName] = useState(bed?.name ?? '');
@@ -151,7 +153,7 @@ export function BedForm({ bed, onSave, showHeading = true }: BedFormProps) {
       />
       <div data-phone-form-actions className="space-y-2">
         <ErrorText id={errorId} role="alert">
-          {refusal.whole && messageText(t, refusal.whole)}
+          {refusal.whole && messageText(t, refusal.whole, display.entry)}
         </ErrorText>
         <Button type="submit">{bed ? t('editor.saveBed') : t('editor.addBed')}</Button>
         <StatusText>{bed && saved && roundedText(saved.rounded, { t, locale })}</StatusText>

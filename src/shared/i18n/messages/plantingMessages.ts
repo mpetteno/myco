@@ -63,7 +63,7 @@ export const plantingMessages = {
 
 export const italianPlantingMessages: Record<keyof typeof plantingMessages, string> = {
   'planting.filterFamily': 'Filtra per famiglia',
-  'planting.searchCropsCultivars': 'Cerca colture e cultivar',
+  'planting.searchCropsCultivars': 'Cerca colture e varietà',
   'planting.allFamilies': 'Tutte le famiglie',
   'planting.chooseFilteredCrop': 'Scegli una coltura di questa famiglia',
   'planting.noCrops': 'Nessuna coltura disponibile nel catalogo.',

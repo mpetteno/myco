@@ -40,7 +40,7 @@ export const italianPhotoMessages: Record<keyof typeof photoMessages, string> = 
   'photo.keepCurrent': 'Tieni la foto attuale',
   'photo.preparationFailed': 'Impossibile preparare la foto. Prova con un’altra immagine.',
   'photo.loadFailed': 'Impossibile caricare la foto.',
-  'photo.uploadFailed': 'Impossibile caricare la foto. Riprova.',
+  'photo.uploadFailed': 'Impossibile inviare la foto. Riprova.',
   'photo.expired': 'Seleziona di nuovo la foto per riprovare.',
   'photo.take': 'Scatta foto',
   'photo.choose': 'Scegli foto',

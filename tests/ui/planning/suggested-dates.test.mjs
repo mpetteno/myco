@@ -19,8 +19,6 @@ import {
   transplantReadinessFixture,
 } from '../../support/ui/workspace.mjs';
 
-const red = { todo: 'red: dates are taken one activity at a time' };
-
 const notice = () =>
   [...currentForm().querySelectorAll('[role="status"]')]
     .map((line) => line.textContent)
@@ -48,7 +46,7 @@ const press = async (label) => {
   });
 };
 
-test('one press gives every activity its suggested date, those that wait for another one too', red, async (t) => {
+test('one press gives every activity its suggested date, those that wait for another one too', async (t) => {
   await openPlan(t);
   const sowing = activityRow('Planting');
   const preparation = activityRow('Layout work');
@@ -63,7 +61,7 @@ test('one press gives every activity its suggested date, those that wait for ano
   assert.equal(document.activeElement, button('Undo'));
 });
 
-test('Undo takes the added dates away, and leaves the date chosen since', red, async (t) => {
+test('Undo takes the added dates away, and leaves the date chosen since', async (t) => {
   await openPlan(t);
   const sowing = activityRow('Planting');
   const preparation = activityRow('Layout work');
@@ -81,7 +79,7 @@ test('Undo takes the added dates away, and leaves the date chosen since', red, a
   assert.equal(dateOf(preparation), 'Apr 4, 2026');
 });
 
-test('the dates already chosen stay, and an activity without a suggestion stays undated', red, async (t) => {
+test('the dates already chosen stay, and an activity without a suggestion stays undated', async (t) => {
   await openPlan(t);
   await click('Add activity');
   const manual = activityRow('Other');
@@ -93,12 +91,12 @@ test('the dates already chosen stay, and an activity without a suggestion stays 
   assert.equal(notice(), '1 date added');
 });
 
-test('a transplant with no plants chosen gets no date, and the button is not offered for it', red, async (t) => {
+test('a transplant with no plants chosen gets no date, and the button is not offered for it', async (t) => {
   await openPlan(t, { bySeedbed: true });
   assert.equal(button('Use suggested dates'), undefined);
 });
 
-test('the button and its words are in Italian, on a phone too', red, async (t) => {
+test('the button and its words are in Italian, on a phone too', async (t) => {
   t.after(emulatePhone());
   t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-03-10T10:00:00Z') });
   const fixture = transplantReadinessFixture();

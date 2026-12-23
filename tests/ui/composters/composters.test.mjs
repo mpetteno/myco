@@ -290,7 +290,7 @@ test('phone recap opens alphabetized composters directly and keeps notes scoped 
       ],
     });
     assert.deepEqual(
-      visible('section[aria-label="Compost bins"] button').map((item) => item.textContent),
+      visible('section[aria-label="Composters"] button').map((item) => item.textContent),
       [composter.name, other.name],
     );
     const recapButton = button(composter.name);
@@ -403,7 +403,6 @@ test('on a phone, a composter read in a draft stays a panel beside the map', asy
   const restore = emulatePhone();
   try {
     await open({ drafts: [draft('draft-a', 'Spring', { ...garden, composters: [composter] })] });
-    await click('Garden actions');
     await click('Drafts');
     await click('Go to draft');
     await act(async () => canvasProps('garden').selection.onSelect(composter.id, { openDetails: true }));

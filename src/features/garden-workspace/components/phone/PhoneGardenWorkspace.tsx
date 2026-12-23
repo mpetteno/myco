@@ -21,7 +21,6 @@ import { Button } from '@/shared/ui/Button';
 import { PhoneActivityList } from './PhoneActivityList';
 import { PhoneAgendaTab } from './PhoneAgendaTab';
 import { PhoneDetailScreen } from './PhoneDetailScreen';
-import { PhoneGardenActionsSheet } from './PhoneGardenActionsSheet';
 import { PhoneMainHeader } from './PhoneMainHeader';
 import { PhoneNoteOverlay } from './PhoneNoteOverlay';
 import { PhoneNoteSaved } from './PhoneNoteSaved';
@@ -50,7 +49,6 @@ export function PhoneGardenWorkspace({ display, place, status, work, actions }: 
   const [completed, setCompleted] = useState(false);
   const [notesEditing, setNotesEditing] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [gardenActionsOpen, setGardenActionsOpen] = useState(false);
   const { visible, active } = display;
   const { garden, name: gardenName } = place;
   const closeSettings = () => setSettingsOpen(false);
@@ -128,7 +126,8 @@ export function PhoneGardenWorkspace({ display, place, status, work, actions }: 
           onBed: (bedId) => navigation.openDetail({ bedId }),
           onComposter: openComposter,
           onMap: showMap,
-          onGardenActions: () => setGardenActionsOpen(true),
+          onDrafts: actions.onDrafts,
+          onSettings: () => setSettingsOpen(true),
           onRefresh: actions.onRefresh,
         }}
       />
@@ -172,19 +171,6 @@ export function PhoneGardenWorkspace({ display, place, status, work, actions }: 
           backLabel={notesBackLabel(subject.bed, detail, t)}
           onClose={navigation.closeNotes}
           onSaved={noteSaved}
-        />
-      )}
-      {gardenActionsOpen && visible && (
-        <PhoneGardenActionsSheet
-          onClose={() => setGardenActionsOpen(false)}
-          onDrafts={() => {
-            setGardenActionsOpen(false);
-            actions.onDrafts();
-          }}
-          onSettings={() => {
-            setGardenActionsOpen(false);
-            setSettingsOpen(true);
-          }}
         />
       )}
       {settingsOpen && visible && (

@@ -57,11 +57,11 @@ export const italianTranslationMessages: Record<keyof typeof translationMessages
   'translation.languagesFor': 'Lingue per {field}',
   'translation.dialog': 'Lingue del catalogo',
   'translation.saveFirst':
-    'Memorizza la voce originale prima di modificarne le lingue. Le altre modifiche restano nel modulo della voce.',
+    'Salva la voce originale prima di modificarne le lingue. Le altre modifiche restano nel modulo della voce.',
   'translation.sourceChanged':
-    'Memorizza o ricarica la voce originale prima di modificarne le lingue. Questa finestra usa il testo originale memorizzato.',
+    'Salva o ricarica la voce originale prima di modificarne le lingue. Questa finestra usa il testo originale salvato.',
   'translation.close': 'Chiudi editor delle lingue',
   'translation.reloadDiscard': 'Ricarica le lingue e scarta le modifiche',
   'translation.dialogHelp':
-    'Modifica i testi in inglese e italiano di questa voce. Le due lingue vengono memorizzate insieme; la voce originale resta invariata.',
+    'Modifica i testi in inglese e italiano di questa voce. Le due lingue vengono salvate insieme; la voce originale resta invariata.',
 };

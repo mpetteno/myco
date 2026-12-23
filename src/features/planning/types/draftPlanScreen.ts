@@ -50,6 +50,12 @@ export type PlanStatusPart = Pick<
     readonly refreshSavedPlan: (next: PendingRefresh) => Promise<boolean>;
   };
 
+/** What SuggestedDates offers above the activities, and the dates it added. */
+export type PlanDatesPart = Pick<
+  DraftPlanState,
+  'suggestedDatesOffered' | 'suggestedDatesKept' | 'takeSuggestedDates' | 'disabled'
+> & { readonly undo: () => void };
+
 /** What PlanActivityList shows: the cards by bed, and what to say when there are none. */
 export type PlanListPart = Pick<
   DraftPlanState,
@@ -102,6 +108,7 @@ export type DraftPlanScreen = {
   readonly planner: { readonly view: PlannerView; readonly actions: PlannerActions };
   readonly showHeading: boolean;
   readonly status: PlanStatusPart;
+  readonly dates: PlanDatesPart;
   readonly list: PlanListPart;
   readonly actions: PlanActionsPart;
   readonly calendar: PlanCalendarPart;

@@ -66,7 +66,7 @@ export function CatalogueContent({ onBack, backLabel }: CatalogueContentProps) {
     <EditorScreen
       toolbar={null}
       header={
-        <PageHeader back={<BackButton {...back} />} actions={<HeaderMenu />}>
+        <PageHeader back={<BackButton {...back} />} actions={<HeaderMenu helpTopic="catalogue" />}>
           <PageTitle title={t('catalogue.title')} subtitle={t(label)} />
         </PageHeader>
       }

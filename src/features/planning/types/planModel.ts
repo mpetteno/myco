@@ -7,6 +7,7 @@
 import type { ActivityProposal } from '@/domain/activities/activityProposals';
 import type { DraftActivity } from '@/domain/activities/draftActivities';
 import type { SeedbedLinkChange } from '@/domain/activities/planSeedbed';
+import type { ActivityDates } from '@/domain/activities/suggestedDates';
 import type { SeedbedLinkTarget } from '@/domain/seedbed/seedbed';
 import type {
   PlanNotice,
@@ -40,6 +41,8 @@ export type PlanModel = {
   readonly stagedRemovals: readonly StagedRemoval[];
   /** What the rows are rebuilt from after a save, kept until that succeeds. */
   readonly pendingRefresh: PendingRefresh | undefined;
+  /** The days Use suggested dates gave, by the id of the activity, which its Undo takes away. */
+  readonly suggestedDates: ActivityDates;
   /** The activity the record dialog is open for. */
   readonly recording: Recording | undefined;
   /** The review could not be read after a record: it has to be refreshed by hand. */
@@ -69,6 +72,9 @@ export type PlanEdit =
   | { readonly type: 'rowDropped'; readonly row: DraftActivity; readonly stored: boolean }
   // An activity is shown, with `parent` the hidden row that brings it, and `date` filled in when it has none.
   | { readonly type: 'activityRevealed'; readonly id: string; readonly parent?: DraftActivity; readonly date?: string }
+  // Every activity without a date takes the one in `dates`; undone, those still on that day lose it.
+  | { readonly type: 'suggestedDatesUsed'; readonly dates: ActivityDates }
+  | { readonly type: 'suggestedDatesUndone' }
   | { readonly type: 'removalStaged'; readonly removal: StagedRemoval }
   | { readonly type: 'removalUndone'; readonly id: string }
   | { readonly type: 'manualTransplantReleased'; readonly id: string }

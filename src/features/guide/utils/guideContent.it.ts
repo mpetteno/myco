@@ -34,9 +34,9 @@ export const italianGuide = {
       details: [
         'Scegli Vedi mappa dell’orto o Semenzaio per consultare lo stato registrato. Apri una proda dall’elenco per vedere le sue aree oppure scegli Vedi mappa della proda per aprire il disegno.',
         'Apri Attività per vedere i lavori in ritardo, quelli di oggi e quelli in arrivo. Passa a Completate per rivedere quelli svolti. Apri un’attività pianificata per leggere le istruzioni, vedere l’anteprima o registrarne l’esecuzione.',
-        'Usa Note per aprire il taccuino. Nella Panoramica, Azioni dell’orto apre le Bozze e le Impostazioni dell’orto. Il calendario completo è in Menu → Calendario.',
+        'Usa Note per aprire il taccuino. Le Bozze e le Impostazioni dell’orto sono nella Panoramica. Il calendario completo è in Menu → Calendario.',
       ],
-      keywords: 'telefono cellulare panoramica riepilogo mappa schede azioni agenda mobile',
+      keywords: 'telefono cellulare panoramica riepilogo mappa schede bozze impostazioni agenda mobile',
     },
     sharing: {
       title: 'Condividere un orto e recuperare le modifiche',
@@ -159,10 +159,10 @@ export const italianGuide = {
       summary:
         'Metti in calendario il lavoro partendo da una bozza e registralo quando l’hai svolto. Ogni attività pianificata conserva la disposizione che hai confermato.',
       details: [
-        'Scegli Pianifica bozza per rivedere il lavoro suggerito e aggiungere attività per l’intero orto, una proda o un’area. Assegna una data a ogni attività e rivedi il riepilogo e la lista delle operazioni.',
+        'Scegli Pianifica bozza per rivedere il lavoro suggerito e aggiungere attività per l’intero orto, una proda o un’area. Assegna una data a ogni attività e rivedi il riepilogo e la lista delle operazioni. Usa le date suggerite assegna la data suggerita alle attività che non ne hanno ancora una; Annulla toglie le date aggiunte.',
         'Usa Salva modifiche alla bozza per salvare con la bozza, per tutti i membri dell’orto, le attività non ancora in calendario. Usa Metti tutto in calendario per aggiungere al calendario i lavori confermati.',
         'Apri un’attività nel Calendario per cambiare data, note o lista delle operazioni, oppure per annullarla. Per cambiare la disposizione che applicherà, torna in Pianifica bozza, scegli Riporta nella bozza, poi rivedi l’attività e mettila di nuovo in calendario.',
-        'Spunta le operazioni per salvare i progressi. Una volta finito il lavoro, scegli Registra esecuzione, controlla data e quantità effettive se richieste, poi conferma. Cura e raccolta registrano il lavoro svolto. Disposizione, impianto e pacciamatura applicano la modifica pianificata per ciascuna attività.',
+        'Spunta le operazioni per salvare i progressi. Una volta finito il lavoro, scegli Registra esecuzione, nell’attività o sulla sua scheda nel calendario completo se è per oggi o in ritardo, controlla data e quantità effettive se richieste, poi conferma. Cura e raccolta registrano il lavoro svolto. Disposizione, impianto e pacciamatura applicano la modifica pianificata per ciascuna attività.',
         'Dall’elenco delle bozze puoi registrare un’intera bozza senza pianificazione.',
       ],
       keywords:
@@ -244,10 +244,10 @@ export const italianGuide = {
     preferences: {
       title: 'Account, lingua e scorciatoie',
       summary:
-        'Apri Menu → Account per gestire la password, la sessione e la lingua dell’interfaccia. Il pulsante del tema cambia l’aspetto su questo dispositivo.',
+        'Apri Menu → Account per gestire la password, la sessione e la lingua dell’interfaccia. Il pulsante del tema e la scelta del tema nel Menu cambiano l’aspetto su questo dispositivo.',
       details: [
         'Accedi con l’email e la password che hai ricevuto; la prima volta Myco ti chiede di sceglierne una tua. Se la dimentichi, chiedi a chi ti ha dato accesso. Apri Account per vedere quale indirizzo stai usando, cambiare la password o uscire.',
-        'In Lingua dell’interfaccia, scegli English, Italiano o Usa la lingua del browser. La scelta vale per il tuo account. Il tema chiaro o scuro segue il dispositivo finché non ne scegli uno.',
+        'In Lingua dell’interfaccia, scegli English, Italiano o Usa la lingua del browser. La scelta vale per il tuo account. Il tema segue il dispositivo finché non scegli Chiaro o Scuro nel Menu o non premi il pulsante del tema. Scegli Come il dispositivo per tornare a seguirlo.',
         'Usa Ctrl/Cmd+Z per annullare e Ctrl/Cmd+Maiusc+Z o Ctrl+Y per ripetere. Gli editor dell’orto e della proda conservano fino a 20 modifiche ciascuno finché rimangono aperti. Una nuova modifica azzera le azioni da ripetere.',
         'Con il disegno attivo, usa le frecce per selezionare, Invio per aprire ed Esc per deselezionare. Usa Ctrl/Cmd+C e Ctrl/Cmd+V per copiare e incollare prode o aree. Puoi incollare un’area in un’altra proda dello stesso orto se c’è spazio. Canc o Backspace elimina la proda selezionata nell’editor dell’orto. Tra le piante di un trapianto, le frecce passano dall’una all’altra.',
       ],

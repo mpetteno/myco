@@ -28,7 +28,7 @@ const area = {
   rowSpacingCm: 30,
   plantSpacingCm: 25,
   minimumClearanceCm: 10,
-  cropName: 'Lettuce',
+  cropName: { entity: 'crops', id: 'lettuce', version: 1, name: 'Lettuce' },
 };
 
 test('rectangles overlap when they share ground; touching or apart they do not', () => {
@@ -171,7 +171,7 @@ test('one crop is laid out with the values of the layout before the split', () =
     rowStepCm: 30,
     error: {
       key: 'planting.validation.fit',
-      values: { name: 'Lettuce', rows: { key: 'planting.validation.withRows', values: { count: 2 } } },
+      values: { name: area.cropName, rows: { key: 'planting.validation.withRows', values: { count: 2 } } },
     },
   });
 });

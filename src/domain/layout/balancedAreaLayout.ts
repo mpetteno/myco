@@ -7,7 +7,7 @@
  * the database must count them the same way. See docs/planting.md, "Placement and overrides".
  */
 
-import type { Message } from '@/shared/i18n/i18n';
+import type { EntryName, Message } from '@/shared/i18n/i18n';
 
 import type { RowDirection } from './areaRows';
 import { GRID_SIZE_CM, ceilToGridCm, centredOffsetCm } from './garden';
@@ -29,7 +29,7 @@ export type RowArea = RectCm &
 export type RowLayoutArea = RowArea & {
   readonly plantSpacingCm: number;
   /** Named in the message when the rows do not fit. */
-  readonly cropName: string;
+  readonly cropName: EntryName;
 };
 
 /** A stretch along a row, in cm on the bed. */

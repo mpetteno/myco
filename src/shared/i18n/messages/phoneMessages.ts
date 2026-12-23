@@ -35,7 +35,6 @@ export const phoneMessages = {
   'phone.gone': 'This is no longer here.',
   'phone.tools': 'Tools',
   'phone.editArea': 'Edit area',
-  'phone.gardenActions': 'Garden actions',
   'phone.backToBedRecap': 'Back to bed recap',
 } as const;
 
@@ -72,6 +71,5 @@ export const italianPhoneMessages: Record<keyof typeof phoneMessages, string> = 
   'phone.gone': 'Questo elemento non c’è più.',
   'phone.tools': 'Strumenti',
   'phone.editArea': 'Modifica area',
-  'phone.gardenActions': 'Azioni dell’orto',
   'phone.backToBedRecap': 'Torna alla panoramica della proda',
 };

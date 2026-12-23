@@ -1,13 +1,18 @@
 /*
- * The theme in use, light or dark, for the whole page. A choice is kept in localStorage under
- * 'myco-theme' and followed across tabs; without one the theme follows the system. Publishing
- * sets data-theme and the browser's theme colour, as the early script in index.html does
+ * The theme in use, light or dark, for the whole page. A choice of one is kept in localStorage
+ * under 'myco-theme' and followed across tabs; without one the theme follows the device, and
+ * choosing the device takes the stored one away. Publishing sets data-theme and the browser's theme colour, as the early script in index.html does
  * before React loads: change the two together. See docs/appearance.md.
  */
 
 import { canvasPalette } from './canvasPalette';
 
 export type Theme = 'light' | 'dark';
+
+/** What a person may choose: one of the two, or the device's own. */
+export const themeChoices = ['light', 'dark', 'device'] as const;
+
+export type ThemeChoice = (typeof themeChoices)[number];
 
 const storageKey = 'myco-theme';
 
@@ -43,6 +48,12 @@ export function getTheme(): Theme {
   return theme;
 }
 
+/** The theme chosen, or the device when none is. */
+export function getThemeChoice(): ThemeChoice {
+  initializeTheme();
+  return preference ?? 'device';
+}
+
 export function subscribeTheme(listener: () => void): () => void {
   initializeTheme();
   listeners.add(listener);
@@ -53,11 +64,17 @@ export function subscribeTheme(listener: () => void): () => void {
 
 export function toggleTheme(): void {
   initializeTheme();
-  preference = theme === 'dark' ? 'light' : 'dark';
+  chooseTheme(theme === 'dark' ? 'light' : 'dark');
+}
+
+export function chooseTheme(choice: ThemeChoice): void {
+  initializeTheme();
+  preference = choice === 'device' ? null : choice;
   try {
-    window.localStorage.setItem(storageKey, preference);
+    if (preference) window.localStorage.setItem(storageKey, preference);
+    else window.localStorage.removeItem(storageKey);
   } catch {
-    /* Keep the toggle usable without storage. */
+    /* Keep the choice usable without storage. */
   }
   publish();
 }

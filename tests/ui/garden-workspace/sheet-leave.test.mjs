@@ -207,7 +207,6 @@ test('Back to gardens from Create garden with a typed name asks first, and Stay 
 async function openPhoneSettings(t, section) {
   t.after(emulatePhone());
   await open();
-  await click('Garden actions');
   await click('Garden settings');
   await click(section);
 }
@@ -237,7 +236,6 @@ test('on a phone, a second Back while the leave prompt saves leaves the prompt a
   await click('Catalogue');
   await click('Menu');
   await click('Gardens');
-  await click('Garden actions');
   await click('Garden settings');
   await click('Rename garden');
   await change(document.querySelector('dialog[open] input[id$="garden-identity-name"]'), 'Orchard');

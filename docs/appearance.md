@@ -2,11 +2,13 @@
 
 Use the sun/moon button in the top bar to switch between light and dark mode.
 It is available in the garden, bed and focused area editors, inspection views,
-sign-in and the phone workspace. On compact editor screens it may be in **Menu**.
+sign-in and the phone workspace. **Menu** has the choice of three: **Light**, **Dark** and **Same as device**; on a
+narrow window the garden's top bar leaves the button out, as the menu holds the choice.
 The choice is saved in this browser, independently
 of garden data. Before choosing, Myco follows the device's colour scheme;
-a manual choice takes precedence over later system changes. Storage being
-unavailable does not prevent toggling during the current session.
+a manual choice takes precedence over later system changes until **Same as
+device** removes it. Storage being
+unavailable does not prevent choosing during the current session.
 
 An early page script sets the palette before React loads to avoid a light flash
 when reopening in dark mode. The root `data-theme` attribute controls Tailwind's

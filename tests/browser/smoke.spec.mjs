@@ -80,7 +80,7 @@ test("a long activity title wraps inside the draft calendar's day", async ({ pag
   await card.getByLabel('Title').fill(title);
   await card.getByRole('button', { name: new RegExp(`^${today()}`) }).click();
   await page.getByRole('group', { name: title }).getByRole('button', { name: 'Schedule', exact: true }).click();
-  await expect(page.getByRole('status')).toHaveText(`“${title}” was scheduled.`);
+  await expect(page.getByRole('status').filter({ hasText: `“${title}” was scheduled.` })).toBeVisible();
 
   const link = page.getByRole('region', { name: 'Draft calendar' }).getByRole('button', { name: title, exact: true });
   // Where the title sits in its day: inside it, on more than one line, its text in line with the place under it.

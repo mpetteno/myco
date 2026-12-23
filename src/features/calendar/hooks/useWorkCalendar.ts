@@ -75,6 +75,8 @@ export type ShownWorkCalendar = {
     readonly error: string;
   };
   readonly open: (entry: CalendarEntry) => void;
+  /** Records work as done, from its card. */
+  readonly record: (entry: CalendarEntry) => void;
   readonly refresh: () => void;
   /** Opens the planner on the day shown, or today. */
   readonly plan: () => void;
@@ -101,7 +103,15 @@ export function useWorkCalendar({
   const day = shownDay(range);
   const read = useCoveredWork(garden, filters, visible);
   const refresh = useRefresh(read.keys);
-  const opening = useSave({ name: 'calendar entry', save: (entry: CalendarEntry) => timeline.onEntry(entry) });
+  const opening = useSave({
+    name: 'calendar entry',
+    save: ({ entry, recording }: { entry: CalendarEntry; recording: boolean }) =>
+      recording ? timeline.onRecord(entry) : timeline.onEntry(entry),
+  });
+  const openEntry = (entry: CalendarEntry, { recording = false } = {}) => {
+    refresh.clear();
+    void opening.run({ entry, recording });
+  };
   usePlanRequest({
     visible,
     request: planRequest,
@@ -176,10 +186,8 @@ export function useWorkCalendar({
       opening: opening.pending,
       error: failure ? errorText(failure, t) : staleText,
     },
-    open: (entry) => {
-      refresh.clear();
-      void opening.run(entry);
-    },
+    open: (entry) => openEntry(entry),
+    record: (entry) => openEntry(entry, { recording: true }),
     refresh: () => {
       opening.clear();
       refresh.run();

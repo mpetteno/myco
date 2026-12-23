@@ -273,7 +273,6 @@ test('a rename that fails after Actual state closed Garden settings by itself le
 test("on a phone, the recap's Garden settings renames the garden", async (t) => {
   t.after(emulatePhone());
   await open();
-  await click('Garden actions');
   await click('Garden settings');
   await click('Rename garden');
   await change(nameField(), 'Orchard');

@@ -77,6 +77,10 @@ export function combineWork(
   );
 }
 
+/** Whether the work is planned for today or an earlier day, so it may have been done. */
+export const isDueWork = (entry: CalendarEntry, today: string): boolean =>
+  entry.activity?.status === 'planned' && entry.date <= today;
+
 /** With no status chosen, cancelled work is left out. */
 export function filterWork(entries: readonly CalendarEntry[], filters: WorkFilters): CalendarEntry[] {
   return entries.filter(

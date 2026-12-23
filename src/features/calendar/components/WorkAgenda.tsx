@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react';
 
+import { isDueWork } from '@/domain/calendar/calendarEntries';
 import type { CalendarEntry } from '@/domain/calendar/calendarEntries';
+import type { ShownWorkCalendar } from '@/features/calendar/hooks/useWorkCalendar';
 import type { CalendarDates } from '@/features/calendar/types/workCalendar';
 import type { Translator } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
@@ -15,15 +17,14 @@ type Props = {
   loading: boolean;
   /** The work could not be read; the screen says why. */
   failed: boolean;
-  /** Opening an entry is off while another opens. */
+  /** Opening or recording an entry is off while another opens. */
   disabled: boolean;
-  gardenName: (id: string) => string;
-  onOpen: (entry: CalendarEntry) => void;
+  work: Pick<ShownWorkCalendar, 'today' | 'gardenName' | 'open' | 'record'>;
   /** Placed above the work: the harvest of the days shown. */
   children?: ReactNode;
 };
 
-export function WorkAgenda({ dates, entries, loading, failed, disabled, gardenName, onOpen, children }: Props) {
+export function WorkAgenda({ dates, entries, loading, failed, disabled, work, children }: Props) {
   const { t, locale } = useI18n();
   return (
     <section aria-label={t('calendar.agenda')} className="min-w-0 space-y-3">
@@ -58,10 +59,11 @@ export function WorkAgenda({ dates, entries, loading, failed, disabled, gardenNa
           <WorkEntryCard
             key={entry.id}
             entry={entry}
-            gardenName={gardenName}
+            gardenName={work.gardenName}
             loading={loading}
             disabled={disabled}
-            onOpen={onOpen}
+            onOpen={work.open}
+            onRecord={isDueWork(entry, work.today) ? work.record : undefined}
           />
         ))}
       </ul>

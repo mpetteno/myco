@@ -377,7 +377,6 @@ test('the phone planner lists activities above bed groups and schedules one with
       changes: [{ facet: 'area', bed: fixture.bed.id, area: fixture.area.id, before: null, after: fixture.area }],
     });
     await open(fixture);
-    await click('Garden actions');
     await click('Drafts');
     await click('Go to draft');
     await click('Plan draft');

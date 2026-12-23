@@ -41,7 +41,7 @@ export function WorkspaceDraftPlan({ shown, data, commands, heading, action, dra
                 onClick={commands.close}
               />
             }
-            actions={<HeaderMenu calendarDisabled={data.busy} />}
+            actions={<HeaderMenu helpTopic="activities" calendarDisabled={data.busy} />}
           >
             <PageTitle
               ref={heading}

@@ -222,43 +222,39 @@ test('a refused bed resize is told in the reader language, the failure it holds 
   );
 });
 
-test(
-  'a refusal about an area names its crop in the reader language',
-  { todo: 'red: the saved English name' },
-  async () => {
-    const area = patternArea('single');
-    const { crop } = area.pattern;
-    const translations = [
-      {
-        entity: 'crops',
-        entry_id: crop.id,
-        locale: 'it',
-        source_version: crop.typeVersion,
-        source_fields: { name: crop.name },
-        version: 1,
-        fields: { name: 'Carciofo' },
-      },
-    ];
-    await openBed(
-      { ...bed, areaPlan: patternPlan(area) },
-      { locale: 'it', translationData: { entries: [], translations } },
-    );
-    await selectArea();
-    await type('planting-row-count', '90');
-    const alerts = () =>
-      [...document.querySelectorAll('[role="alert"], [role="status"]')].map((line) => line.textContent);
-    const refusal = () => alerts().find((text) => /l’impianto non rispetta/.test(text));
-    assert.match(refusal(), /Area Carciofo: .* con 90 file/);
-    await type('planting-row-count', '2');
-    assert.equal(refusal(), undefined);
-    await click('Torna all’orto');
-    const error = { key: 'planting.validation.fit', values: { name: fitName(crop), rows: '' } };
-    await act(async () =>
-      canvasProps('garden').handlers.onResizeBlocked({ key: 'planting.validation.resizeFit', values: { error } }),
-    );
-    assert.match(refusal(), /Area Carciofo:/, 'a refused resize of the bed too');
-  },
-);
+test('a refusal about an area names its crop in the reader language', async () => {
+  const area = patternArea('single');
+  const { crop } = area.pattern;
+  const translations = [
+    {
+      entity: 'crops',
+      entry_id: crop.id,
+      locale: 'it',
+      source_version: crop.typeVersion,
+      source_fields: { name: crop.name },
+      version: 1,
+      fields: { name: 'Carciofo' },
+    },
+  ];
+  await openBed(
+    { ...bed, areaPlan: patternPlan(area) },
+    { locale: 'it', translationData: { entries: [], translations } },
+  );
+  await selectArea();
+  await type('planting-row-count', '90');
+  const alerts = () =>
+    [...document.querySelectorAll('[role="alert"], [role="status"]')].map((line) => line.textContent);
+  const refusal = () => alerts().find((text) => /l’impianto non rispetta/.test(text));
+  assert.match(refusal(), /Area Carciofo: .* con 90 file/);
+  await type('planting-row-count', '2');
+  assert.equal(refusal(), undefined);
+  await click('Torna all’orto');
+  const error = { key: 'planting.validation.fit', values: { name: fitName(crop), rows: '' } };
+  await act(async () =>
+    canvasProps('garden').handlers.onResizeBlocked({ key: 'planting.validation.resizeFit', values: { error } }),
+  );
+  assert.match(refusal(), /Area Carciofo:/, 'a refused resize of the bed too');
+});
 
 // The name of a crop as a message of the layout's checks carries it.
 const fitName = ({ id, name, typeVersion }) => ({ entity: 'crops', id, name, version: typeVersion });

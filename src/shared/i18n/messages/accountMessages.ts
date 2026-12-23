@@ -22,16 +22,15 @@ export const italianAccountMessages: Record<keyof typeof accountMessages, string
   'account.language': 'Lingua dell’interfaccia',
   'account.browserLanguage': 'Usa la lingua del browser',
   'account.languageHelp':
-    'Memorizzata nel tuo account e usata sugli altri dispositivi. Il catalogo segue questa lingua quando è disponibile una traduzione.',
-  'account.languageFailed':
-    'Impossibile memorizzare la lingua. La preferenza precedente è ancora selezionata. Riprova.',
+    'Salvata nel tuo account e usata sugli altri dispositivi. Il catalogo segue questa lingua quando è disponibile una traduzione.',
+  'account.languageFailed': 'Impossibile salvare la lingua. La preferenza precedente è ancora selezionata. Riprova.',
   'account.changePassword': 'Cambia password',
   'account.currentPassword': 'Password attuale',
   'account.currentPasswordWrong': 'La password attuale non è corretta.',
   'account.passwordChanged': 'Password cambiata. Sugli altri dispositivi dovrai accedere di nuovo.',
   'account.signedIn': 'Accesso effettuato come',
   'account.signOutHelp':
-    'Gli orti restano memorizzati quando esci. Le modifiche in attesa vengono memorizzate prima dell’uscita.',
+    'Gli orti restano salvati quando esci. Le modifiche in attesa vengono salvate prima dell’uscita.',
   'account.signOut': 'Esci',
   'account.title': 'Account',
 };

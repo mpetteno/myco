@@ -8,6 +8,7 @@ import { useState } from 'react';
 
 import type { GuideEntry, GuideSearch } from '@/features/guide/types/guideSearch';
 import type { GuideTopic } from '@/features/guide/utils/guideContent.en';
+import { showTopic } from '@/features/guide/utils/showTopic';
 
 /** `onSearch` is called when the search text changes: the screen shows the top of what is found. */
 export function useGuideSearch(
@@ -31,12 +32,8 @@ export function useGuideSearch(
   }
 
   function jumpToTopic(id: string) {
-    const heading = document.getElementById(`guide-topic-${id}`);
     setIndexOpen(false);
-    requestAnimationFrame(() => {
-      heading?.focus({ preventScroll: true });
-      heading?.scrollIntoView?.({ block: 'start' });
-    });
+    requestAnimationFrame(() => showTopic(id));
   }
 
   return {

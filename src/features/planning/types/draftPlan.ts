@@ -192,6 +192,12 @@ export type PlanViewState = PlanView &
   > & {
     /** The plan was opened for an activity the review no longer proposes. */
     staleFocus: boolean;
+    /** An activity shown has no date and a day is suggested for it. */
+    suggestedDatesOffered: boolean;
+    /** The activities still on the day Use suggested dates gave them. */
+    suggestedDatesKept: number;
+    /** Gives every activity shown without a date the one suggested for it. */
+    takeSuggestedDates: () => void;
   };
 
 /** The props, the state and what is derived from it, before the focus is known. */

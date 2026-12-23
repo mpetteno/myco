@@ -66,14 +66,26 @@ export function useFullCalendar(
     props.fullCalendar.onShowGarden();
   }
 
-  async function openFullCalendarEntry(entry: CalendarEntry) {
+  // The entry as it is now, with its garden; nothing once another was chosen or the calendar has closed.
+  async function readSelection(entry: CalendarEntry): Promise<FullCalendarSelection | undefined> {
     const id = ++latestEntryRead.current;
     const [value, entryGarden] = await Promise.all([
       phoneLayout ? readPhoneActivity(entry) : readEntry(entry),
       entry.gardenId === garden.id ? Promise.resolve(garden) : loadGarden(entry.gardenId),
     ]);
-    if (isAlive() && fullCalendarOpenRef.current && id === latestEntryRead.current)
-      setFullCalendarSelection({ garden: entryGarden, value, entry });
+    const wanted = isAlive() && fullCalendarOpenRef.current && id === latestEntryRead.current;
+    return wanted ? { garden: entryGarden, value, entry } : undefined;
+  }
+
+  async function openFullCalendarEntry(entry: CalendarEntry) {
+    const selection = await readSelection(entry);
+    if (selection) setFullCalendarSelection(selection);
+  }
+
+  async function readWorkToRecord(entry: CalendarEntry) {
+    const selection = await readSelection(entry);
+    if (selection?.value.kind === 'planned' && selection.value.activity.status === 'planned') return selection;
+    if (selection) setFullCalendarSelection(selection);
   }
 
   if (fullCalendarOpen && !fullCalendarVisited) setFullCalendarVisited(true);
@@ -92,5 +104,6 @@ export function useFullCalendar(
     closeFullCalendar,
     leaveFullCalendar,
     openFullCalendarEntry,
+    readWorkToRecord,
   };
 }

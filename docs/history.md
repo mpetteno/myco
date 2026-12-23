@@ -20,8 +20,8 @@ lists of beds and composters when available.
   preview the arrangement or record planned work.
   The full calendar is available through **Menu → Calendar**.
 - Open **Notes** for the garden notebook, or use **Add note** and **View notes**
-  at a specific location. From Recap, **Garden actions** opens **Drafts** or
-  **Garden settings**.
+  at a specific location. **Drafts** and **Garden settings** are on
+  Recap.
 
 ## Recorded state by date
 

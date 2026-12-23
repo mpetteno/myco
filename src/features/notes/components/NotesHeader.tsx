@@ -60,6 +60,7 @@ export function NotesHeader({
       actions={
         phoneLayout ? (
           <HeaderMenu
+            helpTopic="observations"
             phoneMenu
             onChooseGardens={onChooseGardens}
             disabled={pending}

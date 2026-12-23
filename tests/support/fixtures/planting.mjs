@@ -22,6 +22,6 @@ export const layoutArea = (values = {}) => ({
   plantSpacingCm: 30,
   rowSpacingCm: 40,
   minimumClearanceCm: 15,
-  cropName: 'Type A',
+  cropName: { entity: 'crops', id: 'type-a', version: 1, name: 'Type A' },
   ...values,
 });

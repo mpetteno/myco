@@ -42,7 +42,7 @@ the existing production build from `dist/`.
 
 1. Sign in, then create or open a garden. The garden settings control its name,
    location, sharing and owner-only deletion. On phones, **Recap** is the
-   starting point for the garden map, seedbed and **Garden actions → Drafts**.
+   starting point for the garden map, seedbed and **Drafts**.
 2. Open **Drafts** to design a layout. Add, move and resize beds on a 5 cm grid,
    then open each bed to edit planting areas, row patterns and mulch layers.
    Valid edits autosave. **Garden / Seedbed** switches the canvas between the
@@ -54,7 +54,7 @@ the existing production build from `dist/`.
    the change each activity will apply.
 4. Use **Actual state** to inspect today's recorded garden or browse previous
    states and scheduled activities. Use **Record done** when work is performed,
-   or **Record this draft without scheduling** from the draft picker to record
+   or **Record this draft without scheduling** from the list of drafts to record
    the arrangement directly. A scheduled date alone never updates actual state.
 5. From a recorded bed, log pickings, final harvests and plant losses. Use
    **Notes** for dated observations with an optional photo, or open a composter

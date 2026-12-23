@@ -77,7 +77,7 @@ export function CalendarPage({
         <EditorScreen
           toolbar={null}
           header={
-            <PageHeader back={<BackButton {...back} />} actions={<HeaderMenu />}>
+            <PageHeader back={<BackButton {...back} />} actions={<HeaderMenu helpTopic="calendar" />}>
               <PageTitle
                 title={t('editor.calendar')}
                 subtitle={

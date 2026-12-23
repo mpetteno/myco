@@ -249,6 +249,8 @@ export type FullCalendarState = {
   /** Leaves the calendar for the garden's pages, where a step begun in it goes on. */
   leaveFullCalendar: () => void;
   openFullCalendarEntry: (entry: CalendarEntry) => Promise<void>;
+  /** Reads planned work to record it: answers it when it still is planned, else selects what it is now. */
+  readWorkToRecord: (entry: CalendarEntry) => Promise<FullCalendarSelection | undefined>;
 };
 
 export type WorkspaceHistory = {

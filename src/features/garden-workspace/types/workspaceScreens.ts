@@ -161,6 +161,8 @@ export type FullCalendarData = {
 export type FullCalendarCommands = {
   readonly close: () => void;
   readonly openEntry: (entry: CalendarEntry) => Promise<void>;
+  /** Opens the dialog that records the work, or the work itself when it is no longer planned. */
+  readonly recordEntry: (entry: CalendarEntry) => Promise<void>;
   /** Plans an activity on a day, in a draft chosen first. */
   readonly plan: (day: string, title?: string) => void;
   /** Back over the calendar: closes the open dialog, or else the selected activity. */

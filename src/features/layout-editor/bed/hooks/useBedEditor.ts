@@ -28,6 +28,7 @@ import type { PlanPreview } from '@/domain/layout/planPreview';
 import type { SuggestionContext } from '@/features/advice/hooks/useBedSuggestions';
 import { useBedSuggestions } from '@/features/advice/hooks/useBedSuggestions';
 import type { BedAdvice } from '@/features/advice/types/bedAdvice';
+import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import {
   bedPlanReducer,
   planUnsaved,
@@ -152,6 +153,7 @@ export function useBedEditor({
   onEdit,
 }: BedEditorOptions): BedPlanEditor {
   const { t } = useI18n();
+  const display = useCatalogueText();
   const [state, dispatch] = useReducer(bedPlanReducer, bed, (opened) =>
     startBedPlan(areaPlanFromBed(opened), initialAreaId),
   );
@@ -205,10 +207,8 @@ export function useBedEditor({
   // Kept by hand: the advice compares every pair of crops in the plan.
   const advice = useMemo(() => (catalogue ? areaCompanionAdvice(plan, catalogue) : []), [plan, catalogue]);
   // Kept by hand: the check lays out every row of the plan.
-  const validationError = useMemo(() => {
-    const problem = validateAreaPlan(plan, bed);
-    return problem && messageText(t, problem);
-  }, [plan, bed, t]);
+  const problem = useMemo(() => validateAreaPlan(plan, bed), [plan, bed]);
+  const validationError = problem && messageText(t, problem, display.entry);
   const leave = useBedLeave({ beforeLeaving, onBack, showError });
   const sources = { catalogue, mixtures, bed };
   const changes = useAreaChanges({ plan, selected, send, sources, loading, suggestionComponentId });
@@ -250,7 +250,7 @@ export function useBedEditor({
       advice,
       fieldProblem: validationError ? firstFieldProblem(plan) : null,
       validationError,
-      error: error ? errorText(error, t) : '',
+      error: error ? errorText(error, t, display.entry) : '',
       dirty,
       resizing: !!resizingId && resizingId === selectedId && plan.areas.some((area) => area.id === resizingId),
     },

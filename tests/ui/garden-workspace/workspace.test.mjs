@@ -92,13 +92,16 @@ test('garden view controls sit beside the garden selector and draft state contro
   assert.equal(canvasProps('garden').mode.readOnly, true);
 });
 
-test('Undo and Redo of a draft stay in the header, and the app menu holds the theme alone', async () => {
+test('Undo and Redo of a draft stay in the header, and the app menu holds the choice of theme', async () => {
   await open();
   await editDraft();
   await move(75);
   await click('Menu');
   const menu = document.querySelector('dialog[open]');
-  assert.ok(menu.querySelector('button[aria-label^="Theme"], button[aria-label*="mode"]'));
+  assert.deepEqual(
+    [...menu.querySelectorAll('[role="group"][aria-label="Theme"] button')].map((item) => item.textContent),
+    ['Light', 'Dark', 'Same as device'],
+  );
   assert.equal(button('Undo'), undefined, 'not in the menu');
   await closeDialog();
   assert.ok(button('Undo').closest('header'));
@@ -471,50 +474,42 @@ test('the Italian guide finds translated details and keywords without accents', 
   assert.equal(document.activeElement.getAttribute('aria-label'), 'Menu');
 });
 
-test(
-  'Help opens at the topic of the planner, the calendar and the catalogue, and at the top from the garden',
-  { todo: 'red: Help always opens at its top' },
-  async () => {
-    const helpFocus = async () => {
-      await click('Menu');
-      await click('Help');
-      await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
-      const focused = document.activeElement.id || document.activeElement.textContent;
-      await click('Back to previous screen');
-      return focused;
-    };
-    await open();
-    assert.equal(await helpFocus(), 'How to use Myco');
-    await editDraft();
-    await click('Plan draft');
-    assert.equal(await helpFocus(), 'guide-topic-activities');
-    await click('Back to draft');
-    await click('Menu');
-    await click('Calendar');
-    assert.equal(await helpFocus(), 'guide-topic-calendar');
-    await click('Menu');
-    await click('Catalogue');
-    assert.equal(await helpFocus(), 'guide-topic-catalogue');
-  },
-);
-
-test(
-  'on a phone, Help opened from the planner opens at its topic, and closes back to the menu button',
-  { todo: 'red: Help always opens at its top' },
-  async (t) => {
-    t.after(emulatePhone());
-    await open();
-    await click('Drafts');
-    await click('Go to draft');
-    await click('Plan draft');
+test('Help opens at the topic of the planner, the calendar and the catalogue, and at the top from the garden', async () => {
+  const helpFocus = async () => {
     await click('Menu');
     await click('Help');
     await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
-    assert.equal(document.activeElement.id, 'guide-topic-activities');
+    const focused = document.activeElement.id || document.activeElement.textContent;
     await click('Back to previous screen');
-    assert.equal(document.activeElement.getAttribute('aria-label'), 'Menu');
-  },
-);
+    return focused;
+  };
+  await open();
+  assert.equal(await helpFocus(), 'How to use Myco');
+  await editDraft();
+  await click('Plan draft');
+  assert.equal(await helpFocus(), 'guide-topic-activities');
+  await click('Back to draft');
+  await click('Menu');
+  await click('Calendar');
+  assert.equal(await helpFocus(), 'guide-topic-calendar');
+  await click('Menu');
+  await click('Catalogue');
+  assert.equal(await helpFocus(), 'guide-topic-catalogue');
+});
+
+test('on a phone, Help opened from the planner opens at its topic, and closes back to the menu button', async (t) => {
+  t.after(emulatePhone());
+  await open();
+  await click('Drafts');
+  await click('Go to draft');
+  await click('Plan draft');
+  await click('Menu');
+  await click('Help');
+  await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
+  assert.equal(document.activeElement.id, 'guide-topic-activities');
+  await click('Back to previous screen');
+  assert.equal(document.activeElement.getAttribute('aria-label'), 'Menu');
+});
 
 test('on a phone, typing in the Help search scrolls the sheet body back to the top', async (t) => {
   t.after(emulatePhone());

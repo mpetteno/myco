@@ -257,6 +257,10 @@ function fullCalendar(parts: WorkspaceParts, shown: ScreenShown): FullCalendarSc
     commands: {
       close: parts.closeFullCalendar,
       openEntry: parts.openFullCalendarEntry,
+      recordEntry: async (entry) => {
+        const planned = await parts.readWorkToRecord(entry);
+        if (planned) parts.handleSelection('done', planned.value, 'fullCalendar', planned.garden);
+      },
       plan: parts.planFromFullCalendar,
       back: () => {
         if (shown.inlineDialogSurface === 'fullCalendar') parts.whenLeaveAllowed(() => send({ type: 'dialogClosed' }));

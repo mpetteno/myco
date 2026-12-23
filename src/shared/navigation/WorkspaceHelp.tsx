@@ -3,13 +3,17 @@ import type { ReactNode } from 'react';
 
 import { focusIfShown, isShown } from '@/shared/ui/focusIfShown';
 
+import type { HelpTopic } from './helpTopics';
 import { ScreenNavigationScope } from './ScreenNavigationScope';
 import type { ScreenNavigation } from './ScreenNavigationScope';
 import { WorkspacePanelsScope } from './WorkspacePanelsScope';
 
+type HelpSource = { readonly screen: ScreenNavigation | null; readonly topic?: HelpTopic };
+
 export type HelpControls = {
   open: boolean;
-  openFrom: (trigger: HTMLButtonElement, screen?: ScreenNavigation | null) => void;
+  /** `screen` closes the sheet or the notes the menu is in; `topic` is what Help shows first. */
+  openFrom: (trigger: HTMLButtonElement, source?: HelpSource) => void;
 };
 
 const HelpContext = createContext<HelpControls | null>(null);
@@ -18,7 +22,7 @@ export const useWorkspaceHelp = (): HelpControls | null => useContext(HelpContex
 export function WorkspaceHelp({ children }: { children: ReactNode }) {
   const HelpPage = useContext(WorkspacePanelsScope)?.Help;
   const [open, setOpen] = useState(false);
-  const [sourceScreen, setSourceScreen] = useState<ScreenNavigation | null>(null);
+  const [source, setSource] = useState<HelpSource>({ screen: null });
   const trigger = useRef<HTMLButtonElement | null>(null);
   const workspace = useRef<HTMLDivElement>(null);
 
@@ -30,8 +34,8 @@ export function WorkspaceHelp({ children }: { children: ReactNode }) {
     focusIfShown([...(workspace.current?.querySelectorAll('h1') ?? [])].find(isShown));
   }, [open]);
 
-  function openFrom(menu: HTMLButtonElement, screen: ScreenNavigation | null = null) {
-    setSourceScreen(screen);
+  function openFrom(menu: HTMLButtonElement, from: HelpSource = { screen: null }) {
+    setSource(from);
     trigger.current = menu;
     setOpen(true);
   }
@@ -45,8 +49,8 @@ export function WorkspaceHelp({ children }: { children: ReactNode }) {
         {children}
       </div>
       {open && (
-        <ScreenNavigationScope value={sourceScreen}>
-          <HelpPage onBack={() => setOpen(false)} />
+        <ScreenNavigationScope value={source.screen}>
+          <HelpPage topic={source.topic} onBack={() => setOpen(false)} />
         </ScreenNavigationScope>
       )}
     </HelpContext>

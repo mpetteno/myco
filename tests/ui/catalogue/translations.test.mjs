@@ -393,7 +393,7 @@ test('new entries and changed original text explain that the source must be save
   setup();
   await render('it', { newEntry: true });
   await openName();
-  assert.match(document.querySelector('dialog').textContent, /Memorizza la voce originale/);
+  assert.match(document.querySelector('dialog').textContent, /Salva la voce originale/);
   assert.equal(button('Salva traduzioni'), undefined);
   assert.equal(fixture.calls.length, 0);
   await click('Chiudi');
@@ -401,7 +401,7 @@ test('new entries and changed original text explain that the source must be save
   await render();
   await type('catalogue-entry-name', 'Original renamed but not saved');
   await openName();
-  assert.match(document.querySelector('dialog').textContent, /Memorizza o ricarica/);
+  assert.match(document.querySelector('dialog').textContent, /Salva o ricarica/);
   assert.equal(element('translation-name').disabled, true);
   assert.equal(button('Salva traduzioni'), undefined);
 });

@@ -460,8 +460,8 @@ not add them. [lint: `file-layout/blank-lines`, which fixes it]
 - A page header that ends with the theme chip and the menu draws
   `shared/navigation/HeaderMenu.tsx`. Three place the two themselves: the
   sign-in shell, whose menu is optional; a phone's full sheet, whose menu
-  comes from its scope; and the wide workspace header, which moves the chip
-  into the menu on a narrow window.
+  comes from its scope; and the wide workspace header, which leaves the chip
+  out on a narrow window, as the menu holds the themes.
 - A component gets its data and its actions as props, or reads server data
   through a query hook. It does not import a repository: loading and saving
   follow [State](#state).

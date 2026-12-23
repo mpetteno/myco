@@ -12,8 +12,11 @@ type Props = {
   entry: CalendarEntry;
   gardenName: (id: string) => string;
   loading: boolean;
+  /** Another entry is opening. The buttons keep the focus, as one switched off would lose it: a press does nothing. */
   disabled: boolean;
   onOpen: (entry: CalendarEntry) => void;
+  /** Records the work as done; only for work whose day has come. */
+  onRecord?: (entry: CalendarEntry) => void;
 };
 
 // The colour of the status line.
@@ -24,11 +27,16 @@ const statusClasses = {
   cancelled: mutedText,
 } satisfies Record<WorkStatus, string>;
 
-export function WorkEntryCard({ entry, gardenName, loading, disabled, onOpen }: Props) {
+export function WorkEntryCard({ entry, gardenName, loading, disabled, onOpen, onRecord }: Props) {
   const { t, locale } = useI18n();
   return (
-    <li className="min-w-0 space-y-2 rounded-xl border border-stone-200 bg-white p-3 text-sm dark:border-stone-700 dark:bg-stone-900">
-      <h3 className="font-semibold break-words">{entry.title}</h3>
+    <li
+      data-focus-card
+      className="min-w-0 space-y-2 rounded-xl border border-stone-200 bg-white p-3 text-sm dark:border-stone-700 dark:bg-stone-900"
+    >
+      <h3 tabIndex={-1} className="font-semibold break-words focus:outline-none">
+        {entry.title}
+      </h3>
       <p className={`font-medium ${statusClasses[entry.status]}`}>
         {t(workStatusLabels[entry.status])} · {formatDay(entry.date, locale)} ·{' '}
         {t(activityTypeLabels[entry.activityType])}
@@ -45,9 +53,26 @@ export function WorkEntryCard({ entry, gardenName, loading, disabled, onOpen }: 
       {entry.activity && <ActivityWorkPreview work={entry.activity} />}
       {entry.historyRemoved && !loading && <p className={faintText}>{t('calendar.removedHistory')}</p>}
       {(entry.record || (entry.activity && !entry.historyRemoved)) && (
-        <Button variant="secondary" disabled={disabled} onClick={() => onOpen(entry)}>
-          {t(entry.record ? 'calendar.openHistory' : 'calendar.openActivity')}
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button
+            variant="secondary"
+            className="flex-1 basis-40 aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
+            aria-disabled={disabled || undefined}
+            onClick={() => onOpen(entry)}
+          >
+            {t(entry.record ? 'calendar.openHistory' : 'calendar.openActivity')}
+          </Button>
+          {onRecord && (
+            <Button
+              variant="secondary"
+              className="flex-1 basis-40 aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
+              aria-disabled={disabled || undefined}
+              onClick={() => onRecord(entry)}
+            >
+              {t('activity.recordDone')}
+            </Button>
+          )}
+        </div>
       )}
     </li>
   );

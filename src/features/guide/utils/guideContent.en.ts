@@ -33,9 +33,9 @@ export const englishGuide = {
       details: [
         'Choose View garden map or Seedbed to inspect the recorded state. Open a bed from the list to see its areas, or choose View bed map to use the drawing.',
         'Open Activities for overdue, today and upcoming work, or switch to Completed. Open a planned activity to read instructions, preview the layout or record it when the work is done.',
-        'Use Notes for the garden notebook. Garden actions on Recap opens Drafts and Garden settings. The full calendar is in Menu → Calendar.',
+        'Use Notes for the garden notebook. Drafts and Garden settings are on Recap. The full calendar is in Menu → Calendar.',
       ],
-      keywords: 'mobile phone recap map tabs overview garden actions agenda',
+      keywords: 'mobile phone recap map tabs overview drafts settings agenda',
     },
     sharing: {
       title: 'Share a garden and recover saves',
@@ -57,7 +57,7 @@ export const englishGuide = {
       details: [
         'Choose Drafts, select a draft, then choose Go to draft. Created by starts with your drafts. Choose another author or Everyone to find shared drafts. Authors show by their account email; someone who left the garden shows as Former member.',
         'New draft starts from today’s recorded layout or an empty garden. Use New draft from this version when inspecting a specific arrangement, or Duplicate draft to copy the active draft.',
-        'Select the active draft name to reopen the picker. From there you can rename or delete a draft, inspect its scheduled activities, or record the draft without scheduling.',
+        'Select the active draft name to reopen the list of drafts. From there you can rename or delete a draft, inspect its scheduled activities, or record the draft without scheduling.',
         'After recording work and finishing any pending activities, choose Close draft. Use Reopen draft under Closed drafts to work on it again.',
         'Valid edits save to the draft as you work. Scheduled activities and completed records keep their own saved arrangements when you edit or delete the source draft.',
       ],
@@ -156,11 +156,11 @@ export const englishGuide = {
       summary:
         'Schedule work from a draft, then record it when it happens. A scheduled activity keeps the exact arrangement you reviewed.',
       details: [
-        'Choose Plan draft to review suggested work and add activities for the whole garden, a bed or an area. Give each activity its own date and review the recap and checklist.',
+        'Choose Plan draft to review suggested work and add activities for the whole garden, a bed or an area. Give each activity its own date and review the recap and checklist. Use suggested dates gives the activities without a date the one suggested for them; Undo takes those dates away again.',
         'Choose Save draft changes to save unscheduled planner entries with the draft, for everyone in the garden. Choose Schedule activities to add reviewed work to Calendar.',
         'Open an activity in Calendar to edit its date, notes or checklist, or cancel it. To change the arrangement it applies, return to Plan draft, choose Move back to draft, then review and schedule it again.',
-        'Checking off instructions saves progress. Once the work is finished, choose Record done, review the actual date and quantities where required, then confirm. Care and harvest log the work. Layout, planting and mulch apply their own scheduled changes.',
-        'Use the draft picker to record an entire draft without scheduling.',
+        'Checking off instructions saves progress. Once the work is finished, choose Record done, on the activity or on its card in the full calendar when it is due or overdue, review the actual date and quantities where required, then confirm. Care and harvest log the work. Layout, planting and mulch apply their own scheduled changes.',
+        'Use the list of drafts to record an entire draft without scheduling.',
       ],
       keywords:
         'tasks reminders schedule unschedule unplan completion log done watering care harvest checklist snapshot overdue',
@@ -240,10 +240,10 @@ export const englishGuide = {
     preferences: {
       title: 'Account, language and shortcuts',
       summary:
-        'Use Menu → Account to manage your password, session and interface language. The theme button changes the appearance on this device.',
+        'Use Menu → Account to manage your password, session and interface language. The theme button and the choice of theme in Menu change the appearance on this device.',
       details: [
         'Sign in with the email and password you were given; Myco asks for a password of your own the first time. If you forget it, ask the person who gave you access. Open Account to see the signed-in email, change your password or sign out.',
-        'Choose English, Italiano or Use browser language under Interface language. This choice follows your account. The light or dark theme follows your device until you choose a theme.',
+        'Choose English, Italiano or Use browser language under Interface language. This choice follows your account. The theme follows your device until you choose Light or Dark in Menu or press the theme button. Same as device makes it follow your device again.',
         'Use Ctrl/Cmd+Z to undo and Ctrl/Cmd+Shift+Z or Ctrl+Y to redo. Garden and bed editors keep up to 20 local edits each while open. A new edit clears redo.',
         'With the drawing focused, use the arrow keys to select, Enter to open and Escape to deselect. Use Ctrl/Cmd+C and Ctrl/Cmd+V to copy and paste a selected bed or area. Areas can be pasted into another bed in the same garden if there is space. Delete or Backspace removes the selected bed in the garden editor. Among the plants of a transplant, the arrow keys move from one to the next.',
       ],
