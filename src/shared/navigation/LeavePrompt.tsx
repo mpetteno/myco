@@ -1,4 +1,4 @@
-import { useId } from 'react';
+import { useId, useState } from 'react';
 
 import { errorText } from '@/shared/errors/dataError';
 import type { DataError } from '@/shared/errors/dataError';
@@ -28,6 +28,12 @@ export function LeavePrompt({ guard, signingOut, saving, failure, onLeave, onSta
   const { t } = useI18n();
   const refused = signingOut && !guard && !!failure;
   const question = useId();
+  // The answer that runs saves: only its button says so.
+  const [saves, setSaves] = useState(false);
+  function answer(chosen: { save: boolean }) {
+    setSaves(chosen.save);
+    onLeave(chosen);
+  }
   return (
     <Sheet
       title={t(refused ? 'account.signOut' : 'leave.title')}
@@ -45,11 +51,13 @@ export function LeavePrompt({ guard, signingOut, saving, failure, onLeave, onSta
           <>
             <Button
               disabled={saving || guard?.pending || !!guard?.saveUnavailable}
-              onClick={() => onLeave({ save: true })}
+              busy={saving && saves}
+              busyLabel={t('common.saving')}
+              onClick={() => answer({ save: true })}
             >
               {t('leave.save')}
             </Button>
-            <Button variant="danger" disabled={saving || guard?.pending} onClick={() => onLeave({ save: false })}>
+            <Button variant="danger" disabled={saving || guard?.pending} onClick={() => answer({ save: false })}>
               {t('leave.discard')}
             </Button>
           </>

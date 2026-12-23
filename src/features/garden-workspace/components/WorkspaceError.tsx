@@ -15,7 +15,7 @@ export function WorkspaceError({ notices }: Props) {
     >
       <span className="min-w-0 flex-1 break-words">{notices.error}</span>
       <Button variant="link" disabled={notices.refreshing} onClick={notices.retry}>
-        {t('calendar.refresh')}
+        {t('common.reload')}
       </Button>
     </div>
   );

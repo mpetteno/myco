@@ -42,6 +42,8 @@ import { useI18n } from '@/shared/i18n/I18nProvider';
 import { useFormLeave } from '@/shared/navigation/workspaceNavigationContext';
 import { usePhotoDraft } from '@/shared/photos/usePhotoDraft';
 import type { PhotoDraft } from '@/shared/photos/usePhotoDraft';
+import { useFieldCheck } from '@/shared/ui/useFieldCheck';
+import type { FieldCheck } from '@/shared/ui/useFieldCheck';
 
 /** The entry to edit, a crop or one of its cultivars, and what its host does once it shows. */
 export type CropEditorTarget = {
@@ -78,6 +80,8 @@ export type CropEditorState = {
   readonly photo: PhotoDraft;
   readonly save: CropEditorSave;
   readonly formRef: RefObject<HTMLFormElement | null>;
+  /** What the fields say is wrong with them, for the `CheckedForm`. */
+  readonly check: FieldCheck;
   readonly headingRef: RefObject<HTMLHeadingElement | null>;
   readonly submit: (event?: FormEvent<HTMLFormElement>) => Promise<boolean>;
   readonly discard: () => void;
@@ -141,10 +145,11 @@ export function useCropEditor({ cropId, cultivarId, onReady }: CropEditorTarget)
   async function submit(event?: FormEvent<HTMLFormElement>): Promise<boolean> {
     event?.preventDefault();
     if (!view?.admin || !dirty || unread || photo.blocked || pending) return false;
-    const invalid = invalidCare(view);
+    const filled = check.passes();
+    const invalid = filled ? invalidCare(view) : undefined;
     setRefusal(invalid);
     setSaid(undefined);
-    if (invalid) {
+    if (!filled || invalid) {
       write.clear();
       return false;
     }
@@ -178,6 +183,7 @@ export function useCropEditor({ cropId, cultivarId, onReady }: CropEditorTarget)
   }
   const blocker = saveBlocker(unread, photo.blocked);
   const formRef = useFormLeave({ dirty, pending, submit, saveUnavailable: blocker && t(blocker), discard });
+  const check = useFieldCheck(formRef);
   const ready = view !== undefined;
   // The screen around the editor is told once, when the editor first shows.
   const announceReady = useEffectEvent(() => onReady?.());
@@ -226,6 +232,7 @@ export function useCropEditor({ cropId, cultivarId, onReady }: CropEditorTarget)
       reload: () => void refresh(),
     },
     formRef,
+    check,
     headingRef,
     submit,
     discard,

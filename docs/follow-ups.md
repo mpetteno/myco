@@ -1463,45 +1463,28 @@ On the branch `stage/8j-checks` (23 December). Two readers went over the whole s
 - **An activity scheduled here is not a draft again** when another member saved the plan meanwhile: it leaves the newest list too.
 - **On an iPhone** a date field stays inside its form.
 
-The review also found words and small visible things to change. They wait for the owner's choice: see "Waiting for the owner's choice" below.
+The review also found words and small visible things to change. The owner chose them on 23 December, and each that a test can show started from a failing test:
 
-### Catalogue
-
-- **A form of the catalogue with an empty required field is stopped by the browser's own bubble** (part 8h's review; the same before it). The bubble is in the browser's language, not the app's, and [code style](code-style.md) asks for `noValidate` where a form checks its own fields, as the calendar's form does now for the code. Where: `src/features/catalogue/reference/components/ReferenceForm.tsx`, `src/features/catalogue/products/components/ProductCatalogueForm.tsx`, `src/features/catalogue/mulch-materials/components/MulchTypeForm.tsx`, `src/features/catalogue/seed-mixtures/components/SeedMixtureForm.tsx`, `src/features/catalogue/plants/components/CropEditor.tsx`. Action: `noValidate` on each, with an error at every required field. Size: M.
+- **Help and the bed's help name what there is.** "Open Maintenance", "Show month grid" and "Clear area plan" are gone, the mulch layer's **Use current catalogue settings** is named, and the Italian button is **Salva correzione**, as Help calls it. Help's Back names the screen it returns to ("Back to draft", "Back to plan", "Back to calendar"); before the sign-in is known, only "Back".
+- **Italian.** A date stands after a colon or a dot, never after "il" or "del", as days 8 and 11 take "l'" (`localization.test.mjs` refuses it); "miscuglio", "proda" and "coltura da raccolta" everywhere; ticked items are "spuntate".
+- **Shorter and finished lines.** An advice with no notes ends without a colon; the moon preference, the warning over a bed and the Italian hint over its drawing fit a phone.
+- **Letters.** The work of a mixture ("follow Crop A in the pattern") and the list of **Change planting method** use the letters of the editor. Text already saved with an activity stays as it was.
+- **A size too large to store** says so.
+- **Buttons say "Saving…"** (`common.saving`) while a record, a correction, a plant outcome, a name, a fill level, a loss, a seedbed sowing, a composter, calendar sync or a catalogue entry is saved, and in the leave prompt only when the answer saves.
+- **Errors at their field.** The composter's form, and the catalogue's with `CheckedForm` and `useFieldCheck` (`src/shared/ui/useFieldCheck.ts`), in the app's language, in place of the browser's bubble.
+- **Easier to press and read.** The tick of a work item has 44 px around it, "About this calendar" is 44 px high, and the count on the chosen day of the draft calendar passes 4.5:1 in the dark theme.
+- **Two waits.** Work that another member already scheduled is refused with **Reload plan**; Account stays open while the password changes.
+- **Reload** is the banner that reads the garden again; **Refresh calendar** is only the calendar's, on both layouts.
 
 ### Records and history
 
 - **A correction that changes the composter itself leaves the record's words as they were** (found in part 8g; the same before it). "Composter added · Bin", 50 cm, stays so when the bin is made 60 cm, or taken away, in a correction whose title and notes are left alone. Where: `db/migrations/202612130011_records.sql` (`save_garden_record`, `composter_change`). Action: work the change out again from the corrected layout and the record before it, or say in the correction that the words are the person's to change. Size: S.
-
-### Planner and calendars
-
-- **Smaller planner and calendar problems.**
-
-  | Where | Today | Action |
-  | --- | --- | --- |
-  | `src/features/planning/hooks/useScheduling.ts` | Work that another member scheduled is refused as already in the calendar, with no Reload plan to show it. | Offer Reload plan there too. |
-
-### Account, garden list and app frame
-
-- **Account closed while a password change runs says nothing of how it ended** (part 8f's review). The change goes on, and a refusal, such as a wrong current password, is told to a form that is gone. Where: `src/features/account/components/ChangePassword.tsx`. Action: keep the sheet open while the change runs, as the other sheets that save do. Size: S.
-
-### Words, dates and numbers
-
-- **Help's Back names no destination.** It says "Back to previous screen" where the other screens' name the screen they go to. Where: `src/shared/i18n/messages/guideMessages.ts`. Action: "Back to …" with the screen Help was opened from. Size: S.
-
-- **Texts borrowed from another place.**
-
-  | Where | Today | Action |
-  | --- | --- | --- |
-  | `src/features/garden-workspace/components/WorkspaceError.tsx:18`, `src/shared/i18n/messages/calendarMessages.ts` (`calendar.refresh`), `src/features/calendar/components/DesktopWorkCommands.tsx:37`, `src/features/calendar/components/PhoneWorkCommands.tsx:54` | "Refresh calendar" labels the button that reloads the whole workspace; desktop and phone name the real calendar refresh differently. | "Reload" on the workspace banner, one calendar label on both layouts. |
 
 ### Garden and bed editors
 
 | Where | Today | Action |
 | --- | --- | --- |
 | `src/features/layout-editor/bed/components/inspector/BedForm.tsx`, `src/features/gardens/components/GardenCreateForm.tsx` | A new bed and a new garden round their sizes and say so only beforehand ("Dimensions snap to 5 cm"), as the form closes or the garden opens. | Say which size was rounded where the new bed or garden is then shown. |
-| `src/shared/i18n/messages/workMessages.ts` (`work.rowEntry`, `work.inRowEntry`) | The work of a mixture still says "row sequence entry 1" where the editor now says "Crop A". | The letters there too. |
-| `src/domain/layout/garden.ts` (`parseDimensionCm`) | A size too large to store is refused with "Enter at least 5 cm". | A reason of its own for a size that is too large. |
 
 ### Accessibility
 
@@ -1531,24 +1514,11 @@ Not defects; each is a small product addition to weigh after the stages above.
   Action: each screen of this stage moves its own onto `Button`, `Disclosure`, `StatusText` or `ErrorText` and `useSave` as it changes what the person sees, and takes its files off the lists; a look the kit lacks becomes one of its looks first.
   Size: with each screen.
 
-### Waiting for the owner's choice
-
-Found by the review of the stage; each changes what a person reads or sees.
-
-- **Help names things that are not there**: "Open Maintenance to check irrigation advice", "Show month grid", "Clear area plan", "Use current catalogue spacing", and in Italian "Registra perdita o scarto" and "Precedente e Successivo". Where: `src/features/guide/utils/guideContent.en.ts`, `src/features/guide/utils/guideContent.it.ts`. The help of a bed in a correction asks to "Save history record explicitly" (`editor.bedHistoryHelp`), and the Italian button says "Conferma correzione" where Help says "Salva correzione".
-- **Italian dates after "il", "del" and "dal"** are wrong on days 8 and 11 ("il 8 dic"). Where: `calendarMessages.ts`, `workspaceMessages.ts`, `draftMessages.ts`, `planningMessages.ts`, `harvestMessages.ts`, `suggestionsMessages.ts`.
-- **An advice with no notes ends in a colon** ("Rotation caution after Tomato: "). Where: `src/features/advice/hooks/useAdviceText.ts`.
-- **Italian words**: "miscela" beside "miscuglio", one "aiuola" for "proda", "coltura da raccolto", "completati" for ticked items, and a missing "Nessuna data di semina suggerita".
-- **Two lines cut on a phone** (`editor.tightGaps`, and in Italian the hint over the drawing of a bed).
-- **Buttons that only go grey while they save**, where others say "Saving…": Record done, Save correction, Rename, the leave prompt, the seedbed, the composter, the fill level and the catalogue's forms.
-- **The composter's form says its error by the button**, not at the field (`src/features/composters/components/ComposterForm.tsx`), and **Change planting method** numbers the crops the editor letters (`src/features/layout-editor/area/components/AreaConversionSheet.tsx`).
-- **Small targets and one contrast**: the tick of a work item is 20 px (`src/features/planning/components/work/ActivityWorkFields.tsx`), "About this calendar" 32 px high, and the count on the chosen day of the draft calendar is 3.8:1 in the dark theme.
-
 ### Checks in a browser, on a phone and with a screen reader
 
 Done in part 8j (23 December), on the local app:
 
-- **Any browser:** the text of the garden, the calendar, a draft, the planner, a bed, the catalogue and the garden list passes 4.5:1 in both themes, apart from the count named above and buttons that are off; "12,5" typed with a comma is taken in both languages; the headers at 640, 820 and 1000 px cut nothing; the record and plant-outcome forms show their own errors, not the browser's.
+- **Any browser:** the text of the garden, the calendar, a draft, the planner, a bed, the catalogue and the garden list passes 4.5:1 in both themes, apart from buttons that are off; "12,5" typed with a comma is taken in both languages; the headers at 640, 820 and 1000 px cut nothing; the record and plant-outcome forms show their own errors, not the browser's.
 - **iPhone 17 simulator (iOS 27.3), pressed by an Apple UI test:** signing in, a note with a HEIC photo and with one of 14000 × 9000 pixels, no zoom on a field, the save bar over the keyboard, a draft upright and sideways, a bed chosen by touch, the planner with **Use suggested dates**, the leave prompt, and Safari's Back. Every control on those screens has a name.
 
 What only a real phone shows, asked of the owner:
@@ -1671,7 +1641,7 @@ The numbers come from Node benchmarks and from request traces in jsdom against a
 
 Correct the guides after the stages that change what they describe: Stage 3 removed the features some passages described and corrected those passages, Stage 4 the database rules, Stages 7 and 8 the labels.
 
-- **The guides and the in-app guide name buttons that do not exist.** "Use in this area" (the app says "Use this crop" or "Use this mixture"); "Show month grid" (removed; the grid is always shown); "Clear area plan" (the control is "Delete all areas", with a confirmation); "Use current catalogue spacing", which is also wrong about behaviour: Reset brings back the saved spacing, not the catalogue's current one. Where: `docs/suggestions.md:37`, `docs/suggestions.md:153`, `docs/activities.md:124`, `docs/planting.md:122`, `docs/planting.md:101`, `src/features/guide/utils/guideContent.en.ts:86`, `src/features/guide/utils/guideContent.en.ts:183`, `src/shared/i18n/messages/suggestionsMessages.ts:12`, `src/shared/i18n/messages/editorMessages.ts:10`, `src/features/layout-editor/planting/components/SingleCropRowFields.tsx:58`. Action: correct the guides and both languages of the in-app guide, after the Stage 7 and 8 wording changes. First test: an architecture test that every bold label in `docs/*.md` and in the in-app guide is a message text of its language. Size: S.
+- **Nothing checks that the guides name buttons that exist.** The names found wrong were corrected in Stages 7 and 8. Where: `docs/*.md`, `src/features/guide/utils/guideContent.en.ts`, `src/features/guide/utils/guideContent.it.ts`. Action: an architecture test that every bold label in `docs/*.md` is a message text; Help marks no labels, so it needs them marked first. Size: S.
 
 - **The photo-cleanup schedule is described in prose only.** The guide asks for "an HTTP POST every five minutes via Supabase Cron" with the secret key in Vault, but names neither the extensions (pg_cron, pg_net) nor the Vault secret, gives no SQL and no way to check it. When the secret key is rotated, Vault's copy goes stale and cleanup fails silently. The fresh start needs it twice. Where: `docs/deployment.md:370`, `supabase/functions/cleanup-photos/index.ts:20`. Action: write the exact SQL, a manual `curl` call that should answer `{"removed": n}`, and a line that rotating the secret key means updating Vault. Size: S.
 

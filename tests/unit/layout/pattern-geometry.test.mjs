@@ -210,56 +210,52 @@ test('an invalid mulch layer in another area still leaves the row crop in ground
   );
 });
 
-test(
-  'mixed counts, activity quantities, companion guidance and spatial history use every component once',
-  { todo: 'red: the work counts sequence entries where the editor letters its crops' },
-  () => {
-    const area = patternArea('alternating'),
-      plan = patternPlan(area),
-      current = { ...bed, areaPlan: plan };
-    const recap = model.gardenTotals([current]);
-    assert.equal(recap.totalPlants, 15);
-    assert.deepEqual(
-      recap.crops.map((crop) => crop.plants),
-      [9, 6],
-    );
-    const garden = { name: 'Garden', dimensions: { widthCm: 500, lengthCm: 500 }, beds: [current] };
-    const work = model.generateActivityWork(garden, { bedId: bed.id, activity: 'planting' });
-    assert.ok(
-      work.workItems.some(
-        (item) => item.text.includes('9 Crop a plants') && item.text.includes('follow Crop A in the pattern'),
-      ),
-    );
-    assert.ok(
-      work.workItems.some(
-        (item) => item.text.includes('6 Crop b plants') && item.text.includes('follow Crop B in the pattern'),
-      ),
-    );
-    const observations = model.groundHistory(
-      [{ id: 'record', date: '2026-11-24', order: 1, scene: garden }],
-      '2026-11-24',
-    );
-    assert.equal(observations.length, 2);
-    assert.deepEqual(
-      observations.map((o) => o.widthCm * o.lengthCm),
-      [10000, 10000],
-    );
-    const rule = {
-      id: 'rule',
-      version: 1,
-      first: { kind: 'crop', id: 'crop-a' },
-      second: { kind: 'crop', id: 'crop-b' },
-      relationship: 'caution',
-      notes: 'Fixture caution',
-    };
-    const advice = model.areaCompanionAdvice(plan, { crops: [], families: [], rules: [rule] });
-    assert.equal(advice.length, 1);
-    assert.equal(advice[0].relationship, 'caution');
-    assert.equal(advice[0].firstAreaId, advice[0].secondAreaId);
-    assert.equal(advice[0].firstCrop.id, 'crop-a');
-    assert.equal(advice[0].secondCrop.id, 'crop-b');
-  },
-);
+test('mixed counts, activity quantities, companion guidance and spatial history use every component once', () => {
+  const area = patternArea('alternating'),
+    plan = patternPlan(area),
+    current = { ...bed, areaPlan: plan };
+  const recap = model.gardenTotals([current]);
+  assert.equal(recap.totalPlants, 15);
+  assert.deepEqual(
+    recap.crops.map((crop) => crop.plants),
+    [9, 6],
+  );
+  const garden = { name: 'Garden', dimensions: { widthCm: 500, lengthCm: 500 }, beds: [current] };
+  const work = model.generateActivityWork(garden, { bedId: bed.id, activity: 'planting' });
+  assert.ok(
+    work.workItems.some(
+      (item) => item.text.includes('9 Crop a plants') && item.text.includes('follow Crop A in the pattern'),
+    ),
+  );
+  assert.ok(
+    work.workItems.some(
+      (item) => item.text.includes('6 Crop b plants') && item.text.includes('follow Crop B in the pattern'),
+    ),
+  );
+  const observations = model.groundHistory(
+    [{ id: 'record', date: '2026-11-24', order: 1, scene: garden }],
+    '2026-11-24',
+  );
+  assert.equal(observations.length, 2);
+  assert.deepEqual(
+    observations.map((o) => o.widthCm * o.lengthCm),
+    [10000, 10000],
+  );
+  const rule = {
+    id: 'rule',
+    version: 1,
+    first: { kind: 'crop', id: 'crop-a' },
+    second: { kind: 'crop', id: 'crop-b' },
+    relationship: 'caution',
+    notes: 'Fixture caution',
+  };
+  const advice = model.areaCompanionAdvice(plan, { crops: [], families: [], rules: [rule] });
+  assert.equal(advice.length, 1);
+  assert.equal(advice[0].relationship, 'caution');
+  assert.equal(advice[0].firstAreaId, advice[0].secondAreaId);
+  assert.equal(advice[0].firstCrop.id, 'crop-a');
+  assert.equal(advice[0].secondCrop.id, 'crop-b');
+});
 
 test('within-row arrangements repeat, shift or mirror three crops for any row count in both directions', () => {
   const expected = {
@@ -338,61 +334,55 @@ test('within-row spacing uses the largest chosen grid gap, complete first cycles
   assert.deepEqual(preview(large).error, { key: 'planting.validation.tooManyPlants' });
 });
 
-test(
-  'within-row copy, area/bed resize, splitting, measurements and work/history retain all three arrangements',
-  { todo: 'red: the work counts sequence entries where the editor letters its crops' },
-  () => {
-    for (const sequence of model.IN_ROW_SEQUENCES) {
-      const area = patternArea('in-row', { lengthCm: 300 });
-      area.pattern.sequence = sequence;
-      const plan = patternPlan(area),
-        size = { ...bed, widthCm: 200, lengthCm: 300 },
-        original = structuredClone(plan);
-      const pasted = model.pastedArea(area, size, plan);
-      assert.ok(pasted);
-      assert.equal(pasted.pattern.sequence, sequence);
-      assert.deepEqual(
-        pasted.pattern.components.map((entry) => entry.crop),
-        area.pattern.components.map((entry) => entry.crop),
-      );
-      assert.ok(
-        pasted.pattern.components.every((entry) => !area.pattern.components.some((old) => old.id === entry.id)),
-      );
-      const resized = model.resizePlanAreas(plan, area.id, { ...area, widthCm: 150 }, size);
-      assert.ok(resized);
-      assert.deepEqual(resized[0].pattern, area.pattern);
-      assert.equal(model.resizePlanAreas(plan, area.id, { ...area, lengthCm: 50 }, size), null);
-      const split = model.splitPlanArea(plan, area.id, size);
-      assert.equal(split.error, undefined);
-      assert.equal(split.plan.areas.length, 2);
-      assert.ok(split.plan.areas.every((part) => part.pattern.sequence === sequence));
-      const source = { ...size, areaPlan: plan };
-      const grown = model.resizeBedContents(source, { ...size, widthCm: 300, lengthCm: 450 });
-      assert.equal(grown.error, null);
-      assert.deepEqual(grown.bed.areaPlan.areas[0].pattern, area.pattern);
-      const shrunk = model.resizeBedContents(grown.bed, size);
-      assert.equal(shrunk.error, null);
-      assert.deepEqual(shrunk.bed.areaPlan, plan);
-      const measurements = measured(plan, plan.areas[0], size);
-      assert.ok(measurements.some((item) => item.id === 'sequence-gap-1' && item.distanceCm === 30));
-      const garden = { name: 'Garden', dimensions: { widthCm: 500, lengthCm: 500 }, beds: [source] };
-      assert.ok(
-        model
-          .generateActivityWork(garden, { bedId: bed.id, activity: 'planting' })
-          .workItems.some((item) => item.text.includes(`Crop B in the pattern (${sequence})`)),
-      );
-      const observations = model.groundHistory(
-        [{ id: 'record', date: '2026-11-24', order: 1, scene: garden }],
-        '2026-11-24',
-      );
-      assert.equal(
-        observations.reduce((sum, o) => sum + o.widthCm * o.lengthCm, 0),
-        area.widthCm * area.lengthCm,
-      );
-      assert.deepEqual(plan, original);
-    }
-  },
-);
+test('within-row copy, area/bed resize, splitting, measurements and work/history retain all three arrangements', () => {
+  for (const sequence of model.IN_ROW_SEQUENCES) {
+    const area = patternArea('in-row', { lengthCm: 300 });
+    area.pattern.sequence = sequence;
+    const plan = patternPlan(area),
+      size = { ...bed, widthCm: 200, lengthCm: 300 },
+      original = structuredClone(plan);
+    const pasted = model.pastedArea(area, size, plan);
+    assert.ok(pasted);
+    assert.equal(pasted.pattern.sequence, sequence);
+    assert.deepEqual(
+      pasted.pattern.components.map((entry) => entry.crop),
+      area.pattern.components.map((entry) => entry.crop),
+    );
+    assert.ok(pasted.pattern.components.every((entry) => !area.pattern.components.some((old) => old.id === entry.id)));
+    const resized = model.resizePlanAreas(plan, area.id, { ...area, widthCm: 150 }, size);
+    assert.ok(resized);
+    assert.deepEqual(resized[0].pattern, area.pattern);
+    assert.equal(model.resizePlanAreas(plan, area.id, { ...area, lengthCm: 50 }, size), null);
+    const split = model.splitPlanArea(plan, area.id, size);
+    assert.equal(split.error, undefined);
+    assert.equal(split.plan.areas.length, 2);
+    assert.ok(split.plan.areas.every((part) => part.pattern.sequence === sequence));
+    const source = { ...size, areaPlan: plan };
+    const grown = model.resizeBedContents(source, { ...size, widthCm: 300, lengthCm: 450 });
+    assert.equal(grown.error, null);
+    assert.deepEqual(grown.bed.areaPlan.areas[0].pattern, area.pattern);
+    const shrunk = model.resizeBedContents(grown.bed, size);
+    assert.equal(shrunk.error, null);
+    assert.deepEqual(shrunk.bed.areaPlan, plan);
+    const measurements = measured(plan, plan.areas[0], size);
+    assert.ok(measurements.some((item) => item.id === 'sequence-gap-1' && item.distanceCm === 30));
+    const garden = { name: 'Garden', dimensions: { widthCm: 500, lengthCm: 500 }, beds: [source] };
+    assert.ok(
+      model
+        .generateActivityWork(garden, { bedId: bed.id, activity: 'planting' })
+        .workItems.some((item) => item.text.includes(`Crop B in the pattern (${sequence})`)),
+    );
+    const observations = model.groundHistory(
+      [{ id: 'record', date: '2026-11-24', order: 1, scene: garden }],
+      '2026-11-24',
+    );
+    assert.equal(
+      observations.reduce((sum, o) => sum + o.widthCm * o.lengthCm, 0),
+      area.widthCm * area.lengthCm,
+    );
+    assert.deepEqual(plan, original);
+  }
+});
 
 test('mixed crop colors distinguish all eight selections, including cultivars, and survive reorder, copies and reloads', () => {
   const components = Array.from({ length: 8 }, (_, i) => component(`entry-${i}`, { plantSpacingCm: 10 }));

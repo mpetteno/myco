@@ -13,8 +13,10 @@ import { useFormLeave } from '@/shared/navigation/workspaceNavigationContext';
 import { PhotoField } from '@/shared/photos/PhotoField';
 import { usePhotoDraft } from '@/shared/photos/usePhotoDraft';
 import { Button } from '@/shared/ui/Button';
+import { CheckedForm } from '@/shared/ui/CheckedForm';
 import { useInvalidFocus } from '@/shared/ui/focusFirstInvalid';
 import { StatusText } from '@/shared/ui/StatusText';
+import { useFieldCheck } from '@/shared/ui/useFieldCheck';
 
 import { ReferenceFieldInput } from './ReferenceFieldInput';
 
@@ -38,11 +40,12 @@ export function ReferenceForm({ table, references, current, onCancel, onSaved }:
   const codeWrong = table === 'calendar_profiles' && !isCalendarCode(draft.values.code.trim());
   // A code the database would refuse is not sent: the field says what it takes.
   async function submit(event?: FormEvent<HTMLFormElement>): Promise<boolean> {
-    if (!codeWrong) return save.submit(event);
+    const filled = check.passes();
+    if (filled && !codeWrong) return save.submit(event);
     event?.preventDefault();
     save.clear();
     setRefused(true);
-    refuse();
+    if (filled) refuse();
     return false;
   }
   const leave = useFormLeave({
@@ -52,8 +55,9 @@ export function ReferenceForm({ table, references, current, onCancel, onSaved }:
     discard: onCancel,
   });
   const { form, refuse } = useInvalidFocus(leave);
+  const check = useFieldCheck(leave);
   return (
-    <form ref={form} className="space-y-3" onSubmit={submit}>
+    <CheckedForm ref={form} check={check} className="space-y-3" onSubmit={submit}>
       <CatalogueBack onBack={onCancel} disabled={pending} />
       <h3 className="font-semibold">{t(label)}</h3>
       {showsInheritance(table) && <p className="text-sm">{t('catalogue.inheritance')}</p>}
@@ -86,10 +90,10 @@ export function ReferenceForm({ table, references, current, onCancel, onSaved }:
       <StatusText alert>{save.error}</StatusText>
       <StatusText>{save.message}</StatusText>
       <div data-phone-form-actions>
-        <Button type="submit" disabled={pending || photo.blocked}>
+        <Button type="submit" disabled={photo.blocked} busy={pending} busyLabel={t('common.saving')}>
           {t('catalogue.save')}
         </Button>
       </div>
-    </form>
+    </CheckedForm>
   );
 }

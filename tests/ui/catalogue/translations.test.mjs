@@ -314,9 +314,9 @@ test('failed and pending field-language saves retain both drafts, block duplicat
     finish = resolve;
   });
   await click('Salva traduzioni');
-  assert.equal(button('Salva traduzioni').disabled, true);
+  assert.equal(button('Salvataggio…').disabled, true);
   assert.equal(button('Chiudi').disabled, true);
-  await act(async () => button('Salva traduzioni').click());
+  await act(async () => button('Salvataggio…').click());
   assert.equal(fixture.calls.length, 1);
   fixture.error = { code: '40001' };
   await act(async () => finish());

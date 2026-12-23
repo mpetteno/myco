@@ -39,7 +39,7 @@ test('composter geometry and fill are saved in Actual State without changing the
   assert.doesNotMatch(composterForm().textContent, /steps/);
   await change(document.getElementById('composter-side'), '101');
   await act(async () => composterForm().requestSubmit());
-  assert.match(visible('aside [role="alert"]')[0].textContent, /5 cm steps/);
+  assert.match(document.getElementById('composter-side-error').textContent, /5 cm steps/);
   assert.equal(f().records.length, 1);
   await change(document.getElementById('composter-side'), '105');
   assert.match(composterForm().querySelector('output').textContent, /^1,158\s*L \(154\s*kg\)$/);

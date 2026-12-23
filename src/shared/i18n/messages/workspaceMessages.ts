@@ -49,7 +49,7 @@ export const italianWorkspaceMessages: Record<keyof typeof workspaceMessages, st
   'workspace.pages': 'Stato dell’orto',
   'workspace.current': 'Stato attuale · {date}',
   'workspace.past': 'Stato registrato · {date}',
-  'workspace.effective': 'Registrato il {date}',
+  'workspace.effective': 'Registrato · {date}',
   'workspace.noState': 'Non è stato registrato alcuno stato eseguito dell’orto entro questa data.',
   'workspace.busy': 'Un’altra modifica è ancora in salvataggio. Riprova tra un momento.',
   'workspace.planSourceMissing': 'Questa attività non contiene una disposizione dell’orto.',

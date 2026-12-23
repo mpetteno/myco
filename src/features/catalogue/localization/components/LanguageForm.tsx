@@ -6,6 +6,7 @@ import type { LanguageDraft } from '@/features/catalogue/localization/hooks/useL
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { useGuardedClose } from '@/shared/navigation/workspaceNavigationContext';
 import { Button } from '@/shared/ui/Button';
+import { CheckedForm } from '@/shared/ui/CheckedForm';
 import { ErrorText } from '@/shared/ui/ErrorText';
 import { Hint } from '@/shared/ui/Hint';
 import { SelectField } from '@/shared/ui/SelectField';
@@ -30,11 +31,12 @@ type Props = {
 export function LanguageForm({ entry, draft, initialField, readOnly, sourceChanged, onClose, onReload }: Props) {
   const { t, locale } = useI18n();
   const [language, setLanguage] = useState<ContentLanguage>(locale === 'it' ? 'it' : 'en');
-  const { fields, changed, savedRows, pending, error, dirty, submit, formRef } = draft;
+  const { fields, changed, savedRows, pending, error, dirty, submit, formRef, check } = draft;
   const { close } = useGuardedClose(formRef, onClose);
   return (
-    <form
+    <CheckedForm
       ref={formRef}
+      check={check}
       onSubmit={(event) =>
         void (async () => {
           if (await submit(event)) onClose();
@@ -83,7 +85,7 @@ export function LanguageForm({ entry, draft, initialField, readOnly, sourceChang
       )}
       {!readOnly && (
         <div data-phone-form-actions>
-          <Button type="submit" disabled={pending || !dirty}>
+          <Button type="submit" disabled={!dirty} busy={pending} busyLabel={t('common.saving')}>
             {t('translation.save')}
           </Button>
         </div>
@@ -91,7 +93,7 @@ export function LanguageForm({ entry, draft, initialField, readOnly, sourceChang
       <Button type="button" variant="secondary" disabled={pending} onClick={close}>
         {t('translation.close')}
       </Button>
-    </form>
+    </CheckedForm>
   );
 }
 

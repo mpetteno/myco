@@ -9,6 +9,7 @@ import { UserLanguageProvider } from '@/features/account/components/UserLanguage
 import { writeActiveGarden } from '@/features/gardens/utils/workspaceSession';
 import { useRetrySession, useSession } from '@/shared/account/SessionProvider';
 import type { Session } from '@/shared/account/sessionStore';
+import type { TranslationKey } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { useAddress } from '@/shared/navigation/AddressProvider';
 import { WorkspaceNavigationProvider } from '@/shared/navigation/WorkspaceNavigationProvider';
@@ -56,6 +57,7 @@ export function App({ createClient = createQueryClient }: { createClient?: () =>
       ) : (
         <PasswordChangeScreen email={session.user.email} />
       ),
+      session === 'signed-out' ? 'auth.backToSignin' : undefined,
     );
   const { user } = session;
   return (
@@ -70,10 +72,12 @@ export function App({ createClient = createQueryClient }: { createClient?: () =>
 // The pages before the workspace go nowhere; their sheets and Help work as the workspace's.
 // Nothing is loaded there: the store is for the saves, the leave prompt's included, and one
 // store stays from the session check to the sign-in.
-function beforeWorkspace(createClient: () => QueryClient, page: ReactNode) {
+function beforeWorkspace(createClient: () => QueryClient, page: ReactNode, helpBack?: TranslationKey) {
   return (
     <AccountQueries key="nobody" createClient={createClient}>
-      <WorkspaceNavigationProvider destination={null}>{page}</WorkspaceNavigationProvider>
+      <WorkspaceNavigationProvider destination={null} helpBack={helpBack}>
+        {page}
+      </WorkspaceNavigationProvider>
     </AccountQueries>
   );
 }

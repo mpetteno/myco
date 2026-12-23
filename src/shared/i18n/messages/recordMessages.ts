@@ -47,7 +47,7 @@ export const italianRecordMessages: Record<keyof typeof recordMessages, string> 
   'record.deleteHelp':
     'Eliminare questa registrazione? Le registrazioni successive e le bozze manterranno i propri contenuti. I dati precedenti restano recuperabili nel database.',
   'record.doneOn': 'Eseguito · {date}',
-  'record.saveCorrection': 'Conferma correzione',
+  'record.saveCorrection': 'Salva correzione',
   'record.correctHelp':
     'La correzione riguarda solo questa registrazione. Le registrazioni successive e le bozze restano indipendenti.',
   'record.reload': 'Ricarica versione',

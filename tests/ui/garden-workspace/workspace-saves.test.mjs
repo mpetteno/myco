@@ -290,7 +290,7 @@ test('work done from the full calendar on a day already recorded shows its newer
   assert.equal(canvasProps('garden').beds.length, garden.beds.length, 'the day shows its newer record');
 });
 
-test('Record done and Save correction say they are saving', { todo: 'red: the buttons only go grey' }, async () => {
+test('Record done and Save correction say they are saving', async () => {
   const submitButton = () => currentForm().querySelector('button[type="submit"]');
   await open({ activities: [structuredClone(care)] });
   await switchPage('actualState');

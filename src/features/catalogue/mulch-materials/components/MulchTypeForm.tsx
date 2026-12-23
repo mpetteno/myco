@@ -10,6 +10,7 @@ import type { CatalogueLanguageTarget } from '@/features/catalogue/localization/
 import { useMulchTypeForm } from '@/features/catalogue/mulch-materials/hooks/useMulchTypeForm';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
+import { CheckedForm } from '@/shared/ui/CheckedForm';
 import { ErrorText } from '@/shared/ui/ErrorText';
 import { Hint } from '@/shared/ui/Hint';
 import { NumberField } from '@/shared/ui/NumberField';
@@ -50,7 +51,7 @@ export function MulchTypeForm({ catalogue, current: given, onSaved, onCancel, na
     disabled: pending,
   });
   return (
-    <form ref={formRef} onSubmit={material.submit} className="space-y-4">
+    <CheckedForm ref={formRef} check={material.check} onSubmit={material.submit} className="space-y-4">
       <CatalogueBack onBack={onCancel} disabled={pending} />
       <h3 tabIndex={-1} className="font-semibold focus:outline-none">
         {current ? display.material(current, { captured: false }) : t('catalogue.addMulchType')}
@@ -116,10 +117,10 @@ export function MulchTypeForm({ catalogue, current: given, onSaved, onCancel, na
       <ErrorText role="alert">{material.error}</ErrorText>
       <StatusText>{material.message}</StatusText>
       <div data-phone-form-actions>
-        <Button type="submit" disabled={pending}>
-          {pending ? t('catalogue.savingEntry') : t('catalogue.saveMulchType')}
+        <Button type="submit" busy={pending} busyLabel={t('common.saving')}>
+          {t('catalogue.saveMulchType')}
         </Button>
       </div>
-    </form>
+    </CheckedForm>
   );
 }

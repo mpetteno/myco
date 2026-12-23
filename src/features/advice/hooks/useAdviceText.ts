@@ -22,6 +22,9 @@ const noteEntities: Partial<Record<SuggestionReason['code'], CatalogueEntity>> =
   'suggestions.rotationAvoid': 'rotation_rules',
 };
 
+// The notes of these stand at the end of the reason, which reads without them too.
+const ruleEntities: readonly (CatalogueEntity | null)[] = ['companion_rules', 'rotation_rules'];
+
 /** Names a suggestion and words each of its reasons. */
 export type AdviceText = {
   name: (candidate: PlantingSuggestion) => string;
@@ -58,6 +61,8 @@ export function useAdviceText(): AdviceText {
           .map((entry) => display.field(noteEntity, { id: entry.entry_id }, 'notes', entry.source.notes ?? ''))
           .join(' ');
       }
+      // The notes of a rule follow the sentence after a colon; a sentence with none ends there.
+      if (ruleEntities.includes(noteEntity)) values.notes = values.notes ? `: ${values.notes}` : '';
       if (values.date) values.date = formatDay(String(values.date), locale);
       if (values.activity) values.activity = storedOptionText(t, String(values.activity));
       if (values.method) values.method = storedOptionText(t, String(values.method));

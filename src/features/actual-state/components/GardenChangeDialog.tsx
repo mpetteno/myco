@@ -54,6 +54,8 @@ type DialogButtonsProps = {
   label: string;
   /** Whether the action takes something away, shown as a danger. */
   danger: boolean;
+  /** What the submit says while it runs. */
+  busyLabel: string;
   pending: boolean;
   onClose: () => void;
 };
@@ -182,6 +184,7 @@ export function GardenChangeDialog({ action, garden, start, activity, inline = f
       <DialogButtons
         label={label}
         danger={action === 'cancel' || action === 'remove' || action === 'deleteRecord'}
+        busyLabel={t(action === 'deleteRecord' ? 'editor.deleting' : 'common.saving')}
         pending={save.pending}
         onClose={onClose}
       />
@@ -202,11 +205,11 @@ export function GardenChangeDialog({ action, garden, start, activity, inline = f
 }
 
 // The submit and cancel buttons of the dialog.
-function DialogButtons({ label, danger, pending, onClose }: DialogButtonsProps) {
+function DialogButtons({ label, danger, busyLabel, pending, onClose }: DialogButtonsProps) {
   const { t } = useI18n();
   return (
     <div data-phone-form-actions className="grid gap-2 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
-      <Button type="submit" variant={danger ? 'danger' : 'primary'} disabled={pending}>
+      <Button type="submit" variant={danger ? 'danger' : 'primary'} busy={pending} busyLabel={busyLabel}>
         {label}
       </Button>
       <Button type="button" variant="secondary" disabled={pending} onClick={onClose}>

@@ -312,7 +312,7 @@ test('all garden beds share one distinct crop palette in single and mixed editor
   assert.equal(globalThis.__fixture.saves.length, 0, 'global colors are derived without rewriting the garden');
 });
 
-test('Change planting method letters the crops as the editor does', { todo: 'red: it numbers them' }, async () => {
+test('Change planting method letters the crops as the editor does', async () => {
   await makeMixed();
   await choose('area-kind', 'broadcast');
   assert.deepEqual(

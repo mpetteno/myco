@@ -86,7 +86,7 @@ export const italianGuide = {
       details: [
         'Apri una proda in Bozze e scegli Aggiungi area. Imposta la finalità e il metodo di impianto, poi seleziona l’area nel disegno per riaprire i suoi controlli.',
         'Trascina un’area per spostarla o usa Ridimensiona area e le maniglie. In Posizione e dimensioni dell’area puoi inserire valori precisi a partire dall’angolo originale in alto a sinistra della proda.',
-        'Dividi l’area selezionata la separa in due se entrambe le parti entrano nella proda. Usa Rimuovi l’area selezionata per eliminarne una o Svuota il piano delle aree per eliminarle tutte con la relativa pacciamatura. Puoi annullare finché l’editor rimane aperto.',
+        'Dividi l’area selezionata la separa in due se entrambe le parti entrano nella proda. Usa Rimuovi l’area selezionata per eliminarne una o Elimina tutte le aree, nel Riepilogo della proda, per eliminarle tutte con la relativa pacciamatura, dopo una conferma. Puoi annullare finché l’editor rimane aperto.',
         'Il ridimensionamento può adattare le aree vicine. Si ferma se la disposizione uscirebbe dalla proda o non lascerebbe spazio sufficiente per lo schema di impianto e le distanze minime.',
       ],
       keywords: 'rettangolo settore ridimensionare dividere coordinate rimuovere svuota area',
@@ -99,7 +99,7 @@ export const italianGuide = {
         'Seleziona Coltura da raccolta, scegli una coltura ed eventualmente una varietà, poi imposta direzione e distanze. Le nuove aree partono con due file. Svuota Numero di file per calcolare quante file entrano con la distanza scelta.',
         'In Schema, scegli Coltura singola, File alternate o Piante alternate nelle file. Ordina le colture nella sequenza. Tra una fila e l’altra puoi ripetere, sfalsare o invertire la sequenza. Per blocchi di colture distinti, usa aree separate.',
         'Distanze dai bordi imposta lo spazio minimo tra i bordi dell’area e il centro delle piante. Myco distribuisce le file sulla griglia e può ridurre la distanza desiderata per mantenere il numero di file e i margini. Gli avvisi rossi indicano distanze ridotte.',
-        'Controlla distanze effettive e quantità nell’anteprima e nel riepilogo della proda. Ripristina singole impostazioni ai valori salvati o aggiorna i riferimenti per usare le indicazioni attuali del catalogo.',
+        'Controlla distanze effettive e quantità nell’anteprima e nel riepilogo della proda. Ripristina singole impostazioni ai valori salvati.',
       ],
       keywords:
         'distanza sesto impianto margini bordi consociazione misto cultivar varietà spaziatura interfilare rows',
@@ -136,7 +136,7 @@ export const italianGuide = {
         'In Pianifica bozza, scegli Trapianto per l’area in file. Scegli ogni data nella stessa scheda, seleziona le posizioni e indica quante piantine vengono dal semenzaio. Per scegliere molte piante insieme, usa Seleziona un intervallo, poi premi la prima pianta e l’ultima.',
         'Usa Pianifica la semina se devi ancora seminare. In Pianificazione del semenzaio puoi aggiungere semine senza destinazione o semi di riserva.',
         'Scegli una semina esistente per collegare più trapianti allo stesso lotto. Se il catalogo riporta una stima di sopravvivenza, controlla quanti semi in più vengono suggeriti prima di mettere in calendario una nuova semina.',
-        'In Registra esecuzione, conferma le posizioni trapiantate e quante piantine sono venute dal semenzaio. Per altre rettifiche, usa Registra perdita o scarto in Stato attuale → Semenzaio.',
+        'In Registra esecuzione, conferma le posizioni trapiantate e quante piantine sono venute dal semenzaio. Per altre rettifiche, usa Registra perdite o scarti in Stato attuale → Semenzaio.',
       ],
       keywords: 'vivaio piantine germinazione vassoio riserva scorta disponibilità bilancio seedbed transplant',
     },
@@ -169,22 +169,21 @@ export const italianGuide = {
         'lavori calendario promemoria programma completamento lista checklist data irrigazione raccolta scadenze task',
     },
     preparation: {
-      title: 'Pianificare la preparazione della proda e le cure',
+      title: 'Pianificare la preparazione della proda',
       summary:
         'In Pianifica bozza, apri l’attività di preparazione della proda per controllare i tempi, la cronologia del terreno e l’eventuale suggerimento per un ammendante.',
       details: [
         'La data di preparazione vale per tutta la proda. Myco propone date da 10 a 15 giorni prima del primo trapianto con piante assegnate o, se non ci sono trapianti, della prima semina diretta con una data.',
         'Controlla l’ammendante proposto e la quantità stimata per la proda o l’area. Applica il suggerimento per aggiungere una voce modificabile alla lista delle operazioni, oppure scegli una categoria e inserisci la quantità.',
-        'Apri Manutenzione per consultare i consigli di irrigazione. Quando ci sono dati sufficienti, Myco può suggerire la prima data di irrigazione e stimare la quantità d’acqua per l’area.',
       ],
-      keywords: 'terreno preparazione ammendante compost letame concime dose irrigazione acqua operazioni',
+      keywords: 'terreno preparazione ammendante compost letame concime dose operazioni',
     },
     calendar: {
       title: 'Consultare il calendario e i periodi di raccolta',
       summary:
         'Il Calendario mostra il lavoro per data e permette di visitare l’orto nel tempo. Le indicazioni stagionali mostrano i periodi di coltivazione che si ripetono ogni anno nella regione.',
       details: [
-        'In Stato attuale, apri il Calendario, scegli una data o mostra la griglia mensile. Seleziona una voce per esaminare la versione pianificata o registrata. Il calendario di una proda include anche i lavori per tutto l’orto.',
+        'In Stato attuale, apri il Calendario e scegli una data nel campo o nel mese. Seleziona una voce per esaminare la versione pianificata o registrata. Il calendario di una proda include anche i lavori per tutto l’orto.',
         'Scegli Apri il calendario completo o Menu → Calendario. In Attività puoi filtrare per orto, proda, stato o attività. Usa Tutte le date, consulta il mese o scegli un giorno. L’elenco parte dalle date più recenti. In stagione di raccolta indica quali colture controllare per verificare la maturità.',
         'Nella scheda Attività, usa Pianifica attività per partire dalla data selezionata. Se non hai una bozza aperta, scegline una. Puoi rivedere il lavoro proposto o aggiungere un’attività.',
         'In Indicazioni stagionali, passa dalla vista mensile a quella annuale e filtra per coltura, varietà o attività. In questo orto limita l’elenco alle colture dell’orto. Se la tua regione non è coperta, scegli un calendario di riferimento disponibile.',
@@ -232,11 +231,11 @@ export const italianGuide = {
       summary:
         'Il Catalogo è condiviso tra gli orti. Le sezioni Piante, Pacciamatura e Prodotti raccolgono i riferimenti usati nei piani e nei consigli. Gli amministratori del catalogo possono gestire le voci.',
       details: [
-        'Apri Menu → Catalogo. Cerca famiglie, colture, varietà, miscugli o materiali da pacciamatura. Segui i collegamenti alle voci correlate o usa Precedente e Successivo per scorrere l’elenco.',
+        'Apri Menu → Catalogo. Cerca famiglie, colture, varietà, miscugli o materiali da pacciamatura. Segui i collegamenti alle voci correlate o usa Precedente e Successiva per scorrere l’elenco.',
         'Le schede delle colture riportano le distanze e possono includere cure, profondità di impianto, consociazioni, rotazioni, periodi stagionali e preferenze lunari. Le colture possono riprendere le distanze della famiglia e le varietà le impostazioni della coltura.',
         'Gli amministratori usano le azioni disponibili per aggiungere, modificare o rimuovere le voci. I collegamenti ad altre voci possono impedirne la rimozione. Dopo aver salvato l’originale, usa il globo accanto a un campo per gestirne il testo in inglese e in italiano.',
         'Dove disponibile, la traduzione nella lingua dell’interfaccia compare sotto il testo originale quando è diversa. Gli amministratori possono aggiungere una foto a una varietà o a un prodotto.',
-        'Le disposizioni e le registrazioni conservano i riferimenti acquisiti al salvataggio. Per usare i riferimenti più recenti in una bozza, aggiorna i riferimenti nell’editor dell’area.',
+        'Le disposizioni e le registrazioni conservano i riferimenti acquisiti al salvataggio. Per usare i riferimenti più recenti della pacciamatura in una bozza, scegli Usa le impostazioni del catalogo sullo strato.',
       ],
       keywords:
         'catalogue scheda botanica specie varietà cultivar famiglia miscuglio amministratore traduzioni riferimenti',

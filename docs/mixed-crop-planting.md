@@ -297,7 +297,8 @@ spread or inferred sowing/harvest dates.
 
 Suggestions identify the target component explicitly. Applying a crop suggestion
 changes that component without replacing other crops or its arrangement. Work
-recaps/checklists include each crop's count and row sequence.
+recaps/checklists include each crop's count and the letter it has in the
+pattern ("follow Crop A in the pattern").
 Previously saved activity text changes only through explicit regeneration; history
 corrections never regenerate it automatically.
 

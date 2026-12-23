@@ -120,7 +120,7 @@ test('a seedbed loss whose answer was lost, its form closed and filled in again,
   assert.equal(f().activities.length, 1);
 });
 
-test('the button of a loss says it is saving', { todo: 'red: it only goes grey' }, async () => {
+test('the button of a loss says it is saving', async () => {
   await open({ seedbedEvents: [structuredClone(sown)], records: [] });
   await switchPage('actualState');
   await switchView('seedbed');

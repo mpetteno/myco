@@ -257,22 +257,17 @@ test('on a phone, a second Back while the leave prompt saves leaves the prompt a
   assert.equal(window.location.pathname, '/g/garden-a');
 });
 
-test(
-  'the leave prompt says it is saving, and only for Save and leave',
-  { todo: 'red: the button only goes grey' },
-  async (t) => {
-    await openPhoneSettings(t, 'Rename garden');
-    await change(document.querySelector('dialog[open] input[id$="garden-identity-name"]'), 'Orchard');
-    await escape();
-    let answer;
-    f().gardenRename = () => new Promise((resolve) => (answer = resolve));
-    await click('Save and leave');
-    const inPrompt = () =>
-      [...visible('dialog[open]').at(-1).querySelectorAll('button')].map((item) => item.textContent);
-    assert.deepEqual(inPrompt().slice(-3), ['Saving…', 'Discard and leave', 'Stay']);
-    await act(async () => answer());
-  },
-);
+test('the leave prompt says it is saving, and only for Save and leave', async (t) => {
+  await openPhoneSettings(t, 'Rename garden');
+  await change(document.querySelector('dialog[open] input[id$="garden-identity-name"]'), 'Orchard');
+  await escape();
+  let answer;
+  f().gardenRename = () => new Promise((resolve) => (answer = resolve));
+  await click('Save and leave');
+  const inPrompt = () => [...visible('dialog[open]').at(-1).querySelectorAll('button')].map((item) => item.textContent);
+  assert.deepEqual(inPrompt().slice(-3), ['Saving…', 'Discard and leave', 'Stay']);
+  await act(async () => answer());
+});
 
 test('on a phone, Garden location with another region asks before its sheet closes', async (t) => {
   await openPhoneSettings(t, 'Garden location');

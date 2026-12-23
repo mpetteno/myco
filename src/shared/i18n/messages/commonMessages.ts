@@ -10,6 +10,17 @@ export const commonMessages = {
   'common.backToGarden': 'Back to garden',
   'common.backToBed': 'Back to bed',
   'common.loading': 'Loading…',
+  'common.saving': 'Saving…',
+  'common.reload': 'Reload',
+  'common.fieldRequired': 'Fill in this field.',
+  'common.fieldChoose': 'Choose an option.',
+  'common.fieldNumber': 'Enter a number.',
+  'common.fieldPositive': 'Enter a number greater than 0.',
+  'common.fieldMin': 'Enter at least {min}.',
+  'common.fieldMax': 'Enter at most {max}.',
+  'common.fieldWhole': 'Enter a whole number.',
+  'common.fieldStep': 'Enter a multiple of {step}.',
+  'common.fieldInvalid': 'Check this value.',
 } as const;
 
 export const italianCommonMessages: Record<keyof typeof commonMessages, string> = {
@@ -22,4 +33,15 @@ export const italianCommonMessages: Record<keyof typeof commonMessages, string> 
   'common.backToGarden': 'Torna all’orto',
   'common.backToBed': 'Torna alla proda',
   'common.loading': 'Caricamento…',
+  'common.saving': 'Salvataggio…',
+  'common.reload': 'Ricarica',
+  'common.fieldRequired': 'Compila questo campo.',
+  'common.fieldChoose': 'Scegli un’opzione.',
+  'common.fieldNumber': 'Inserisci un numero.',
+  'common.fieldPositive': 'Inserisci un numero maggiore di 0.',
+  'common.fieldMin': 'Inserisci almeno {min}.',
+  'common.fieldMax': 'Inserisci al massimo {max}.',
+  'common.fieldWhole': 'Inserisci un numero intero.',
+  'common.fieldStep': 'Inserisci un multiplo di {step}.',
+  'common.fieldInvalid': 'Controlla questo valore.',
 };

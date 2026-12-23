@@ -13,6 +13,7 @@ import type { Translator } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { PhotoField } from '@/shared/photos/PhotoField';
 import { Button } from '@/shared/ui/Button';
+import { CheckedForm } from '@/shared/ui/CheckedForm';
 import { ErrorText } from '@/shared/ui/ErrorText';
 import { Hint } from '@/shared/ui/Hint';
 import { SelectField } from '@/shared/ui/SelectField';
@@ -58,7 +59,7 @@ export function ProductCatalogueForm({
     disabled: pending,
   });
   return (
-    <form ref={formRef} onSubmit={form.submit} className="space-y-4">
+    <CheckedForm ref={formRef} check={form.check} onSubmit={form.submit} className="space-y-4">
       <CatalogueBack onBack={onBack} disabled={pending} />
       <h3 tabIndex={-1} className="font-semibold focus:outline-none">
         {title}
@@ -123,8 +124,8 @@ export function ProductCatalogueForm({
       <ErrorText role="alert">{form.error}</ErrorText>
       <StatusText>{form.message}</StatusText>
       <div data-phone-form-actions className="flex flex-wrap gap-2">
-        <Button type="submit" disabled={pending || photo.blocked}>
-          {t(pending ? 'catalogue.savingEntry' : 'catalogue.save')}
+        <Button type="submit" disabled={photo.blocked} busy={pending} busyLabel={t('common.saving')}>
+          {t('catalogue.save')}
         </Button>
         {existingProduct && (
           <Button type="button" variant="secondary" disabled={pending || form.dirty} onClick={form.archive}>
@@ -132,7 +133,7 @@ export function ProductCatalogueForm({
           </Button>
         )}
       </div>
-    </form>
+    </CheckedForm>
   );
 }
 

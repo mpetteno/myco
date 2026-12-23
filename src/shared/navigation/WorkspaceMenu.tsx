@@ -32,6 +32,7 @@ export function WorkspaceMenu({
   const menu = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
+  const [accountBusy, setAccountBusy] = useState(false);
   const { navigation, help, currentPanel, calendarOffered, goTo, openCalendar, openHelp } = useWorkspaceMenuActions(
     { ...options, phoneMenu },
     menu,
@@ -116,8 +117,8 @@ export function WorkspaceMenu({
       )}
       {accountOpen && accountOffered && AccountPanel && (
         <SheetPanelScope value="account">
-          <Sheet full title={t('account.title')} onClose={() => setAccountOpen(false)}>
-            <AccountPanel />
+          <Sheet full title={t('account.title')} dismissible={!accountBusy} onClose={() => setAccountOpen(false)}>
+            <AccountPanel onBusy={setAccountBusy} />
           </Sheet>
         </SheetPanelScope>
       )}

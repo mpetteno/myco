@@ -170,36 +170,32 @@ test('Reload after a conflict reads the latest readings again and drops the olde
   assert.doesNotMatch(alerts(), /changed/);
 });
 
-test(
-  'a composter that cannot be saved says why under each field, and nowhere else',
-  { todo: 'red: the reason is by the button' },
-  async () => {
-    await openBin();
-    await click('Edit composter');
-    const marked = () =>
-      visible('aside form [aria-invalid="true"]').map((field) => [
-        field.id,
-        document.getElementById(`${field.id}-error`).textContent,
-      ]);
-    await change(document.getElementById('composter-name'), ' ');
-    await change(document.getElementById('composter-side'), '52');
-    await act(async () => composterForm().requestSubmit());
-    assert.deepEqual(marked(), [
-      ['composter-name', 'Enter a name of 1 to 100 characters.'],
-      ['composter-side', 'Enter a positive side length in 5 cm steps.'],
+test('a composter that cannot be saved says why under each field, and nowhere else', async () => {
+  await openBin();
+  await click('Edit composter');
+  const marked = () =>
+    visible('aside form [aria-invalid="true"]').map((field) => [
+      field.id,
+      document.getElementById(`${field.id}-error`).textContent,
     ]);
-    assert.equal(document.activeElement.id, 'composter-name');
-    assert.equal(alerts(), '');
-    await change(document.getElementById('composter-name'), 'Bin');
-    await change(document.getElementById('composter-shape'), 'cylinder');
-    await change(document.getElementById('composter-radius'), '25');
-    await act(async () => composterForm().requestSubmit());
-    assert.deepEqual(marked(), [['composter-height', 'Enter a positive height in whole centimetres.']]);
-    assert.equal(document.activeElement.id, 'composter-height');
-  },
-);
+  await change(document.getElementById('composter-name'), ' ');
+  await change(document.getElementById('composter-side'), '52');
+  await act(async () => composterForm().requestSubmit());
+  assert.deepEqual(marked(), [
+    ['composter-name', 'Enter a name of 1 to 100 characters.'],
+    ['composter-side', 'Enter a positive side length in 5 cm steps.'],
+  ]);
+  assert.equal(document.activeElement.id, 'composter-name');
+  assert.equal(alerts(), '');
+  await change(document.getElementById('composter-name'), 'Bin');
+  await change(document.getElementById('composter-shape'), 'cylinder');
+  await change(document.getElementById('composter-radius'), '25');
+  await act(async () => composterForm().requestSubmit());
+  assert.deepEqual(marked(), [['composter-height', 'Enter a positive height in whole centimetres.']]);
+  assert.equal(document.activeElement.id, 'composter-height');
+});
 
-test('the button of a composter says it is saving', { todo: 'red: it only goes grey' }, async () => {
+test('the button of a composter says it is saving', async () => {
   await openBin();
   await click('Edit composter');
   await change(document.getElementById('composter-side'), '60');

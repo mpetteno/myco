@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 
-import { GRID_SIZE_CM, parseDimensionCm } from '@/domain/layout/garden';
+import { dimensionProblem, GRID_SIZE_CM, parseDimensionCm } from '@/domain/layout/garden';
 import type { SizeCm } from '@/domain/layout/garden';
 import { useChanged } from '@/shared/hooks/useChanged';
 import { messageText } from '@/shared/i18n/i18n';
@@ -97,7 +97,7 @@ export function GardenDimensionsForm({ onApply, dimensions, onApplied }: GardenD
         step={GRID_SIZE_CM}
         required
         value={width}
-        error={refusal.width ? t('gardens.dimensionInvalid') : undefined}
+        error={refusal.width ? t(dimensionProblem(width)) : undefined}
         onChange={(event) => {
           setWidth(event.target.value);
           setApplied(undefined);
@@ -112,7 +112,7 @@ export function GardenDimensionsForm({ onApply, dimensions, onApplied }: GardenD
         step={GRID_SIZE_CM}
         required
         value={length}
-        error={refusal.length ? t('gardens.dimensionInvalid') : undefined}
+        error={refusal.length ? t(dimensionProblem(length)) : undefined}
         onChange={(event) => {
           setLength(event.target.value);
           setApplied(undefined);

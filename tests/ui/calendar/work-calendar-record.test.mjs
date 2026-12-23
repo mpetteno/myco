@@ -200,7 +200,7 @@ test('work read late to be recorded opens nothing over Help or in place of a pla
   await act(async () => answer());
   await settle();
   assert.deepEqual(openDialogs(), []);
-  await click('Back to previous screen');
+  await click('Back to calendar');
   assert.ok(recordDone(/Water late/), 'the card is as it was');
 
   await press(recordDone(/Water late/));

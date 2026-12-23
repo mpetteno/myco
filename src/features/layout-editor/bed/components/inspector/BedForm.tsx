@@ -3,7 +3,7 @@ import type { FormEvent } from 'react';
 
 import { MAX_NAME_LENGTH } from '@/domain/fieldLimits';
 import type { Bed, BedDetails } from '@/domain/layout/bed';
-import { GRID_SIZE_CM, parseDimensionCm } from '@/domain/layout/garden';
+import { dimensionProblem, GRID_SIZE_CM, parseDimensionCm } from '@/domain/layout/garden';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import { useChanged } from '@/shared/hooks/useChanged';
 import { messageText } from '@/shared/i18n/i18n';
@@ -128,7 +128,7 @@ export function BedForm({ bed, onSave, showHeading = true }: BedFormProps) {
         step={GRID_SIZE_CM}
         required
         value={width}
-        error={refusal.width ? t('gardens.dimensionInvalid') : undefined}
+        error={refusal.width ? t(dimensionProblem(width)) : undefined}
         onChange={(event) => {
           setWidth(event.target.value);
           setSaved(undefined);
@@ -143,7 +143,7 @@ export function BedForm({ bed, onSave, showHeading = true }: BedFormProps) {
         step={GRID_SIZE_CM}
         required
         value={length}
-        error={refusal.length ? t('gardens.dimensionInvalid') : undefined}
+        error={refusal.length ? t(dimensionProblem(length)) : undefined}
         onChange={(event) => {
           setLength(event.target.value);
           setSaved(undefined);

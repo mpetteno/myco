@@ -84,7 +84,7 @@ export const englishGuide = {
       details: [
         'Open a bed in Drafts and choose Add area. Choose your planting purpose and method, then select the area on the drawing whenever you want to reopen its controls.',
         'Drag an area to move it or use Resize area and its handles. Area position & size takes precise values relative to the original top-left corner of the bed.',
-        'Split selected area divides it in two if both parts fit. Use Remove selected area for one area or Clear area plan to remove all areas and their mulch layers. You can undo while the editor is open.',
+        'Split selected area divides it in two if both parts fit. Use Remove selected area for one area or Delete all areas in the bed’s Summary to remove all areas and their mulch layers, once you confirm. You can undo while the editor is open.',
         'Resizing can adjust neighbouring areas. A resize stops if the new layout would exceed the bed or leave too little room for a planting pattern or its minimum clearances.',
       ],
       keywords: 'rectangle zone plot resize split divide position remove clear planting geometry',
@@ -97,7 +97,7 @@ export const englishGuide = {
         'Select Harvest crop, choose a crop and optionally a cultivar, then set the row direction and spacing. New areas start with two rows. Clear Number of rows to calculate as many rows as the chosen spacing allows.',
         'In Pattern, choose Single crop, Alternating rows or Alternating plants within rows. Use the sequence controls to order crops. Within rows you can repeat, shift or mirror the order across rows. Use separate areas for distinct crop blocks.',
         'Plant clearances sets the minimum distance from each area edge to plant centres. Myco balances rows on the grid and may reduce a target row gap to keep the chosen count and clearances. Red gap warnings flag close spacing.',
-        'Use the preview and Bed summary to check actual distances and counts. Reset individual settings to their saved defaults, or use the catalogue reference refresh controls to bring in current recommendations.',
+        'Use the preview and Bed summary to check actual distances and counts. Reset individual settings to their saved defaults.',
       ],
       keywords:
         'spacing border distance margins intercropping companion polyculture alternating seedling cultivar variety layout grid',
@@ -166,22 +166,21 @@ export const englishGuide = {
         'tasks reminders schedule unschedule unplan completion log done watering care harvest checklist snapshot overdue',
     },
     preparation: {
-      title: 'Plan bed preparation and crop maintenance',
+      title: 'Plan bed preparation',
       summary:
         'Open the bed preparation activity in Plan draft to review timing, ground history and any amendment suggestion.',
       details: [
         'The bed preparation date covers the whole bed. Myco suggests dates 10–15 days before the earliest assigned transplant, or before the earliest chosen direct sowing if the bed has no transplants.',
         'Review the amendment suggestion and its amount for the bed or area. Apply it to add an editable checklist item, or enter a category and amount yourself.',
-        'Open Maintenance to check irrigation advice. Where guidance is available, the planner can suggest a first watering date and estimate how much water the area needs.',
       ],
-      keywords: 'soil preparation amendment compost manure fertilizer rate dose irrigation feed watering checklist',
+      keywords: 'soil preparation amendment compost manure fertilizer rate dose feed checklist',
     },
     calendar: {
       title: 'Browse the calendar and harvest guidance',
       summary:
         'Calendar shows dated work and lets you inspect the garden over time. Seasonal guidance shows the recurring growing windows for the region.',
       details: [
-        'In Actual state, open Calendar, choose a date or use Show month grid. Select an entry to review that planned or completed version. A bed’s calendar includes whole-garden work as well as work for that bed.',
+        'In Actual state, open Calendar and choose a date in the field or on the month. Select an entry to review that planned or completed version. A bed’s calendar includes whole-garden work as well as work for that bed.',
         'Use Open full calendar or Menu → Calendar. In Activities, filter by garden, bed, status or activity. Use All dates, view a month or select one day. The list shows the newest dates first. In harvest season flags crops to check for ripeness.',
         'In Activities, use Plan activity to start planning for the selected date. Pick a draft if you have none open, then review the proposed work or add your own activity.',
         'In Seasonal guidance, browse the monthly or annual view and filter by crop, cultivar or activity. In this garden limits the list to its crops. If local coverage is missing, choose an available reference calendar.',
@@ -232,7 +231,7 @@ export const englishGuide = {
         'Crop entries include spacing and may include care, planting depth, companions, rotation, seasonal windows and moon preferences. Crops can inherit spacing from their family, and cultivars can inherit settings from their crop.',
         'Administrators can add, edit and remove entries with the available actions. Existing dependencies may block removal. Use the globe beside a text field to manage its English and Italian text after saving the original entry.',
         'A supported field shows the active-language preview beneath the original when they differ. Administrators can add a photo to a cultivar or product.',
-        'Saved layouts and records keep the catalogue values they captured. To apply newer references to a draft, use the reference controls in the area editor.',
+        'Saved layouts and records keep the catalogue values they captured. To apply newer mulch references to a draft, choose Use current catalogue settings on the layer.',
       ],
       keywords:
         'reference catalog admin permissions botanical plant family cultivar variety companion rotation mulch translation locale',

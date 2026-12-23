@@ -13,10 +13,10 @@ export const harvestMessages = {
 
 export const italianHarvestMessages: Record<keyof typeof harvestMessages, string> = {
   'harvest.title': 'In stagione di raccolta',
-  'harvest.month': 'Indicazioni per la raccolta a {month}',
+  'harvest.month': 'Indicazioni per la raccolta · {month}',
   'harvest.count': '{count} {count:voce|voci} in stagione di raccolta',
   'harvest.checkPlants': 'Controlla se le piante sono pronte per la raccolta.',
-  'harvest.future': 'Basato sulla registrazione del {date}, se queste piante sono ancora presenti.',
+  'harvest.future': 'Basato sull’ultima registrazione ({date}), se queste piante sono ancora presenti.',
   'harvest.livingMulch': 'Pacciamatura viva',
   'harvest.noCoverage': 'Le indicazioni regionali sulla raccolta non sono disponibili per {gardens}.',
   'harvest.loadFailed':

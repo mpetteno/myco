@@ -11,6 +11,7 @@ import { MAX_ID_LENGTH } from '@/domain/fieldLimits';
 import type { SavedGarden } from '@/domain/gardens/gardenDocument';
 import { mulchedAreas, rowAreas, seedLabel, sowingQuantity } from '@/domain/layout/areaPlan';
 import type { BroadcastArea, PatternRowArea } from '@/domain/layout/areaPlan';
+import { cropLetter } from '@/domain/layout/cropLetter';
 import { cropLabel } from '@/domain/layout/cropSnapshot';
 import type { CropSnapshot } from '@/domain/layout/cropSnapshot';
 import { previewPlan } from '@/domain/layout/planPreview';
@@ -230,19 +231,19 @@ function rowInstructions(
       if (activity === 'care') return t('work.care', { crop, location });
       if (activity === 'harvest') return t('work.harvest', { crop, location });
       const quantity = component.plants === undefined ? crop : t('work.cropPlants', { crop, count: component.plants });
-      const arrangement = arrangementText(writer, area.pattern, componentIndex + 1);
+      const arrangement = arrangementText(writer, area.pattern, componentIndex);
       return t('work.plant', { quantity, location, arrangement });
     });
   });
 }
 
-// Where a crop goes in its row pattern: which entry of the rows or of the in-row sequence.
-function arrangementText({ t }: WorkWriter, pattern: PatternRowArea['pattern'], entry: number): string {
+// Where a crop goes in its row pattern: the letter it has in the editor, and how a row's sequence goes on.
+function arrangementText({ t }: WorkWriter, pattern: PatternRowArea['pattern'], index: number): string {
   switch (pattern.kind) {
     case 'alternating':
-      return t('work.rowEntry', { number: entry });
+      return t('work.rowEntry', { letter: cropLetter(index) });
     case 'in-row':
-      return t('work.inRowEntry', { number: entry, sequence: t(sequencePhrases[pattern.sequence]) });
+      return t('work.inRowEntry', { letter: cropLetter(index), sequence: t(sequencePhrases[pattern.sequence]) });
     case 'single':
       return t('work.savedRows');
   }

@@ -1,7 +1,9 @@
 /* Messages of the Help screen around its topics, which are in features/guide. */
 
 export const guideMessages = {
-  'guide.back': 'Back to previous screen',
+  'guide.back': 'Back',
+  'guide.backToPlan': 'Back to plan',
+  'guide.backToAccount': 'Back to account',
   'guide.start': 'Getting started',
   'guide.index': 'Topic index',
   'guide.search': 'Search the guide',
@@ -13,7 +15,9 @@ export const guideMessages = {
 } as const;
 
 export const italianGuideMessages: Record<keyof typeof guideMessages, string> = {
-  'guide.back': 'Torna alla schermata precedente',
+  'guide.back': 'Indietro',
+  'guide.backToPlan': 'Torna al piano',
+  'guide.backToAccount': 'Torna all’account',
   'guide.start': 'Per iniziare',
   'guide.index': 'Indice degli argomenti',
   'guide.search': 'Cerca nella guida',

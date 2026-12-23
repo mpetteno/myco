@@ -156,7 +156,7 @@ test('area name and live size sit in a fixed-height information bar with a text 
     ),
   );
   assert.match(document.body.textContent, /80 × 200 cm/);
-  assert.match(document.body.textContent, /Some plant or row gaps are below saved recommendations/);
+  assert.match(document.body.textContent, /Some gaps are below saved recommendations/);
 });
 
 test('inline area focus keeps the bed page, editable panels and autosave history shared', async () => {

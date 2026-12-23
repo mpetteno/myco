@@ -625,7 +625,7 @@ test('Show more ideas puts the focus on the first new one', async () => {
   assert.equal(document.activeElement, ideas()[before]);
 });
 
-test('an advice with no notes ends without a colon', { todo: 'red: it ends in ": "' }, async () => {
+test('an advice with no notes ends without a colon', async () => {
   const options = suggestionOptions();
   const previous = rows({ crop: { ...snapshot, id: 'old-crop', name: 'Previous crop' } });
   options.records = [

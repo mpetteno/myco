@@ -35,7 +35,12 @@ export function FillLevelForm({ fill, disabled, formatLevel }: Props) {
           </option>
         ))}
       </SelectField>
-      <Button type="submit" disabled={disabled || loading || saving || conflict || selected === percent}>
+      <Button
+        type="submit"
+        disabled={disabled || loading || conflict || selected === percent}
+        busy={saving}
+        busyLabel={t('common.saving')}
+      >
         {t('composter.saveReading')}
       </Button>
     </form>

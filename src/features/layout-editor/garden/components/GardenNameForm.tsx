@@ -44,7 +44,9 @@ export function GardenNameForm({ name, saved, pending, onSave }: Props) {
         onChange={(event) => name.onChange(event.target.value)}
       />
       <div data-phone-form-actions>
-        <Button disabled={pending}>{t('workspace.saveName')}</Button>
+        <Button busy={pending} busyLabel={t('common.saving')}>
+          {t('workspace.saveName')}
+        </Button>
       </div>
     </form>
   );

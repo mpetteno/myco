@@ -21,6 +21,8 @@ import { useSave } from '@/shared/hooks/useSave';
 import type { TranslationKey } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { useFormLeave } from '@/shared/navigation/workspaceNavigationContext';
+import { useFieldCheck } from '@/shared/ui/useFieldCheck';
+import type { FieldCheck } from '@/shared/ui/useFieldCheck';
 
 export type CatalogueFormOptions<Fields, Details, Entry extends Versioned> = {
   /** Names the save among the person's saves, and the entries kept of it (writtenEntry). */
@@ -65,6 +67,8 @@ export type CatalogueForm<Fields, Entry> = {
   /** That the last save worked and the catalogue was read again; or empty. */
   readonly message: string;
   readonly formRef: RefObject<HTMLFormElement | null>;
+  /** What the fields say is wrong with them, for the `CheckedForm`. */
+  readonly check: FieldCheck;
   /** Saves the form; true once the entry is saved, as the leave prompt asks. */
   readonly submit: (event?: FormEvent<HTMLFormElement>) => Promise<boolean>;
   /** Drops what the last press said, its failure or its words, as another save of the form does. */
@@ -114,6 +118,7 @@ export function useCatalogueForm<Fields extends object, Details, Entry extends V
   const entry = newer(written, options.current);
   const dirty = unsaved || JSON.stringify(compared(fields)) !== JSON.stringify(compared(baseline));
   const formRef = useFormLeave({ dirty, pending: write.pending, submit, discard: options.onDiscard });
+  const check = useFieldCheck(formRef);
   function change(values: Partial<Fields>) {
     setSaid(undefined);
     setFields((previous) => ({ ...previous, ...values }));
@@ -121,6 +126,10 @@ export function useCatalogueForm<Fields extends object, Details, Entry extends V
   async function submit(event?: FormEvent<HTMLFormElement>): Promise<boolean> {
     event?.preventDefault();
     if (blocked || write.pending) return false;
+    if (!check.passes()) {
+      clear();
+      return false;
+    }
     const details = options.details(fields, formRef.current);
     const problem = options.check?.(details) ?? null;
     setRefusal(problem ?? undefined);
@@ -160,6 +169,7 @@ export function useCatalogueForm<Fields extends object, Details, Entry extends V
     error,
     message,
     formRef,
+    check,
     submit,
     clear,
     wrote,

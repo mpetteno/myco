@@ -428,7 +428,7 @@ test('the signed-in workspace opens recorded Garden and lets the user choose a n
   const draftHistory = historyPanel();
   await click('Menu');
   await click('Help');
-  await click('Back to previous screen');
+  await click('Back to draft');
   assert.equal(historyPanel(), draftHistory);
   await click('Menu');
   await click('Calendar');
@@ -437,7 +437,7 @@ test('the signed-in workspace opens recorded Garden and lets the user choose a n
   const calendarScreen = visible('[data-workspace-screen="calendar"]')[0];
   await click('Menu');
   await click('Help');
-  await click('Back to previous screen');
+  await click('Back to calendar');
   assert.equal(visible('[data-workspace-screen="calendar"]')[0], calendarScreen);
   assert.equal(button('Seasonal guidance').getAttribute('aria-pressed'), 'true');
   await click('Activities');
@@ -470,7 +470,7 @@ test('the Italian guide finds translated details and keywords without accents', 
   await change(document.getElementById('guide-search'), 'PROFONDITA botanica');
   assert.equal(guide.querySelector('[role="status"]').textContent, '1 argomento trovato');
   assert.equal(guide.querySelector('nav button').textContent, 'Consultare e gestire il catalogo');
-  await click('Torna alla schermata precedente');
+  await click('Torna all’orto');
   assert.equal(document.activeElement.getAttribute('aria-label'), 'Menu');
 });
 
@@ -480,7 +480,7 @@ test('Help opens at the topic of the planner, the calendar and the catalogue, an
     await click('Help');
     await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
     const focused = document.activeElement.id || document.activeElement.textContent;
-    await click('Back to previous screen');
+    await act(async () => document.querySelector('[data-workspace-screen="help"] [aria-label^="Back to"]').click());
     return focused;
   };
   await open();
@@ -507,7 +507,7 @@ test('on a phone, Help opened from the planner opens at its topic, and closes ba
   await click('Help');
   await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
   assert.equal(document.activeElement.id, 'guide-topic-activities');
-  await click('Back to previous screen');
+  await click('Back to plan');
   assert.equal(document.activeElement.getAttribute('aria-label'), 'Menu');
 });
 
@@ -737,7 +737,7 @@ test('choosing a draft after a failed work load keeps the work error and its Ref
   assert.ok(workError(), 'the work error stays');
   f().timelineLoad = undefined;
   await act(async () =>
-    [...workError().querySelectorAll('button')].find((item) => item.textContent === 'Refresh calendar').click(),
+    [...workError().querySelectorAll('button')].find((item) => item.textContent === 'Reload').click(),
   );
   for (let turn = 0; turn < 5; turn++) await act(async () => {});
   assert.equal(workError(), undefined);
@@ -755,7 +755,7 @@ test('on a desktop, Refresh reads the recorded garden again after its first read
   assert.ok(failure(), 'the failed read shows');
   reachable = true;
   await act(async () =>
-    [...failure().querySelectorAll('button')].find((item) => item.textContent === 'Refresh calendar').click(),
+    [...failure().querySelectorAll('button')].find((item) => item.textContent === 'Reload').click(),
   );
   for (let turn = 0; turn < 5; turn++) await act(async () => {});
   assert.equal(failure(), undefined);
@@ -940,7 +940,7 @@ test('a draft whose open bed has unfinished area fields keeps the Calendar from 
   assert.equal(document.getElementById('planting-plant-spacing').value, '');
 });
 
-test("Help's Back names the screen it goes to", { todo: 'red: it says "previous screen"' }, async () => {
+test("Help's Back names the screen it goes to", async () => {
   const back = () =>
     [...document.querySelectorAll('[data-workspace-screen="help"] button')]
       .map((item) => item.getAttribute('aria-label') ?? item.textContent)
@@ -959,8 +959,6 @@ test("Help's Back names the screen it goes to", { todo: 'red: it says "previous 
   await open();
   await switchPage('actualState');
   assert.equal(await helpBack(), 'Back to garden');
-  await switchView('seedbed');
-  assert.equal(await helpBack(), 'Back to seedbed');
   await editDraft();
   assert.equal(await helpBack(), 'Back to draft');
   await click('Plan draft');
@@ -977,7 +975,17 @@ test("Help's Back names the screen it goes to", { todo: 'red: it says "previous 
   assert.equal(await helpBack(), 'Back to catalogue');
 });
 
-test('the banner that reads the garden again says Reload', { todo: 'red: it says Refresh calendar' }, async () => {
+test("Help's Back names the seedbed", async () => {
+  await open();
+  await switchPage('actualState');
+  await switchView('seedbed');
+  await click('Menu');
+  await click('Help');
+  await click('Back to seedbed');
+  assert.equal(document.querySelector('[data-workspace-screen="help"]'), null);
+});
+
+test('the banner that reads the garden again says Reload', async () => {
   await open({
     historyLoad: async () => {
       throw Error('Could not read the recorded garden');

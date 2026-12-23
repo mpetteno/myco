@@ -25,7 +25,9 @@ export function CalendarProfileSummary({ profile, regional, profileChosen, locat
       <p>{regional && !profileChosen ? location?.displayName : t('seasonal.reference')}</p>
       {!regional && location && <p>{t('seasonal.noCoverage')}</p>}
       <details className="mt-2">
-        <summary className="min-h-8 cursor-pointer underline underline-offset-4">{t('seasonal.about')}</summary>
+        <summary className="min-h-11 cursor-pointer content-center underline underline-offset-4">
+          {t('seasonal.about')}
+        </summary>
         <p>{t('seasonal.aboutHelp')}</p>
       </details>
     </div>

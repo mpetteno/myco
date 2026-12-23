@@ -26,6 +26,7 @@ import type { TranslationKey } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { usePhotoDraft } from '@/shared/photos/usePhotoDraft';
 import type { PhotoDraft } from '@/shared/photos/usePhotoDraft';
+import type { FieldCheck } from '@/shared/ui/useFieldCheck';
 
 export type ProductFields = {
   readonly name: string;
@@ -58,6 +59,8 @@ export type ProductEntryForm = {
   readonly message: string;
   readonly dirty: boolean;
   readonly formRef: RefObject<HTMLFormElement | null>;
+  /** What the fields say is wrong with them, for the `CheckedForm`. */
+  readonly check: FieldCheck;
   readonly submit: (event?: FormEvent<HTMLFormElement>) => Promise<boolean>;
   /** Archives the product, or restores it. */
   readonly archive: () => void;
@@ -144,6 +147,7 @@ export function useProductEntryForm({ section, current, onBack, onSaved }: Produ
     message: words.message,
     dirty: form.dirty,
     formRef: form.formRef,
+    check: form.check,
     submit,
     archive,
   };

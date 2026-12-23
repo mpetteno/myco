@@ -397,16 +397,12 @@ test('an entry left after a lost answer opens again as it was saved', async () =
   assert.equal(alertText(), '');
 });
 
-test(
-  'a crop with no name says so at its field, and saves nothing',
-  { todo: 'red: the browser stops it with its own bubble' },
-  async () => {
-    const data = fixture();
-    await editCrop(data);
-    await change('details-name', '');
-    await act(async () => document.getElementById('details-name').form.requestSubmit());
-    assert.equal(document.getElementById('details-name-error').textContent, 'Fill in this field.');
-    assert.equal(document.activeElement.id, 'details-name');
-    assert.deepEqual(data.writes ?? [], []);
-  },
-);
+test('a crop with no name says so at its field, and saves nothing', async () => {
+  const data = fixture();
+  await editCrop(data);
+  await change('details-name', '');
+  await act(async () => document.getElementById('details-name').form.requestSubmit());
+  assert.equal(document.getElementById('details-name-error').textContent, 'Fill in this field.');
+  assert.equal(document.activeElement.id, 'details-name');
+  assert.deepEqual(data.writes ?? [], []);
+});

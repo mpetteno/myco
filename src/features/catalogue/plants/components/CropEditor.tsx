@@ -7,6 +7,7 @@ import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCat
 import { useCropEditor } from '@/features/catalogue/plants/hooks/useCropEditor';
 import { formText } from '@/features/catalogue/plants/utils/cropEditor';
 import { useI18n } from '@/shared/i18n/I18nProvider';
+import { CheckedForm } from '@/shared/ui/CheckedForm';
 import { Hint } from '@/shared/ui/Hint';
 
 import { CropCalendarSection } from './CropCalendarSection';
@@ -47,6 +48,7 @@ export function CropEditor({ cropId, cultivarId, name, onBack, navigation, onRea
     save,
     dirty,
     formRef,
+    check,
     headingRef,
     submit,
     discard,
@@ -82,7 +84,7 @@ export function CropEditor({ cropId, cultivarId, name, onBack, navigation, onRea
       </CropReading>
     );
   return (
-    <form ref={formRef} onSubmit={submit} className="space-y-5 pb-3">
+    <CheckedForm ref={formRef} check={check} onSubmit={submit} className="space-y-5 pb-3">
       {heading}
       {cultivarId && (
         <p className="rounded-lg bg-green-50 p-3 text-sm text-green-900 dark:bg-green-950 dark:text-green-200">
@@ -114,6 +116,6 @@ export function CropEditor({ cropId, cultivarId, name, onBack, navigation, onRea
           setDiscards((count) => count + 1);
         }}
       />
-    </form>
+    </CheckedForm>
   );
 }

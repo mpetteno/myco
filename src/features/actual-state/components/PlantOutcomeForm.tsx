@@ -157,7 +157,13 @@ export function PlantOutcomeForm({ kind, layout, crops: groups, fields, onFields
             {t('plants.reloadPositions')}
           </Button>
         ) : (
-          <Button type="submit" variant={kind === 'dead' ? 'danger' : 'primary'} disabled={saving || !groups.size}>
+          <Button
+            type="submit"
+            variant={kind === 'dead' ? 'danger' : 'primary'}
+            disabled={!groups.size}
+            busy={saving}
+            busyLabel={t('common.saving')}
+          >
             {label}
           </Button>
         )}

@@ -270,7 +270,7 @@ test('garden and bed actions stay separate and Help and Account live in the app 
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Delete', bubbles: true, cancelable: true })),
   );
   assert.equal(canvasProps('garden').beds.length, 1);
-  await click('Back to previous screen');
+  await click('Back');
   assert.equal(document.activeElement, menu);
   assert.equal(menu.closest('[inert]'), null);
   await click('More bed actions');

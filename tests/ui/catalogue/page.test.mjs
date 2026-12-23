@@ -152,7 +152,7 @@ test('Help is available without a garden and its search and index find and focus
   await click('Clear search');
   assert.equal(page.querySelectorAll('nav button').length, topics);
   assert.equal(document.activeElement, document.getElementById('guide-search'));
-  await click('Back to previous screen');
+  await click('Back to gardens');
   assert.equal(document.querySelector('[data-workspace-screen="help"]'), null);
   assert.equal(document.activeElement, menu);
   assert.ok(button('Create a garden'));
@@ -168,7 +168,7 @@ test('opening Help keeps an unsaved catalogue form and the original navigation g
   await click('Help');
   assert.equal(document.querySelector('dialog'), null);
   assert.ok(field.closest('[inert]'));
-  await click('Back to previous screen');
+  await click('Back to catalogue');
   assert.equal(document.getElementById('catalogue-entry-name'), field);
   assert.equal(field.value, 'Unsaved family');
   assert.equal(data.writes.length, 0);

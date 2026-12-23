@@ -72,7 +72,7 @@ export const italianDraftMessages: Record<keyof typeof draftMessages, string> = 
   'draft.back': 'Torna alla bozza',
   'draft.chooseToPlan': 'Scegli una bozza per pianificare questa attività.',
   'draft.label': 'Bozza',
-  'draft.header': 'Bozza · Creata il {date}',
+  'draft.header': 'Bozza · Creata · {date}',
   'draft.createdBy': 'Autore',
   'draft.createdByName': 'Autore: {name} · {date}',
   'draft.you': 'Tu',

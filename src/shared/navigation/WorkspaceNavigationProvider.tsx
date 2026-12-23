@@ -5,6 +5,7 @@ import { flushSync } from 'react-dom';
 import { dataError } from '@/shared/errors/dataError';
 import type { DataError } from '@/shared/errors/dataError';
 import { useSave } from '@/shared/hooks/useSave';
+import type { TranslationKey } from '@/shared/i18n/i18n';
 import { watchFocus } from '@/shared/ui/focusHolder';
 
 import { useLeaveCheck } from './AddressProvider';
@@ -25,7 +26,12 @@ type Places =
   | { destination: Destination; onNavigate: (next: Destination) => void }
   | { destination: null; onNavigate?: undefined };
 
-type Props = Places & { children: ReactNode; calendarAvailable?: boolean };
+type Props = Places & {
+  children: ReactNode;
+  calendarAvailable?: boolean;
+  /** Names the page shown, for the Back of Help opened over it. */
+  helpBack?: TranslationKey;
+};
 
 // What the person asked to do. The forms inside `within` are asked about first; without it, all of
 // them. `saved` once the prompt saved one. The prompt is gone before an action runs, and stays
@@ -41,7 +47,13 @@ const noneAnswered: ReadonlySet<string> = new Set();
  * The navigation of the workspace, with the leave prompt. The pages before the workspace provide
  * one too, with no destination: their sheets and Help work as the workspace's, and they go nowhere.
  */
-export function WorkspaceNavigationProvider({ destination, onNavigate, children, calendarAvailable = false }: Props) {
+export function WorkspaceNavigationProvider({
+  destination,
+  onNavigate,
+  children,
+  calendarAvailable = false,
+  helpBack,
+}: Props) {
   const [guards] = useState(createLeaveGuards);
   const previous = useRef(destination);
   const applyingLeave = useRef(false);
@@ -177,7 +189,7 @@ export function WorkspaceNavigationProvider({ destination, onNavigate, children,
   };
   return (
     <WorkspaceNavigationContext value={navigation}>
-      <WorkspaceHelp>{children}</WorkspaceHelp>
+      <WorkspaceHelp back={helpBack}>{children}</WorkspaceHelp>
       {pendingLeave && (
         <LeavePrompt
           guard={guard}

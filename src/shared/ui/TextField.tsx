@@ -2,6 +2,7 @@ import type { ComponentProps } from 'react';
 
 import { fieldBox } from './classNames';
 import { Field } from './Field';
+import { useFieldError } from './fieldErrors';
 import { describedBy } from './fieldNotes';
 import type { FieldNotes } from './fieldNotes';
 import { useScopedId } from './FieldScope';
@@ -10,6 +11,7 @@ type TextFieldProps = ComponentProps<'input'> & FieldNotes & { id: string; label
 
 export function TextField({ id, label, hint, error, type = 'text', ...props }: TextFieldProps) {
   id = useScopedId(id);
+  error = useFieldError(id, error);
   return (
     <Field id={id} label={label} hint={hint} error={error}>
       <input

@@ -86,7 +86,7 @@ export function GeometryForm({ id, value, container, gridCm, size = false, onSav
     const entered = Object.fromEntries(keys.map((key) => [key, gridValue(fields[key], leastCm(key, gridCm), gridCm)]));
     const wrong = keys.filter((key) => entered[key] === null);
     if (wrong.length) {
-      setRefusal({ fields: Object.fromEntries(wrong.map((key) => [key, problemOf(key)])) });
+      setRefusal({ fields: Object.fromEntries(wrong.map((key) => [key, problemOf(key, fields[key], gridCm)])) });
       refuse();
       return false;
     }
@@ -148,8 +148,10 @@ const isSize = (key: SizeKey) => key === 'widthCm' || key === 'lengthCm';
 
 const leastCm = (key: SizeKey, gridCm: number) => (isSize(key) ? gridCm : 0);
 
-const problemOf = (key: SizeKey): TranslationKey =>
-  isSize(key) ? 'gardens.dimensionInvalid' : 'editor.positionInvalid';
+function problemOf(key: SizeKey, typed: string, gridCm: number): TranslationKey {
+  if (!isSize(key)) return 'editor.positionInvalid';
+  return Number(typed) > gridCm ? 'gardens.dimensionTooLarge' : 'gardens.dimensionInvalid';
+}
 
 const asTyped = (value: Geometry): Record<SizeKey, string> => ({
   xCm: String(value.xCm),

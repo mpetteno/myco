@@ -9,8 +9,14 @@ import { SuccessText } from '@/shared/ui/SuccessText';
 import { useAuthService } from './AuthServiceProvider';
 import { PasswordForm } from './PasswordForm';
 
+type Props = {
+  disabled: boolean;
+  /** Told when the change starts and when it was answered. */
+  onBusy?: (busy: boolean) => void;
+};
+
 /** The button that opens the form for a new password, which asks for the current one too. */
-export function ChangePassword({ disabled }: { disabled: boolean }) {
+export function ChangePassword({ disabled, onBusy }: Props) {
   const { t } = useI18n();
   const auth = useAuthService();
   const [open, setOpen] = useState(false);
@@ -35,7 +41,9 @@ export function ChangePassword({ disabled }: { disabled: boolean }) {
   }
 
   async function save(password: NewPassword) {
+    onBusy?.(true);
     const outcome = await change.run(password);
+    onBusy?.(false);
     if (outcome.status !== 'saved') return;
     setChanged(true);
     show(false);

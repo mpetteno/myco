@@ -133,10 +133,10 @@ test('discard restores the entire draft and pending saves block duplicate reques
   });
   data.saveWait = () => held;
   await click('Save');
-  assert.equal(button('Save').disabled, true);
+  assert.equal(button('Saving…').disabled, true);
   assert.equal(document.getElementById('details-name').disabled, true);
   assert.equal(button('Discard changes').disabled, true);
-  await click('Save');
+  await click('Saving…');
   await act(async () => release());
   assert.equal(data.writes.length, 1);
   assert.equal(data.writes[0].details.name, 'Keep me');

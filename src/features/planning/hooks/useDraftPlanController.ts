@@ -79,7 +79,7 @@ export function useDraftPlanController({ draft, opened, reload, today }: DraftPl
   const error = failure ? planFailureText(failure, words) : '';
   const { garden, recording } = plan;
   const { base } = plan.review;
-  const outOfDate = failure?.kind === 'conflict';
+  const outOfDate = !!failure && reloadHelps(failure);
   return {
     planner: { view: planner, actions: plannerActions(planner) },
     showHeading,
@@ -160,6 +160,13 @@ function plannerActions(planner: DraftPlanner): PlannerActions {
     beginScheduledEdit: planner.beginScheduledEdit,
     saveScheduledEdit: planner.saveScheduledEdit,
   };
+}
+
+// The plan shown is not the one saved: it changed elsewhere, or another member already scheduled the work.
+function reloadHelps({ kind, values }: DataError): boolean {
+  const refusal = values?.problem;
+  const reason = typeof refusal === 'object' && 'key' in refusal ? refusal.key : undefined;
+  return kind === 'conflict' || reason === 'activity.alreadyPlanned';
 }
 
 // A conflict says who has to reload what, and what is kept (`changed`); the words of any other failure are its own.

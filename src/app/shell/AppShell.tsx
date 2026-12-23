@@ -11,7 +11,8 @@ import { useSignedInUser } from '@/shared/account/SessionProvider';
 import { usePhoneLayout } from '@/shared/hooks/usePhoneLayout';
 import type { TranslationKey } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
-import type { EditorContext } from '@/shared/navigation/address';
+import type { EditorContext, Place } from '@/shared/navigation/address';
+import { useAddress } from '@/shared/navigation/AddressProvider';
 import { ScreenShownScope } from '@/shared/navigation/ScreenShownScope';
 import { WorkspaceMenu } from '@/shared/navigation/WorkspaceMenu';
 import { WorkspaceNavigationProvider } from '@/shared/navigation/WorkspaceNavigationProvider';
@@ -36,6 +37,7 @@ export function AppShell() {
   const settled = !store.loading && !store.error;
   const { destination, behind, catalogueVisited, list, openList, closeList, navigate, back, showGarden } =
     useWorkspaceDestination(store.active?.id);
+  const { place } = useAddress();
   const [editorContext, setEditorContext] = useState<EditorContext>('garden');
   const catalogueOpen = destination === 'catalogue';
   const calendarOpen = destination === 'calendar';
@@ -69,6 +71,7 @@ export function AppShell() {
       destination={destination}
       onNavigate={navigate}
       calendarAvailable={!!store.active && settled}
+      helpBack={list === 'closed' ? pageBackKey(place, editorContext) : 'gardens.back'}
     >
       {/* Keep the editor draft mounted: the active document may predate its latest autosave. */}
       <KeptScreen shown={!catalogueOpen} prefix="hidden-gardens-" screen="gardens">
@@ -132,4 +135,14 @@ function backLabelKey(behind: BackTarget, hasActive: boolean, editorContext: Edi
   if (behind === 'catalogue') return 'catalogue.cancel';
   if (hasActive && behind !== 'list') return editorBackKeys[editorContext];
   return 'gardens.back';
+}
+
+// Names the page shown, as the address and the editor say.
+function pageBackKey(place: Place, editorContext: EditorContext): TranslationKey {
+  if (place.screen === 'catalogue') return 'catalogue.cancel';
+  if (place.screen === 'calendar') return 'calendar.back';
+  if (place.screen !== 'garden') return 'gardens.back';
+  if (editorContext === 'bed') return editorBackKeys.bed;
+  if (place.view === 'seedbed') return 'phone.backToSeedbed';
+  return place.draftId === undefined ? editorBackKeys.garden : 'draft.back';
 }

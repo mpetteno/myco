@@ -8,6 +8,7 @@ import type { CatalogueLanguageTarget } from '@/features/catalogue/localization/
 import { useSeedMixtureForm } from '@/features/catalogue/seed-mixtures/hooks/useSeedMixtureForm';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
+import { CheckedForm } from '@/shared/ui/CheckedForm';
 import { ErrorText } from '@/shared/ui/ErrorText';
 import { Hint } from '@/shared/ui/Hint';
 import { StatusText } from '@/shared/ui/StatusText';
@@ -44,7 +45,7 @@ export function SeedMixtureForm({
     disabled: pending,
   });
   return (
-    <form ref={formRef} className="space-y-4" onSubmit={mixture.submit}>
+    <CheckedForm ref={formRef} check={mixture.check} className="space-y-4" onSubmit={mixture.submit}>
       <CatalogueBack onBack={onCancel} disabled={pending} />
       <h3 className="font-semibold">{current ? display.name('seed_mixtures', current) : t('catalogue.addMixture')}</h3>
       <Hint size="sm">{t('translation.editHint')}</Hint>
@@ -78,9 +79,9 @@ export function SeedMixtureForm({
       />
       <ErrorText role="alert">{mixture.error}</ErrorText>
       <StatusText>{mixture.message}</StatusText>
-      <Button type="submit" disabled={pending}>
+      <Button type="submit" busy={pending} busyLabel={t('common.saving')}>
         {t('catalogue.saveEntry')}
       </Button>
-    </form>
+    </CheckedForm>
   );
 }

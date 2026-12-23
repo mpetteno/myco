@@ -20,7 +20,12 @@ const languageNames = { en: 'English', it: 'Italiano' } as const satisfies Recor
   string
 >;
 
-export function AccountPanel() {
+type Props = {
+  /** Told when a password change starts and ends: its answer is read here, so the panel stays open meanwhile. */
+  onBusy?: (busy: boolean) => void;
+};
+
+export function AccountPanel({ onBusy }: Props) {
   const { t } = useI18n();
   const auth = useAuthService();
   const navigation = useWorkspaceNavigation();
@@ -71,7 +76,7 @@ export function AccountPanel() {
           {language.failure && <ErrorText role="alert">{t(language.failure)}</ErrorText>}
         </section>
       )}
-      <ChangePassword disabled={pending} />
+      <ChangePassword disabled={pending} onBusy={onBusy} />
       <ErrorText role="alert">{signOut.failure ? errorText(signOut.failure, t) : ''}</ErrorText>
       <Button
         type="button"

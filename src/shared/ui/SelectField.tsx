@@ -4,6 +4,7 @@ import { choiceHandler } from './choice';
 import type { Choice } from './choice';
 import { selectBox } from './classNames';
 import { Field } from './Field';
+import { useFieldError } from './fieldErrors';
 import { describedBy } from './fieldNotes';
 import type { FieldNotes } from './fieldNotes';
 import { useScopedId } from './FieldScope';
@@ -25,6 +26,7 @@ export function SelectField<const T extends string = string>({
   ...props
 }: SelectFieldProps<T>) {
   id = useScopedId(id);
+  error = useFieldError(id, error);
   return (
     <Field id={id} label={label} hint={hint} error={error}>
       <select

@@ -161,7 +161,6 @@ export const catalogueMessages = {
   'catalogue.minimumBorder': 'Minimum border distance',
   'catalogue.notesOptional': 'Notes (optional)',
   'catalogue.saveEntry': 'Save entry',
-  'catalogue.savingEntry': 'Saving…',
   'catalogue.noMatches': 'No matching entries.',
   'catalogue.noEntriesYet': 'No entries yet.',
   'catalogue.nothingRecorded': 'Nothing recorded yet.',
@@ -444,7 +443,6 @@ export const italianCatalogueMessages: Record<keyof typeof catalogueMessages, st
   'catalogue.minimumBorder': 'Distanza minima dal bordo',
   'catalogue.notesOptional': 'Note (facoltative)',
   'catalogue.saveEntry': 'Salva voce',
-  'catalogue.savingEntry': 'Salvataggio…',
   'catalogue.noMatches': 'Nessuna voce corrispondente.',
   'catalogue.noEntriesYet': 'Nessuna voce presente.',
   'catalogue.nothingRecorded': 'Ancora nessun dato registrato.',
@@ -561,10 +559,10 @@ export const italianCatalogueMessages: Record<keyof typeof catalogueMessages, st
   'catalogue.scientificNameLimit': 'Il nome scientifico può contenere al massimo 200 caratteri.',
   'catalogue.familyRequired': 'Scegli una famiglia botanica.',
   'catalogue.mixtureNameNotes': 'Inserisci un nome da 1 a 100 caratteri e note di massimo 2.000 caratteri.',
-  'catalogue.mixtureComponentLimit': 'Inserisci da 1 a 50 componenti nella miscela.',
+  'catalogue.mixtureComponentLimit': 'Inserisci da 1 a 50 componenti nel miscuglio.',
   'catalogue.mixtureInvalidComponent':
     'Seleziona ogni coltura o varietà una sola volta e indica una percentuale maggiore di 0 e non superiore a 100.',
-  'catalogue.mixtureTotal': 'Le percentuali in peso della miscela devono sommare al 100%.',
+  'catalogue.mixtureTotal': 'Le percentuali in peso del miscuglio devono sommare al 100%.',
   'catalogue.mixtureReferenceMissing':
-    'La miscela contiene una coltura o varietà non disponibile. Aggiorna il catalogo.',
+    'Il miscuglio contiene una coltura o varietà non disponibile. Aggiorna il catalogo.',
 };

@@ -48,7 +48,12 @@ export function CropEditorFooter({ name, save, dirty, photoBlocked, onDiscard }:
             </Button>
           )}
           <div className="w-36">
-            <Button type="submit" disabled={!dirty || pending || unread || photoBlocked}>
+            <Button
+              type="submit"
+              disabled={!dirty || unread || photoBlocked}
+              busy={pending}
+              busyLabel={t('common.saving')}
+            >
               {t('catalogue.saveAll')}
             </Button>
           </div>

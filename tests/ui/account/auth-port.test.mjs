@@ -354,7 +354,7 @@ test('a refused sign-out says why though Account closed with the form that was s
   }
 });
 
-test('Account stays open while the password changes, so a refusal is read', { todo: 'red: it closes' }, async () => {
+test('Account stays open while the password changes, so a refusal is read', async () => {
   const fake = fakeAuth({ changeError: { code: 'invalid_credentials' } });
   let answer;
   const { replacePassword } = fake.service;

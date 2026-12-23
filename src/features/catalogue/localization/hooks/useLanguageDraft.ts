@@ -22,6 +22,8 @@ import { errorText } from '@/shared/errors/dataError';
 import { useSave } from '@/shared/hooks/useSave';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { useFormLeave } from '@/shared/navigation/workspaceNavigationContext';
+import { useFieldCheck } from '@/shared/ui/useFieldCheck';
+import type { FieldCheck } from '@/shared/ui/useFieldCheck';
 
 type LanguageValues = Record<ContentLanguage, TranslatedFields>;
 
@@ -45,6 +47,8 @@ export type LanguageDraft = {
   /** The fields take no input: read-only or saving. */
   readonly disabled: boolean;
   readonly formRef: RefObject<HTMLFormElement | null>;
+  /** What the fields say is wrong with them, for the `CheckedForm`. */
+  readonly check: FieldCheck;
   readonly change: (language: ContentLanguage, field: string, value: string | null) => void;
   /** Saves the changed languages; true when they were saved. */
   readonly submit: (event?: FormEvent<HTMLFormElement>) => Promise<boolean>;
@@ -76,6 +80,7 @@ export function useLanguageDraft({ entry, readOnly }: LanguageDraftOptions): Lan
     save.clear();
   };
   const formRef = useFormLeave({ dirty: !readOnly && dirty, pending, submit, discard: reset });
+  const check = useFieldCheck(formRef);
   function change(language: ContentLanguage, field: string, value: string | null) {
     setFields((previous) => ({ ...previous, [language]: { ...previous[language], [field]: value } }));
   }
@@ -83,6 +88,11 @@ export function useLanguageDraft({ entry, readOnly }: LanguageDraftOptions): Lan
     event?.preventDefault();
     event?.stopPropagation?.();
     if (disabled || !dirty) return false;
+    if (!check.passes()) {
+      setBlank(false);
+      save.clear();
+      return false;
+    }
     const missing = contentLanguages.some((value) => blankName(fields[value]));
     setBlank(missing);
     if (missing) {
@@ -111,6 +121,7 @@ export function useLanguageDraft({ entry, readOnly }: LanguageDraftOptions): Lan
     dirty,
     disabled,
     formRef,
+    check,
     change,
     submit,
   };

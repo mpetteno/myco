@@ -13,6 +13,7 @@ import { newEntryHeading } from '@/features/catalogue/plants/utils/plantEntryFie
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { inTextOrder } from '@/shared/i18n/textOrder';
 import { Button } from '@/shared/ui/Button';
+import { CheckedForm } from '@/shared/ui/CheckedForm';
 import { ErrorText } from '@/shared/ui/ErrorText';
 import { Hint } from '@/shared/ui/Hint';
 import { NumberField } from '@/shared/ui/NumberField';
@@ -61,7 +62,7 @@ export function PlantEntryForm({
     disabled: pending,
   });
   return (
-    <form ref={formRef} noValidate onSubmit={save.submit} className="space-y-4">
+    <CheckedForm ref={formRef} check={save.check} onSubmit={save.submit} className="space-y-4">
       <CatalogueBack onBack={onCancel} disabled={pending} label={cancelLabel} />
       <h3 className="font-semibold">{current ? display.name(table, current) : t(newEntryHeading(kind))}</h3>
       {navigation && <fieldset disabled={pending}>{navigation}</fieldset>}
@@ -128,10 +129,10 @@ export function PlantEntryForm({
       <ErrorText role="alert">{save.error}</ErrorText>
       <StatusText>{save.message}</StatusText>
       <div data-phone-form-actions>
-        <Button type="submit" disabled={pending}>
-          {pending ? t('catalogue.savingEntry') : t('catalogue.saveEntry')}
+        <Button type="submit" busy={pending} busyLabel={t('common.saving')}>
+          {t('catalogue.saveEntry')}
         </Button>
       </div>
-    </form>
+    </CheckedForm>
   );
 }

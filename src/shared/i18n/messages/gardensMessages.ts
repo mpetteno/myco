@@ -22,6 +22,7 @@ export const gardensMessages = {
   'gardens.own': 'Your garden',
   'gardens.shared': 'Shared · Can edit',
   'gardens.dimensionInvalid': 'Enter at least 5 cm.',
+  'gardens.dimensionTooLarge': 'The size is too large.',
   'gardens.mayExist':
     'The earlier try may already have made a garden with the details sent then. Press Create garden again: it opens that garden if it was made, or makes one with these details.',
   'gardens.newDimensions': 'Dimensions snap to the nearest 5 cm. The garden starts without beds.',
@@ -52,6 +53,7 @@ export const italianGardensMessages: Record<keyof typeof gardensMessages, string
   'gardens.own': 'Il tuo orto',
   'gardens.shared': 'Condiviso · Puoi modificarlo',
   'gardens.dimensionInvalid': 'Inserisci almeno 5 cm.',
+  'gardens.dimensionTooLarge': 'La misura è troppo grande.',
   'gardens.mayExist':
     'Il tentativo precedente potrebbe aver già creato un orto con i dati inviati allora. Premi di nuovo Crea orto: apre quell’orto se è stato creato, altrimenti ne crea uno con questi dati.',
   'gardens.newDimensions':

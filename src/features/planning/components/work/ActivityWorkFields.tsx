@@ -54,21 +54,24 @@ export function ActivityWorkFields({
       <ol className="space-y-2">
         {work.workItems.map((item, index) => (
           <li key={item.id} className="flex items-start gap-2 rounded-lg bg-stone-50 p-2 dark:bg-stone-950">
-            <input
-              type="checkbox"
-              aria-label={t('work.markItem', { number: index + 1 })}
-              checked={item.done}
-              disabled={busy}
-              className="mt-3 h-5 w-5 shrink-0 accent-green-700"
-              onChange={(event) =>
-                onChange({
-                  ...work,
-                  workItems: work.workItems.map((row) =>
-                    row.id === item.id ? { ...row, done: event.target.checked } : row,
-                  ),
-                })
-              }
-            />
+            {/* The room around the box ticks it too: a finger needs 44 px. */}
+            <label className="grid size-11 shrink-0 cursor-pointer place-items-center">
+              <input
+                type="checkbox"
+                aria-label={t('work.markItem', { number: index + 1 })}
+                checked={item.done}
+                disabled={busy}
+                className="h-5 w-5 accent-green-700"
+                onChange={(event) =>
+                  onChange({
+                    ...work,
+                    workItems: work.workItems.map((row) =>
+                      row.id === item.id ? { ...row, done: event.target.checked } : row,
+                    ),
+                  })
+                }
+              />
+            </label>
             <textarea
               aria-label={t('work.item', { number: index + 1 })}
               value={item.text}

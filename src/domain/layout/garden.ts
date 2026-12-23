@@ -36,7 +36,12 @@ export function halfOnGridCm(lengthCm: number): number {
   return Math.floor(lengthCm / (2 * GRID_SIZE_CM)) * GRID_SIZE_CM;
 }
 
-/** A typed size in cm, snapped to the grid; null when it is not a number or is under one step. */
+/** Why a typed size that `parseDimensionCm` refuses is refused. */
+export function dimensionProblem(value: string): 'gardens.dimensionTooLarge' | 'gardens.dimensionInvalid' {
+  return Number(value) > GRID_SIZE_CM ? 'gardens.dimensionTooLarge' : 'gardens.dimensionInvalid';
+}
+
+/** A typed size in cm, snapped to the grid; null when it is not a number, is under one step or is too large to store. */
 export function parseDimensionCm(value: string): number | null {
   const valueCm = Number(value);
   const snappedCm = snapToGridCm(valueCm);

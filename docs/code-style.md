@@ -361,7 +361,11 @@ not add them. [lint: `file-layout/blank-lines`, which fixes it]
   focus goes to the first field in error, whose error the person is told;
   only when the app marked none, to the first field the browser would
   refuse (the two differ where the app snaps a size to its grid). Only what no single field explains
-  is an `ErrorText` beside the button. A number that is taken at each key, with
+  is an `ErrorText` beside the button. A form whose fields carry their rules
+  themselves (`required`, `min`, `max`, `step`), as the catalogue's do, is a
+  `CheckedForm` with the `check` of `useFieldCheck`: its submit asks
+  `check.passes()`, and each wrong field says why in the app's language, with
+  no `error` prop of its own. A number that is taken at each key, with
   no submit, is a `LiveNumberField`: it keeps the text being typed, takes no text
   that is not a number yet, and shows and announces its error once the field is
   left and the press that left it has ended. A button that belongs to one field goes in as

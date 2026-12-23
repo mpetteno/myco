@@ -391,7 +391,7 @@ test('garden size: Undo with the form open keeps the side that is still being ty
   assert.deepEqual([size('width').value, size('length').value], [String(before.widthCm), '700']);
 });
 
-test('garden size: a size too large to keep says so', { todo: 'red: it asks for at least 5 cm' }, async () => {
+test('garden size: a size too large to keep says so', async () => {
   await open();
   await editDraft();
   await click('Select fixture bed');

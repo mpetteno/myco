@@ -70,7 +70,8 @@ export function useWorkspaceMenuActions(
     else choose(onOpenCalendar ?? (() => navigation.navigate('calendar')));
   }
   function openHelp() {
-    if (menu.current && currentPanel !== 'help') help?.openFrom(menu.current, { screen, topic: helpTopic });
+    if (menu.current && currentPanel !== 'help')
+      help?.openFrom(menu.current, { screen, topic: helpTopic, panel: currentPanel });
   }
   return {
     navigation,
