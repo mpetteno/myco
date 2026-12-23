@@ -233,9 +233,17 @@ into `dev`, and `dev` merges into `main`.
 | Trigger | Jobs | Touches |
 | --- | --- | --- |
 | Pull request into `dev` or `main` | `validate` and `lint` | Nothing hosted |
-| Push to `dev` | `validate` and `lint`, then `deploy` with Environment `dev` | `myco-dev` |
-| Push to `main` | `validate` and `lint`, then `deploy` with Environment `prod`, after approval | `myco-prod`, then the frontend Worker |
+| Push to `dev` | `validate` and `lint`, then `deploy` with Environment `dev` if `DEPLOY_DEV` is `on` | `myco-dev` |
+| Push to `main` | `validate` and `lint`, then `deploy` with Environment `prod` if `DEPLOY_PROD` is `on`, after approval | `myco-prod`, then the frontend Worker |
 | Manual run on `dev` or `main` | The same as a push | The same as a push |
+
+Deploys are off until you turn them on. `DEPLOY_DEV` and `DEPLOY_PROD` are
+repository variables (**Settings → Secrets and variables → Actions →
+Variables**), not variables of an environment: the job reads them before it
+enters one. Without the value `on` the run ends green with `deploy` skipped.
+Re-running an old run uses the workflow of its own commit, so a run from before
+these variables does not wait for them. A tag named `main` or `dev` deploys
+nothing.
 
 `validate` runs on a GitHub-hosted runner without Supabase: `npm ci`,
 `npm test`, `npm run typecheck` and `npm run build`. In `npm test`, the database tests apply every migration to a
@@ -291,10 +299,22 @@ different values:
 | `VITE_SUPABASE_PUBLISHABLE_KEY` | Variable, `prod` only | The `myco-prod` publishable key. Public, so a variable; never a secret or service-role key. |
 
 The deploy job stops at its first step until the environment has all of them.
-On `prod`, add yourself under **Required reviewers**. Every merge to `main`
-then waits in the Actions tab until you approve it, including frontend-only
-changes. Review the merged migration files before approving. Require the `validate` and `lint` checks in the branch
-rules for `dev` and `main`: without that rule a failing pull request can still be merged, and only the deploy stops.
+Set the protections before the first secret:
+
+1. On `prod`, tick **Required reviewers** and add yourself. Leave **Prevent
+   self-review** off, because you are the only reviewer, and turn off **Allow
+   administrators to bypass configured protection rules**. Every merge to `main`
+   then waits in the Actions tab until you approve it, including frontend-only
+   changes. Review the merged migration files before approving.
+2. Under **Deployment branches and tags**, choose **Selected branches and
+   tags** and add `main` for `prod` and `dev` for `dev`.
+3. In **Settings → Rules → Rulesets**, make a rule for `dev` and `main` that
+   requires a pull request and the status checks `validate` and `lint`, each
+   added by name. A rule with an empty list of checks lets a failing pull
+   request be merged, and only the deploy stops.
+
+Set `DEPLOY_DEV` to `on` when the dev project is ready, and `DEPLOY_PROD` when
+the new production is.
 
 CI does not set Edge Function secrets, Auth URLs, the photo-cleanup cron job or
 its Vault secret, catalogue administrators or catalogue import. Those are

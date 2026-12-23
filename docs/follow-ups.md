@@ -1556,6 +1556,10 @@ Safari's driver does not find the iPhone simulator; an Apple UI test does the pr
 
 This stage covers what sits around the code: the hosted settings and the deploy job, speed, tooling, the guides and the repository. It ends with the fresh start checklist, which puts every stage in the order the switch needs. Most items are small, and many only change once the earlier stages have changed the code, so do the guide corrections last.
 
+### Part 9a, done: deploys are off until they are turned on
+
+On the branch `stage/9a-deploy-off` (23 December), from failing tests. A push to `main` or `dev` deploys only while the repository variable `DEPLOY_PROD` or `DEPLOY_DEV` is `on`; nobody has set them, so a merge ends green with the deploy skipped. A tag named as a branch deploys nothing. `tests/architecture/deploy-workflow.test.mjs` works the workflow's conditions out for each branch, tag and setting. The protections of GitHub (a reviewer, the branch of each environment, the required checks) wait for the new repository: they are in part 4 of the checklist below, before any key.
+
 ### Security of the invite-only deployment
 
 Sign-up stays closed (owner decision). "Leave garden" was added in Stage 4. The changes needed only if sign-up is ever opened are the first bullet below.
@@ -1570,7 +1574,7 @@ Sign-up stays closed (owner decision). "Leave garden" was added in Stage 4. The 
 
 - **The migration runner may talk to the hosted database without encryption.** It opens its connection with no TLS setting, and node-postgres then uses none unless the URL carries `sslmode`. Whether hosted traffic is encrypted today depends on the `DATABASE_URL` secret and the "Enforce SSL" setting, neither visible from the repository. Where: `scripts/db/migrate.mjs:58`, `docs/deployment.md:244`. Action: turn on "Enforce SSL" in both projects (then a working deploy proves TLS). Make the runner require verified TLS for any non-local URL (Supabase's root certificate, `rejectUnauthorized: true`) and refuse a remote URL without it. First test: a unit test that the runner refuses a remote URL without TLS and accepts `localhost`. Size: S.
 
-- **The CI actions are pinned by tag, and the target environment is chosen by a name a tag can share.** `actions/checkout` and `actions/setup-node` are used as `@v5` in all three jobs; a hand-run tag called `main` would target prod (still behind approval, but looking like a normal deploy). Where: `.github/workflows/deploy.yml:24`, `.github/workflows/deploy.yml:42`, `.github/workflows/deploy.yml:89`, `.github/workflows/deploy.yml:55`. Action: pin each action to a commit SHA with the tag in a comment; compare `github.ref` with `refs/heads/main` and `refs/heads/dev`; in GitHub, let the prod environment deploy only from `main`. Size: S.
+- **The CI actions are pinned by tag.** `actions/checkout` and `actions/setup-node` are used as `@v5` in all three jobs. Where: `.github/workflows/deploy.yml:25`. Action: pin each action to a commit SHA with the tag in a comment. Size: S.
 
 - **The Edge Functions' own dependencies are not locked.** Each function pins its main package, but with no `deno.lock` the rest resolves again at each deploy: one small package for calendar-sync, three for cleanup-photos (jose, `@supabase/middleware`, and supabase-js, which is not pinned there and takes the newest 2.x). Where: `supabase/functions/calendar-sync/deno.json:3`, `supabase/functions/cleanup-photos/deno.json:3`. Action: check that `functions deploy --use-api` reads a lock file, then commit `deno.lock`, make `edge-function-deps.test.mjs` require it, and pin supabase-js in cleanup-photos. Size: S.
 
@@ -1596,7 +1600,6 @@ Sign-up stays closed (owner decision). "Leave garden" was added in Stage 4. The 
   | `.github/workflows/deploy.yml:100`, `supabase/config.jsonc:477`, `docs/deployment.md:228` | The Edge Function names are listed in three places. | `functions deploy` deploys every function when none is named: drop the names from the workflow and the guide, keep `verify_jwt` in `config.jsonc` as the only source. S |
   | `.github/workflows/deploy.yml:74` | A local build is 216 KB smaller than the deployed one: without Supabase settings, supabase-js is dropped. | Say so in the guide, or run the bundle-size check (below) with placeholder settings. S |
   | `.github/workflows/deploy.yml:29`, `.github/workflows/deploy.yml:47`, `package.json:54`, `package.json:58` | The validate and lint jobs install about 270 MB of deployment tools (`workerd` about 150 MB, the supabase CLI about 117 MB) that only the deploy job uses. | First measure the `npm ci` step in a real run. If it is large, the deploy job can run the two tools through a pinned `npx`; that changes how `db:*` and `deploy:frontend` run locally, so it is a trade-off to choose then. M |
-  | `.github/workflows/deploy.yml:1` | The header says more than the workflow does. | Say "every pull request into dev or main". S |
 
 ### Speed
 
@@ -1702,10 +1705,10 @@ Today's follow-up items of this name; the Edge Function entry-file tests are in 
 In order. Each part starts with what needs deciding or checking.
 
 **0. Decide and check first**
-1. Where the app is served: the custom domain, the workers.dev address, or both. `wrangler.jsonc` sets neither; set the choice there explicitly. It fixes the content security policy's sources and the Auth redirect list.
-2. Whether today's production runs the 13 December baseline: it decides the export format. A format 2 file is converted with `scripts/data/convert-catalogue.mjs` (`docs/deployment.md`, "Catalogue transfer"); a file older than that, with plant types, is refused. Users' gardens, notes and photos have no path across; warn the users and start empty. (Default: the review's recommendation.)
+1. Decided on 23 December: the app is served at the free workers.dev address only. `wrangler.jsonc` does not say so yet; set it there. It fixes the Auth redirect list.
+2. Whether today's production runs the 13 December baseline: it decides the export format. A format 2 file is converted with `scripts/data/convert-catalogue.mjs` (`docs/deployment.md`, "Catalogue transfer"); a file older than that, with plant types, is refused. Decided on 23 December: the new production starts empty, from the catalogue export of 14 December, which is format 2 and converts. The old project no longer answers; its backup of 13 December holds one account and no gardens.
 3. On production, before the export, run `select count(*) from public.mulch_types where plant_type_id is not null;` and `select count(*) from public.mulch_types where category_id is null;`, and fix any rows they find: the new baseline keeps neither.
-4. Whether to rewrite the commit authors (the repository section above).
+4. Decided on 23 December: the commit authors are not rewritten; the new repository starts from one commit.
 
 **1. Before anything is deleted**
 1. Export the catalogue in format 2 from the database that holds the real catalogue; keep the file outside the repository. Convert it with `scripts/data/convert-catalogue.mjs`, which writes today's format 1, and fix any pair it lists.
@@ -1745,7 +1748,7 @@ In order. Each part starts with what needs deciding or checking.
 
 3. Auth settings in both projects: the list in `docs/deployment.md` (sign-up off, email confirmation on, minimum 8, secure password change on, the Site URL and redirects, "Enforce SSL").
 4. Cloudflare Worker: keep the `myco` Worker and its domain or start a new one, with the domain and workers.dev choice in `wrangler.jsonc`; keep Workers Builds disconnected; run `npm run build && npx wrangler deploy --dry-run` before the first deploy.
-5. GitHub, in the new public repository: environments `dev` and `prod` with the seven names from `docs/deployment.md`; a required reviewer on `prod`; prod deploys only from `main`, dev only from `dev`; branch rules that require `validate` and `lint`; secret scanning and push protection on. Do not carry over `ui-ux-review.md`, `.git-blame-ignore-revs` (if squashed), the lint baseline (Stage 5 drops it) or the leftover branches. Rewrite the one-off guide sections: "Switching from Workers Builds, once" and "Names", the note on format 1, the baseline-editing rule (now "never edit an applied migration"), the "13 December 2026 baseline" wording in follow-ups, and the history pointer in `architecture.md`. Rename `history.md`.
+5. GitHub, in the new public repository (one commit; decided on 23 December, and the old one becomes private). Before the first commit, set the commit address on the computer to GitHub's private one. Then, before any key: the environments `dev` and `prod` with the protections of `docs/deployment.md` ("GitHub setup"): a required reviewer on `prod`, prod deploys only from `main` and dev only from `dev`, and a rule that requires `validate` and `lint`, each added by name, as the old repository's rule had an empty list; secret scanning and push protection on. Then the seven names from the guide. Last, `DEPLOY_DEV`, and `DEPLOY_PROD` once dev is proved. Do not carry over `ui-ux-review.md`, `.git-blame-ignore-revs` (if squashed), the lint baseline (Stage 5 drops it) or the leftover branches. Rewrite the one-off guide sections: "Switching from Workers Builds, once" and "Names", the note on format 1, the baseline-editing rule (now "never edit an applied migration"), the "13 December 2026 baseline" wording in follow-ups, and the history pointer in `architecture.md`. Rename `history.md`.
 6. README: where the catalogue comes from on a new setup, the licence and copyright line, and a pointer to `docs/deployment.md` for releases.
 7. Switch on the CI migration check.
 

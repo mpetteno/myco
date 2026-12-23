@@ -38,30 +38,22 @@ const allOn = { DEPLOY_DEV: 'on', DEPLOY_PROD: 'on' };
 const deploys = (github, vars) => value(jobValue('if'), { github, vars });
 const environment = (github) => value(jobValue('environment'), { github });
 
-test(
-  'nothing is deployed while its variable is not "on"',
-  { todo: 'red: a push to main always deploys (Stage 9)' },
-  () => {
-    for (const event of ['push', 'workflow_dispatch']) {
-      assert.equal(deploys(branch('main', event)), false);
-      assert.equal(deploys(branch('dev', event)), false);
-      assert.equal(deploys(branch('main', event), { DEPLOY_PROD: 'off' }), false);
-      assert.equal(deploys(branch('main', event), { DEPLOY_PROD: 'on' }), true);
-      assert.equal(deploys(branch('dev', event), { DEPLOY_DEV: 'on' }), true);
-    }
-  },
-);
+test('nothing is deployed while its variable is not "on"', () => {
+  for (const event of ['push', 'workflow_dispatch']) {
+    assert.equal(deploys(branch('main', event)), false);
+    assert.equal(deploys(branch('dev', event)), false);
+    assert.equal(deploys(branch('main', event), { DEPLOY_PROD: 'off' }), false);
+    assert.equal(deploys(branch('main', event), { DEPLOY_PROD: 'on' }), true);
+    assert.equal(deploys(branch('dev', event), { DEPLOY_DEV: 'on' }), true);
+  }
+});
 
-test(
-  'the variable of one environment does not turn the other on',
-  { todo: 'red: there are no variables (Stage 9)' },
-  () => {
-    assert.equal(deploys(branch('main'), { DEPLOY_DEV: 'on' }), false);
-    assert.equal(deploys(branch('dev'), { DEPLOY_PROD: 'on' }), false);
-  },
-);
+test('the variable of one environment does not turn the other on', () => {
+  assert.equal(deploys(branch('main'), { DEPLOY_DEV: 'on' }), false);
+  assert.equal(deploys(branch('dev'), { DEPLOY_PROD: 'on' }), false);
+});
 
-test('a tag named as a branch deploys nothing', { todo: 'red: a tag called main targets prod (Stage 9)' }, () => {
+test('a tag named as a branch deploys nothing', () => {
   assert.equal(deploys(tag('main'), allOn), false);
   assert.equal(deploys(tag('dev'), allOn), false);
 });

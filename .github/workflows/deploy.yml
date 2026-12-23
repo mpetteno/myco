@@ -1,7 +1,9 @@
-# Validates and lints every pull request, then deploys in order: migrations, Edge Functions,
-# then (prod only) the frontend Worker. A failing step stops everything after it.
+# Validates and lints every pull request into dev or main, and every push to them. A push then
+# deploys in order: migrations, Edge Functions, then (prod only) the frontend Worker. A failing
+# step stops everything after it.
 #   push to dev  -> GitHub Environment "dev"  (myco-dev; no hosted frontend)
-#   push to main -> GitHub Environment "prod" (myco-prod, waits for a required reviewer)
+#   push to main -> GitHub Environment "prod" (myco-prod)
+# Deploys are off: each waits for its repository variable, DEPLOY_DEV or DEPLOY_PROD, to be "on".
 # This is the only production deployer: Cloudflare Workers Builds is disconnected.
 # Setup and secrets: docs/deployment.md, "Continuous deployment".
 name: Validate and deploy
@@ -56,20 +58,25 @@ jobs:
 
   deploy:
     needs: [validate, lint]
-    if: github.event_name != 'pull_request' && (github.ref_name == 'dev' || github.ref_name == 'main')
+    # Off unless the repository variable of the target says "on". The full ref, so that a tag
+    # named main or dev deploys nothing. Checked by tests/architecture/deploy-workflow.test.mjs.
+    if: >-
+      github.event_name != 'pull_request' &&
+      ((github.ref == 'refs/heads/main' && vars.DEPLOY_PROD == 'on') ||
+      (github.ref == 'refs/heads/dev' && vars.DEPLOY_DEV == 'on'))
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    environment: ${{ github.ref_name == 'main' && 'prod' || 'dev' }}
+    environment: ${{ github.ref == 'refs/heads/main' && 'prod' || 'dev' }}
     # Deploys to one environment queue instead of overlapping. A newer queued run
     # replaces an older queued one, which is fine: it carries the same migrations.
     concurrency:
-      group: deploy-${{ github.ref_name == 'main' && 'prod' || 'dev' }}
+      group: deploy-${{ github.ref == 'refs/heads/main' && 'prod' || 'dev' }}
       cancel-in-progress: false
     env:
       MYCO_DATABASE_URL: ${{ secrets.DATABASE_URL }}
       SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
       SUPABASE_PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF }}
-      FRONTEND: ${{ github.ref_name == 'main' }}
+      FRONTEND: ${{ github.ref == 'refs/heads/main' }}
     steps:
       - name: Check environment settings
         env:
