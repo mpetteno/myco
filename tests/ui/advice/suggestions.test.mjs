@@ -604,3 +604,23 @@ test("the bed editor's summary button has one word at every width", async () => 
   await openBed();
   assert.equal(button('Summary').textContent, 'Summary');
 });
+
+test('Show more ideas puts the focus on the first new one', { todo: 'red: it falls to the page' }, async () => {
+  const options = suggestionOptions();
+  const [first] = options.catalogue.crops;
+  const ids = ['c', 'd', 'e', 'f', 'g', 'h'];
+  options.catalogue.crops.push(...ids.map((id) => ({ ...first, id: `type-${id}`, name: `Type ${id.toUpperCase()}` })));
+  const [entry] = options.references.plant_calendar_entries;
+  const [window] = options.references.calendar_windows;
+  for (const id of ids) {
+    options.references.plant_calendar_entries.push({ ...entry, id: `type-${id}`, crop_id: `type-${id}` });
+    options.references.calendar_windows.push({ ...window, id: `type-${id}`, calendar_entry_id: `type-${id}` });
+  }
+  await openBed({ ...bed, areaPlan: areaPlan(rows()) }, options);
+  await click('Advice');
+  const ideas = () => [...suggestionsPanel().querySelectorAll('article')];
+  const before = ideas().length;
+  await click('Show more');
+  assert.ok(ideas().length > before);
+  assert.equal(document.activeElement, ideas()[before]);
+});

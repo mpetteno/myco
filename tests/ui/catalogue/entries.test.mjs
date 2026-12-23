@@ -928,3 +928,13 @@ test('a crop removed while its save reloads it leaves on Back without a prompt',
   assert.equal(document.querySelector('dialog[open]'), null, 'no leave prompt');
   assert.equal(button('Save and leave'), undefined);
 });
+
+test('a photo of the catalogue is described with its entry', { todo: 'red: as the photo of a note' }, async () => {
+  const data = fixture();
+  data.catalogue.cultivars[0].photoPath = 'catalogue/one';
+  await open(CataloguePage, { onBack() {} }, data);
+  await showCatalogueSection('plant_cultivars');
+  await act(async () => document.querySelector('[data-detail-entry="cultivar"]').click());
+  const name = document.getElementById('details-name').value;
+  assert.equal(document.querySelector('form img').alt, `Photo of ${name}`);
+});

@@ -407,3 +407,16 @@ test('on a phone, a note history entry left over from before a reload does not k
   await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
   assert.ok(!noteShown(), 'one Back closes the note');
 });
+
+test('Edit and Delete of a note say which note', { todo: 'red: every button has the same name' }, async () => {
+  await open();
+  await click('Notes');
+  await click('Add note');
+  await change(currentForm().querySelector('textarea'), 'First tomato');
+  await submit();
+  const names = [...document.querySelectorAll('[data-notes-page] article button')].map((item) =>
+    item.getAttribute('aria-label'),
+  );
+  const when = new Intl.DateTimeFormat('en', { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(day()));
+  assert.deepEqual(names, [`Edit note, Whole garden, ${when}`, `Delete note, Whole garden, ${when}`]);
+});

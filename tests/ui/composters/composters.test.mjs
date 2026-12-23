@@ -565,3 +565,23 @@ test('in Actual state, the button of the settings leaves them closed once their 
   await click('Save and leave');
   assert.equal(visible('aside').length, 0);
 });
+
+test(
+  'the coverage of a composter is said once the typing stops, in one line',
+  { todo: 'red: each key reads the whole list' },
+  async (t) => {
+    await open({ records: [record('current', day(), { ...garden, composters: [{ ...typedForm, sideCm: 50 }] })] });
+    await act(async () => canvasProps('garden').selection.onSelect('bin', { openDetails: true }));
+    const coverage = document.getElementById('composter-coverage').parentElement;
+    const said = () => [...coverage.querySelectorAll('[aria-live]')].map((line) => line.textContent);
+    assert.deepEqual(said(), [''], 'nothing is said on opening');
+    t.mock.timers.enable({ apis: ['setTimeout'] });
+    await change(document.getElementById('composter-layer-depth'), '2');
+    assert.deepEqual(said(), ['']);
+    await act(async () => t.mock.timers.tick(1500));
+    assert.deepEqual(
+      said().map((text) => text.replaceAll('\u00a0', ' ')),
+      ['Compost needed for all beds: 20 L (3 kg). Remaining compost: 80 L (11 kg).'],
+    );
+  },
+);

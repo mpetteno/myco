@@ -1,0 +1,115 @@
+/*
+ * The photo of a form, seen in a note: why a file is refused, the two ways on, and where the
+ * focus goes when the camera opens and closes.
+ */
+
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+
+import { act, button, change, click, currentForm, f, open, submit } from '../../support/ui/workspace.mjs';
+
+const MIB = 1024 * 1024;
+
+const library = () => currentForm().querySelector('input[type="file"]:not([capture])');
+
+const choose = (file) =>
+  act(async () => {
+    Object.defineProperty(library(), 'files', { configurable: true, value: [file] });
+    library().dispatchEvent(new Event('change', { bubbles: true }));
+  });
+
+const picture = (name = 'tomato', bytes) => {
+  const file = new File([name], `${name}.png`, { type: 'image/png' });
+  if (bytes) Object.defineProperty(file, 'size', { value: bytes });
+  return file;
+};
+
+const alerts = () =>
+  [...currentForm().querySelectorAll('[role="alert"]')]
+    .map((line) => line.textContent)
+    .filter(Boolean)
+    .join(' ');
+
+async function newNote(options) {
+  await open(options);
+  await click('Notes');
+  await click('Add note');
+  await change(currentForm().querySelector('textarea'), 'First tomato');
+}
+
+// The browser could not draw the photo shown.
+const undrawable = () => act(async () => currentForm().querySelector('img').dispatchEvent(new window.Event('error')));
+
+test(
+  'a file that is not a photo says so, and the picker opens from its button',
+  { todo: 'red: the help turns red' },
+  async () => {
+    await newNote();
+    await choose(new File(['pdf'], 'plan.pdf', { type: 'application/pdf' }));
+    assert.equal(alerts(), 'This file is not a photo. Choose an image.');
+    assert.match(currentForm().textContent, /A photo up to 50 MB\./);
+    assert.equal(button('Save note').disabled, true);
+    let opened = 0;
+    library().addEventListener('click', () => {
+      opened += 1;
+    });
+    await click('Choose another photo');
+    assert.equal(opened, 1);
+    await click('Continue without a photo');
+    assert.equal(alerts(), '');
+    assert.equal(button('Save note').disabled, false);
+    assert.ok(button('Choose photo'));
+  },
+);
+
+test('a photo over 50 MB says how large it may be', { todo: 'red: the help turns red' }, async () => {
+  await newNote();
+  await choose(picture('huge', 60 * MIB));
+  assert.equal(alerts(), 'This photo is larger than 50 MB. Choose a smaller one.');
+});
+
+test('a photo the browser cannot open says so, and is not kept', { todo: 'red: it says nothing' }, async () => {
+  await newNote();
+  await choose(picture('broken'));
+  await undrawable();
+  assert.equal(alerts(), 'This photo cannot be opened here. Try a JPEG or PNG.');
+  assert.equal(button('Save note').disabled, true);
+  await click('Continue without a photo');
+  await submit();
+  assert.equal(f().noteWrites[0].note.photoPath ?? null, null);
+});
+
+test('a refused file leaves the photo chosen before it', { todo: 'red: nothing says the photo stays' }, async () => {
+  await newNote();
+  await choose(picture('good'));
+  await choose(picture('broken'));
+  await undrawable();
+  await click('Keep the current photo');
+  assert.equal(alerts(), '');
+  await submit();
+  assert.match(f().noteWrites[0].note.photoPath, /^garden-a\//);
+});
+
+test('the focus goes to Capture photo, and back to Take photo', { todo: 'red: it falls to the page' }, async () => {
+  const devices = navigator.mediaDevices;
+  Object.defineProperty(navigator, 'mediaDevices', {
+    configurable: true,
+    value: { getUserMedia: async () => ({ getTracks: () => [] }) },
+  });
+  window.HTMLMediaElement.prototype.play = async () => {};
+  try {
+    await newNote();
+    button('Take photo').focus();
+    await click('Take photo');
+    await act(async () =>
+      currentForm()
+        .querySelector('video')
+        .dispatchEvent(new window.Event('playing', { bubbles: true })),
+    );
+    assert.equal(document.activeElement, button('Capture photo'));
+    await click('Close camera');
+    assert.equal(document.activeElement, button('Take photo'));
+  } finally {
+    Object.defineProperty(navigator, 'mediaDevices', { configurable: true, value: devices });
+  }
+});

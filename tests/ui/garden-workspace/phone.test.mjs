@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { patternArea, patternPlan } from '../../support/fixtures/patterns.mjs';
+import { queries } from '../../support/ui/dom.mjs';
 import { settle } from '../../support/ui/work-calendar.mjs';
 import {
   canvasProps,
@@ -787,5 +788,36 @@ test('on a phone held sideways, the row of controls is in the title line', async
     assert.equal(visible('.phone-editor-controls').length, 0);
   } finally {
     window.matchMedia = native;
+  }
+});
+
+test('on a phone, work that is gone says it is no longer here', { todo: 'red: it says no garden state' }, async () => {
+  const restore = emulatePhone();
+  const activity = {
+    id: 'gone',
+    gardenId: garden.id,
+    bedId: 'bed-a',
+    activityType: 'care',
+    plannedDate: day(),
+    title: 'Water the herbs',
+    notes: '',
+    status: 'planned',
+    version: 1,
+    order: 1,
+    plannedSnapshot: documentOf(garden),
+  };
+  try {
+    await open({ activities: [activity] });
+    await click('Activities');
+    await act(async () =>
+      visible('button')
+        .find((item) => item.textContent.startsWith(activity.title))
+        .click(),
+    );
+    f().activities = [];
+    await act(async () => queries().invalidateQueries());
+    assert.match(document.body.textContent, /This is no longer here\./);
+  } finally {
+    restore();
   }
 });
