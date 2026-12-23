@@ -12,6 +12,7 @@ import { PGlite } from '@electric-sql/pglite';
 import {
   applyMigration,
   compare,
+  notAsApplied,
   transactionProblems,
   transactionStatement,
 } from '../../../scripts/db/migration-runs.mjs';
@@ -148,3 +149,24 @@ test('a file whose history row cannot be written is rolled back', async (t) => {
   assert.equal(await tableExists('public.plants'), false);
   assert.deepEqual(await recorded(), ['202601010000']);
 });
+
+test(
+  'a deploy stops when a file is pending or was changed after it was applied',
+  { todo: 'red: a changed file only warns (Stage 9)' },
+  () => {
+    const applied = history(file('202601010000'), file('202601020000'));
+    const edited = compare([file('202601010000', 'select 2;', 'new-sum'), file('202601020000')], applied);
+    assert.deepEqual(notAsApplied(edited), ['202601010000_step.sql changed after it was applied']);
+    const pending = compare([file('202601010000'), file('202601020000'), file('202601030000')], applied);
+    assert.deepEqual(notAsApplied(pending), ['202601030000_step.sql is not applied']);
+  },
+);
+
+test(
+  'a version without a file, as when an old run is made again, does not stop a deploy',
+  { todo: 'red: --strict stops on it (Stage 9)' },
+  () => {
+    const newer = compare([file('202601010000')], history(file('202601010000'), file('202601020000')));
+    assert.deepEqual(notAsApplied(newer), []);
+  },
+);

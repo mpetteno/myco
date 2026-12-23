@@ -106,3 +106,6 @@ export async function applyMigration(client, file) {
     throw error;
   }
 }
+
+/** What keeps the database from being as the files say. */
+export const notAsApplied = ({ unknown }) => unknown.map((row) => `${row.name} has no file`);

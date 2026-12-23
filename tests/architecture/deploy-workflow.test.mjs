@@ -5,7 +5,7 @@
  */
 
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { test } from 'node:test';
 import { runInNewContext } from 'node:vm';
 
@@ -67,3 +67,74 @@ test('main deploys to prod, and dev to dev', () => {
   assert.equal(environment(branch('main')), 'prod');
   assert.equal(environment(branch('dev')), 'dev');
 });
+
+// The steps of the deploy job in order, each with its text; a step without a name is named by what it runs.
+const steps = deployJob
+  .split(/^ {6}- /m)
+  .slice(1)
+  .map((text) => ({ name: /^name: (.*)/.exec(text)?.[1] ?? text.split('\n')[0], text }));
+
+const position = (name) => {
+  const found = steps.findIndex((step) => step.name === name);
+  assert.ok(found >= 0, `The deploy job has no step "${name}".`);
+  return found;
+};
+
+test('each secret reaches only the steps that use it', { todo: 'red: every step sees the database (Stage 9)' }, () => {
+  const readers = (secret) => steps.filter(({ text }) => text.includes(`secrets.${secret} `)).map(({ name }) => name);
+  assert.doesNotMatch(deployJob.split('    steps:')[0], /secrets\./);
+  assert.deepEqual(readers('DATABASE_URL'), [
+    'Check environment settings',
+    'Pending migrations',
+    'Apply migrations',
+    'Check applied migrations',
+  ]);
+  assert.deepEqual(readers('SUPABASE_ACCESS_TOKEN'), [
+    'Check environment settings',
+    'Check Supabase access',
+    'Deploy Edge Functions',
+  ]);
+  assert.deepEqual(readers('CLOUDFLARE_API_TOKEN'), ['Check environment settings', 'Deploy frontend']);
+});
+
+test(
+  'no package runs a script of its own while it is installed for a deploy',
+  { todo: 'red: npm ci runs them (Stage 9)' },
+  () => {
+    assert.ok(steps[position('run: npm ci --ignore-scripts')]);
+  },
+);
+
+test(
+  'what can fail early does, before the database changes',
+  { todo: 'red: the build and the token come after it (Stage 9)' },
+  () => {
+    const order = [
+      'Check environment settings',
+      'Build frontend',
+      'Check Supabase access',
+      'Pending migrations',
+      'Apply migrations',
+      'Check applied migrations',
+      'Deploy Edge Functions',
+      'Deploy frontend',
+    ].map(position);
+    assert.deepEqual(
+      order,
+      [...order].sort((a, b) => a - b),
+    );
+  },
+);
+
+test(
+  'the Edge Functions and their access are listed in config.jsonc alone',
+  { todo: 'red: the step lists them too (Stage 9)' },
+  () => {
+    const { text } = steps[position('Deploy Edge Functions')];
+    assert.doesNotMatch(text, /calendar-sync|cleanup-photos|--no-verify-jwt/);
+    const functions = new URL('../../supabase/functions/', import.meta.url);
+    const folders = readdirSync(functions, { withFileTypes: true }).filter((entry) => entry.isDirectory());
+    const config = readFileSync(new URL('../config.jsonc', functions), 'utf8');
+    for (const { name } of folders) assert.match(config, new RegExp(`"${name}": \\{\\s*"verify_jwt": false`));
+  },
+);
