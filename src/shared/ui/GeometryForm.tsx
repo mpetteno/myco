@@ -1,9 +1,3 @@
-/*
- * The position, or the position and the size, of a bed in its garden or of an area in its bed,
- * typed in a form. A measure off the grid is rounded to it, and the form says which; a measure
- * that cannot be is marked, and the first one takes the focus.
- */
-
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 
@@ -20,7 +14,7 @@ import { useScopedId } from './FieldScope';
 import { useInvalidFocus } from './focusFirstInvalid';
 import { Hint } from './Hint';
 import { NumberField } from './NumberField';
-import { roundedSizes, roundedText } from './savedSizes';
+import { roundedSizes, roundedText, sizeKeys } from './savedSizes';
 import type { RoundedSizes, SizeKey } from './savedSizes';
 import { StatusText } from './StatusText';
 
@@ -46,8 +40,12 @@ type Refusal = { readonly fields?: Partial<Record<SizeKey, TranslationKey>>; rea
 type Saved = { readonly geometry: Geometry; readonly rounded: RoundedSizes };
 
 const positionKeys = ['xCm', 'yCm'] as const;
-const boundsKeys = ['xCm', 'yCm', 'widthCm', 'lengthCm'] as const;
 
+/**
+ * The position, or the position and the size, of a bed in its garden or of an area in its bed. A
+ * measure off the grid is rounded to it, and the form says which; one that cannot be is marked, and
+ * the first takes the focus.
+ */
 export function GeometryForm({ id, value, container, gridCm, size = false, onSave }: Props) {
   const { t, locale } = useI18n();
   const errorId = useScopedId(`${id}-error`);
@@ -61,7 +59,7 @@ export function GeometryForm({ id, value, container, gridCm, size = false, onSav
     // Undo or the drawing moved it since: what the form said is no longer so.
     if (saved && !sameGeometry(saved.geometry, value)) setSaved(null);
   }
-  const keys = size ? boundsKeys : positionKeys;
+  const keys = size ? sizeKeys : positionKeys;
   const labels = {
     xCm: t(container === 'garden' ? 'editor.fromGardenLeft' : 'editor.fromBedLeft'),
     yCm: t(container === 'garden' ? 'editor.fromGardenTop' : 'editor.fromBedTop'),
@@ -145,7 +143,7 @@ const asTyped = (value: Geometry): Record<SizeKey, string> => ({
   lengthCm: String(value.lengthCm),
 });
 
-const sameGeometry = (first: Geometry, second: Geometry) => boundsKeys.every((key) => first[key] === second[key]);
+const sameGeometry = (first: Geometry, second: Geometry) => sizeKeys.every((key) => first[key] === second[key]);
 
 // A typed measure brought to the grid, or null when it is not a number or is under the least.
 function gridValue(typed: string, leastAllowedCm: number, gridCm: number): number | null {

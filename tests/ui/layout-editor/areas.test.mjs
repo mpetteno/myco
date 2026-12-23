@@ -277,7 +277,7 @@ test('area settings contain fields and validation without explanatory paragraphs
   assert.ok(document.getElementById('area-purpose'));
   assert.ok(document.getElementById('planting-crop'));
   assert.ok(document.getElementById('planting-row-count'));
-  assert.equal([...controls().querySelectorAll('p')].filter((p) => !p.closest('details')).length, 0);
+  assert.equal([...controls().querySelectorAll('p')].filter((p) => p.textContent && !p.closest('details')).length, 0);
   for (const text of [
     'Measurements and resizing stay',
     'Saved reference:',
@@ -299,7 +299,7 @@ test('area settings contain fields and validation without explanatory paragraphs
   assert.equal(document.getElementById('broadcast-total').value, '21');
   assert.equal(document.getElementById('broadcast-component-0').readOnly, true);
   assert.equal(document.getElementById('broadcast-component-0').value, '21');
-  assert.equal([...controls().querySelectorAll('p')].filter((p) => !p.closest('details')).length, 0);
+  assert.equal([...controls().querySelectorAll('p')].filter((p) => p.textContent && !p.closest('details')).length, 0);
   for (const text of [
     'Mixture proportions are by weight',
     'Green manure is grown for the soil',

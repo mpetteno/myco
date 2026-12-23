@@ -83,6 +83,7 @@ export function GardenDimensionsForm({ onApply, dimensions, onApplied }: GardenD
         error={refusal.width ? t('gardens.dimensionInvalid') : undefined}
         onChange={(event) => {
           setWidth(event.target.value);
+          setApplied(undefined);
           setRefusal({ ...refusal, width: false });
         }}
         aria-describedby={`${helpId} ${errorId}`}
@@ -97,6 +98,7 @@ export function GardenDimensionsForm({ onApply, dimensions, onApplied }: GardenD
         error={refusal.length ? t('gardens.dimensionInvalid') : undefined}
         onChange={(event) => {
           setLength(event.target.value);
+          setApplied(undefined);
           setRefusal({ ...refusal, length: false });
         }}
         aria-describedby={`${helpId} ${errorId}`}

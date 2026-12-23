@@ -51,7 +51,7 @@ export function SingleCropRowFields({
         min={0}
         step="any"
         required
-        value={crop.plantSpacingCm > 0 ? crop.plantSpacingCm : ''}
+        value={crop.plantSpacingCm || ''}
         error={error('plantSpacing')}
         onChange={(event) => onPlantSpacing(Number(event.target.value))}
         after={

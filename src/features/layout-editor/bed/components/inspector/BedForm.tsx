@@ -125,6 +125,7 @@ export function BedForm({ bed, onSave, showHeading = true }: BedFormProps) {
         error={refusal.width ? t('gardens.dimensionInvalid') : undefined}
         onChange={(event) => {
           setWidth(event.target.value);
+          setSaved(undefined);
           setRefusal({ ...refusal, width: false });
         }}
         aria-describedby={`${helpId} ${errorId}`}
@@ -139,6 +140,7 @@ export function BedForm({ bed, onSave, showHeading = true }: BedFormProps) {
         error={refusal.length ? t('gardens.dimensionInvalid') : undefined}
         onChange={(event) => {
           setLength(event.target.value);
+          setSaved(undefined);
           setRefusal({ ...refusal, length: false });
         }}
         aria-describedby={`${helpId} ${errorId}`}

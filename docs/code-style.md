@@ -362,8 +362,9 @@ not add them. [lint: `file-layout/blank-lines`, which fixes it]
   only when the app marked none, to the first field the browser would
   refuse (the two differ where the app snaps a size to its grid). Only what no single field explains
   is an `ErrorText` beside the button. A number that is taken at each key, with
-  no submit, is a `LiveNumberField`: it keeps the text being typed and shows its
-  error once the field is left. A button that belongs to one field goes in as
+  no submit, is a `LiveNumberField`: it keeps the text being typed, takes no text
+  that is not a number yet, and shows and announces its error once the field is
+  left and the press that left it has ended. A button that belongs to one field goes in as
   `after`. [`fields.test.mjs`, `number-wheel.test.mjs`, `date-field.test.mjs`,
   `live-number-field.test.mjs`]
 - A select that offers a list of the app's values takes the list as `values`

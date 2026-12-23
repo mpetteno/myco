@@ -304,7 +304,7 @@ test('the question before going back closes once the value is corrected', async 
   assert.equal(asking(), null);
 });
 
-test('a distance below 0 stays as typed', { todo: 'red: emptied' }, async () => {
+test('a distance below 0 stays as typed', async () => {
   await openRows();
   await typeIn('planting-plant-spacing', '-5');
   assert.equal(document.getElementById('planting-plant-spacing').value, '-5');
@@ -312,7 +312,7 @@ test('a distance below 0 stays as typed', { todo: 'red: emptied' }, async () => 
   assert.deepEqual(fieldNotes('planting-plant-spacing'), [distanceNeeded]);
 });
 
-test('what the bed settings rounded is no longer said once a new size is typed', { todo: 'red: stays' }, async () => {
+test('what the bed settings rounded is no longer said once a new size is typed', async () => {
   await openBed();
   await click('Settings');
   await type('bed-length', '183');

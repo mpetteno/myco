@@ -74,7 +74,7 @@ export function RowLayoutFields({
           min={mixed ? SMALLEST_POSITIVE_AMOUNT : 0}
           step="any"
           required
-          value={area.rowSpacingCm > 0 ? area.rowSpacingCm : ''}
+          value={area.rowSpacingCm || ''}
           error={error('rowSpacing')}
           onChange={(event) => onChange({ rowSpacingCm: Number(event.target.value) })}
           after={

@@ -283,10 +283,11 @@ are shown). While a number is typed its reason waits until the field is left; a
 field that the app left without a value, such as the crop of a new mixture, says
 so at once. The red bar over the drawing gives one line each to a catalogue that
 failed to load (named, with Retry beside it), the last refused action, and why
-the plan is not saved when that belongs to no field, such as rows that do not
-fit. It is a polite status, and on a phone the panel that covers the drawing
-shows it too. Leaving with a value to correct asks first, and the question names
-the area and the field; **Keep editing** opens the area's fields and goes to it.
+the plan is not saved: what belongs to no field, such as rows that do not fit,
+or the area and the field to correct while that field is not on the screen. It
+is a polite status, and on a phone the panel that covers the drawing shows it
+too. Leaving with a value to correct asks first, and the question names the area
+and the field; **Keep editing** opens the area's fields and goes to it.
 
 The forms for a position or a size round to 5 cm and say which measure they
 rounded; a measure they refuse is marked at its field, and nothing is saved.

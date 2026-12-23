@@ -1441,6 +1441,12 @@ On the branch `stage/8c-planting-work` (23 December); each fault started from a 
 
 The browser check found that Escape on a question asked over a dialog closed the dialog under it too, with what was typed; the kit's `Sheet` now closes only the one on top. Two readers reviewed the part: with one plant left in each row the picker guessed the direction of the rows, so the arrows could miss a plant and two plants could share a spot; it now reads it from the area. They also found the two heading levels and the name in History.
 
+### Part 8d, done: errors at each field, automatic rows, letters
+
+On the branch `stage/8d-field-errors` (23 December); each fault started from a failing test. Every value of an area, a bed or the garden's size that cannot be saved is marked and named at its own field (`src/domain/layout/planFieldProblems.ts`); while a number is typed the reason waits until the field is left (`src/shared/ui/LiveNumberField.tsx`). The notice over the drawing is a polite status, on a phone inside the panel too, and the question before going back names the area and the field, to which Keep editing goes. The forms for a position or a size round to 5 cm and say which measure they rounded. Number of rows has an **Automatic** button in place of Reset, and the crops of a mixture carry the letters of the example above them. A sowing refused because the plan changed offers Reload plan in its own dialog and keeps the number typed.
+
+Two readers reviewed the part. Confirmed and fixed, each from a failing test: a value to correct in an area that was not open was told nowhere while later work stayed unsaved; back from a new mixture to one crop the area had no row distance, and no field to give it one; a mulch layer to correct sat in a closed part; Keep editing dropped changed bed settings; a depth of 2.5 was read as 25 in Chromium; the reason that appears when a field is left moved the button being pressed; and nobody heard that reason with a screen reader.
+
 ### Planner and calendars
 
 - **Smaller planner and calendar problems.**
@@ -1485,6 +1491,9 @@ The browser check found that Escape on a question asked over a dialog closed the
 
 | Where | Today | Action |
 | --- | --- | --- |
+| `src/features/layout-editor/bed/components/inspector/BedForm.tsx`, `src/features/gardens/components/GardenCreateForm.tsx` | A new bed and a new garden round their sizes and say so only beforehand ("Dimensions snap to 5 cm"), as the form closes or the garden opens. | Say which size was rounded where the new bed or garden is then shown. |
+| `src/shared/i18n/messages/workMessages.ts` (`work.rowEntry`, `work.inRowEntry`) | The work of a mixture still says "row sequence entry 1" where the editor now says "Crop A". | The letters there too. |
+| `src/domain/layout/garden.ts` (`parseDimensionCm`) | A size too large to store is refused with "Enter at least 5 cm". | A reason of its own for a size that is too large. |
 | `src/features/gardens/components/GardenSaveFeedback.tsx:28`, `src/shared/i18n/messages/editorMessages.ts:233` | The save-conflict banner offers two discard buttons that differ only in their last words ("…reload saved garden", "…reload gardens"). | With the conflict lock of Stage 5 and 6: one primary "Reload the saved garden", and "Back to gardens" as a secondary link. |
 | `src/features/garden-workspace/components/header/WorkspacePageHeader.tsx:72`, `src/features/garden-workspace/utils/workspaceHeaderText.ts:91` | The Notes button is greyed out with no reason when the work failed to load. | Keep the short disabled states during loads; when the work failed to load, say why next to the button. |
 | `src/shared/keyboard/useEditorShortcuts.ts:45`, `src/features/guide/utils/guideContent.en.ts:246`, `src/shared/ui/EditHistoryActions.tsx:9` | Cmd+Y on a Mac is taken for Redo (Chrome and Safari use it for History); the Undo and Redo tooltips show no keys. | Accept Y with Ctrl only; show the keys in the tooltips; correct the guide. |

@@ -70,8 +70,7 @@ export function MulchLayerFields({ area, layer, index, available, materials, act
             error={error('mulchDepth', layer.id)}
             onChange={(event) => {
               const input = event.currentTarget;
-              if (!input.validity.badInput)
-                actions.setLayerMeasurement(layer.id, 'depthCm', input.value === '' ? undefined : input.valueAsNumber);
+              actions.setLayerMeasurement(layer.id, 'depthCm', input.value === '' ? undefined : input.valueAsNumber);
             }}
           />
           {settings.defaultDepthCm !== undefined && (
@@ -90,12 +89,11 @@ export function MulchLayerFields({ area, layer, index, available, materials, act
           error={error('mulchWeight', layer.id)}
           onChange={(event) => {
             const input = event.currentTarget;
-            if (!input.validity.badInput)
-              actions.setLayerMeasurement(
-                layer.id,
-                'weightPerUnit',
-                input.value === '' ? undefined : input.valueAsNumber,
-              );
+            actions.setLayerMeasurement(
+              layer.id,
+              'weightPerUnit',
+              input.value === '' ? undefined : input.valueAsNumber,
+            );
           }}
         />
       )}

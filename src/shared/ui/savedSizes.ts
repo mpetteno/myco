@@ -6,8 +6,10 @@
 import type { TranslationKey, Translator } from '@/shared/i18n/i18n';
 import { formatLength } from '@/shared/units/length';
 
-/** A measure of a bed, an area or the garden. */
-export type SizeKey = 'xCm' | 'yCm' | 'widthCm' | 'lengthCm';
+/** The measures of a bed, an area or the garden, in the order a form asks for them. */
+export const sizeKeys = ['xCm', 'yCm', 'widthCm', 'lengthCm'] as const;
+
+export type SizeKey = (typeof sizeKeys)[number];
 
 /** The measures a form rounded, each at the value it was saved with. */
 export type RoundedSizes = Partial<Readonly<Record<SizeKey, number>>>;
@@ -21,8 +23,6 @@ const roundedTexts = {
 
 // The fields are typed in centimetres, so a long measure is not said in metres.
 const FIELD_UNIT = 0;
-
-const sizeKeys = ['xCm', 'yCm', 'widthCm', 'lengthCm'] as const;
 
 /** The measures whose saved value is not the one typed. */
 export function roundedSizes(

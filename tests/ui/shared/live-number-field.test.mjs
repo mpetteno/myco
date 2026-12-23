@@ -82,7 +82,7 @@ test('a value changed under the text, as Undo does, is shown at once', async () 
   assert.equal(input().value, '3');
 });
 
-test('text that is no number yet changes nothing, so 2.5 is not read as 25', { todo: 'red: reset' }, async () => {
+test('text that is no number yet changes nothing, so 2.5 is not read as 25', async () => {
   await render(h(Amount));
   await act(async () => input().focus());
   await type('4');
@@ -96,7 +96,7 @@ test('text that is no number yet changes nothing, so 2.5 is not read as 25', { t
   assert.equal(input().value, '4.5', 'left unfinished, the field shows the value it holds');
 });
 
-test('the error waits for the end of the press that left the field', { todo: 'red: at once' }, async () => {
+test('the error waits for the end of the press that left the field', async () => {
   await render(h(Amount));
   await act(async () => input().focus());
   await type('0');
@@ -113,7 +113,7 @@ test('the error waits for the end of the press that left the field', { todo: 're
   assert.equal(input().getAttribute('aria-invalid'), 'true');
 });
 
-test('the error is announced when the field is left', { todo: 'red: silent' }, async () => {
+test('the error is announced when the field is left', async () => {
   await render(h(Amount));
   const line = document.querySelector('[role="status"]');
   assert.equal(line?.textContent, '', 'the line is there before it has anything to say');

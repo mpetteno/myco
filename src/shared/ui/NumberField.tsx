@@ -15,9 +15,11 @@ type NumberFieldProps = ComponentProps<'input'> &
     unit?: string;
     /** A button of its own beside the field, such as Reset. It is outside the label. */
     after?: ReactNode;
+    /** Reads the error to a screen reader when it arrives, for one that comes once the field is left. */
+    announced?: boolean;
   };
 
-export function NumberField({ id, label, unit = 'cm', hint, error, after, ...props }: NumberFieldProps) {
+export function NumberField({ id, label, unit = 'cm', hint, error, after, announced, ...props }: NumberFieldProps) {
   id = useScopedId(id);
   const name = (
     <>
@@ -25,7 +27,7 @@ export function NumberField({ id, label, unit = 'cm', hint, error, after, ...pro
     </>
   );
   return (
-    <Field id={id} label={name} hint={hint} error={error} after={after}>
+    <Field id={id} label={name} hint={hint} error={error} after={after} announced={announced}>
       <input
         {...props}
         {...describedBy(id, { hint, error }, props)}

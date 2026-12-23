@@ -211,7 +211,7 @@ export const planningMessages = {
   'planning.refresh': 'Refresh plan',
   'planning.reloadPlan': 'Reload plan',
   'planning.planChangedSowing':
-    'Someone changed this plan or its garden since you opened it. Reload the plan to go on: the number you typed here stays.',
+    'Someone changed this plan or its garden since you opened it. Reload the plan to go on: the number you typed here stays, but unsaved removals, other seedbed choices and changes to scheduled transplants are undone.',
   'planning.planChanged':
     'Someone changed this plan or its garden since you opened it. Reload the plan to see the changes: what you typed stays in the activities that are still there, but unsaved removals, seedbed choices and changes to scheduled transplants are undone.',
   'planning.activityRefused': '“{activity}”: {problem}',
@@ -437,7 +437,7 @@ export const italianPlanningMessages: Record<keyof typeof planningMessages, stri
   'planning.refresh': 'Aggiorna il piano',
   'planning.reloadPlan': 'Ricarica il piano',
   'planning.planChangedSowing':
-    'Qualcuno ha modificato questo piano o il suo orto dopo che l’hai aperto. Ricarica il piano per continuare: il numero che hai scritto qui resta.',
+    'Qualcuno ha modificato questo piano o il suo orto dopo che l’hai aperto. Ricarica il piano per continuare: il numero che hai scritto qui resta, ma le rimozioni, le altre scelte del semenzaio e le modifiche ai trapianti in calendario non salvate vengono annullate.',
   'planning.planChanged':
     'Qualcuno ha modificato questo piano o il suo orto dopo che l’hai aperto. Ricarica il piano per vedere le modifiche: quello che hai scritto resta nelle attività ancora presenti, ma le rimozioni, le scelte del semenzaio e le modifiche ai trapianti in calendario non salvate vengono annullate.',
   'planning.activityRefused': '«{activity}»: {problem}',
