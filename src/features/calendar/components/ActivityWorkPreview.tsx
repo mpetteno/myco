@@ -21,7 +21,9 @@ export function ActivityWorkPreview({ work, open = false }: { work: Partial<Acti
               <span aria-label={t(item.done ? 'work.checkedItem' : 'work.uncheckedItem')} className="shrink-0">
                 {item.done ? '☑' : '☐'}
               </span>
-              <span className={`min-w-0 break-words ${item.done ? 'text-stone-500 line-through' : ''}`}>
+              <span
+                className={`min-w-0 break-words ${item.done ? 'text-stone-600 line-through dark:text-stone-400' : ''}`}
+              >
                 {item.text}
               </span>
             </li>

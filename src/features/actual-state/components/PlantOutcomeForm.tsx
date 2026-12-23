@@ -18,6 +18,7 @@ import { useFormLeave } from '@/shared/navigation/workspaceNavigationContext';
 import { Button } from '@/shared/ui/Button';
 import { ErrorText } from '@/shared/ui/ErrorText';
 import { focusFirstInvalid } from '@/shared/ui/focusFirstInvalid';
+import { leaveOnWheel } from '@/shared/ui/numberInput';
 import { Sheet } from '@/shared/ui/Sheet';
 import { TextField } from '@/shared/ui/TextField';
 import { localDay, FIRST_DAY, parseDay } from '@/shared/units/days';
@@ -44,7 +45,7 @@ type Props = {
 type RefusalKey = 'plants.invalidDate' | 'plants.weightInvalid';
 
 export function PlantOutcomeForm({ kind, layout, crops: groups, fields, onFields, onClose, onSave, onReload }: Props) {
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
   const display = useCatalogueText();
   const commentId = useId();
 
@@ -104,16 +105,14 @@ export function PlantOutcomeForm({ kind, layout, crops: groups, fields, onFields
             return (
               <li key={key} className="space-y-1">
                 <p>
-                  {crop} ·{' '}
-                  {count === 1
-                    ? t('plants.recordedPlant')
-                    : t('plants.recordedCount', { count: count.toLocaleString(locale) })}
+                  {crop} · {count === 1 ? t('plants.recordedPlant') : t('plants.recordedCount', { count })}
                 </p>
                 {kind !== 'dead' && (
                   <TextField
                     id={`harvest-weight-${index}`}
                     label={t('plants.cropWeight', { crop })}
                     type="number"
+                    onWheel={leaveOnWheel}
                     inputMode="numeric"
                     min={1}
                     max={MAX_HARVEST_GRAMS}

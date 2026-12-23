@@ -33,9 +33,7 @@ export function PlantOutcomeDetails({
         {outcome.groups.map((group) => (
           <li key={cropSelectionKey(group.crop)}>
             {display.crop(group.crop)} ·{' '}
-            {group.count === 1
-              ? t('plants.recordedPlant')
-              : t('plants.recordedCount', { count: group.count.toLocaleString(locale) })}
+            {group.count === 1 ? t('plants.recordedPlant') : t('plants.recordedCount', { count: group.count })}
             {group.weightGrams !== null && ` · ${formatGrams(group.weightGrams, locale)}`}
           </li>
         ))}

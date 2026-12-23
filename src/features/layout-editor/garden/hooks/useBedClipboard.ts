@@ -8,11 +8,13 @@
 import { useState } from 'react';
 
 import type { Bed, BedCopy } from '@/domain/layout/bed';
+import type { SizeCm } from '@/domain/layout/garden';
 import { useClipboard } from '@/shared/hooks/useClipboard';
 import { messageText } from '@/shared/i18n/i18n';
 import type { Message } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { useEditorShortcuts } from '@/shared/keyboard/useEditorShortcuts';
+import { formatSize } from '@/shared/units/length';
 
 type BedClipboardOptions = {
   selectedBed?: Bed;
@@ -34,10 +36,10 @@ export type BedClipboard = {
 };
 
 export function useBedClipboard({ selectedBed, onPaste, onSelect, enabled = true }: BedClipboardOptions): BedClipboard {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const { copied: copiedBed, copy: keepCopy } = useClipboard<BedCopy>();
-  // What the last copy or paste said, worded on each render.
-  const [said, setSaid] = useState<{ message: Message; error: boolean } | null>(null);
+  // What the last copy or paste said, worded on each render, with the size of the bed it pasted.
+  const [said, setSaid] = useState<{ message: Message; size?: SizeCm; error: boolean } | null>(null);
 
   function copy() {
     if (!selectedBed) return;
@@ -55,10 +57,8 @@ export function useBedClipboard({ selectedBed, onPaste, onSelect, enabled = true
     }
     onSelect(pasted.id);
     setSaid({
-      message: {
-        key: 'editor.bedPasted',
-        values: { name: pasted.name, width: pasted.widthCm, length: pasted.lengthCm },
-      },
+      message: { key: 'editor.bedPasted', values: { name: pasted.name } },
+      size: { widthCm: pasted.widthCm, lengthCm: pasted.lengthCm },
       error: false,
     });
     return true;
@@ -67,10 +67,18 @@ export function useBedClipboard({ selectedBed, onPaste, onSelect, enabled = true
   useEditorShortcuts({ enabled, onCopy: selectedBed ? copy : undefined, onPaste: copiedBed ? paste : undefined });
 
   return {
-    feedback: { text: said ? messageText(t, said.message) : '', error: !!said?.error, dismiss: () => setSaid(null) },
+    feedback: {
+      text: said
+        ? messageText(t, said.size ? withSize(said.message, formatSize(said.size, locale)) : said.message)
+        : '',
+      error: !!said?.error,
+      dismiss: () => setSaid(null),
+    },
     copy,
     paste,
     canCopy: !!selectedBed,
     canPaste: !!copiedBed,
   };
 }
+
+const withSize = (message: Message, size: string): Message => ({ ...message, values: { ...message.values, size } });

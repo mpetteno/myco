@@ -35,6 +35,7 @@ import type { Translator } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { useDarkMode } from '@/shared/theme/useTheme';
 import { useScopedId } from '@/shared/ui/FieldScope';
+import { formatSides } from '@/shared/units/length';
 
 import { AreaCanvasHeader } from './AreaCanvasHeader';
 import { AreaCanvasStage } from './AreaCanvasStage';
@@ -96,7 +97,7 @@ export function AreaPlanCanvas({
   const { onBounds, onOpenArea } = handlers ?? {};
   const { handle, panning = false } = cameraInput ?? {};
   const { readOnly = false, resizing = false } = mode ?? {};
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const canvasId = useScopedId('bed-area-canvas');
   const display = useCatalogueText();
   const { ref, sizePx } = useElementSize(),
@@ -203,7 +204,7 @@ export function AreaPlanCanvas({
         id={keyboardEnabled ? canvasId : undefined}
         role={keyboardEnabled ? 'region' : 'img'}
         tabIndex={keyboardEnabled ? 0 : undefined}
-        aria-label={`${t('editor.canvasArea', { name: bed.name, width: bed.widthCm, length: bed.lengthCm, areas: plan.areas.length, plants: preview.points.length })}${keyboardEnabled ? ` ${t('editor.canvasAreaKeys')}` : ''}`}
+        aria-label={`${t('editor.canvasArea', { name: bed.name, ...formatSides(bed, locale), areas: plan.areas.length, plants: preview.points.length })}${keyboardEnabled ? ` ${t('editor.canvasAreaKeys')}` : ''}`}
         onKeyDown={
           keyboardEnabled && !panning && !plantSelection?.areaId
             ? (event) => selectAreaByKey(event, areaRectangles, selectedId, onSelect)

@@ -61,9 +61,8 @@ export function BedEditorToolbar({
                 aria-label={value === 'suggestions' ? t('editor.suggestions') : label}
                 variant="secondary"
                 disabled={disabled}
-                aria-pressed={pressedTool === value}
+                open={pressedTool === value}
                 aria-controls={`${prefix}bed-inspector`}
-                aria-expanded={pressedTool === value}
                 onClick={() => onTool(value)}
               >
                 {label}

@@ -4,6 +4,7 @@ import type { TransplantRecording } from '@/features/actual-state/hooks/useTrans
 import { TransplantPositionPicker } from '@/features/planning/components/work/TransplantPositionPicker';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { plainInput } from '@/shared/ui/classNames';
+import { leaveOnWheel } from '@/shared/ui/numberInput';
 
 type Props = {
   batch: TransplantBatch;
@@ -30,6 +31,7 @@ export function TransplantRecordFields({ batch, layout, recording }: Props) {
           {t('activity.homeGrownTransplanted')}
           <input
             type="number"
+            onWheel={leaveOnWheel}
             inputMode="numeric"
             min={0}
             step={1}

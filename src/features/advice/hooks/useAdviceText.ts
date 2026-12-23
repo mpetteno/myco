@@ -10,6 +10,7 @@ import {
 } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import { storedOptionText } from '@/features/catalogue/reference/utils/storedOptionText';
 import { useI18n } from '@/shared/i18n/I18nProvider';
+import { formatDay } from '@/shared/units/days';
 
 // The catalogue entries whose translated notes a reason quotes.
 const noteEntities: Partial<Record<SuggestionReason['code'], CatalogueEntity>> = {
@@ -28,7 +29,7 @@ export type AdviceText = {
 };
 
 export function useAdviceText(): AdviceText {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const display = useCatalogueText();
   const translations = useCatalogueTranslations();
   return {
@@ -57,6 +58,7 @@ export function useAdviceText(): AdviceText {
           .map((entry) => display.field(noteEntity, { id: entry.entry_id }, 'notes', entry.source.notes ?? ''))
           .join(' ');
       }
+      if (values.date) values.date = formatDay(String(values.date), locale);
       if (values.activity) values.activity = storedOptionText(t, String(values.activity));
       if (values.method) values.method = storedOptionText(t, String(values.method));
       return t(reason.code, values);

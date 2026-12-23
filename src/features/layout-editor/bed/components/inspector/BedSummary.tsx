@@ -10,6 +10,7 @@ import type { TranslationKey } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { mutedText, dangerText, summaryBox } from '@/shared/ui/classNames';
 import { formatArea } from '@/shared/units/area';
+import { formatSize } from '@/shared/units/length';
 import { formatGrams } from '@/shared/units/mass';
 
 import { DeleteAllAreas } from './DeleteAllAreas';
@@ -40,7 +41,7 @@ export function BedSummary({ bed, plan, removeDisabled, onRemoveAll }: Props) {
   return (
     <div className="space-y-4 text-sm">
       <p className="font-medium">
-        {bed.name} · {bed.widthCm} × {bed.lengthCm} cm
+        {bed.name} · {formatSize(bed, locale)}
       </p>
       <dl className={summaryBox}>
         <div className="flex justify-between gap-3">
@@ -72,17 +73,11 @@ export function BedSummary({ bed, plan, removeDisabled, onRemoveAll }: Props) {
             <h3 className="font-semibold">{t('editor.plantsByType')}</h3>
             <ul className="space-y-2">
               {totals
-                .sort((a, b) => a.name.localeCompare(b.name))
+                .sort((a, b) => a.name.localeCompare(b.name, locale))
                 .map((total) => (
                   <li key={total.id} className="flex justify-between gap-3">
                     <span>{total.name}</span>
-                    <span>
-                      {t('editor.bedTotals', {
-                        plants: total.plants,
-                        areas: total.areas,
-                        label: t(total.areas === 1 ? 'editor.areaSingular' : 'editor.areaPlural'),
-                      })}
-                    </span>
+                    <span>{t('editor.bedTotals', { plants: total.plants, areas: total.areas })}</span>
                   </li>
                 ))}
             </ul>
@@ -106,7 +101,7 @@ export function BedSummary({ bed, plan, removeDisabled, onRemoveAll }: Props) {
             </p>
             {area.kind === 'broadcast' && !validationError && (
               <p>
-                {display.seed(area.sowing)} · {area.density} g/m² · {t('editor.totalSeed')}:{' '}
+                {display.seed(area.sowing)} · {area.density.toLocaleString(locale)} g/m² · {t('editor.totalSeed')}:{' '}
                 {formatGrams(sowingQuantity(area).total, locale)}
               </p>
             )}

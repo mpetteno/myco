@@ -4,6 +4,7 @@ import { patternComponents } from '@/domain/layout/rowPattern';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { mutedText, dangerText } from '@/shared/ui/classNames';
+import { formatSize } from '@/shared/units/length';
 
 export function AreaCanvasInfo({
   area,
@@ -16,7 +17,7 @@ export function AreaCanvasInfo({
   measurements: readonly AreaMeasurement[];
   label?: string;
 }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const display = useCatalogueText();
   const name = label ?? (area ? display.crop(patternComponents(area.pattern)[0].crop) : undefined);
   const tight = measurements.filter((item) => item.kind !== 'border' && item.warning);
@@ -29,11 +30,7 @@ export function AreaCanvasInfo({
         >
           {area ? `${t('editor.areaNumber', { number: index + 1 })} · ${name}` : t('editor.selectAreaMeasurements')}
         </p>
-        {area && (
-          <p className="shrink-0 text-xs text-stone-600 dark:text-stone-400">
-            {area.widthCm} × {area.lengthCm} cm
-          </p>
-        )}
+        {area && <p className="shrink-0 text-xs text-stone-600 dark:text-stone-400">{formatSize(area, locale)}</p>}
       </div>
       <p className={`h-4 truncate text-xs ${tight.length ? dangerText : mutedText}`}>
         {tight.length && area ? t('editor.tightGaps') : ''}

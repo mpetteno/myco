@@ -3,7 +3,8 @@ import type { DayGrid } from '@/features/calendar/types/monthGrid';
 import { dayFill, dayRing, moveDayFocus } from '@/features/calendar/utils/monthDays';
 import { useToday } from '@/shared/hooks/useToday';
 import { useI18n } from '@/shared/i18n/I18nProvider';
-import { utcDay, parseDay } from '@/shared/units/days';
+import { mutedText } from '@/shared/ui/classNames';
+import { utcDay, parseDay, formatDay } from '@/shared/units/days';
 
 type Props = {
   date: Date;
@@ -17,11 +18,11 @@ const statusDots = [
   ['planned', 'text-amber-600 dark:text-amber-300'],
   ['overdue', 'text-red-700 dark:text-red-300'],
   ['completed', 'text-green-700 dark:text-green-300'],
-  ['cancelled', 'text-stone-500'],
+  ['cancelled', mutedText],
 ] as const satisfies readonly (readonly [WorkStatus, string])[];
 
 export function MonthDay({ date, index, items, grid }: Props) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const today = useToday();
   const { month, day, minDay, decorate, renderContent } = grid;
   const key = utcDay(date);
@@ -29,10 +30,9 @@ export function MonthDay({ date, index, items, grid }: Props) {
   const decoration = valid ? decorate?.(key) : undefined;
   const marker = grid.marker?.date === key ? grid.marker : undefined;
   const harvestCount = grid.harvestCounts?.get(key) ?? 0;
-  const activityLabel = decoration?.label ?? t('calendar.dayActivities', { date: key, count: items.length });
-  const harvestLabel = harvestCount
-    ? t(harvestCount === 1 ? 'harvest.countOne' : 'harvest.countMany', { count: harvestCount })
-    : undefined;
+  const activityLabel =
+    decoration?.label ?? t('calendar.dayActivities', { date: formatDay(key, locale), count: items.length });
+  const harvestLabel = harvestCount ? t('harvest.count', { count: harvestCount }) : undefined;
   const label = [activityLabel, marker?.label, harvestLabel].filter(Boolean).join(', ');
   return (
     <button
@@ -46,7 +46,7 @@ export function MonthDay({ date, index, items, grid }: Props) {
       onFocus={() => grid.onFocus(key)}
       onKeyDown={(event) => moveDayFocus(event, index)}
       onClick={() => grid.onDay(key)}
-      className={`group relative ${grid.compact ? 'min-h-11' : 'min-h-12'} cursor-pointer rounded-lg text-sm focus-visible:outline-2 aria-pressed:bg-green-800 aria-pressed:text-white dark:aria-pressed:bg-green-500 dark:aria-pressed:text-green-950 ${key.startsWith(month) ? '' : 'text-stone-400'} ${dayFill(decoration)} ${dayRing(decoration)}`}
+      className={`group relative ${grid.compact ? 'min-h-11' : 'min-h-12'} cursor-pointer rounded-lg text-sm focus-visible:outline-2 aria-pressed:bg-green-800 aria-pressed:text-white dark:aria-pressed:bg-green-500 dark:aria-pressed:text-green-950 ${key.startsWith(month) ? '' : 'text-stone-600 dark:text-stone-400'} ${dayFill(decoration)} ${dayRing(decoration)}`}
     >
       {marker && (
         <span

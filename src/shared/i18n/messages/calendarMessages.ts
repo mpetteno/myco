@@ -16,7 +16,7 @@ export const calendarMessages = {
   'calendar.previousMonth': 'Previous work month',
   'calendar.nextMonth': 'Next work month',
   'calendar.month': 'Month calendar',
-  'calendar.dayActivities': '{date}, {count} activities',
+  'calendar.dayActivities': '{date}, {count} {count:activity|activities}',
   'calendar.weekdays': 'Mon,Tue,Wed,Thu,Fri,Sat,Sun',
   'calendar.legend': 'Amber: planned · Red: overdue · Green: completed · Grey: cancelled',
   'calendar.setLocation': 'Set garden location',
@@ -51,8 +51,7 @@ export const calendarMessages = {
   'calendar.openHistory': 'Open history',
   'calendar.openActivity': 'Open activity',
   'calendar.gardenNoAccess': 'A selected garden is no longer available. Refresh your gardens.',
-  'calendar.activityCount': '{count} activity',
-  'calendar.activitiesCount': '{count} activities',
+  'calendar.activityCount': '{count} {count:activity|activities}',
 } as const;
 
 export const italianCalendarMessages: Record<keyof typeof calendarMessages, string> = {
@@ -104,5 +103,4 @@ export const italianCalendarMessages: Record<keyof typeof calendarMessages, stri
   'calendar.openActivity': 'Apri attività',
   'calendar.gardenNoAccess': 'Uno degli orti selezionati non è più disponibile. Aggiorna l’elenco degli orti.',
   'calendar.activityCount': '{count} attività',
-  'calendar.activitiesCount': '{count} attività',
 };

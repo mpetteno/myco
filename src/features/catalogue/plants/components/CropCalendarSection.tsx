@@ -2,6 +2,7 @@ import type { CropEditorActions, CropEditorView } from '@/features/catalogue/pla
 import type { EditorRow } from '@/features/catalogue/plants/utils/cropEditor';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
+import { Hint } from '@/shared/ui/Hint';
 
 import { CalendarEntryEditor } from './CalendarEntryEditor';
 import { CropEditorSection } from './CropEditorSection';
@@ -42,7 +43,7 @@ export function CropCalendarSection({ view, rows, actions }: Props) {
             />
           ),
         )}
-        {!rows.length && <p className="text-sm text-stone-500">{t('catalogue.noEntries')}</p>}
+        {!rows.length && <Hint size="sm">{t('catalogue.noEntries')}</Hint>}
         {admin && (
           <Button type="button" variant="secondary" disabled={locked} onClick={actions.addCalendarActivity}>
             {t('catalogue.addCalendarActivity')}

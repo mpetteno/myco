@@ -86,6 +86,5 @@ function GuideIndexToggle({ search: { indexOpen, toggleIndex } }: { search: Guid
 
 // How many topics match the search.
 function matchStatus(count: number, t: Translator): string {
-  if (count === 0) return t('guide.noMatches');
-  return count === 1 ? t('guide.oneMatch') : t('guide.matches', { count });
+  return count === 0 ? t('guide.noMatches') : t('guide.matches', { count });
 }

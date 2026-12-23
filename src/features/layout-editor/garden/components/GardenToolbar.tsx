@@ -71,8 +71,7 @@ export function GardenToolbar({ workflow, hasSelection, onOpen, open, tools, dis
               <Button
                 id={adviceButtonId}
                 variant="secondary"
-                aria-expanded={adviceOpen}
-                aria-pressed={adviceOpen}
+                open={adviceOpen}
                 aria-controls={adviceOpen ? advicePanelId : undefined}
                 onClick={() => onOpen('advice')}
               >

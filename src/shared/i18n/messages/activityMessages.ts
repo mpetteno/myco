@@ -32,7 +32,7 @@ export const activityMessages = {
   'activity.type.seedbed_loss': 'Seedbed loss',
   'activity.type.seedbed_discard': 'Seedbed discard',
   'activity.homeGrownTransplanted': 'Home-grown seedlings transplanted',
-  'activity.purchasedTransplanted': '{count} purchased seedlings transplanted',
+  'activity.purchasedTransplanted': '{count} purchased {count:seedling|seedlings} transplanted',
   'activity.confirmTransplantSources': 'Enter the actual number of home-grown seedlings for these positions.',
   'activity.transplantAlreadyScheduled':
     'There is already a transplant scheduled for this crop on that date. Edit that batch.',
@@ -84,7 +84,7 @@ export const italianActivityMessages: Record<keyof typeof activityMessages, stri
   'activity.type.seedbed_loss': 'Perdita in semenzaio',
   'activity.type.seedbed_discard': 'Scarto in semenzaio',
   'activity.homeGrownTransplanted': 'Piantine del semenzaio trapiantate',
-  'activity.purchasedTransplanted': '{count} piantine acquistate trapiantate',
+  'activity.purchasedTransplanted': '{count} {count:piantina acquistata trapiantata|piantine acquistate trapiantate}',
   'activity.confirmTransplantSources': 'Inserisci quante piantine del semenzaio hai trapiantato in queste posizioni.',
   'activity.transplantAlreadyScheduled':
     'Per questa coltura c’è già un trapianto pianificato in quella data. Modifica quel trapianto.',

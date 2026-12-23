@@ -17,6 +17,7 @@ import { dividedSection } from '@/shared/ui/classNames';
 import { useScopedId } from '@/shared/ui/FieldScope';
 import { Hint } from '@/shared/ui/Hint';
 import { NumberField } from '@/shared/ui/NumberField';
+import { formatLength } from '@/shared/units/length';
 
 export function PlantClearanceFields({
   area,
@@ -29,13 +30,14 @@ export function PlantClearanceFields({
   bed: SizeCm;
   onChange: (values: { clearancesCm: PlantClearances | undefined }) => void;
 }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const clearances = rowClearanceSettings(area),
     minimum = clearances.minimumClearanceCm,
     values = clearancesOrMinimum(clearances);
   const prefix = useScopedId('plant-clearance');
   const invalid = validateClearances(clearances);
   const actual = invalid ? {} : areaClearances(area, previewPlan(plan, bed, { planned: true }));
+  const measured = (cm: number | undefined) => (cm === undefined ? '—' : formatLength(cm, locale));
   return (
     <details className={dividedSection}>
       <summary className="min-h-11 cursor-pointer py-3 text-sm font-semibold">{t('editor.clearances')}</summary>
@@ -57,9 +59,7 @@ export function PlantClearanceFields({
                 onChange({ clearancesCm: { ...area.clearancesCm, [side]: Number(event.target.value) } })
               }
             />
-            <Hint id={`${prefix}-${side}-actual`}>
-              {t('editor.actual', { value: actual[side] === undefined ? '—' : `${actual[side]} cm` })}
-            </Hint>
+            <Hint id={`${prefix}-${side}-actual`}>{t('editor.actual', { value: measured(actual[side]) })}</Hint>
           </div>
         ))}
       </div>

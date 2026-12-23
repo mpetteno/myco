@@ -16,6 +16,7 @@ import { mutedText } from '@/shared/ui/classNames';
 import { Hint } from '@/shared/ui/Hint';
 import { keyedByText } from '@/shared/ui/listKeys';
 import { formatArea } from '@/shared/units/area';
+import { formatLength, formatSize } from '@/shared/units/length';
 
 export function PlantingSummary({
   plan,
@@ -36,7 +37,10 @@ export function PlantingSummary({
   const planned = previewPlan(plan, bed, { planned: true });
   const clearanceText = (values: Partial<Record<ClearanceSide, number>>) =>
     clearanceSides
-      .map((side) => `${t(clearanceSideNames[side])} ${values[side] === undefined ? '—' : `${values[side]} cm`}`)
+      .map((side) => {
+        const clearanceCm = values[side];
+        return `${t(clearanceSideNames[side])} ${clearanceCm === undefined ? '—' : formatLength(clearanceCm, locale)}`;
+      })
       .join(' · ');
   // A pair's crop: the one it names, else the first of its area's pattern.
   const pairCrop = (named: CropSnapshot | undefined, areaId: string) => {
@@ -85,7 +89,7 @@ export function PlantingSummary({
                 </span>
               )}
               <span className={`block text-xs ${mutedText}`}>
-                {area.widthCm} × {area.lengthCm} cm · {formatArea(area.widthCm * area.lengthCm, locale)}
+                {formatSize(area, locale)} · {formatArea(area.widthCm * area.lengthCm, locale)}
               </span>
               <span className={`block text-xs ${mutedText}`}>
                 {t('editor.actualClearances', {

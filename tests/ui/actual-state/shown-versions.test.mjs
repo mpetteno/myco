@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { patternArea, patternPlan } from '../../support/fixtures/patterns.mjs';
+import { readableDay } from '../../support/readable-day.mjs';
 import { classHidden } from '../../support/ui/dom.mjs';
 import {
   act,
@@ -280,7 +281,7 @@ test('Actual state keeps the selected bed through Refresh calendar, and a change
   await click('Refresh calendar');
   assert.ok(button('Inspect bed'), 'the refresh kept the selection');
   const otherDay = visible('button[aria-label$=" activities"]').find(
-    (item) => !item.getAttribute('aria-label').startsWith(day()),
+    (item) => !item.getAttribute('aria-label').startsWith(readableDay(day())),
   );
   await act(async () => otherDay.click());
   assert.equal(button('Inspect bed'), undefined);
@@ -291,8 +292,9 @@ test('a bed read on a day before any record says no garden state was recorded, a
   await click('Select fixture bed');
   await click('Inspect bed');
   await calendar();
-  const earlier = visible('button[aria-label$=" activities"]').find(
-    (item) => item.getAttribute('aria-label').slice(0, 10) < day(),
+  // The grid starts on a Monday on or before the 1st.
+  const [earlier] = visible('button[aria-label$=" activities"]').filter(
+    (item) => !item.getAttribute('aria-label').startsWith(readableDay(day())),
   );
   await act(async () => earlier.click());
   const page = visible('[data-garden-page="actualState"]')[0].textContent.replace(

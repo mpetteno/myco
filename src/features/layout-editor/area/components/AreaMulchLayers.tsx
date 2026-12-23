@@ -30,7 +30,7 @@ export function AreaMulchLayers({ area, catalogue, loading, actions }: Props) {
   return (
     <details id={controlsId} aria-label={t('editor.mulchArea')} className={dividedSection}>
       <summary className="min-h-11 cursor-pointer py-3 text-sm font-semibold">
-        {t(area.mulch.length === 1 ? 'editor.mulchLayerOne' : 'editor.mulchLayers', { count: area.mulch.length })}
+        {t('editor.mulchLayers', { count: area.mulch.length })}
       </summary>
       <ol className="space-y-3">
         {area.mulch.map((layer, index) => (

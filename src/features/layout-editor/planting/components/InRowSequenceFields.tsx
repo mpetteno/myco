@@ -32,7 +32,11 @@ export function InRowSequenceFields({ pattern, colorFor, onChange }: Props) {
         <option value="shifted">{t('editor.shifted')}</option>
         <option value="mirrored">{t('editor.mirrored')}</option>
       </SelectField>
-      <div aria-label={t('editor.sequenceExample')} className="rounded-lg bg-stone-100 p-3 text-sm dark:bg-stone-800">
+      <div
+        role="group"
+        aria-label={t('editor.sequenceExample')}
+        className="rounded-lg bg-stone-100 p-3 text-sm dark:bg-stone-800"
+      >
         <ul aria-label={t('editor.cropColors')} className="flex flex-wrap gap-x-3 gap-y-1">
           {components.map((component, index) => (
             <li key={component.id} className="inline-flex items-center gap-1.5">

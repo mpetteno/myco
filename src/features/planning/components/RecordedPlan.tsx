@@ -4,6 +4,7 @@ import type { DraftSource } from '@/domain/activities/drafts';
 import { planCalendarEntry } from '@/features/planning/utils/planCalendarEntry';
 import type { TranslationKey } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
+import { formatDay } from '@/shared/units/days';
 
 import { DraftActivityDisclosure } from './DraftActivityDisclosure';
 import { DraftActivityGroups } from './DraftActivityGroups';
@@ -33,7 +34,7 @@ const recordedReaders: GroupReaders<RecordedGroup> = {
 
 /** The plan of a draft that has been recorded: what was scheduled, done or cancelled from it, to read only. */
 export function RecordedPlan({ source, review, today, showHeading }: Props) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const items = review.related
     .filter(
       (row) =>
@@ -65,7 +66,7 @@ export function RecordedPlan({ source, review, today, showHeading }: Props) {
               <DraftActivityDisclosure title={activity.title}>
                 {items.map(({ id, activity, kind }) => (
                   <p key={id} id={id} tabIndex={-1} className="text-sm">
-                    {activity.completedDate ?? activity.date} · {t(kindLabels[kind])}
+                    {formatDay(activity.completedDate ?? activity.date, locale)} · {t(kindLabels[kind])}
                   </p>
                 ))}
               </DraftActivityDisclosure>

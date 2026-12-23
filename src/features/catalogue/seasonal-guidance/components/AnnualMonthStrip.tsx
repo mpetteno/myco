@@ -4,7 +4,7 @@ import { MONTHS_PER_YEAR } from '@/shared/units/days';
 
 // A month the entry can be done in, and one it cannot.
 const activeClass = 'bg-green-200 font-semibold text-green-950 dark:bg-green-800 dark:text-green-50';
-const inactiveClass = 'bg-stone-100 text-stone-500 dark:bg-stone-800 dark:text-stone-400';
+const inactiveClass = 'bg-stone-100 text-stone-600 dark:bg-stone-800 dark:text-stone-400';
 
 type Props = {
   /** The entry's windows in words, the strip's name. */

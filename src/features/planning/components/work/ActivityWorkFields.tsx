@@ -99,7 +99,7 @@ export function ActivityWorkFields({
           </li>
         ))}
       </ol>
-      {!work.workItems.length && <p className="text-sm text-stone-500">{t('work.noItems')}</p>}
+      {!work.workItems.length && <Hint size="sm">{t('work.noItems')}</Hint>}
       <button
         type="button"
         disabled={busy || work.workItems.length >= MAX_WORK_ITEMS}

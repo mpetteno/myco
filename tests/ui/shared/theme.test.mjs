@@ -173,7 +173,7 @@ test('the outline of a field, plain and invalid, stands out from the page in bot
       }
 });
 
-test('small grey text and the danger button read well in both themes', { todo: 'red: 4.29, 3.58 and 3.26' }, () => {
+test('small grey text and the danger button read well in both themes', () => {
   const css = readFileSync('src/app/styles.css', 'utf8');
   const colors = Object.fromEntries(
     [...css.matchAll(/--color-([a-z]+(?:-\d+)?): (#[a-f\d]+)/g)].map((match) => [match[1], match[2]]),

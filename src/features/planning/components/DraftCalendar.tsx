@@ -91,11 +91,7 @@ export function DraftCalendar({
           renderContent={dayActivities}
           decorate={(date) => {
             const activities = byDay.get(date) ?? [];
-            const count = activities.length;
-            const countLabel = t(count === 1 ? 'planning.dayCountOne' : 'planning.dayCountMany', {
-              date: formatDay(date, locale),
-              count: count.toLocaleString(locale),
-            });
+            const countLabel = t('planning.dayCount', { date: formatDay(date, locale), count: activities.length });
             return {
               label: [
                 countLabel,

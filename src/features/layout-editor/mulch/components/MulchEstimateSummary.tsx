@@ -37,16 +37,12 @@ export function MulchEstimateSummary({
                     {amount && (layersWithoutDepth ? t('mulch.partialEstimate', { quantity: amount }) : amount)}
                     {layersWithoutDepth > 0 && (
                       <span className={`block text-xs ${mutedText}`}>
-                        {t(layersWithoutDepth === 1 ? 'mulch.missingDepthOne' : 'mulch.missingDepthMany', {
-                          count: layersWithoutDepth.toLocaleString(locale),
-                        })}
+                        {t('mulch.missingDepth', { count: layersWithoutDepth })}
                       </span>
                     )}
                     {layersWithoutWeight > 0 && (
                       <span className={`block text-xs ${mutedText}`}>
-                        {t(layersWithoutWeight === 1 ? 'mulch.missingWeightOne' : 'mulch.missingWeightMany', {
-                          count: layersWithoutWeight.toLocaleString(locale),
-                        })}
+                        {t('mulch.missingWeight', { count: layersWithoutWeight })}
                       </span>
                     )}
                   </dd>

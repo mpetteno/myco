@@ -20,7 +20,7 @@ export function CropEditorSection({ id, title, description, children }: Props) {
         <h4 id={headingId} className="font-semibold">
           {title}
         </h4>
-        {description && <p className="mt-1 text-sm text-stone-500 dark:text-stone-400">{description}</p>}
+        {description && <p className="mt-1 text-sm text-stone-600 dark:text-stone-400">{description}</p>}
       </div>
       {children}
     </section>

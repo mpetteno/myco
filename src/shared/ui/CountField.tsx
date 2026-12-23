@@ -3,6 +3,7 @@ import { useId, useState } from 'react';
 import { fieldBox } from './classNames';
 import { Field } from './Field';
 import { useScopedId } from './FieldScope';
+import { leaveOnWheel } from './numberInput';
 
 type Props = {
   /** The id of the control. One is made up when a list of fields has none to give. */
@@ -30,6 +31,7 @@ export function CountField({ id, label, count, minimum, maximum, disabled, onCou
       <input
         id={scopedId}
         type="number"
+        onWheel={leaveOnWheel}
         inputMode="numeric"
         min={minimum}
         step={1}

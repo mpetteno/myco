@@ -1,7 +1,8 @@
 /*
  * The languages of the interface and the function that writes a message. A message a language
  * lacks is shown in English, a regional locale uses its parent ('it-IT' reads 'it'), and {name} takes the value
- * passed for it. See docs/localization.md, "Fixed frontend messages".
+ * passed for it: a text as it is, a number as the language writes it. {count:plant|plants} is the first word
+ * when `count` is one and the second otherwise. See docs/localization.md, "Fixed frontend messages".
  */
 
 import { en } from './en';
@@ -23,6 +24,9 @@ export type MessageValues = Readonly<Record<string, string | number | Message>>;
 export type Message = { readonly key: TranslationKey; readonly values?: MessageValues };
 
 export const messageTables: MessageTables = { en, it };
+
+// {name}, or {name:one|other}: the word that goes with a count.
+const placeholders = /\{(\w+)(?::([^|{}]*)\|([^|{}]*))?\}/g;
 
 /** The language in use and the function that writes its messages. */
 export type I18n = { locale: string; t: Translator };
@@ -71,9 +75,18 @@ export function createI18n(requestedLocale: string, messages: MessageTables = me
   } catch {
     /* Invalid or unsupported locales use English. */
   }
+  const numbers = new Intl.NumberFormat(locale),
+    plurals = new Intl.PluralRules(locale);
   const t: Translator = (key, values = {}) =>
-    (messages[locale]?.[key] ?? en[key]).replace(/\{(\w+)\}/g, (placeholder, name: string) =>
-      Object.hasOwn(values, name) ? String(values[name]) : placeholder,
+    (messages[locale]?.[key] ?? en[key]).replace(
+      placeholders,
+      (placeholder, name: string, one: string | undefined, other: string | undefined) => {
+        if (!Object.hasOwn(values, name)) return placeholder;
+        const value = values[name];
+        if (one !== undefined && other !== undefined)
+          return typeof value === 'number' && plurals.select(value) === 'one' ? one : other;
+        return typeof value === 'number' ? numbers.format(value) : value;
+      },
     );
   return { locale, t };
 }

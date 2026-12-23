@@ -39,8 +39,7 @@ export function ShownBed({ bed, scene, sidebarActions }: Props) {
     <CanvasControl
       icon="select-plants"
       label={t('plants.selectPlants')}
-      pressed={mode}
-      aria-expanded={mode}
+      open={mode}
       aria-controls={mode ? plantToolsId : undefined}
       disabled={screen.busy || (!recorded.planted && !mode)}
       onClick={state.togglePlantSelection}

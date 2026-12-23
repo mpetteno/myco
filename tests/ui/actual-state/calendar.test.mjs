@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { patternArea, patternPlan } from '../../support/fixtures/patterns.mjs';
+import { readableDay } from '../../support/readable-day.mjs';
 import {
   act,
   adviceReferences,
@@ -100,23 +101,23 @@ test('Actual state bed Calendar scopes the agenda and month grid to the bed and 
   const monthCount = () =>
     visible('[aria-label="Month calendar"] button[aria-current="date"]')[0]
       .getAttribute('aria-label')
-      .split(', ', 2)
+      .split(', ', 3)
       .join(', ');
   await calendar();
-  assert.equal(monthCount(), `${today}, 6 activities`);
+  assert.equal(monthCount(), `${readableDay(today)}, 6 activities`);
   await click('Filters');
   await change(visible('#timeline-bed')[0], flowers.id);
   assert.deepEqual(titles(), ['Flower bed', 'Record flowers']);
   await click('Select fixture bed');
   await click('Inspect bed');
   assert.deepEqual(titles(), ['Herb area', 'Herb bed', 'Record herbs', 'Whole garden']);
-  assert.equal(monthCount(), `${today}, 4 activities`);
+  assert.equal(monthCount(), `${readableDay(today)}, 4 activities`);
   assert.equal(visible('#timeline-bed').length, 0);
   await click('Back to garden');
   assert.equal(visible('#timeline-bed')[0].value, flowers.id);
   assert.deepEqual(titles(), ['Flower bed', 'Record flowers']);
   await change(visible('#timeline-bed')[0], '');
-  assert.equal(monthCount(), `${today}, 6 activities`);
+  assert.equal(monthCount(), `${readableDay(today)}, 6 activities`);
 });
 
 test('both calendars show daily harvest guidance with bed scope and future record context', async (t) => {
@@ -157,10 +158,11 @@ test('both calendars show daily harvest guidance with bed scope and future recor
   snapshotReads.length = 0;
   await calendar();
   const harvest = () => visible('section[aria-label="In harvest season"]')[0];
-  const dateButton = (date) => visible(`section[aria-label="Month calendar"] button[aria-label^="${date},"]`)[0];
+  const dateButton = (date) =>
+    visible(`section[aria-label="Month calendar"] button[aria-label^="${readableDay(date)},"]`)[0];
   assert.deepEqual(snapshotReads, ['installed']);
   assert.match(dateButton('2026-12-04').getAttribute('aria-label'), /0 activities$/);
-  assert.equal(dateButton('2026-12-05').getAttribute('aria-label'), '2026-12-05, 1 activities');
+  assert.equal(dateButton('2026-12-05').getAttribute('aria-label'), 'Dec 5, 2026, 1 activity');
   assert.doesNotMatch(visible('section[aria-label="Month calendar"]')[0].textContent, /In harvest season|◆/);
   assert.match(visible('section[aria-label="Month calendar"]')[0].textContent, /Amber: planned/);
   assert.equal(visible('section[aria-label="Activities"]')[0].nextElementSibling, harvest());
@@ -309,9 +311,9 @@ test('garden calendar marks the first completed activity and identifies the sele
   const version = visible('section[aria-label="Selected version"]')[0];
   const date = visible('aside input[type="date"]')[0];
   const historyJump = () => button('Start');
-  const monthDay = (day) => visible(`aside button[aria-label^="${day},"]`)[0];
+  const monthDay = (day) => visible(`aside button[aria-label^="${readableDay(day)},"]`)[0];
   const row = (title) => agenda().find((item) => item.querySelector('strong').textContent === title);
-  assert.match(version.textContent, /Record latest.*Recorded on 2026-02-03/);
+  assert.match(version.textContent, /Record latest.*Recorded on Feb 3, 2026/);
   assert.ok(version.compareDocumentPosition(date) & window.Node.DOCUMENT_POSITION_FOLLOWING);
   assert.equal(historyJump().nextElementSibling, button('Today'));
   await click('Filters');
@@ -344,7 +346,7 @@ test('garden calendar marks the first completed activity and identifies the sele
   assert.equal(document.activeElement, version.querySelector('h3'));
   assert.equal(button('Back to day view'), undefined);
   await act(async () => row(activity.title).click());
-  assert.match(version.textContent, /Water the garden.*Planned · 2026-01-02/);
+  assert.match(version.textContent, /Water the garden.*Planned · Jan 2, 2026/);
   assert.equal(row(activity.title).getAttribute('aria-current'), 'true');
   assert.equal(date.value, first.date);
   assert.equal(monthDay(first.date).getAttribute('aria-pressed'), 'true');

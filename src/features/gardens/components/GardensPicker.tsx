@@ -16,6 +16,7 @@ import { ErrorText } from '@/shared/ui/ErrorText';
 import { ListRow } from '@/shared/ui/ListRow';
 import { Sheet } from '@/shared/ui/Sheet';
 import { StatusText } from '@/shared/ui/StatusText';
+import { formatSize } from '@/shared/units/length';
 
 import { GardenCreateForm } from './GardenCreateForm';
 
@@ -54,7 +55,7 @@ export function GardensPicker({
   onRefresh,
   withoutCalendars,
 }: GardensPickerProps) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const userId = useSignedInUser().id;
   // With no region covered by the planting calendar, the database refuses every new garden.
   const noRegion = useCoveredRegions().none;
@@ -123,7 +124,7 @@ export function GardensPicker({
             <li key={garden.id}>
               <ListRow
                 title={garden.name}
-                detail={`${garden.dimensions.widthCm} × ${garden.dimensions.lengthCm} cm · ${t(garden.ownerId === userId ? 'gardens.own' : 'gardens.shared')}`}
+                detail={`${formatSize(garden.dimensions, locale)} · ${t(garden.ownerId === userId ? 'gardens.own' : 'gardens.shared')}`}
                 disabled={pending}
                 aria-pressed={currentId === garden.id}
                 onClick={() => void choosing.run(garden.id)}

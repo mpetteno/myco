@@ -5,6 +5,7 @@ import { usePlannerActions, usePlannerView } from '@/features/planning/hooks/pla
 import type { TranslationKey } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
+import { formatDay } from '@/shared/units/days';
 
 // The badge of an activity that is no longer a draft.
 const statusKeys = {
@@ -15,12 +16,13 @@ const statusKeys = {
 
 /** One activity of the plan: its form while it is a draft, a summary once it is scheduled, done or cancelled. */
 export function PlanItemCard({ item }: { item: PlanItem }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const { disabled, hasRemovals, unplanDisabled, needsDraftSave, relatedById, cancelledCuts, sowingDateForCut } =
     usePlannerView();
   const { planCutAgain, openRecordDialogForActivity, unplan } = usePlannerActions();
   if (item.kind === 'draft') return <DraftRow row={item.row} />;
   const { activity, kind } = item;
+  const day = activity.completedDate ?? activity.date;
   const cut = activity.greenManureCut;
   const waitingForSowing = cut && relatedById.get(cut.sowingId)?.status !== 'completed';
   return (
@@ -37,9 +39,7 @@ export function PlanItemCard({ item }: { item: PlanItem }) {
               {t(statusKeys[kind])}
             </span>
           </div>
-          {kind !== 'cancelled' && (
-            <time dateTime={activity.completedDate ?? activity.date}>{activity.completedDate ?? activity.date}</time>
-          )}
+          {kind !== 'cancelled' && <time dateTime={day}>{formatDay(day, locale)}</time>}
         </div>
         {kind === 'scheduled' && (
           <div className="flex flex-wrap gap-2">

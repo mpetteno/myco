@@ -111,8 +111,8 @@ export function SeasonalGuidance({ garden, onPlan }: Props) {
       <CalendarViewControls filters={filters} onChange={changeFilters} />
       <SeasonalFilterFields filters={filters} onChange={changeFilters} activities={activities} inGarden={!!garden} />
       <Hint size="sm" role="status">
-        {t(owners.length === 1 ? 'seasonal.singleResult' : 'seasonal.resultCount', {
-          count: owners.length.toLocaleString(locale),
+        {t('seasonal.resultCount', {
+          count: owners.length,
         })}{' '}
         · {filters.annual ? t('seasonal.fullYear') : monthName(filters.month, locale, 'long')}
       </Hint>

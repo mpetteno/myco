@@ -3,7 +3,9 @@ import { Group, Label, Line, Tag, Text } from 'react-konva';
 import type { Bed } from '@/domain/layout/bed';
 import { bedClearances } from '@/domain/layout/bedClearances';
 import type { SizeCm } from '@/domain/layout/garden';
+import { useI18n } from '@/shared/i18n/I18nProvider';
 import { canvasPalette } from '@/shared/theme/canvasPalette';
+import { formatLength } from '@/shared/units/length';
 
 type BedDistanceGuidesProps = {
   bed: Bed;
@@ -15,6 +17,7 @@ type BedDistanceGuidesProps = {
 };
 
 export function BedDistanceGuides({ bed, beds, garden, pixelsPerCm, dark, cameraRotationDeg }: BedDistanceGuidesProps) {
+  const { locale } = useI18n();
   const tickCm = 4 / pixelsPerCm;
   const labelHeightCm = 20 / pixelsPerCm;
   const turned = cameraRotationDeg === 90;
@@ -25,7 +28,7 @@ export function BedDistanceGuides({ bed, beds, garden, pixelsPerCm, dark, camera
       {bedClearances(bed, garden, beds).map(({ side, kind, distanceCm, start, end }) => {
         const horizontal = side === 'left' || side === 'right';
         const color = kind === 'border' ? colors.borderGuide : colors.neighbourGuide;
-        const text = `${distanceCm} cm`;
+        const text = formatLength(distanceCm, locale);
         const labelWidthCm = Math.min(turned ? garden.lengthCm : garden.widthCm, (text.length * 7 + 12) / pixelsPerCm);
         // Counter-turn the text while keeping its world-space bounds inside the garden.
         const boxWidthCm = turned ? labelHeightCm : labelWidthCm;

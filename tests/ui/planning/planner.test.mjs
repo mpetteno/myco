@@ -987,14 +987,14 @@ test('green manure profiles suggest seasonal cutting checks and keep chosen date
   f().activityProposals = [];
   await editDraft();
   await click('Plan draft');
-  assert.match(currentForm().textContent, /2026-05-17.*May 27.*Jun 17, 2026/s);
+  assert.match(currentForm().textContent, /May 17, 2026.*May 27.*Jun 17, 2026/s);
   assert.equal(planRows().length, 0);
   await click('Back to draft');
   cut.status = 'completed';
   cut.completedDate = '2026-06-01';
   f().activityProposals = [proposal];
   await click('Plan draft');
-  assert.match(currentForm().textContent, /Completed.*2026-04-15.*Completed.*2026-06-01/s);
+  assert.match(currentForm().textContent, /Completed.*Apr 15, 2026.*Completed.*Jun 1, 2026/s);
   assert.equal(planRows().length, 0);
 });
 

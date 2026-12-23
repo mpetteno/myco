@@ -10,6 +10,7 @@ import type { Translator } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { mutedText, dangerText, summaryBox } from '@/shared/ui/classNames';
 import { formatArea } from '@/shared/units/area';
+import { formatSize } from '@/shared/units/length';
 import { formatGrams } from '@/shared/units/mass';
 
 import { CompostSummary } from './CompostSummary';
@@ -28,7 +29,7 @@ export function GardenSummary({
   const { t, locale } = useI18n();
   const display = useCatalogueText();
   // Kept by hand: the totals check the plan of every bed.
-  const totals = useMemo(() => gardenTotals(garden.beds, display), [garden.beds, display]);
+  const totals = useMemo(() => gardenTotals(garden.beds, display, locale), [garden.beds, display, locale]);
   const surfaceCm2 = garden.dimensions.widthCm * garden.dimensions.lengthCm;
   const areaOutsideBedsCm2 = surfaceCm2 - totals.occupiedAreaCm2;
   const compost = scope === 'garden' && (
@@ -58,7 +59,7 @@ export function GardenSummary({
       {!phoneLayout && (
         <p className={mutedText}>
           {scope === 'garden' && `${garden.name} · `}
-          {garden.dimensions.widthCm} × {garden.dimensions.lengthCm} cm
+          {formatSize(garden.dimensions, locale)}
         </p>
       )}
       <dl
@@ -124,7 +125,7 @@ export function GardenSummary({
 }
 
 function PlantTotals({ totals, bedCount }: { totals: GardenTotals; bedCount: number }) {
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
   if (totals.invalidBeds.length)
     return (
       <p role="alert" className={dangerText}>
@@ -139,7 +140,7 @@ function PlantTotals({ totals, bedCount }: { totals: GardenTotals; bedCount: num
           {totals.crops.map((crop) => (
             <li key={crop.id} className="flex justify-between gap-3">
               <span className="min-w-0 break-words">{crop.name}</span>
-              <span className="shrink-0">{t('editor.plants', { count: crop.plants.toLocaleString(locale) })}</span>
+              <span className="shrink-0">{t('editor.plants', { count: crop.plants })}</span>
             </li>
           ))}
         </ul>

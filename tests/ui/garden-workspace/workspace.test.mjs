@@ -543,7 +543,7 @@ test('Garden More leaves recorded-date copy in the calendar and keeps record act
   await closeDialog();
   await calendar();
   const panel = visible('aside[aria-label="Calendar"]')[0];
-  assert.match(panel.textContent, /Recorded on 2026-01-01/);
+  assert.match(panel.textContent, /Recorded on Jan 1, 2026/);
   assert.doesNotMatch(panel.textContent, /More|Close calendar/);
 });
 

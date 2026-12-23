@@ -25,7 +25,7 @@ export function CalendarEntryItem({ entry, references, forCultivar, annual }: Pr
       <p className="text-sm font-medium">
         {storedOptionText(t, String(entry.activity))} · {storedOptionText(t, String(entry.planting_method))}
         {forCultivar && (
-          <span className="ml-2 text-xs text-stone-500">
+          <span className="ml-2 text-xs text-stone-600 dark:text-stone-400">
             {entry.cultivar_id ? t('seasonal.cultivarOverride') : t('seasonal.inherited')}
           </span>
         )}

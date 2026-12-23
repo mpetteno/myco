@@ -12,6 +12,7 @@ import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Hint } from '@/shared/ui/Hint';
 import { keyedByText } from '@/shared/ui/listKeys';
 import { formatArea } from '@/shared/units/area';
+import { formatLength, formatSize } from '@/shared/units/length';
 import { formatGrams } from '@/shared/units/mass';
 
 const patternName = {
@@ -47,7 +48,7 @@ export function RecordedAreaDetails({
       <div>
         {showName && <h3 className="font-semibold break-words">{display.area(area, t)}</h3>}
         <Hint>
-          {area.widthCm} × {area.lengthCm} cm · {formatArea(area.widthCm * area.lengthCm, locale)}
+          {formatSize(area, locale)} · {formatArea(area.widthCm * area.lengthCm, locale)}
         </Hint>
       </div>
       <dl className="grid gap-2 rounded-lg bg-stone-50 p-3 dark:bg-stone-950 [&_dd]:font-medium [&_dt]:text-stone-600 dark:[&_dt]:text-stone-400">
@@ -79,7 +80,7 @@ export function RecordedAreaDetails({
             </div>
             <div>
               <dt>{t('workspace.savedRowSpacing')}</dt>
-              <dd>{format(area.rowSpacingCm)} cm</dd>
+              <dd>{formatLength(area.rowSpacingCm, locale)}</dd>
             </div>
             {counts && (
               <div>
@@ -136,7 +137,7 @@ export function RecordedAreaDetails({
             ).map((item) => (
               <li key={item.id} className="flex items-start justify-between gap-2">
                 <span className="min-w-0 break-words">{display.crop(item.crop)}</span>
-                <span className="shrink-0">{format(item.plantSpacingCm)} cm</span>
+                <span className="shrink-0">{formatLength(item.plantSpacingCm, locale)}</span>
               </li>
             ))}
           </ol>

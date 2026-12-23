@@ -106,7 +106,7 @@ export function faintGreys(files, read) {
     );
 }
 
-test('no text is in a grey too light to read', { todo: 'red: 4.29:1 and 3.58:1' }, () => {
+test('no text is in a grey too light to read', () => {
   assert.deepEqual(
     faintGreys(sources(join(root, 'src')), (path) => readFileSync(join(root, path), 'utf8')),
     [],

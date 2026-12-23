@@ -69,7 +69,7 @@ test('one word for each idea on screen, in both languages', () => {
   );
 });
 
-test('one thing is counted in the singular, any other number in the plural', { todo: 'red: "1 plants"' }, () => {
+test('one thing is counted in the singular, any other number in the plural', () => {
   const en = module.createI18n('en').t,
     it = module.createI18n('it').t;
   assert.equal(en('editor.plants', { count: 1 }), '1 plant');
@@ -87,7 +87,7 @@ test('one thing is counted in the singular, any other number in the plural', { t
   assert.equal(it('seedbed.total', { count: 1 }), '1 seme da seminare');
 });
 
-test("a number in a message is written the reader's way", { todo: 'red: 12500 plants' }, () => {
+test("a number in a message is written the reader's way", () => {
   assert.equal(module.createI18n('en').t('editor.plants', { count: 12500 }), '12,500 plants');
   assert.equal(module.createI18n('it').t('editor.plants', { count: 12500 }), '12.500 piante');
   assert.equal(module.createI18n('it').t('editor.savedMinimum', { minimum: 12.5 }).includes('12,5 cm'), true);

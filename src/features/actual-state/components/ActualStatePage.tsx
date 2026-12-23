@@ -22,6 +22,8 @@ import { GardenSummaryPanel } from '@/features/layout-editor/garden/components/G
 import { useToday } from '@/shared/hooks/useToday';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { useScopedId } from '@/shared/ui/FieldScope';
+import { formatDay } from '@/shared/units/days';
+import { formatSize } from '@/shared/units/length';
 
 import { ActualStateMoreSheet } from './ActualStateMoreSheet';
 import { ActualStateStage } from './ActualStateStage';
@@ -43,8 +45,9 @@ type Props = {
 /** Actual state: the garden, a bed or the seedbed as recorded on the day shown. */
 export function ActualStatePage(props: Props) {
   const { shownState, screen, navigation, calendar, records } = props;
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const today = useToday();
+  const shownDay = formatDay(shownState.date, locale);
   const { shown, commands } = useActualStatePage(props);
   const { bed, settingsPending, panels, shownComposter } = shown;
   const { bedFocus } = navigation;
@@ -61,7 +64,7 @@ export function ActualStatePage(props: Props) {
         >
           {screen.renderHeader({
             title: bed?.name ?? bedFocus?.name,
-            subtitle: bed ? `${bed.widthCm} × ${bed.lengthCm} cm` : undefined,
+            subtitle: bed ? formatSize(bed, locale) : undefined,
             noteTarget: shown.noteTarget,
             bedId: bedFocus?.id,
             focusKey: bedFocus?.id,
@@ -70,8 +73,8 @@ export function ActualStatePage(props: Props) {
           })}
           <span className="sr-only" aria-live="polite">
             {shownState.kind === 'planned'
-              ? t('activity.plannedOn', { date: shownState.date })
-              : t(shownState.date === today ? 'workspace.current' : 'workspace.past', { date: shownState.date })}
+              ? t('activity.plannedOn', { date: shownDay })
+              : t(shownState.date === today ? 'workspace.current' : 'workspace.past', { date: shownDay })}
           </span>
           <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
             <div inert={settingsPending} className="flex min-h-0 min-w-0 flex-1 flex-col">

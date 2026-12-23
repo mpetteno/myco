@@ -45,7 +45,7 @@ export function DraftActivityGroups<T extends { id: string }>({
   render: (item: T) => ReactNode;
 }) {
   const { activityFor, statusFor, cropFor } = readers;
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
   const headingId = useId();
   const { garden, base } = documents;
   const groups = new Map<string | null, T[]>(
@@ -112,12 +112,7 @@ export function DraftActivityGroups<T extends { id: string }>({
               {name}
             </span>
             <span className="shrink-0 rounded-full bg-stone-100 px-2 py-0.5 text-xs font-medium text-stone-700 dark:bg-stone-900 dark:text-stone-200">
-              {allPlanned
-                ? t(plannedLabel)
-                : t('planning.groupProgress', {
-                    remaining: remaining.toLocaleString(locale),
-                    total: total.toLocaleString(locale),
-                  })}
+              {allPlanned ? t(plannedLabel) : t('planning.groupProgress', { remaining, total })}
             </span>
             <span aria-hidden="true" className="text-stone-500 group-open/activities:rotate-90 dark:text-stone-300">
               ▸

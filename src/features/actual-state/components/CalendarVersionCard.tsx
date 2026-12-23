@@ -9,9 +9,10 @@ import type {
 } from '@/features/actual-state/types/gardenCalendar';
 import { shownScene, plannedSowing } from '@/features/actual-state/utils/shownState';
 import type { ShownState } from '@/features/actual-state/utils/shownState';
-import type { Translator } from '@/shared/i18n/i18n';
+import type { I18n } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
+import { formatDay } from '@/shared/units/days';
 
 import { PlantOutcomeDetails } from './PlantOutcomeDetails';
 
@@ -84,7 +85,7 @@ export function CalendarVersionCard({ shownState, title, history, status, naviga
 
 // The record or activity shown: its title, when it applies and where, or why there is none.
 function VersionSummary({ shownState, title, status }: Pick<Props, 'shownState' | 'title' | 'status'>) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const record = shownState.kind === 'recorded' ? shownState.record : undefined;
   const activity = shownState.kind === 'empty' ? undefined : shownState.activity;
   if (status.reading) return <p className="text-sm">{t('workspace.readingVersion')}</p>;
@@ -96,7 +97,7 @@ function VersionSummary({ shownState, title, status }: Pick<Props, 'shownState' 
         {record?.layoutOnly ? t('workspace.layoutCheckpoint') : title}
       </p>
       <p className="text-xs">
-        {versionLabel(shownState, t)}
+        {versionLabel(shownState, { t, locale })}
         {shownState.kind === 'planned' &&
           ` · ${t('workspace.versionScope', { name: shownState.activity.bedName ?? t('activity.wholeGarden') })}`}
         {shownState.kind === 'planned' &&
@@ -110,11 +111,12 @@ function VersionSummary({ shownState, title, status }: Pick<Props, 'shownState' 
 }
 
 // When the record applies, or the state of the activity.
-function versionLabel(shownState: ShownState, t: Translator): string | undefined {
-  if (shownState.kind === 'recorded') return t('workspace.effective', { date: shownState.record.date });
+function versionLabel(shownState: ShownState, { t, locale }: I18n): string | undefined {
+  if (shownState.kind === 'recorded')
+    return t('workspace.effective', { date: formatDay(shownState.record.date, locale) });
   if (shownState.kind === 'seedbed') return t('draftHistory.seedbedWork');
   const activity = shownState.kind === 'empty' ? undefined : shownState.activity;
-  if (activity?.status === 'planned') return t('activity.plannedOn', { date: shownState.date });
+  if (activity?.status === 'planned') return t('activity.plannedOn', { date: formatDay(shownState.date, locale) });
   return activity && t(workStatusLabels[activity.status]);
 }
 

@@ -118,7 +118,7 @@ test('a status line is a polite status, and an alert by one prop', async () => {
   assert.equal(document.querySelector('p').textContent, '');
 });
 
-test('a button that opens a panel says it is expanded, not that it is pressed', { todo: 'red: both' }, async () => {
+test('a button that opens a panel says it is expanded, not that it is pressed', async () => {
   await render(h(Button, { open: true }, 'Summary'));
   assert.equal(button().getAttribute('aria-expanded'), 'true');
   assert.equal(button().hasAttribute('aria-pressed'), false);

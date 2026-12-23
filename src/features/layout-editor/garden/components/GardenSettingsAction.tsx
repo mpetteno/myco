@@ -24,8 +24,7 @@ export function GardenSettingsAction({
       variant="secondary"
       aria-label={label}
       title={label}
-      aria-pressed={open}
-      aria-expanded={open}
+      open={open}
       aria-controls={open ? panelId : undefined}
       disabled={disabled}
       onClick={onClick}

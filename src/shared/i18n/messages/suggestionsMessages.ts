@@ -53,7 +53,7 @@ export const suggestionsMessages = {
   'suggestions.rotationFamily': 'Automatic rotation caution after {crop}: same family ({family}).',
   'suggestions.rotationGood': 'Favourable rotation after {crop}: {notes}',
   'suggestions.rotationInterval':
-    'Allow {years} years between crops of this family. {crop} was last known present by {date}.',
+    'Allow {years} {years:year|years} between crops of this family. {crop} was last known present by {date}.',
   'suggestions.companionCaution': 'Companion caution with {crop}: {notes}',
   'suggestions.companionGood': 'Companion benefit with {crop}: {notes}',
   'suggestions.spacingUnknown': 'Spacing guidance is incomplete; check fit in the editor.',
@@ -122,7 +122,7 @@ export const italianSuggestionsMessages: Record<keyof typeof suggestionsMessages
   'suggestions.rotationFamily': 'Attenzione automatica alla rotazione dopo {crop}: stessa famiglia ({family}).',
   'suggestions.rotationGood': 'Rotazione favorevole dopo {crop}: {notes}',
   'suggestions.rotationInterval':
-    'Attendi {years} anni tra colture della stessa famiglia. {crop} risultava presente fino al {date}.',
+    'Attendi {years} {years:anno|anni} tra colture della stessa famiglia. {crop} risultava presente fino al {date}.',
   'suggestions.companionCaution': 'Attenzione alla consociazione con {crop}: {notes}',
   'suggestions.companionGood': 'Consociazione favorevole con {crop}: {notes}',
   'suggestions.spacingUnknown': 'Distanze consigliate incomplete; verifica lo spazio nell’editor.',

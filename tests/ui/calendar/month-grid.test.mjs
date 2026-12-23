@@ -135,7 +135,7 @@ test('a day shows the content, the mark and the harvest it is given, and says th
       harvestCounts: new Map([['2026-03-12', 1]]),
     }),
   );
-  const day = labelled('2026-03-12, 1 activities, First record, 1 entry in harvest season');
+  const day = labelled('Mar 12, 2026, 1 activity, First record, 1 entry in harvest season');
   assert.ok(day);
   assert.equal(day.querySelector('i').textContent, 'Sow');
   assert.match(day.textContent, /⚑/);
@@ -144,7 +144,7 @@ test('a day shows the content, the mark and the harvest it is given, and says th
   // Every day keeps room for content, also a day that has none.
   const block = (button) => button.querySelector(':scope > span:not([aria-hidden])');
   assert.equal(block(day).textContent, 'Sow');
-  const empty = block(document.querySelector('button[aria-label^="2026-03-13"]'));
+  const empty = block(document.querySelector('button[aria-label^="Mar 13, 2026"]'));
   assert.ok(empty, 'a day without content keeps its content block');
   assert.equal(empty.textContent, '');
   await act(async () => day.click());

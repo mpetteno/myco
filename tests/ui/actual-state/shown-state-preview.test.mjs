@@ -61,7 +61,7 @@ async function preview(shownState, props = {}) {
 
 test('the preview names the day and the title of a recorded entry', async () => {
   const shown = await preview({ kind: 'recorded', date: '2026-03-05', record: record() });
-  assert.equal(shown.querySelector('p').textContent, 'Read-only preview · 2026-03-05 · First layout');
+  assert.equal(shown.querySelector('p').textContent, 'Read-only preview · Mar 5, 2026 · First layout');
 });
 
 test('a day with no recorded state says so', async () => {

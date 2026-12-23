@@ -29,12 +29,12 @@ export function RelationshipEntry({ context, row, other }: Props) {
       <span className="min-w-0 flex-1 break-words">
         {name(row.values.target)}
         {exception && (
-          <span className="mt-1 block text-xs text-stone-500 dark:text-stone-400">
+          <span className="mt-1 block text-xs text-stone-600 dark:text-stone-400">
             {t('catalogue.rotationException')}
           </span>
         )}
         {row.inherited && (
-          <span className="mt-1 block text-xs text-stone-500 dark:text-stone-400">
+          <span className="mt-1 block text-xs text-stone-600 dark:text-stone-400">
             {t(overridden ? 'catalogue.unsavedOverride' : 'catalogue.inherited')}
           </span>
         )}

@@ -40,7 +40,11 @@ export type GardenTotals = {
   readonly crops: readonly { readonly id: string; readonly name: string; readonly plants: number }[];
 };
 
-export function gardenTotals(beds: readonly Bed[], labels: TotalsLabels = defaultLabels): GardenTotals {
+export function gardenTotals(
+  beds: readonly Bed[],
+  labels: TotalsLabels = defaultLabels,
+  locale?: string,
+): GardenTotals {
   const byType = new Map<string, { id: string; name: string; plants: number }>();
   const invalidBeds: string[] = [];
   const sowings: Mutable<GardenTotals['sowings'][number]>[] = [];
@@ -74,7 +78,7 @@ export function gardenTotals(beds: readonly Bed[], labels: TotalsLabels = defaul
     invalidBeds,
     sowings,
     mulchAreas,
-    crops: [...byType.values()].sort((first, second) => first.name.localeCompare(second.name)),
+    crops: [...byType.values()].sort((first, second) => first.name.localeCompare(second.name, locale)),
   };
 }
 

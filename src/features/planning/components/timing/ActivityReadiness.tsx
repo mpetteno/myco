@@ -19,7 +19,7 @@ export function ActivityReadiness({
   today: string;
   outdoor?: boolean;
 }) {
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
   const display = useCatalogueText();
   const shortages = seedbedShortages(row, events, today);
   const prepare = needsGroundPreparation(review, row);
@@ -33,8 +33,8 @@ export function ActivityReadiness({
         <li key={cropSelectionKey(crop)} className={warningText}>
           {t('planning.seedbedShortage', {
             crop: display.crop(crop),
-            available: available.toLocaleString(locale),
-            needed: needed.toLocaleString(locale),
+            available,
+            needed,
           })}
         </li>
       ))}

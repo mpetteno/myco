@@ -367,11 +367,13 @@ test('the draft garden header shows its name and original creation date after re
     month: 'short',
     year: 'numeric',
   });
-  assert.equal(subtitle(), `Draft · Created ${created} · Spring`);
+  assert.equal(subtitle(), `Draft · Created ${created}`);
+  assert.match(visible('[data-page-header] h1')[0].textContent, /^Spring/);
   await draftAction('Rename draft');
   await change(field('Draft name'), 'Updated spring');
   await submit();
-  assert.equal(subtitle(), `Draft · Created ${created} · Updated spring`);
+  assert.equal(subtitle(), `Draft · Created ${created}`);
+  assert.match(visible('[data-page-header] h1')[0].textContent, /^Updated spring/);
 });
 
 test('a failed draft list can be retried while the seedbed is still loading', async () => {

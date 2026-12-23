@@ -31,7 +31,7 @@ export function CatalogueImportDialog({ summary, onConfirm, onCancel }: Props) {
         <dt className={mutedText}>{t('catalogueTransfer.fileRows')}</dt>
         <dd>
           {t('catalogueTransfer.fileRowsValue', {
-            rows: summary.rows.toLocaleString(locale),
+            rows: summary.rows,
             tables: summary.tables,
           })}
         </dd>

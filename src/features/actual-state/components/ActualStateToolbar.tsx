@@ -40,8 +40,7 @@ export function ActualStateToolbar() {
               id={summaryId}
               disabled={!bed || calendar.reviewing}
               aria-controls={bed ? inspectorId : undefined}
-              aria-pressed={shown.summaryActive}
-              aria-expanded={shown.summaryActive}
+              open={shown.summaryActive}
               onClick={actions.showSummary}
             >
               {t('editor.summary')}

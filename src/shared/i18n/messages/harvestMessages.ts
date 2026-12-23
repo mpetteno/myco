@@ -3,8 +3,7 @@
 export const harvestMessages = {
   'harvest.title': 'In harvest season',
   'harvest.month': 'Harvest guidance for {month}',
-  'harvest.countOne': '1 entry in harvest season',
-  'harvest.countMany': '{count} entries in harvest season',
+  'harvest.count': '{count} {count:entry|entries} in harvest season',
   'harvest.checkPlants': 'Check the plants for ripeness.',
   'harvest.future': 'Based on the {date} record, assuming these plants are still present.',
   'harvest.livingMulch': 'Living mulch',
@@ -15,8 +14,7 @@ export const harvestMessages = {
 export const italianHarvestMessages: Record<keyof typeof harvestMessages, string> = {
   'harvest.title': 'In stagione di raccolta',
   'harvest.month': 'Indicazioni per la raccolta a {month}',
-  'harvest.countOne': '1 voce in stagione di raccolta',
-  'harvest.countMany': '{count} voci in stagione di raccolta',
+  'harvest.count': '{count} {count:voce|voci} in stagione di raccolta',
   'harvest.checkPlants': 'Controlla se le piante sono pronte per la raccolta.',
   'harvest.future': 'Basato sulla registrazione del {date}, se queste piante sono ancora presenti.',
   'harvest.livingMulch': 'Pacciamatura viva',

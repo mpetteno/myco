@@ -160,7 +160,7 @@ test('garden History follows selection and preserves draft camera and Undo', asy
   const writes = f().draftWrites.length;
   await click('History');
   assert.equal(document.getElementById(button('History').getAttribute('aria-controls')), historyPanel());
-  assert.equal(button('History').getAttribute('aria-pressed'), 'true');
+  assert.equal(button('History').getAttribute('aria-expanded'), 'true');
   assert.match(historyPanel().textContent, /Whole garden/);
   assert.equal(button('Calendar'), undefined);
   await click('Select fixture bed');
@@ -173,7 +173,7 @@ test('garden History follows selection and preserves draft camera and Undo', asy
   await act(async () => canvasProps('garden').selection.onSelect(null, { openDetails: false }));
   assert.match(historyPanel().textContent, /Whole garden/);
   await closeHistory();
-  assert.equal(button('History').getAttribute('aria-pressed'), 'false');
+  assert.equal(button('History').getAttribute('aria-expanded'), 'false');
   assert.deepEqual(cameraMoves('garden'), focused, 'History moves no camera, on the same drawing');
   assert.equal(f().draftWrites.length, writes);
   await click('Undo');

@@ -50,8 +50,7 @@ export function BedCanvasToolbar({ camera, plan, tools, leaving, onAdd, onResize
             id={settingsId}
             icon="settings"
             label={t('editor.settings')}
-            pressed={tools.settingsOpen}
-            aria-expanded={tools.settingsOpen}
+            open={tools.settingsOpen}
             aria-controls={inspectorId}
             disabled={tools.disabled}
             onClick={tools.openSettings}

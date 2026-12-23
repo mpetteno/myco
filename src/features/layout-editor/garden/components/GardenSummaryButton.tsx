@@ -25,8 +25,7 @@ export function GardenSummaryButton({
       variant="secondary"
       disabled={disabled}
       aria-label={label}
-      aria-pressed={open}
-      aria-expanded={open}
+      open={open}
       aria-controls={open ? panelId : undefined}
       onClick={onToggle}
     >
