@@ -1475,6 +1475,7 @@ The review also found words and small visible things to change. The owner chose 
 - **Easier to press and read.** The tick of a work item has 44 px around it, "About this calendar" is 44 px high, and the count on the chosen day of the draft calendar passes 4.5:1 in the dark theme.
 - **Two waits.** Work that another member already scheduled is refused with **Reload plan**; Account stays open while the password changes.
 - **Reload** is the banner that reads the garden again; **Refresh calendar** is only the calendar's, on both layouts.
+- **A draft opened after the seedbed was viewed is the draft again** (found while building these; older than the stage). Its **Notes** opened on the seedbed's instead of the whole garden's, and Back from the calendar named the garden and not the bed: the view of Actual state counted in Drafts too.
 
 ### Records and history
 

@@ -95,6 +95,6 @@ export function headerControls(
 
 // The notes a screen keeps: the seedbed's, or the open bed's when the screen names one.
 function headerNoteScope(data: HeaderData, context: EditorHeaderContext): NoteTarget | undefined {
-  if (data.gardenView === 'seedbed') return { kind: 'seedbed' };
+  if (data.page === 'actualState' && data.gardenView === 'seedbed') return { kind: 'seedbed' };
   return context.bedId ? context.noteTarget : undefined;
 }
