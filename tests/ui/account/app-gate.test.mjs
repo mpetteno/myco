@@ -258,3 +258,29 @@ test('the pages before the workspace draw as src/main.tsx mounts the app, with n
     container.remove();
   }
 });
+
+test(
+  'on a phone, sign-in shows no Back, as there is nowhere to go back to',
+  { todo: 'red: a Back that never works' },
+  async (t) => {
+    t.after(emulatePhone());
+    const fake = service();
+    await render(fake);
+    await act(async () => fake.observers[0].onSession(null));
+    assert.ok(document.getElementById('auth-email'));
+    assert.equal(document.querySelector('header button[aria-label="Back"]'), null);
+  },
+);
+
+test('on a computer, sign-in offers Help in its menu', { todo: 'red: there is no menu' }, async () => {
+  const fake = service();
+  await render(fake);
+  await act(async () => fake.observers[0].onSession(null));
+  const menu = document.querySelector('header button[aria-haspopup="dialog"]');
+  assert.ok(menu, 'the menu');
+  await act(async () => menu.click());
+  assert.deepEqual(
+    [...document.querySelectorAll('dialog[open] nav button')].map((item) => item.textContent.trim()),
+    ['Help'],
+  );
+});

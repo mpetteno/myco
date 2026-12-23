@@ -281,3 +281,28 @@ test("on a phone, the recap's Garden settings renames the garden", async (t) => 
   assert.equal(visible('dialog[open]').length, 0, 'the sheet closes once the name is saved');
   assert.match(visible('h1')[0].textContent, /Orchard/);
 });
+
+test(
+  'after the last garden is deleted, the title of the gardens has the focus',
+  { todo: 'red: the focus is lost' },
+  async () => {
+    await open({ gardenDeletions: [] });
+    await click('Garden settings');
+    await click('Delete garden');
+    await click('Delete garden');
+    await act(tick);
+    assert.equal(document.querySelector('[data-garden-page]'), null);
+    assert.equal(document.activeElement, document.querySelector('h1'));
+    assert.equal(document.activeElement.textContent, 'Your gardens');
+  },
+);
+
+test('Delete garden says everything that goes with it', { todo: 'red: it leaves out most of it' }, async () => {
+  await open();
+  await click('Garden settings');
+  await click('Delete garden');
+  assert.match(
+    text(),
+    /for everyone who shares it: beds, drafts, planned and recorded work, notes and photos, composters, seedbed and calendar links/,
+  );
+});

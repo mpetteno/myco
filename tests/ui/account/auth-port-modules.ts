@@ -8,3 +8,4 @@ export { WorkspaceNavigationProvider } from '@/shared/navigation/WorkspaceNaviga
 export { AppProviders } from '@/app/shell/AppProviders';
 export { authTexts } from '@/features/account/api/authErrors';
 export { toDataError } from '@/shared/errors/dataError';
+export { useFormLeave } from '@/shared/navigation/workspaceNavigationContext';

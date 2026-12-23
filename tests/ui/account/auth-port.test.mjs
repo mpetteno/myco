@@ -6,6 +6,8 @@
 import assert from 'node:assert/strict';
 import { after, test } from 'node:test';
 
+import { useState } from 'react';
+
 import { cleanupModules, loadModule } from '../../support/loader.mjs';
 import { shellRoot } from '../../support/shell.mjs';
 import { act, createElement as h, createRoot as createReactRoot, dom, root, setRoot } from '../../support/ui/dom.mjs';
@@ -76,6 +78,17 @@ function Probe() {
   if (session === 'signed-out' || session === 'failed') return beforeWorkspace(h(m.AuthScreen));
   if (session.user.mustChangePassword) return beforeWorkspace(h(m.PasswordChangeScreen, { email: session.user.email }));
   return inWorkspace(m, h('div', null, h('p', { id: 'who' }, session.user.email), h(m.AccountPanel)));
+}
+
+// The account panel of a signed-in person, with `page` beside it.
+async function renderSignedIn(fake, page) {
+  if (!root) setRoot(createRoot(document.getElementById('root')));
+  const Workspace = () =>
+    typeof m.useSession() === 'object' ? inWorkspace(m, h('div', null, page, h(m.AccountPanel))) : null;
+  await act(async () =>
+    root.render(h(m.I18nProvider, { locale: 'en' }, h(m.AuthServiceProvider, { service: fake.service }, h(Workspace)))),
+  );
+  await act(async () => fake.emit({ user: account }));
 }
 
 async function render(fake, locale = 'en') {
@@ -193,4 +206,49 @@ test('a refused new password keeps the account on the password screen', async ()
   assert.equal(document.getElementById('who'), null);
   await click('Sign out');
   assert.ok(document.getElementById('auth-email'), 'signing out from the password screen works');
+});
+
+// A form with changes on the page under Account, as Rename garden on a computer.
+function DirtyForm({ log }) {
+  const [dirty, setDirty] = useState(true);
+  const form = m.useFormLeave({
+    dirty,
+    submit: async () => {
+      log.push('saved');
+      setDirty(false);
+      return true;
+    },
+    discard: () => {
+      log.push('discarded');
+      setDirty(false);
+    },
+  });
+  return h('form', { ref: form });
+}
+
+for (const [answer, done] of [
+  ['Save and leave', 'saved'],
+  ['Discard and leave', 'discarded'],
+])
+  test(`signing out over an unsaved form asks, and ${answer} then signs out`, { todo: 'red: a dead end' }, async () => {
+    const fake = fakeAuth();
+    const log = [];
+    await renderSignedIn(fake, h(DirtyForm, { log }));
+    await click('Sign out');
+    assert.equal(document.querySelector('dialog[open] h2')?.textContent, 'Unsaved changes');
+    assert.deepEqual(fake.calls, [], 'nothing yet');
+    await click(answer);
+    assert.deepEqual(log, [done]);
+    assert.deepEqual(fake.calls, [['signOut']]);
+  });
+
+test('staying on an unsaved form keeps the person signed in', { todo: 'red: a dead end' }, async () => {
+  const fake = fakeAuth();
+  const log = [];
+  await renderSignedIn(fake, h(DirtyForm, { log }));
+  await click('Sign out');
+  await click('Stay');
+  assert.deepEqual(log, []);
+  assert.deepEqual(fake.calls, []);
+  assert.ok(button('Sign out'));
 });

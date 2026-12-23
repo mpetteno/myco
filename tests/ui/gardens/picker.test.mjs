@@ -87,3 +87,69 @@ test('a list opened on its gardens stays on them when its read finds none', asyn
   assert.ok(button('Refresh gardens'));
   assert.ok(button('Create another garden'));
 });
+
+// The row of a garden in the open list, by the start of its text.
+const row = (name) => visible('dialog[open] button').find((item) => item.textContent.startsWith(name));
+
+const gardenButton = () => button('Choose garden. Current garden: Garden.');
+
+test(
+  'the known list shows at once while it is read again',
+  { todo: 'red: the list hides while it is read' },
+  async () => {
+    await open({ gardens: [garden, orchard] });
+    let answer;
+    f().gardenListGate = new Promise((resolve) => (answer = resolve));
+    await openList();
+    assert.ok(row('Orchard'), 'the gardens known already');
+    assert.match(document.querySelector('dialog[open]').textContent, /Refreshing gardens…/);
+    await act(async () => answer([garden, { ...orchard, name: 'Shared plot' }]));
+    await settle();
+    assert.ok(row('Shared plot'), 'the gardens as read again');
+    assert.doesNotMatch(document.querySelector('dialog[open]').textContent, /Refreshing gardens…/);
+  },
+);
+
+test('the open garden says Open now, and is the current one', { todo: 'red: only its colour says it' }, async () => {
+  await open({ gardens: [garden, orchard] });
+  await openList();
+  assert.match(row('Garden').textContent, /Open now/);
+  assert.equal(row('Garden').getAttribute('aria-current'), 'true');
+  assert.equal(row('Garden').hasAttribute('aria-pressed'), false);
+  assert.doesNotMatch(row('Orchard').textContent, /Open now/);
+  assert.equal(row('Orchard').hasAttribute('aria-current'), false);
+});
+
+test('choosing the open garden only closes the list', { todo: 'red: the garden is loaded again' }, async () => {
+  await open({ gardens: [garden, orchard] });
+  const page = document.querySelector('[data-garden-page]');
+  await openList();
+  f().gardens = [{ ...garden, name: 'Renamed elsewhere' }, orchard];
+  await pick('Garden');
+  assert.equal(title(), undefined);
+  assert.equal(document.querySelector('[data-garden-page]'), page, 'the same page, with its Undo and its place');
+  assert.ok(gardenButton());
+});
+
+test('Reload this garden reads what others changed', { todo: 'red: there is no such button' }, async () => {
+  await open({ gardens: [garden, orchard] });
+  await openList();
+  f().gardens = [{ ...garden, name: 'Renamed elsewhere' }, orchard];
+  await click('Reload this garden');
+  await settle();
+  assert.equal(title(), undefined);
+  assert.ok(button('Choose garden. Current garden: Renamed elsewhere.'));
+  assert.equal(document.activeElement?.tagName, 'H1', 'the focus is on the title of the garden read again');
+});
+
+test('Create another garden moves the focus to the title of the form', { todo: 'red: the focus is lost' }, async () => {
+  await open({ gardens: [garden, orchard] });
+  await openList();
+  await act(async () => button('Create another garden').focus());
+  await click('Create another garden');
+  assert.equal(document.activeElement, document.querySelector('dialog[open] h2'));
+  assert.equal(title(), 'Create garden');
+  await click('Back to gardens');
+  assert.equal(document.activeElement, document.querySelector('dialog[open] h2'));
+  assert.equal(title(), 'Your gardens');
+});
