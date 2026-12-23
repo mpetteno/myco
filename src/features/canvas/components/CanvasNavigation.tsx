@@ -16,7 +16,10 @@ type Props = {
   actions?: ReactNode;
 };
 
-/** The camera buttons beside a canvas (zoom, Fit, Focus, Pan), with the canvas's own tools below. */
+/**
+ * The camera buttons beside a canvas (zoom, Fit, Focus, Pan), with the canvas's own tools below. On
+ * a screen too low for them all, as a phone held sideways, they keep their size and scroll.
+ */
 export function CanvasNavigation({ scope, camera, focusId, composterSelected, disabled, actions }: Props) {
   const { handle, panning, togglePan } = camera;
   const { t } = useI18n();
@@ -26,9 +29,13 @@ export function CanvasNavigation({ scope, camera, focusId, composterSelected, di
   return (
     <div
       data-canvas-sidebar={scope}
-      className="flex min-h-0 shrink-0 flex-col justify-center border-r border-stone-200 bg-white p-1 dark:border-stone-800 dark:bg-stone-900"
+      className="flex min-h-0 shrink-0 flex-col overflow-x-hidden overflow-y-auto overscroll-contain border-r border-stone-200 bg-white p-1 dark:border-stone-800 dark:bg-stone-900"
     >
-      <nav aria-label={t(garden ? 'canvas.gardenView' : 'canvas.bedView')} className="flex min-h-0 flex-col gap-0.5">
+      {/* The margins centre the buttons, and give way before the first of them would be cut off. */}
+      <nav
+        aria-label={t(garden ? 'canvas.gardenView' : 'canvas.bedView')}
+        className="mt-auto flex shrink-0 flex-col gap-0.5 last:mb-auto"
+      >
         <CanvasControl icon="zoom-in" label={t('canvas.zoomIn')} disabled={disabled} onClick={handle.zoomIn} />
         <CanvasControl icon="zoom-out" label={t('canvas.zoomOut')} disabled={disabled} onClick={handle.zoomOut} />
         <CanvasControl icon="fit" label={fit} disabled={disabled} onClick={handle.fit} />
@@ -47,7 +54,9 @@ export function CanvasNavigation({ scope, camera, focusId, composterSelected, di
         />
       </nav>
       {actions && (
-        <div className="mt-1 flex min-h-0 flex-col border-t border-stone-200 pt-1 dark:border-stone-800">{actions}</div>
+        <div className="mt-1 mb-auto flex shrink-0 flex-col border-t border-stone-200 pt-1 dark:border-stone-800">
+          {actions}
+        </div>
       )}
     </div>
   );

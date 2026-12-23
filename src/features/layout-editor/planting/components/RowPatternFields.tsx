@@ -99,13 +99,12 @@ export function RowPatternFields({ area, bed, plan, catalogue, act }: Props) {
             {t(sequenceHint(area.rowDirection, pattern.kind))} {t('editor.bedAxes')}
           </Hint>
           <ol className="space-y-3">
-            {pattern.components.map((entry, index) => (
+            {pattern.components.map((entry) => (
               <PatternComponentFields
                 key={entry.id}
                 area={area}
                 pattern={pattern}
                 component={entry}
-                index={index}
                 color={colorFor(entry.id)}
                 plants={
                   totals
@@ -114,6 +113,7 @@ export function RowPatternFields({ area, bed, plan, catalogue, act }: Props) {
                 }
                 catalogue={catalogue}
                 onChange={update}
+                onRemove={() => act.removeCrop(entry.id)}
               />
             ))}
           </ol>

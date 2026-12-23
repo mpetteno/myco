@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import type { ComponentPropsWithoutRef } from 'react';
 
 const icons = {
@@ -20,6 +21,7 @@ const icons = {
   mulch: 'm3 9 9-5 9 5-9 5-9-5Zm0 4 9 5 9-5m-18 4 9 5 9-5',
 };
 
+/** A button of the column beside a canvas, with its name in a tooltip to its right. */
 export function CanvasControl({
   icon,
   label,
@@ -34,8 +36,18 @@ export function CanvasControl({
   /** Whether the panel the control opens is open: it says expanded and looks pressed. */
   open?: boolean;
 }) {
+  // Where the tooltip goes on the screen: the column scrolls, and would cut off what leaves it.
+  const [place, setPlace] = useState({ left: 0, top: 0 });
+  const putTooltip = (control: HTMLElement) => {
+    const { right, top, height } = control.getBoundingClientRect();
+    setPlace({ left: right, top: top + height / 2 });
+  };
   return (
-    <div className="group relative h-11 min-h-0">
+    <div
+      className="group h-11 shrink-0"
+      onPointerEnter={(event) => putTooltip(event.currentTarget)}
+      onFocus={(event) => putTooltip(event.currentTarget)}
+    >
       <button
         type="button"
         aria-label={label}
@@ -62,7 +74,8 @@ export function CanvasControl({
       </button>
       <span
         aria-hidden="true"
-        className="pointer-events-none invisible absolute top-1/2 left-full z-20 ml-1 w-max max-w-48 -translate-y-1/2 rounded-md bg-stone-900 px-2.5 py-1.5 text-xs text-white shadow-md group-hover:visible peer-focus-visible:visible dark:bg-stone-100 dark:text-stone-900"
+        style={place}
+        className="pointer-events-none invisible fixed z-20 ml-1 w-max max-w-48 -translate-y-1/2 rounded-md bg-stone-900 px-2.5 py-1.5 text-xs text-white shadow-md group-hover:visible peer-focus-visible:visible dark:bg-stone-100 dark:text-stone-900"
       >
         {label}
       </span>

@@ -120,45 +120,41 @@ test("a calendar's address shows the gardens once they have loaded without an op
   assert.equal(window.location.pathname, '/g/garden/calendar', 'the address is left as the person wrote it');
 });
 
-test(
-  'Help is available without a garden and its search and index find and focus topics',
-  { todo: 'red: agreed for 8e' },
-  async () => {
-    await open(AppShell, {}, withStore(null));
-    const menu = button('App menu');
-    await click('App menu');
-    await click('Help');
-    const page = document.querySelector('[data-workspace-screen="help"]');
-    const index = page.querySelector('nav');
-    const indexToggle = page.querySelector('button[aria-controls="guide-topic-list"]');
-    const topics = index.querySelectorAll('button').length;
-    assert.equal(page.querySelector('aside'), null, 'the index is one landmark, not two of the same name');
-    assert.equal(page.querySelector('[data-page-scroll]').contains(index), false);
-    assert.match(page.querySelector('section').textContent, /garden planner and work log.*Actual state.*Record done/s);
-    assert.equal(document.activeElement, page.querySelector('h1'));
-    assert.equal(document.querySelector('dialog'), null);
-    assert.ok(menu.closest('[inert]'));
-    assert.equal(indexToggle.getAttribute('aria-expanded'), 'false');
-    await click('Topic index');
-    assert.equal(indexToggle.getAttribute('aria-expanded'), 'true');
-    await change('guide-search', 'CONFIRMED email');
-    assert.equal(index.querySelectorAll('button').length, 1);
-    assert.equal(page.querySelector('[role="status"]').textContent, '1 matching topic');
-    await click('Share a garden and recover saves');
-    assert.equal(document.activeElement, document.getElementById('guide-topic-sharing'));
-    assert.equal(indexToggle.getAttribute('aria-expanded'), 'false');
-    await change('guide-search', 'no-such-topic');
-    assert.match(page.querySelector('[role="status"]').textContent, /No matching topics/);
-    assert.equal(page.querySelector('nav'), null);
-    await click('Clear search');
-    assert.equal(page.querySelectorAll('nav button').length, topics);
-    assert.equal(document.activeElement, document.getElementById('guide-search'));
-    await click('Back to previous screen');
-    assert.equal(document.querySelector('[data-workspace-screen="help"]'), null);
-    assert.equal(document.activeElement, menu);
-    assert.ok(button('Create a garden'));
-  },
-);
+test('Help is available without a garden and its search and index find and focus topics', async () => {
+  await open(AppShell, {}, withStore(null));
+  const menu = button('App menu');
+  await click('App menu');
+  await click('Help');
+  const page = document.querySelector('[data-workspace-screen="help"]');
+  const index = page.querySelector('nav');
+  const indexToggle = page.querySelector('button[aria-controls="guide-topic-list"]');
+  const topics = index.querySelectorAll('button').length;
+  assert.equal(page.querySelector('aside'), null, 'the index is one landmark, not two of the same name');
+  assert.equal(page.querySelector('[data-page-scroll]').contains(index), false);
+  assert.match(page.querySelector('section').textContent, /garden planner and work log.*Actual state.*Record done/s);
+  assert.equal(document.activeElement, page.querySelector('h1'));
+  assert.equal(document.querySelector('dialog'), null);
+  assert.ok(menu.closest('[inert]'));
+  assert.equal(indexToggle.getAttribute('aria-expanded'), 'false');
+  await click('Topic index');
+  assert.equal(indexToggle.getAttribute('aria-expanded'), 'true');
+  await change('guide-search', 'CONFIRMED email');
+  assert.equal(index.querySelectorAll('button').length, 1);
+  assert.equal(page.querySelector('[role="status"]').textContent, '1 matching topic');
+  await click('Share a garden and recover saves');
+  assert.equal(document.activeElement, document.getElementById('guide-topic-sharing'));
+  assert.equal(indexToggle.getAttribute('aria-expanded'), 'false');
+  await change('guide-search', 'no-such-topic');
+  assert.match(page.querySelector('[role="status"]').textContent, /No matching topics/);
+  assert.equal(page.querySelector('nav'), null);
+  await click('Clear search');
+  assert.equal(page.querySelectorAll('nav button').length, topics);
+  assert.equal(document.activeElement, document.getElementById('guide-search'));
+  await click('Back to previous screen');
+  assert.equal(document.querySelector('[data-workspace-screen="help"]'), null);
+  assert.equal(document.activeElement, menu);
+  assert.ok(button('Create a garden'));
+});
 
 test('opening Help keeps an unsaved catalogue form and the original navigation guard', async () => {
   const data = fixture();

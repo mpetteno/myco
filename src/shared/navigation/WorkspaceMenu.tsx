@@ -14,7 +14,7 @@ import { WorkspacePanelsScope } from './WorkspacePanelsScope';
 
 type Props = WorkspaceMenuOptions & {
   calendarDisabled?: boolean;
-  /** Screen actions that move into the menu on a narrow screen. */
+  /** What moves from the header into the menu on a narrow screen. */
   compactActions?: ReactNode;
   disabled?: boolean;
 };

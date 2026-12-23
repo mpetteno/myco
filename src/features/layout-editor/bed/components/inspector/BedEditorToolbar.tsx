@@ -18,6 +18,7 @@ type BedEditorToolbarProps = {
   onEditArea?: () => void;
 };
 
+/** The bed editor's toolbar: the selected area's fields on a phone, the summary, the draft's history and advice. */
 export function BedEditorToolbar({
   pressedTool,
   onTool,
@@ -29,6 +30,20 @@ export function BedEditorToolbar({
 }: BedEditorToolbarProps) {
   const { t } = useI18n();
   const prefix = useFieldPrefix();
+  const toolButton = (tool: 'summary' | 'suggestions', label: string) => (
+    <div className="min-w-0 flex-1">
+      <Button
+        id={`${prefix}bed-tool-${tool}`}
+        variant="secondary"
+        disabled={disabled}
+        open={pressedTool === tool}
+        aria-controls={`${prefix}bed-inspector`}
+        onClick={() => onTool(tool)}
+      >
+        {label}
+      </Button>
+    </div>
+  );
   return (
     <footer className={bottomBar}>
       {workflowActions && <div className="mx-auto mb-2 grid max-w-7xl grid-cols-2 gap-2">{workflowActions}</div>}
@@ -41,35 +56,13 @@ export function BedEditorToolbar({
             {t('phone.editArea')}
           </Button>
         )}
-        {(
-          [
-            ['summary', t('editor.summary')],
-            ['history', ''],
-            ['suggestions', t('editor.advice')],
-          ] as const
-        ).map(([value, label]) =>
-          value === 'history' ? (
-            onHistory && (
-              <div key="history" className="min-w-0 flex-1">
-                <DraftHistoryButton open={historyOpen} onToggle={onHistory} disabled={disabled} />
-              </div>
-            )
-          ) : (
-            <div key={value} className="min-w-0 flex-1">
-              <Button
-                id={`${prefix}bed-tool-${value}`}
-                aria-label={value === 'suggestions' ? t('editor.suggestions') : label}
-                variant="secondary"
-                disabled={disabled}
-                open={pressedTool === value}
-                aria-controls={`${prefix}bed-inspector`}
-                onClick={() => onTool(value)}
-              >
-                {label}
-              </Button>
-            </div>
-          ),
+        {toolButton('summary', t('editor.summary'))}
+        {onHistory && (
+          <div className="min-w-0 flex-1">
+            <DraftHistoryButton open={historyOpen} onToggle={onHistory} disabled={disabled} />
+          </div>
         )}
+        {toolButton('suggestions', t('editor.advice'))}
       </nav>
     </footer>
   );

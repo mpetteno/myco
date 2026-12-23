@@ -7,6 +7,7 @@ import { useChanged } from '@/shared/hooks/useChanged';
 import { messageText } from '@/shared/i18n/i18n';
 import type { Message } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
+import { useFormLeave } from '@/shared/navigation/workspaceNavigationContext';
 import { Button } from '@/shared/ui/Button';
 import { ErrorText } from '@/shared/ui/ErrorText';
 import { useScopedId } from '@/shared/ui/FieldScope';
@@ -31,7 +32,6 @@ export function GardenDimensionsForm({ onApply, dimensions, onApplied }: GardenD
   const { t, locale } = useI18n();
   const helpId = useScopedId('dimension-help'),
     errorId = useScopedId('dimension-error');
-  const { form, refuse } = useInvalidFocus();
   const [width, setWidth] = useState(String(dimensions.widthCm));
   const [length, setLength] = useState(String(dimensions.lengthCm));
   const [refusal, setRefusal] = useState<Refusal>({});
@@ -47,25 +47,38 @@ export function GardenDimensionsForm({ onApply, dimensions, onApplied }: GardenD
     if (applied && applied.size !== size) setApplied(undefined);
   }
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  const leave = useFormLeave({
+    dirty: width !== String(dimensions.widthCm) || length !== String(dimensions.lengthCm),
+    submit: async (event) => handleSubmit(event),
+    discard: () => {
+      setWidth(String(dimensions.widthCm));
+      setLength(String(dimensions.lengthCm));
+      setRefusal({});
+    },
+  });
+  const { form, refuse } = useInvalidFocus(leave);
+
+  // Answers whether the size was applied, as the leave prompt asks.
+  function handleSubmit(event?: FormEvent<HTMLFormElement>): boolean {
+    event?.preventDefault();
     setApplied(undefined);
     const widthCm = parseDimensionCm(width);
     const lengthCm = parseDimensionCm(length);
     if (widthCm === null || lengthCm === null) {
       setRefusal({ width: widthCm === null, length: lengthCm === null });
       refuse();
-      return;
+      return false;
     }
     const next = { widthCm, lengthCm };
     const problem = onApply(next);
     setRefusal(problem ? { whole: problem } : {});
-    if (problem) return;
+    if (problem) return false;
     const rounded = roundedSizes({ widthCm: width, lengthCm: length }, next);
     setWidth(String(widthCm));
     setLength(String(lengthCm));
     setApplied({ size: sizeKey(next), rounded });
     if (!Object.keys(rounded).length) onApplied?.();
+    return true;
   }
 
   return (

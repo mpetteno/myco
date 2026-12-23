@@ -1,5 +1,6 @@
 import { useCallback, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { ReactNode } from 'react';
+import { flushSync } from 'react-dom';
 
 import { dataError, errorText } from '@/shared/errors/dataError';
 import type { DataError } from '@/shared/errors/dataError';
@@ -123,7 +124,8 @@ export function WorkspaceNavigationProvider({ destination, onNavigate, children,
       setAnswered(nowAnswered);
       return;
     }
-    setPendingLeave(undefined);
+    // The prompt is gone before the move, which may give the focus to the page under it.
+    flushSync(() => setPendingLeave(undefined));
     apply(pendingLeave.action);
   }
   // Runs the action the person asked for: a request it makes is not asked about again.

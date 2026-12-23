@@ -2,6 +2,7 @@
 
 export const notesMessages = {
   'notes.title': 'Notes',
+  'notes.needWork': 'Notes need the garden’s work, which could not be loaded.',
   'notes.add': 'Add note',
   'notes.edit': 'Edit note',
   'notes.delete': 'Delete note',
@@ -50,6 +51,7 @@ export const notesMessages = {
 
 export const italianNotesMessages: Record<keyof typeof notesMessages, string> = {
   'notes.title': 'Note',
+  'notes.needWork': 'Le note hanno bisogno dei lavori dell’orto, che non è stato possibile caricare.',
   'notes.add': 'Aggiungi nota',
   'notes.edit': 'Modifica nota',
   'notes.delete': 'Elimina nota',

@@ -17,10 +17,7 @@ export function GuideIndex({ search, phoneLayout }: Props) {
   const searchField = useRef<HTMLInputElement>(null);
   const { query, indexOpen, updateSearch } = search;
   return (
-    <aside
-      aria-label={t('guide.index')}
-      className="flex max-h-[50%] min-h-0 min-w-0 shrink-0 flex-col border-b border-stone-200 bg-white md:max-h-none md:border-r md:border-b-0 dark:border-stone-800 dark:bg-stone-900"
-    >
+    <div className="flex max-h-[50%] min-h-0 min-w-0 shrink-0 flex-col border-b border-stone-200 bg-white md:max-h-none md:border-r md:border-b-0 dark:border-stone-800 dark:bg-stone-900">
       <div className="shrink-0 space-y-2 px-4 py-3 md:px-5 md:pt-6">
         {!phoneLayout && <h2 className="hidden text-base font-semibold md:block">{t('guide.index')}</h2>}
         <div className="flex items-end gap-2">
@@ -62,7 +59,7 @@ export function GuideIndex({ search, phoneLayout }: Props) {
           <GuideTopicList search={search} />
         </div>
       )}
-    </aside>
+    </div>
   );
 }
 

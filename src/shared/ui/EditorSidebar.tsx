@@ -1,5 +1,4 @@
 import { usePhoneLayout } from '@/shared/hooks/usePhoneLayout';
-import { useI18n } from '@/shared/i18n/I18nProvider';
 
 import { useScopedId } from './FieldScope';
 import { Sheet } from './Sheet';
@@ -8,7 +7,7 @@ import { SidebarPanel } from './SidebarPanel';
 import type { SidebarPanelProps } from './SidebarPanel';
 
 type Props = SidebarPanelProps & {
-  /** The label of the back arrow of the page a phone shows. The label that hides the panel unless given. */
+  /** The label of the back arrow of the page a phone shows. Close unless given. */
   phoneBackLabel?: string;
 };
 
@@ -26,7 +25,6 @@ export function EditorSidebar({
   header,
   phoneBackLabel,
 }: Props) {
-  const { t } = useI18n();
   const panelId = useScopedId(id);
   const returnFocusId = useScopedId(focusTarget);
   const phoneLayout = usePhoneLayout();
@@ -49,13 +47,13 @@ export function EditorSidebar({
       title={title}
       dismissible={!closeDisabled}
       onClose={onClose}
-      backLabel={phoneBackLabel ?? t('editor.hideControls')}
+      backLabel={phoneBackLabel}
       returnFocusId={returnFocusId}
     >
       {header && <SheetTools>{header}</SheetTools>}
-      <aside id={panelId} aria-label={title} className="space-y-4 break-words">
+      <div id={panelId} className="space-y-4 break-words">
         {children}
-      </aside>
+      </div>
     </Sheet>
   );
 }

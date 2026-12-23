@@ -1,12 +1,14 @@
 /*
  * The bed editor page worked out in one place for BedPage to draw: the editing core's slices,
  * the side panel, the shortcuts, when the bed may change, the way back, and the groups the
- * header, the canvas and the inspector take. Resizing stops while rendering once the editor is
+ * header, the canvas and the inspector take. Removals say so with Undo, and what would drop a
+ * changed form of the inspector asks about it first. Resizing stops while rendering once the editor is
  * hidden, covered or left, and the garden asks whether the plan is unsaved through the frame's
  * handle. See docs/areas.md, "Editor".
  */
 
-import { useImperativeHandle } from 'react';
+import { useImperativeHandle, useRef } from 'react';
+import type { RefObject } from 'react';
 
 import type { BedDetails } from '@/domain/layout/bed';
 import type { AdviceView } from '@/features/advice/utils/adviceViews';
@@ -14,6 +16,7 @@ import type { BedPlanEditor } from '@/features/layout-editor/bed/hooks/useBedEdi
 import { useBedEditor } from '@/features/layout-editor/bed/hooks/useBedEditor';
 import type { BedPageTools } from '@/features/layout-editor/bed/hooks/useBedPageTools';
 import { useBedPageTools } from '@/features/layout-editor/bed/hooks/useBedPageTools';
+import { useBedRemovals } from '@/features/layout-editor/bed/hooks/useBedRemovals';
 import type { BedMessage } from '@/features/layout-editor/bed/hooks/useBedShortcuts';
 import { useBedShortcuts } from '@/features/layout-editor/bed/hooks/useBedShortcuts';
 import type { BedAdvicePlanning, BedPageInput } from '@/features/layout-editor/bed/types/bedPage';
@@ -27,6 +30,7 @@ import type { Message, Translator } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { useWorkspaceHelp } from '@/shared/navigation/WorkspaceHelp';
 import { useWorkspaceNavigation } from '@/shared/navigation/workspaceNavigationContext';
+import { useUndoMessage } from '@/shared/ui/undoMessages';
 
 /** The way back: to the bed from an area's fields, else out of the editor. */
 export type BedPageBack = { readonly label: string | undefined; readonly go: () => void };
@@ -39,6 +43,8 @@ export type BedCanvasTools = {
   readonly openSettings: () => void;
   readonly addArea: () => void;
   readonly closeHistory: (() => void) | undefined;
+  /** Whether choosing an area opens its fields, as the drawing's help promises of Enter. */
+  readonly choosingOpensFields: boolean;
   /** Selects an area on the canvas; `openDetails` opens its fields, unless advice or a phone is shown. */
   readonly selectArea: (id: string | null, options?: { openDetails?: boolean }) => void;
 };
@@ -102,6 +108,8 @@ export type BedPageModel = BedPlanEditor & {
   readonly inspector: BedInspectorPanel;
   readonly settings: BedSettingsTool;
   readonly areaTools: BedAreaTools;
+  /** The element around the inspector, whose changed forms are asked about. */
+  readonly inspectorRef: RefObject<HTMLDivElement | null>;
 };
 
 /** The bed editor page: see the top of this file. */
@@ -114,8 +122,12 @@ export function useBedPage({ bed, garden, host, frame, actions }: BedPageInput):
   const wide = useWideLayout();
   const phoneLayout = usePhoneLayout();
   const historyOpen = !!draftHistory?.open;
+  const inspectorRef = useRef<HTMLDivElement>(null);
+  const undoMessage = useUndoMessage(active && navigation.destination === 'gardens');
   const core = useBedEditor({
     bed,
+    // Any change after a removal makes "Undo" mean something else, so its message goes.
+    onEdit: undoMessage.dismiss,
     onSavePlan: actions.onSavePlan,
     beforeLeaving: actions.beforeLeaving,
     onBack: actions.onBack,
@@ -128,16 +140,18 @@ export function useBedPage({ bed, garden, host, frame, actions }: BedPageInput):
       initialDate: adviceOrigin?.date,
     },
   });
-  const { plan, act, leave, history } = core;
+  const { plan, leave, history } = core;
   const tools = useBedPageTools({
     plan,
-    act,
+    act: core.act,
     wide,
     phoneLayout,
     openedForAdvice: !!adviceOrigin,
     historyOpen,
     onCloseHistory: draftHistory?.onClose,
+    leaveForms: (action) => navigation.requestLeave(action, inspectorRef.current),
   });
+  const act = useBedRemovals({ core, selectArea: tools.selectArea, showUndo: undoMessage.show });
   // Leaving holds the bed too; the camera keeps working.
   const canEdit = garden.canEdit && !leave.leaving;
   const destination = navigation.destination;
@@ -163,6 +177,7 @@ export function useBedPage({ bed, garden, host, frame, actions }: BedPageInput):
   useImperativeHandle(frame.handle, () => ({ unsaved: () => plan.dirty }));
   return {
     ...core,
+    act,
     leave: {
       ...leave,
       keepEditing: () => {
@@ -189,6 +204,7 @@ export function useBedPage({ bed, garden, host, frame, actions }: BedPageInput):
       openSettings: () => tools.openTool('bed'),
       addArea: tools.addArea,
       closeHistory: draftHistory?.onClose,
+      choosingOpensFields: tools.choosingOpensFields,
       selectArea: tools.selectArea,
     },
     inspector: {
@@ -224,6 +240,7 @@ export function useBedPage({ bed, garden, host, frame, actions }: BedPageInput):
       copy: plan.selected ? shortcuts.copyArea : undefined,
       paste: areaClipboard.hasCopy ? shortcuts.pasteArea : undefined,
     },
+    inspectorRef,
   };
 }
 

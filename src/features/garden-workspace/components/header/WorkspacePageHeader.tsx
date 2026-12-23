@@ -70,6 +70,7 @@ export function WorkspacePageHeader({ page, context = {}, showsDraftList = false
     notesAction: controls.onNotes && (
       <WorkspaceNotesButton
         disabled={busy || controls.notesDisabled}
+        reason={controls.notesReason}
         onNotes={() => {
           setToolsOpen(false);
           controls.onNotes?.();

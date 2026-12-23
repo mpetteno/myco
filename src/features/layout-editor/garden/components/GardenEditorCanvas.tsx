@@ -32,22 +32,17 @@ export function GardenEditorCanvas({ editor, feedback }: Props) {
               onEdit: () => {
                 if (shownSelection) viewActions.editBed(shownSelection.id);
               },
-              onResize: () => send({ type: 'resizeToggled' }),
-              onMore: flags.bedActionsInSidebar ? () => send({ type: 'panelToggled', panel: 'more' }) : undefined,
+              onResize: viewActions.toggleResize,
+              onMore: flags.bedActionsInSidebar ? () => viewActions.togglePanel('more') : undefined,
             }}
             add={{
               open: flags.addBedOpen,
               composterOpen: flags.addComposterOpen,
               canAdd: !!layout.dimensions && !correctionBedId,
               canPaste: clipboard.canPaste,
-              onAdd: () => send({ type: 'panelToggled', panel: 'add-bed' }),
-              onAddComposter: flags.canEditComposters
-                ? () => send({ type: 'panelToggled', panel: 'add-composter' })
-                : undefined,
-              onPaste: () => {
-                send({ type: 'pasted' });
-                clipboard.paste();
-              },
+              onAdd: () => viewActions.togglePanel('add-bed'),
+              onAddComposter: flags.canEditComposters ? () => viewActions.togglePanel('add-composter') : undefined,
+              onPaste: () => viewActions.pasteWith(clipboard.paste),
             }}
             editable={!editor.locked}
           />

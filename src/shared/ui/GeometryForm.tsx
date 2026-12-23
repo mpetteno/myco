@@ -5,6 +5,7 @@ import { useChanged } from '@/shared/hooks/useChanged';
 import { messageText } from '@/shared/i18n/i18n';
 import type { Message, TranslationKey } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
+import { useFormLeave } from '@/shared/navigation/workspaceNavigationContext';
 
 import { Button } from './Button';
 import { dividedSection } from './classNames';
@@ -49,7 +50,6 @@ const positionKeys = ['xCm', 'yCm'] as const;
 export function GeometryForm({ id, value, container, gridCm, size = false, onSave }: Props) {
   const { t, locale } = useI18n();
   const errorId = useScopedId(`${id}-error`);
-  const { form, refuse } = useInvalidFocus();
   const [fields, setFields] = useState(() => asTyped(value));
   const [saved, setSaved] = useState<Saved | null>(null);
   const [refusal, setRefusal] = useState<Refusal>({});
@@ -60,6 +60,15 @@ export function GeometryForm({ id, value, container, gridCm, size = false, onSav
     if (saved && !sameGeometry(saved.geometry, value)) setSaved(null);
   }
   const keys = size ? sizeKeys : positionKeys;
+  const leave = useFormLeave({
+    dirty: keys.some((key) => fields[key] !== String(value[key])),
+    submit: async (event) => submit(event),
+    discard: () => {
+      setFields(asTyped(value));
+      setRefusal({});
+    },
+  });
+  const { form, refuse } = useInvalidFocus(leave);
   const labels = {
     xCm: t(container === 'garden' ? 'editor.fromGardenLeft' : 'editor.fromBedLeft'),
     yCm: t(container === 'garden' ? 'editor.fromGardenTop' : 'editor.fromBedTop'),
@@ -67,22 +76,24 @@ export function GeometryForm({ id, value, container, gridCm, size = false, onSav
     lengthCm: t('editor.length'),
   };
 
-  function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  // Answers whether the geometry was saved, as the leave prompt asks.
+  function submit(event?: FormEvent<HTMLFormElement>): boolean {
+    event?.preventDefault();
     setSaved(null);
     const entered = Object.fromEntries(keys.map((key) => [key, gridValue(fields[key], leastCm(key, gridCm), gridCm)]));
     const wrong = keys.filter((key) => entered[key] === null);
     if (wrong.length) {
       setRefusal({ fields: Object.fromEntries(wrong.map((key) => [key, problemOf(key)])) });
       refuse();
-      return;
+      return false;
     }
     const geometry: Geometry = { ...value, ...entered };
     const problem = onSave(geometry);
     setRefusal(problem ? { whole: problem } : {});
-    if (problem) return;
+    if (problem) return false;
     setFields(asTyped(geometry));
     setSaved({ geometry, rounded: roundedSizes(fields, entered) });
+    return true;
   }
 
   const savedText =

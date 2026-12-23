@@ -9,7 +9,7 @@ import { useReducer, useState } from 'react';
 import type { AdviceView } from '@/features/advice/utils/adviceViews';
 import type { BedPlanActions, BedPlanView } from '@/features/layout-editor/bed/hooks/useBedEditor';
 import { bedPanelReducer, bedPanelView, startBedPanel } from '@/features/layout-editor/bed/utils/bedPanel';
-import type { BedEditorTool, BedPanelView } from '@/features/layout-editor/bed/utils/bedPanel';
+import type { BedEditorTool, BedPanelEvent, BedPanelView } from '@/features/layout-editor/bed/utils/bedPanel';
 import { useChanged } from '@/shared/hooks/useChanged';
 
 /** The plan and its changes, how wide the screen is, and whether the history panel covers the inspector. */
@@ -21,6 +21,8 @@ export type BedPageToolOptions = {
   readonly openedForAdvice: boolean;
   readonly historyOpen: boolean;
   readonly onCloseHistory: (() => void) | undefined;
+  /** Runs what would drop a changed form of the panel, after asking about the form. */
+  readonly leaveForms: (action: () => void) => void;
 };
 
 /** What the panel shows, and how the person moves between tools. */
@@ -45,7 +47,7 @@ export type BedPageTools = BedPanelView & {
 
 /** Opened for advice, the inspector starts open on the crop ideas; otherwise on the summary. */
 export function useBedPageTools(options: BedPageToolOptions): BedPageTools {
-  const { plan, act, wide, phoneLayout, openedForAdvice, historyOpen, onCloseHistory } = options;
+  const { plan, act, wide, phoneLayout, openedForAdvice, historyOpen, onCloseHistory, leaveForms } = options;
   const [panel, send] = useReducer(bedPanelReducer, openedForAdvice, startBedPanel);
   const [corrections, setCorrections] = useState(0);
   const screen = { wide, phoneLayout, historyOpen, selected: !!plan.selected };
@@ -53,13 +55,30 @@ export function useBedPageTools(options: BedPageToolOptions): BedPageTools {
   // as selectArea does, so the arrow keys to another area never bring them back.
   if (useChanged([!!plan.selected]) && !plan.selected && panel.tool === 'area') send({ type: 'deselected' });
   const view = bedPanelView(panel, screen);
+  // Runs `action`, which sends `event`. The panel's forms go with its tool, and those of an area
+  // with the area, so they are asked about first.
+  function change(event: BedPanelEvent, action: () => void, otherArea = false) {
+    const otherTool = bedPanelReducer(panel, event).tool !== panel.tool;
+    if (otherTool || (panel.tool === 'area' && otherArea)) leaveForms(action);
+    else action();
+  }
   function openTool(tool: BedEditorTool) {
-    onCloseHistory?.();
-    send({ type: 'toolPressed', tool, screen });
+    const event: BedPanelEvent = { type: 'toolPressed', tool, screen };
+    change(event, () => {
+      onCloseHistory?.();
+      send(event);
+    });
   }
   function selectArea(id: string | null, { openDetails = true }: { openDetails?: boolean } = {}) {
-    act.selectArea(id);
-    send(id ? { type: 'areaSelected', openDetails, screen } : { type: 'deselected' });
+    const event: BedPanelEvent = id ? { type: 'areaSelected', openDetails, screen } : { type: 'deselected' };
+    change(
+      event,
+      () => {
+        act.selectArea(id);
+        send(event);
+      },
+      id !== plan.selectedId,
+    );
   }
   function backToBed() {
     act.setResizing(false);
@@ -74,10 +93,11 @@ export function useBedPageTools(options: BedPageToolOptions): BedPageTools {
       act.setResizing(false);
       openTool('area');
     },
-    addArea: () => {
-      onCloseHistory?.();
-      if (act.addArea()) send({ type: 'fieldsOpened' });
-    },
+    addArea: () =>
+      leaveForms(() => {
+        onCloseHistory?.();
+        if (act.addArea()) send({ type: 'fieldsOpened' });
+      }),
     selectArea,
     selectPanelArea: (id: string | null) => selectArea(id, { openDetails: false }),
     correctArea: (id: string) => {

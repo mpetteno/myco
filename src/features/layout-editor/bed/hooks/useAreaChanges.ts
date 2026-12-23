@@ -9,8 +9,9 @@ import { MAX_AREAS } from '@/domain/layout/areaPlan';
 import type { CropSnapshot } from '@/domain/layout/cropSnapshot';
 import type { RectCm } from '@/domain/layout/geometry';
 import { resizePlanAreas } from '@/domain/layout/resizeAreas';
+import { patternComponents } from '@/domain/layout/rowPattern';
 import type { RowPattern } from '@/domain/layout/rowPattern';
-import { changeRowPattern, splitPlanArea } from '@/domain/layout/rowPatternEdits';
+import { changeRowPattern, removeRowComponent, splitPlanArea } from '@/domain/layout/rowPatternEdits';
 import type { AreaEdit, AreaSources } from '@/features/layout-editor/bed/utils/areaChanges';
 import {
   cropChoice,
@@ -47,6 +48,8 @@ export type AreaChanges = {
   readonly addArea: () => boolean;
   readonly splitSelected: () => void;
   readonly removeSelected: () => void;
+  /** Removes a crop of the selected area's mixture; two are always left. */
+  readonly removeCrop: (componentId: string) => void;
   readonly applySuggestion: (suggestion: PlantingSuggestion, areaId?: string, componentId?: string | null) => void;
 };
 
@@ -114,6 +117,11 @@ export function useAreaChanges(options: AreaChangeOptions): AreaChanges {
     addArea,
     splitSelected,
     removeSelected: () => send({ type: 'areaRemoved' }),
+    removeCrop: (componentId: string) => {
+      if (selected?.kind !== 'rows') return;
+      const index = patternComponents(selected.pattern).findIndex((component) => component.id === componentId);
+      if (index >= 0) updateArea(selected.id, { pattern: removeRowComponent(selected, index) });
+    },
     applySuggestion,
   };
 }

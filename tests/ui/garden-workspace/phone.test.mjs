@@ -499,93 +499,89 @@ test('phone area notes show only the selected bed and area and return to the exp
   }
 });
 
-test(
-  'phone bed editing rejects a draft without that bed, then opens and reuses a draft from the recorded layout',
-  { todo: 'red: agreed for 8e' },
-  async () => {
-    const restore = emulatePhone();
-    const draftWithoutBed = draft('draft-a', 'Different layout', { ...garden, beds: [] });
-    const catalogue = {
-      families: [{ id: 'herbs', name: 'Herbs', notes: '', version: 1, plantSpacingCm: 20, rowSpacingCm: 25 }],
-      crops: [
-        {
-          id: 'basil',
-          familyId: 'herbs',
-          name: 'Basil',
-          notes: '',
-          version: 1,
-          plantSpacingCm: null,
-          rowSpacingCm: null,
-        },
-      ],
-      rules: [],
-    };
-    try {
-      await open({ drafts: [draftWithoutBed], catalogue });
-      await click('Herbs');
-      await click('Edit bed');
-      assert.equal(button('Tools'), undefined);
-      await click('Go to draft');
-      assert.match(visible('[role="alert"]')[0].textContent, /does not contain Herbs/);
-      assert.equal(visible('#garden-draft-choice').length, 1);
-      await click('New draft from recorded layout');
-      await change(field('Draft name'), 'Phone layout');
-      await submit();
-      assert.equal(visible('[data-page-header] h1')[0].textContent, 'Herbs');
-      const header = visible('[data-page-header]')[0];
-      assert.equal(header.children.length, 1);
-      assert.equal(header.querySelectorAll('button').length, 3);
-      assert.equal(header.querySelector('h1').nextElementSibling, stateSelector().parentElement);
-      assert.equal(button('Tools').closest('header'), null);
-      // Undo is one press away, beside Tools, and not a second time inside its sheet.
-      assert.equal(button('Undo').closest('.phone-editor-controls'), button('Tools').parentElement);
-      await click('Tools');
-      assert.equal(button('Undo'), undefined);
-      assert.equal(button('Choose draft'), undefined);
-      assert.equal(document.querySelector('dialog[open] select[aria-label="Garden state"]'), null);
-      await closeDialog();
-      await click('Choose draft');
-      assert.ok(visible('#garden-draft-choice').length);
-      assert.equal(button('Tools'), undefined);
-      await click('Go to draft');
-      assert.ok(button('Tools'));
-      assert.equal(button('Plan draft').nextElementSibling, button('Draft actions'));
-      await click('Draft actions');
-      assert.equal(visible('#garden-draft-choice').length, 0);
-      assert.ok(button('Rename draft'));
-      assert.equal(button('Draft actions'), undefined);
-      await closeDialog();
-      assert.ok(button('Add area'));
-      await click('Add area');
-      assert.equal(document.querySelector('dialog[open]').dataset.phoneOverlay, 'full');
-      assert.ok(button('Back to bed').closest('[data-phone-top-row]'));
-      assert.equal(
-        visible('footer nav button').some((item) => item.textContent === 'Edit area'),
-        false,
-      );
-      await click('Back to bed');
-      assert.ok(button('Edit area'));
-      await click('Edit area');
-      assert.equal(document.querySelector('dialog[open]').dataset.phoneOverlay, 'full');
-      await click('Back to bed');
-      await click('History');
-      const historyScope = document.getElementById('bed-history-area');
-      assert.equal(historyScope.value, canvasProps().selection.selectedId);
-      await change(historyScope, '');
-      assert.equal(canvasProps().selection.selectedId, null);
-      await click('Close');
-      await click('Back to bed recap');
-      assert.equal(visible('h1')[0].textContent, 'Herbs');
-      await click('Edit bed');
-      assert.equal(visible('[data-page-header] h1')[0].textContent, 'Herbs');
-      assert.equal(visible('#garden-draft-choice').length, 0);
-      assert.equal(f().drafts.find((item) => item.title === 'Phone layout').document.beds[0].areaPlan.areas.length, 1);
-      assert.equal(f().records[0].scene.beds[0].areaPlan, undefined);
-    } finally {
-      restore();
-    }
-  },
-);
+test('phone bed editing rejects a draft without that bed, then opens and reuses a draft from the recorded layout', async () => {
+  const restore = emulatePhone();
+  const draftWithoutBed = draft('draft-a', 'Different layout', { ...garden, beds: [] });
+  const catalogue = {
+    families: [{ id: 'herbs', name: 'Herbs', notes: '', version: 1, plantSpacingCm: 20, rowSpacingCm: 25 }],
+    crops: [
+      {
+        id: 'basil',
+        familyId: 'herbs',
+        name: 'Basil',
+        notes: '',
+        version: 1,
+        plantSpacingCm: null,
+        rowSpacingCm: null,
+      },
+    ],
+    rules: [],
+  };
+  try {
+    await open({ drafts: [draftWithoutBed], catalogue });
+    await click('Herbs');
+    await click('Edit bed');
+    assert.equal(button('Tools'), undefined);
+    await click('Go to draft');
+    assert.match(visible('[role="alert"]')[0].textContent, /does not contain Herbs/);
+    assert.equal(visible('#garden-draft-choice').length, 1);
+    await click('New draft from recorded layout');
+    await change(field('Draft name'), 'Phone layout');
+    await submit();
+    assert.equal(visible('[data-page-header] h1')[0].textContent, 'Herbs');
+    const header = visible('[data-page-header]')[0];
+    assert.equal(header.children.length, 1);
+    assert.equal(header.querySelectorAll('button').length, 3);
+    assert.equal(header.querySelector('h1').nextElementSibling, stateSelector().parentElement);
+    assert.equal(button('Tools').closest('header'), null);
+    // Undo is one press away, beside Tools, and not a second time inside its sheet.
+    assert.equal(button('Undo').closest('.phone-editor-controls'), button('Tools').parentElement);
+    await click('Tools');
+    assert.equal(button('Undo'), undefined);
+    assert.equal(button('Choose draft'), undefined);
+    assert.equal(document.querySelector('dialog[open] select[aria-label="Garden state"]'), null);
+    await closeDialog();
+    await click('Choose draft');
+    assert.ok(visible('#garden-draft-choice').length);
+    assert.equal(button('Tools'), undefined);
+    await click('Go to draft');
+    assert.ok(button('Tools'));
+    assert.equal(button('Plan draft').nextElementSibling, button('Draft actions'));
+    await click('Draft actions');
+    assert.equal(visible('#garden-draft-choice').length, 0);
+    assert.ok(button('Rename draft'));
+    assert.equal(button('Draft actions'), undefined);
+    await closeDialog();
+    assert.ok(button('Add area'));
+    await click('Add area');
+    assert.equal(document.querySelector('dialog[open]').dataset.phoneOverlay, 'full');
+    assert.ok(button('Back to bed').closest('[data-phone-top-row]'));
+    assert.equal(
+      visible('footer nav button').some((item) => item.textContent === 'Edit area'),
+      false,
+    );
+    await click('Back to bed');
+    assert.ok(button('Edit area'));
+    await click('Edit area');
+    assert.equal(document.querySelector('dialog[open]').dataset.phoneOverlay, 'full');
+    await click('Back to bed');
+    await click('History');
+    const historyScope = document.getElementById('bed-history-area');
+    assert.equal(historyScope.value, canvasProps().selection.selectedId);
+    await change(historyScope, '');
+    assert.equal(canvasProps().selection.selectedId, null);
+    await click('Close');
+    await click('Back to bed recap');
+    assert.equal(visible('h1')[0].textContent, 'Herbs');
+    await click('Edit bed');
+    assert.equal(visible('[data-page-header] h1')[0].textContent, 'Herbs');
+    assert.equal(visible('#garden-draft-choice').length, 0);
+    assert.equal(f().drafts.find((item) => item.title === 'Phone layout').document.beds[0].areaPlan.areas.length, 1);
+    assert.equal(f().records[0].scene.beds[0].areaPlan, undefined);
+  } finally {
+    restore();
+  }
+});
 
 test('reload restores the phone Seedbed page and its path back to the recap', async () => {
   const restore = emulatePhone();
@@ -771,7 +767,7 @@ test('on a phone, Calendar from the notes of a draft closes the notes, and Back 
   }
 });
 
-test('on a phone held sideways, the row of controls is in the title line', { todo: 'red: agreed for 8e' }, async () => {
+test('on a phone held sideways, the row of controls is in the title line', async () => {
   const native = window.matchMedia;
   window.matchMedia = (query) => ({
     matches: query.includes('orientation: landscape'),
@@ -785,6 +781,9 @@ test('on a phone held sideways, the row of controls is in the title line', { tod
     await click('Go to draft');
     const row = visible('[data-phone-top-row]')[0];
     for (const label of ['Tools', 'Undo', 'Redo', 'Plan draft']) assert.ok(row.contains(button(label)), label);
+    const scrolling = visible('.phone-title-controls')[0];
+    assert.ok(scrolling.contains(button('Tools')));
+    assert.ok(!scrolling.contains(button('Undo')), 'Undo never scrolls out of sight');
     assert.equal(visible('.phone-editor-controls').length, 0);
   } finally {
     window.matchMedia = native;

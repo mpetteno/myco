@@ -62,163 +62,127 @@ const threeCrops = () => {
   return { ...area, pattern: { ...area.pattern, components: [first, second, { ...first, id: 'component-c' }] } };
 };
 
-test(
-  'a removed area says so with Undo, which selects it again and leaves the focus on the drawing',
-  { todo: 'red: agreed for 8e' },
-  async () => {
-    const [first, second] = [rows({ lengthCm: 60 }), rows({ id: 'area-b', yCm: 100, lengthCm: 60 })];
-    await openBed({ ...bed, areaPlan: areaPlan(first, second) });
-    const before = structuredClone(canvasProps().plan);
+test('a removed area says so with Undo, which selects it again and leaves the focus on the drawing', async () => {
+  const [first, second] = [rows({ lengthCm: 60 }), rows({ id: 'area-b', yCm: 100, lengthCm: 60 })];
+  await openBed({ ...bed, areaPlan: areaPlan(first, second) });
+  const before = structuredClone(canvasProps().plan);
+  await press('Remove selected area');
+  assert.equal(canvasProps().plan.areas.length, 1);
+  assert.equal(document.querySelector('dialog'), null, 'nothing is asked first');
+  assert.equal(said(), 'Area removed');
+  assert.equal(document.activeElement, drawing());
+
+  await undoRemoval();
+  assert.deepEqual(canvasProps().plan, before);
+  assert.equal(canvasProps().selection.selectedId, first.id);
+  assert.equal(document.activeElement, drawing());
+  assert.equal(undoToast(), null);
+});
+
+test('an area removed with the Delete key says so too, and the next change takes the message away', async () => {
+  const second = rows({ id: 'area-b', yCm: 100, lengthCm: 60 });
+  await openBed({ ...bed, areaPlan: areaPlan(rows({ lengthCm: 60 }), second) });
+  await act(async () => drawing().focus());
+  await act(async () =>
+    drawing().dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Delete', bubbles: true, cancelable: true })),
+  );
+  assert.equal(said(), 'Area removed');
+  assert.equal(document.activeElement, drawing());
+  await click('Add area');
+  assert.equal(undoToast(), null);
+});
+
+test('on a phone, an area removed from its page says so over the bed, with the focus on the drawing', async () => {
+  const restore = emulatePhone();
+  try {
+    await openBed({ ...bed, areaPlan: areaPlan(rows()) });
+    await click('Edit area');
     await press('Remove selected area');
-    assert.equal(canvasProps().plan.areas.length, 1);
-    assert.equal(document.querySelector('dialog'), null, 'nothing is asked first');
+    assert.equal(document.querySelector('dialog[open]'), null);
     assert.equal(said(), 'Area removed');
     assert.equal(document.activeElement, drawing());
+  } finally {
+    restore();
+  }
+});
 
-    await undoRemoval();
-    assert.deepEqual(canvasProps().plan, before);
-    assert.equal(canvasProps().selection.selectedId, first.id);
-    assert.equal(document.activeElement, drawing());
-    assert.equal(undoToast(), null);
-  },
-);
+test('a removed mulch layer says so with Undo, and the focus goes to the layer that took its place', async () => {
+  await openBed({ ...bed, areaPlan: areaPlan(layered()) });
+  await openLayers();
+  await press('Remove layer 2');
+  assert.deepEqual(
+    selectedArea().mulch.map((layer) => layer.id),
+    ['layer-a', 'layer-c'],
+  );
+  assert.equal(said(), 'Mulch layer removed');
+  assert.equal(focusName(), 'Remove layer 2');
+  await press('Remove layer 2');
+  assert.equal(focusName(), 'Remove layer 1', 'the one before when the last is removed');
+  await undoRemoval();
+  assert.equal(selectedArea().mulch.length, 2);
+  assert.equal(focusName(), 'Remove layer 2');
 
-test(
-  'an area removed with the Delete key says so too, and the next change takes the message away',
-  { todo: 'red: agreed for 8e' },
-  async () => {
-    const second = rows({ id: 'area-b', yCm: 100, lengthCm: 60 });
-    await openBed({ ...bed, areaPlan: areaPlan(rows({ lengthCm: 60 }), second) });
-    await act(async () => drawing().focus());
-    await act(async () =>
-      drawing().dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Delete', bubbles: true, cancelable: true })),
-    );
-    assert.equal(said(), 'Area removed');
-    assert.equal(document.activeElement, drawing());
-    await click('Add area');
-    assert.equal(undoToast(), null);
-  },
-);
+  await press('Remove layer 2');
+  await press('Remove layer 1');
+  assert.equal(document.activeElement, button('Add mulch layer'), 'the way to add one when none is left');
+});
 
-test(
-  'on a phone, an area removed from its page says so over the bed, with the focus on the drawing',
-  { todo: 'red: agreed for 8e' },
-  async () => {
-    const restore = emulatePhone();
-    try {
-      await openBed({ ...bed, areaPlan: areaPlan(rows()) });
-      await click('Edit area');
-      await press('Remove selected area');
-      assert.equal(document.querySelector('dialog[open]'), null);
-      assert.equal(said(), 'Area removed');
-      assert.equal(document.activeElement, drawing());
-    } finally {
-      restore();
-    }
-  },
-);
+test('a removed crop of a mixture says so with Undo, and the focus stays among the crops', async () => {
+  await openBed({ ...bed, areaPlan: patternPlan(threeCrops()) });
+  await press('Remove crop A');
+  assert.equal(selectedArea().pattern.components.length, 2);
+  assert.equal(said(), 'Crop removed');
+  // Two crops are always left, so theirs cannot be removed: the first button of the next crop has the focus.
+  assert.equal(focusName(), 'Move crop A later');
+  await undoRemoval();
+  assert.equal(selectedArea().pattern.components.length, 3);
+  assert.equal(focusName(), 'Remove crop A');
+});
 
-test(
-  'a removed mulch layer says so with Undo, and the focus goes to the layer that took its place',
-  { todo: 'red: agreed for 8e' },
-  async () => {
-    await openBed({ ...bed, areaPlan: areaPlan(layered()) });
-    await openLayers();
-    await press('Remove layer 2');
-    assert.deepEqual(
-      selectedArea().mulch.map((layer) => layer.id),
-      ['layer-a', 'layer-c'],
-    );
-    assert.equal(said(), 'Mulch layer removed');
-    assert.equal(focusName(), 'Remove layer 2');
-    await press('Remove layer 2');
-    assert.equal(focusName(), 'Remove layer 1', 'the one before when the last is removed');
-    await undoRemoval();
-    assert.equal(selectedArea().mulch.length, 2);
-    assert.equal(focusName(), 'Remove layer 2');
+test('Undo of a removal from another panel goes to the area on the drawing', async () => {
+  await openBed({ ...bed, areaPlan: areaPlan(layered()) });
+  await openLayers();
+  await press('Remove layer 1');
+  await click('Advice');
+  await undoRemoval();
+  assert.equal(selectedArea().mulch.length, 3);
+  assert.equal(document.activeElement, drawing());
+});
 
-    await press('Remove layer 2');
-    await press('Remove layer 1');
-    assert.equal(document.activeElement, button('Add mulch layer'), 'the way to add one when none is left');
-  },
-);
+test('a mulch layer moved keeps the focus on the button pressed, or on the other once it can go no further', async () => {
+  await openBed({ ...bed, areaPlan: areaPlan(layered()) });
+  await openLayers();
+  await press('Higher: layer 1');
+  assert.deepEqual(
+    selectedArea().mulch.map((layer) => layer.id),
+    ['layer-b', 'layer-a', 'layer-c'],
+  );
+  assert.equal(focusName(), 'Higher: layer 2');
+  await press('Higher: layer 2');
+  assert.equal(focusName(), 'Lower: layer 3');
+});
 
-test(
-  'a removed crop of a mixture says so with Undo, and the focus stays among the crops',
-  { todo: 'red: agreed for 8e' },
-  async () => {
-    await openBed({ ...bed, areaPlan: patternPlan(threeCrops()) });
-    await press('Remove crop A');
-    assert.equal(selectedArea().pattern.components.length, 2);
-    assert.equal(said(), 'Crop removed');
-    // Two crops are always left, so theirs cannot be removed: the first button of the next crop has the focus.
-    assert.equal(focusName(), 'Move crop A later');
-    await undoRemoval();
-    assert.equal(selectedArea().pattern.components.length, 3);
-    assert.equal(focusName(), 'Remove crop A');
-  },
-);
+test('a crop moved keeps the focus on the button pressed, or on the other once it can go no further', async () => {
+  await openBed({ ...bed, areaPlan: patternPlan(threeCrops()) });
+  await press('Move crop A later');
+  assert.equal(focusName(), 'Move crop B later');
+  await press('Move crop B later');
+  assert.equal(focusName(), 'Move crop C earlier');
+});
 
-test(
-  'Undo of a removal from another panel goes to the area on the drawing',
-  { todo: 'red: agreed for 8e' },
-  async () => {
-    await openBed({ ...bed, areaPlan: areaPlan(layered()) });
-    await openLayers();
-    await press('Remove layer 1');
-    await click('Advice');
-    await undoRemoval();
-    assert.equal(selectedArea().mulch.length, 3);
-    assert.equal(document.activeElement, drawing());
-  },
-);
+test('after Delete all areas and after Delete bed the focus is on the drawing', async () => {
+  await openBed({ ...bed, areaPlan: areaPlan(rows()) }, { otherBeds: [{ ...bed, id: 'other-bed', xCm: 200 }] });
+  await act(async () => canvasProps().selection.onSelect(null));
+  await press('Delete all areas');
+  await confirmDeleteAllAreas();
+  assert.equal(canvasProps().plan.areas.length, 0);
+  assert.equal(document.activeElement, drawing());
 
-test(
-  'a mulch layer moved keeps the focus on the button pressed, or on the other once it can go no further',
-  { todo: 'red: agreed for 8e' },
-  async () => {
-    await openBed({ ...bed, areaPlan: areaPlan(layered()) });
-    await openLayers();
-    await press('Higher: layer 1');
-    assert.deepEqual(
-      selectedArea().mulch.map((layer) => layer.id),
-      ['layer-b', 'layer-a', 'layer-c'],
-    );
-    assert.equal(focusName(), 'Higher: layer 2');
-    await press('Higher: layer 2');
-    assert.equal(focusName(), 'Lower: layer 3');
-  },
-);
-
-test(
-  'a crop moved keeps the focus on the button pressed, or on the other once it can go no further',
-  { todo: 'red: agreed for 8e' },
-  async () => {
-    await openBed({ ...bed, areaPlan: patternPlan(threeCrops()) });
-    await press('Move crop A later');
-    assert.equal(focusName(), 'Move crop B later');
-    await press('Move crop B later');
-    assert.equal(focusName(), 'Move crop C earlier');
-  },
-);
-
-test(
-  'after Delete all areas and after Delete bed the focus is on the drawing',
-  { todo: 'red: agreed for 8e' },
-  async () => {
-    await openBed({ ...bed, areaPlan: areaPlan(rows()) }, { otherBeds: [{ ...bed, id: 'other-bed', xCm: 200 }] });
-    await act(async () => canvasProps().selection.onSelect(null));
-    await press('Delete all areas');
-    await confirmDeleteAllAreas();
-    assert.equal(canvasProps().plan.areas.length, 0);
-    assert.equal(document.activeElement, drawing());
-
-    await click('Settings');
-    await press('Delete bed');
-    assert.equal(canvasProps('garden').beds.length, 1);
-    assert.equal(document.activeElement, drawing());
-  },
-);
+  await click('Settings');
+  await press('Delete bed');
+  assert.equal(canvasProps('garden').beds.length, 1);
+  assert.equal(document.activeElement, drawing());
+});
 
 test('a removal is not undone by the message once the area it was in was changed', async () => {
   await openBed({ ...bed, areaPlan: patternPlan(threeCrops()) });

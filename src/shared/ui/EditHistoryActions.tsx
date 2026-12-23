@@ -1,4 +1,5 @@
 import { useI18n } from '@/shared/i18n/I18nProvider';
+import { redoShortcut, undoShortcut } from '@/shared/keyboard/editorShortcutKeys';
 
 import { IconButton } from './IconButton';
 
@@ -9,10 +10,17 @@ export function EditHistoryActions({ canUndo, canRedo, onUndo, onRedo, disabled 
   return (
     <div className="flex shrink-0">
       {[
-        { label: t('editor.undo'), available: canUndo, action: onUndo, flip: false },
-        { label: t('editor.redo'), available: canRedo, action: onRedo, flip: true },
-      ].map(({ label, available, action, flip }) => (
-        <IconButton key={label} label={label} showLabel="wide" disabled={disabled || !available} onClick={action}>
+        { label: t('editor.undo'), shortcut: undoShortcut(), available: canUndo, action: onUndo, flip: false },
+        { label: t('editor.redo'), shortcut: redoShortcut(), available: canRedo, action: onRedo, flip: true },
+      ].map(({ label, shortcut, available, action, flip }) => (
+        <IconButton
+          key={label}
+          label={label}
+          shortcut={shortcut}
+          showLabel="wide"
+          disabled={disabled || !available}
+          onClick={action}
+        >
           <svg
             aria-hidden="true"
             width="18"

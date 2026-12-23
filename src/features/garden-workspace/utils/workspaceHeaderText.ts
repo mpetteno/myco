@@ -62,7 +62,7 @@ export function headerBack({ data, commands }: HeaderPage, back: (() => void) | 
 export function headerControls(
   { data, commands }: HeaderPage,
   context: EditorHeaderContext,
-  showsDraftList: boolean,
+  { showsDraftList, t }: { readonly showsDraftList: boolean; readonly t: Translator },
 ): HeaderControls {
   const { page, correction, draft } = data;
   const drafts = page === 'drafts' && !correction;
@@ -89,6 +89,7 @@ export function headerControls(
       ? undefined
       : () => commands.openNotes({ target: noteScope, defaultTarget: context.noteTarget ?? noteScope }),
     notesDisabled: !data.workLoaded || data.workError || data.reading || data.acting,
+    notesReason: data.workError ? t('notes.needWork') : undefined,
     actions: context.actions,
   };
 }

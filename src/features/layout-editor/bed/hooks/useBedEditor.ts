@@ -135,6 +135,8 @@ export type BedEditorOptions = {
   suggestionContext?: SuggestionContext;
   gardenBeds?: readonly Bed[];
   initialAreaId?: string;
+  /** Told before each new plan is saved: what the page said about the change before it no longer holds. */
+  onEdit?: () => void;
 };
 
 export function useBedEditor({
@@ -145,6 +147,7 @@ export function useBedEditor({
   suggestionContext,
   gardenBeds,
   initialAreaId,
+  onEdit,
 }: BedEditorOptions): BedPlanEditor {
   const { t } = useI18n();
   const [state, dispatch] = useReducer(bedPlanReducer, bed, (opened) =>
@@ -174,6 +177,7 @@ export function useBedEditor({
     const before = latest().history.present;
     const next = run(event);
     const made = next.history.present;
+    if (made !== before) onEdit?.();
     if (made === before || !planUnsaved(next) || validateAreaPlan(made, size ? { ...bed, ...size } : bed)) return;
     const problem = onSavePlan({ areaPlan: made }, size);
     run(problem ? { type: 'errorShown', error: invalidError(problem) } : { type: 'saved' });
@@ -212,10 +216,7 @@ export function useBedEditor({
   // An unsaved plan makes closing the tab ask first.
   useEffect(() => {
     if (!dirty) return;
-    const warn = (event: BeforeUnloadEvent) => {
-      event.preventDefault();
-      event.returnValue = '';
-    };
+    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
     window.addEventListener('beforeunload', warn);
     return () => window.removeEventListener('beforeunload', warn);
   }, [dirty]);

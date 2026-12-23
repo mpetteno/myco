@@ -1,6 +1,7 @@
 import type { RefObject } from 'react';
 
 import type { HeaderParts, WorkspaceHeaderView } from '@/features/garden-workspace/types/workspaceHeader';
+import { useSidewaysPhone } from '@/shared/hooks/useSidewaysPhone';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { HeaderMenu } from '@/shared/navigation/HeaderMenu';
 import { BackButton } from '@/shared/ui/BackButton';
@@ -19,12 +20,35 @@ type Props = {
   onToolsOpen: (open: boolean) => void;
 };
 
-/** The workspace header on a phone: the title with its way back and the menu, then a row of controls and the Tools sheet. */
+/**
+ * The workspace header on a phone: the title with its way back and the menu, then a row of controls
+ * with Undo and Redo, and the Tools sheet. A phone held sideways has the controls in the title's row,
+ * where they scroll when they do not fit, all but Undo and Redo.
+ */
 export function PhoneWorkspaceHeader({ view, parts, headingRef, toolsOpen, onToolsOpen }: Props) {
   const { t } = useI18n();
   const { title, subtitle, status, back, busy } = view;
   const { stateSelector, viewSelector, planAction, draftButtons, notesAction, actions } = parts;
   const { onName } = view.controls;
+  const sideways = useSidewaysPhone();
+  const controls = (
+    <>
+      {planAction ?? notesAction}
+      {draftButtons}
+      {view.toolsSheet && (
+        <Button
+          variant="secondary"
+          width="auto"
+          disabled={busy}
+          aria-haspopup="dialog"
+          onClick={() => onToolsOpen(true)}
+        >
+          {t('phone.tools')}
+        </Button>
+      )}
+    </>
+  );
+  const statusText = status && <div className="min-w-0 text-sm">{status}</div>;
   const header = (
     <PageHeader
       tone={view.isCorrection ? 'draft' : 'default'}
@@ -35,7 +59,20 @@ export function PhoneWorkspaceHeader({ view, parts, headingRef, toolsOpen, onToo
       {view.isPlain ? (
         <PageTitle title={title} subtitle={subtitle} />
       ) : (
-        <PageTitle ref={headingRef} title={title} control={view.stateBesideTitle ? stateSelector : undefined} />
+        <>
+          <div className={`flex flex-1 ${sideways ? 'min-w-40' : 'min-w-0'}`}>
+            <PageTitle ref={headingRef} title={title} control={view.stateBesideTitle ? stateSelector : undefined} />
+          </div>
+          {sideways && (
+            <>
+              <div className="phone-title-controls">
+                {controls}
+                {statusText}
+              </div>
+              {actions}
+            </>
+          )}
+        </>
       )}
     </PageHeader>
   );
@@ -43,22 +80,13 @@ export function PhoneWorkspaceHeader({ view, parts, headingRef, toolsOpen, onToo
   return (
     <>
       {header}
-      <div className="phone-editor-controls">
-        {planAction ?? notesAction}
-        {draftButtons}
-        {view.toolsSheet && (
-          <Button
-            variant="secondary"
-            width="auto"
-            disabled={busy}
-            aria-haspopup="dialog"
-            onClick={() => onToolsOpen(true)}
-          >
-            {t('phone.tools')}
-          </Button>
-        )}
-        {status && <div className="min-w-0 text-sm">{status}</div>}
-      </div>
+      {!sideways && (
+        <div className="phone-editor-controls">
+          {controls}
+          {actions}
+          {statusText}
+        </div>
+      )}
       {view.toolsSheet && toolsOpen && (
         <Sheet title={t('phone.tools')} onClose={() => onToolsOpen(false)}>
           <div className="grid justify-items-start gap-3">
@@ -79,7 +107,6 @@ export function PhoneWorkspaceHeader({ view, parts, headingRef, toolsOpen, onToo
             {!view.isBed && viewSelector}
             {!view.isCorrection && !view.stateBesideTitle && stateSelector}
             {planAction && notesAction}
-            {actions}
           </div>
         </Sheet>
       )}

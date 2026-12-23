@@ -18,13 +18,11 @@ type Props = {
   size: SettingsSize | undefined;
   name: TypedGardenName;
   saving: SettingsSave;
-  /** The panel is a sheet: leaving a changed form asks first. */
-  sheet: boolean;
   onMenu: () => void;
   onClose: () => void;
 };
 
-export function GardenSettingsSection({ section, settings, size, name, saving, sheet, onMenu, onClose }: Props) {
+export function GardenSettingsSection({ section, settings, size, name, saving, onMenu, onClose }: Props) {
   const { pending, hold, closeIfOpen } = saving;
   const garden = settings?.garden;
   return (
@@ -37,7 +35,6 @@ export function GardenSettingsSection({ section, settings, size, name, saving, s
           name={name}
           saved={garden.name}
           pending={pending}
-          guarded={sheet}
           onSave={() => saving.saveName(garden, name.value)}
         />
       )}
@@ -46,7 +43,6 @@ export function GardenSettingsSection({ section, settings, size, name, saving, s
           <GardenLocationForm
             initial={garden.location}
             pending={pending}
-            guarded={sheet}
             onSave={(location) => saving.saveLocation(garden, location)}
           />
         </div>

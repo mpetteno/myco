@@ -608,7 +608,7 @@ test('a failed read of the work on screen follows a language switch', async () =
   );
 });
 
-test('Notes says why it is off when the work could not be loaded', { todo: 'red: agreed for 8e' }, async () => {
+test('Notes says why it is off when the work could not be loaded', async () => {
   await open({ timelineLoad: () => Promise.reject(Error('Could not load work')) });
   const notes = button('Notes');
   assert.equal(notes.disabled, true);

@@ -235,22 +235,18 @@ test('while a rename saves, Actual state and the garden editor of a draft wait, 
   assert.equal(waiting('footer[inert]'), false);
 });
 
-test(
-  'a failed rename says why, and the message is gone when Garden settings opens again',
-  { todo: 'red: agreed for 8e' },
-  async () => {
-    await open({ gardenRename: () => Promise.reject(Error('Network failed')) });
-    await click('Garden settings');
-    await click('Rename garden');
-    await change(nameField(), 'Orchard');
-    await submit();
-    assert.match(document.querySelector('[role="alert"]')?.textContent ?? '', /Check your connection/);
-    await click('Close');
-    await click('Discard and leave');
-    await click('Garden settings');
-    assert.equal(document.querySelector('[role="alert"]'), null);
-  },
-);
+test('a failed rename says why, and the message is gone when Garden settings opens again', async () => {
+  await open({ gardenRename: () => Promise.reject(Error('Network failed')) });
+  await click('Garden settings');
+  await click('Rename garden');
+  await change(nameField(), 'Orchard');
+  await submit();
+  assert.match(document.querySelector('[role="alert"]')?.textContent ?? '', /Check your connection/);
+  await click('Close');
+  await click('Discard and leave');
+  await click('Garden settings');
+  assert.equal(document.querySelector('[role="alert"]'), null);
+});
 
 test('a rename that fails after Actual state closed Garden settings by itself leaves no message for the next opening', async () => {
   let load;

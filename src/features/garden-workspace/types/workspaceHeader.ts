@@ -89,6 +89,8 @@ export type HeaderControls = {
   readonly onChooseDraft: (() => void) | undefined;
   readonly onNotes: (() => void) | undefined;
   readonly notesDisabled: boolean;
+  /** Why Notes is off, when the person can only read everything again. */
+  readonly notesReason: string | undefined;
   readonly actions: ReactNode;
 };
 

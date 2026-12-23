@@ -30,7 +30,7 @@ export function useWorkspaceHeader(
     isPhone: data.phoneLayout,
     isBed: !!context.back,
     busy: data.busy || !!context.disabled,
-    controls: headerControls(page, context, showsDraftList),
+    controls: headerControls(page, context, { showsDraftList, t }),
     onChooseGardens: commands.chooseGardens,
   };
   const recap = data.phoneLayout && data.page === 'actualState' ? data.phoneFocus : undefined;

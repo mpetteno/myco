@@ -19,30 +19,22 @@ type Props = {
 /**
  * The workspace header on a wide screen. Over a bed it is a page header with the bed's way back;
  * over the garden, the garden's name, then the page and view selectors and the tools. Outside a
- * correction, on a narrow window the screen's actions and the theme chip move into the menu.
+ * correction, on a narrow window the theme chip moves into the menu; Undo and Redo stay.
  */
 export function WideWorkspaceHeader({ view, parts, headingRef }: Props) {
   const { busy, isCorrection: correction, stateBesideTitle, controls } = view;
   const { stateSelector, viewSelector, planAction, draftButtons, notesAction, actions } = parts;
-  const headerActions = (
-    <>
-      {actions}
-      <ThemeToggle />
-    </>
-  );
-  const compactActions = (
-    <>
-      <div className="hidden items-center gap-2 md:flex">{headerActions}</div>
-      <WorkspaceMenu compactActions={headerActions} calendarDisabled={busy} />
-    </>
-  );
   const tools = (
     <>
       {!stateBesideTitle && stateSelector}
       {planAction}
       {draftButtons}
       {notesAction}
-      {compactActions}
+      {actions}
+      <div className="hidden md:block">
+        <ThemeToggle />
+      </div>
+      <WorkspaceMenu compactActions={<ThemeToggle />} calendarDisabled={busy} />
     </>
   );
 

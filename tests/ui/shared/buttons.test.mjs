@@ -67,35 +67,31 @@ test('an icon button is named by its label, which is its tooltip too', async () 
   assert.equal(button().getAttribute('aria-label'), 'Back to gardens');
 });
 
-test(
-  'Undo and Redo show their keys in the tooltip: Command on a Mac, Ctrl elsewhere',
-  { todo: 'red: agreed for 8e' },
-  async () => {
-    const EditHistoryActions = await kitPart('EditHistoryActions');
-    const showOn = async (userAgent) => {
-      Object.defineProperty(navigator, 'userAgent', { value: userAgent, configurable: true });
-      await render(null);
-      await render(h(EditHistoryActions, { canUndo: true, canRedo: true, onUndo() {}, onRedo() {} }));
-      return [...document.querySelectorAll('button')].map((item) => [
-        item.getAttribute('aria-label'),
-        item.title,
-        item.getAttribute('aria-keyshortcuts'),
-      ]);
-    };
-    try {
-      assert.deepEqual(await showOn('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)'), [
-        ['Undo', 'Undo (⌘Z)', 'Meta+Z'],
-        ['Redo', 'Redo (⇧⌘Z)', 'Shift+Meta+Z'],
-      ]);
-      assert.deepEqual(await showOn('Mozilla/5.0 (Windows NT 10.0; Win64; x64)'), [
-        ['Undo', 'Undo (Ctrl+Z)', 'Control+Z'],
-        ['Redo', 'Redo (Ctrl+Y)', 'Control+Y'],
-      ]);
-    } finally {
-      delete navigator.userAgent;
-    }
-  },
-);
+test('Undo and Redo show their keys in the tooltip: Command on a Mac, Ctrl elsewhere', async () => {
+  const EditHistoryActions = await kitPart('EditHistoryActions');
+  const showOn = async (userAgent) => {
+    Object.defineProperty(navigator, 'userAgent', { value: userAgent, configurable: true });
+    await render(null);
+    await render(h(EditHistoryActions, { canUndo: true, canRedo: true, onUndo() {}, onRedo() {} }));
+    return [...document.querySelectorAll('button')].map((item) => [
+      item.getAttribute('aria-label'),
+      item.title,
+      item.getAttribute('aria-keyshortcuts'),
+    ]);
+  };
+  try {
+    assert.deepEqual(await showOn('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)'), [
+      ['Undo', 'Undo (⌘Z)', 'Meta+Z'],
+      ['Redo', 'Redo (⇧⌘Z)', 'Shift+Meta+Z'],
+    ]);
+    assert.deepEqual(await showOn('Mozilla/5.0 (Windows NT 10.0; Win64; x64)'), [
+      ['Undo', 'Undo (Ctrl+Z)', 'Control+Z'],
+      ['Redo', 'Redo (Ctrl+Y)', 'Control+Y'],
+    ]);
+  } finally {
+    delete navigator.userAgent;
+  }
+});
 
 // What a link looks like is checked in a browser: tests/browser/smoke.spec.mjs.
 test('a button of any look says which page is current', async () => {

@@ -16,7 +16,7 @@ export const planningMessages = {
   'planning.reviewFailed': 'Upcoming work could not be loaded. You can still browse crop ideas.',
   'planning.saveForUpcoming': 'Save the draft to see upcoming work: use Retry save in the red banner.',
   'planning.reloadForUpcoming':
-    'This garden changed in another session. To see upcoming work, use Discard changes and reload saved garden in the red banner.',
+    'This garden changed in another session. To see upcoming work, use Reload the saved garden in the red banner.',
   'planning.staleActivity':
     'This activity has changed or is already scheduled. Return to Advice to review the latest draft.',
   'planning.why': 'Why this crop?',
@@ -231,7 +231,7 @@ export const italianPlanningMessages: Record<keyof typeof planningMessages, stri
   'planning.reviewFailed': 'Impossibile caricare i prossimi lavori. Puoi comunque vedere le idee di coltivazione.',
   'planning.saveForUpcoming': 'Salva la bozza per vedere i prossimi lavori: usa Riprova a salvare nel riquadro rosso.',
   'planning.reloadForUpcoming':
-    'Quest’orto è stato modificato in un’altra sessione. Per vedere i prossimi lavori, usa Scarta le modifiche e ricarica l’orto salvato nel riquadro rosso.',
+    'Quest’orto è stato modificato in un’altra sessione. Per vedere i prossimi lavori, usa Ricarica l’orto salvato nel riquadro rosso.',
   'planning.staleActivity':
     'L’attività è cambiata o è già in calendario. Torna ai consigli per vedere la bozza aggiornata.',
   'planning.why': 'Perché questa coltura?',

@@ -269,23 +269,19 @@ test('on a phone, Garden location with another region asks before its sheet clos
   assert.deepEqual(openDialogs(), []);
 });
 
-test(
-  'on a computer, the Garden settings panel asks before a changed name is left, by Back or by Close',
-  { todo: 'red: agreed for 8e' },
-  async () => {
-    await open();
-    await click('Garden settings');
-    await click('Rename garden');
-    await change(document.getElementById('garden-identity-name'), 'Orchard');
-    await click('Back to garden settings');
-    assert.deepEqual(openDialogs(), [prompt]);
-    await click('Stay');
-    assert.equal(document.getElementById('garden-identity-name').value, 'Orchard');
-    await click('Close Garden settings');
-    assert.deepEqual(openDialogs(), [prompt]);
-    await click('Discard and leave');
-    assert.deepEqual(openDialogs(), []);
-    assert.equal(button('Close Garden settings'), undefined);
-    assert.equal(document.activeElement, button('Garden settings'));
-  },
-);
+test('on a computer, the Garden settings panel asks before a changed name is left, by Back or by Close', async () => {
+  await open();
+  await click('Garden settings');
+  await click('Rename garden');
+  await change(document.getElementById('garden-identity-name'), 'Orchard');
+  await click('Back to garden settings');
+  assert.deepEqual(openDialogs(), [prompt]);
+  await click('Stay');
+  assert.equal(document.getElementById('garden-identity-name').value, 'Orchard');
+  await click('Close Garden settings');
+  assert.deepEqual(openDialogs(), [prompt]);
+  await click('Discard and leave');
+  assert.deepEqual(openDialogs(), []);
+  assert.equal(button('Close Garden settings'), undefined);
+  assert.equal(document.activeElement, button('Garden settings'));
+});

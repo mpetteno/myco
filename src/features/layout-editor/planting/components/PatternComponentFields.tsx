@@ -3,9 +3,10 @@ import type { PatternRowArea } from '@/domain/layout/areaPlan';
 import { cropLetter } from '@/domain/layout/cropLetter';
 import { widestRowSpacingCm } from '@/domain/layout/rowPattern';
 import type { MixedPattern, RowComponent, RowPattern } from '@/domain/layout/rowPattern';
-import { removeRowComponent, reorderRowComponent } from '@/domain/layout/rowPatternEdits';
+import { reorderRowComponent } from '@/domain/layout/rowPatternEdits';
 import { CropCultivarFields } from '@/features/catalogue/plants/components/CropCultivarFields';
 import { useFieldReasons } from '@/features/layout-editor/area/hooks/useFieldReasons';
+import { changeListItem, itemAfterRemoval } from '@/features/layout-editor/area/utils/listItemFocus';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { fieldGroup } from '@/shared/ui/classNames';
@@ -16,23 +17,38 @@ type Props = {
   area: PatternRowArea;
   pattern: MixedPattern;
   component: RowComponent;
-  index: number;
   color: string | undefined;
   /** The plants of this entry, when the preview counts them. */
   plants: number | undefined;
   catalogue: PlantCatalogue;
   onChange: (pattern: RowPattern, extra?: { rowSpacingCm?: number }) => void;
+  onRemove: () => void;
 };
 
 /** One entry of a mixed pattern: its crop, the gap between its plants and its place in the sequence. */
-export function PatternComponentFields({ area, pattern, component, index, color, plants, catalogue, onChange }: Props) {
+export function PatternComponentFields({
+  area,
+  pattern,
+  component,
+  color,
+  plants,
+  catalogue,
+  onChange,
+  onRemove,
+}: Props) {
   const { t } = useI18n();
   const error = useFieldReasons(area);
+  const index = pattern.components.indexOf(component);
   const letter = cropLetter(index);
   const withEntry = (change: Partial<RowComponent>) =>
     pattern.components.map((item) => (item.id === component.id ? { ...item, ...change } : item));
+  const move = (pressed: HTMLElement, action: 'earlier' | 'later') =>
+    changeListItem(pressed, () => onChange(reorderRowComponent(pattern, index, action === 'earlier' ? -1 : 1)), {
+      item: component.id,
+      action,
+    });
   return (
-    <li className={fieldGroup}>
+    <li data-list-item={component.id} className={fieldGroup}>
       <p className="flex items-center gap-2 text-sm font-semibold">
         <span aria-hidden="true" className="h-3 w-3 shrink-0 rounded-full" style={{ backgroundColor: color }} />
         {t('editor.patternCrop', { letter })}
@@ -83,7 +99,8 @@ export function PatternComponentFields({ area, pattern, component, index, color,
           variant="secondary"
           disabled={index === 0}
           aria-label={t('editor.moveEntryEarlier', { letter })}
-          onClick={() => onChange(reorderRowComponent(pattern, index, -1))}
+          data-item-action="earlier"
+          onClick={(event) => move(event.currentTarget, 'earlier')}
         >
           {t('editor.earlier')}
         </Button>
@@ -91,7 +108,8 @@ export function PatternComponentFields({ area, pattern, component, index, color,
           variant="secondary"
           disabled={index === pattern.components.length - 1}
           aria-label={t('editor.moveEntryLater', { letter })}
-          onClick={() => onChange(reorderRowComponent(pattern, index, 1))}
+          data-item-action="later"
+          onClick={(event) => move(event.currentTarget, 'later')}
         >
           {t('editor.later')}
         </Button>
@@ -99,7 +117,13 @@ export function PatternComponentFields({ area, pattern, component, index, color,
           variant="danger"
           disabled={pattern.components.length <= 2}
           aria-label={t('editor.removeEntry', { letter })}
-          onClick={() => onChange(removeRowComponent(area, index))}
+          data-item-action="remove"
+          onClick={(event) =>
+            changeListItem(event.currentTarget, onRemove, {
+              item: itemAfterRemoval(pattern.components, index),
+              action: 'remove',
+            })
+          }
         >
           {t('editor.remove')}
         </Button>

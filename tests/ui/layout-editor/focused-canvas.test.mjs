@@ -937,38 +937,32 @@ test('Zoom in after Focus on a small bed in a large garden makes the plan larger
   await unmount();
 });
 
-test(
-  'an area or a bed selected on a drawing is read aloud, with what it holds',
-  { todo: 'red: agreed for 8e' },
-  async () => {
-    globalThis.__focusSize = { widthPx: 1000, heightPx: 600 };
-    const root = createRoot(document.getElementById('root'));
-    const spoken = () => document.querySelector('[data-selection-status][aria-live="polite"]').textContent;
-    const plan = areaPlan(rows({ id: 'first', widthCm: 50 }), rows({ id: 'second', xCm: 50, widthCm: 50 }));
-    const showArea = (selectedId, selection = {}) =>
-      act(async () =>
-        root.render(
-          createElement(AreaPlanCanvas, { bed, plan, selection: { selectedId, onSelect() {}, ...selection } }),
-        ),
-      );
-    await showArea(null);
-    assert.equal(spoken(), '');
-    await showArea('second');
-    assert.match(spoken(), /^Area 2 selected: [^,]+, \d+ rows?$/);
-    assert.match(surface().getAttribute('aria-label'), /Enter opens its controls/);
-    // Where Enter opens nothing, as on a phone, the drawing does not say that it does.
-    await showArea('second', { enterOpens: false });
-    assert.doesNotMatch(surface().getAttribute('aria-label'), /Enter/);
-    assert.match(surface().getAttribute('aria-label'), /Arrow keys select an area, and Escape deselects\.$/);
+test('an area or a bed selected on a drawing is read aloud, with what it holds', async () => {
+  globalThis.__focusSize = { widthPx: 1000, heightPx: 600 };
+  const root = createRoot(document.getElementById('root'));
+  const spoken = () => document.querySelector('[data-selection-status][aria-live="polite"]').textContent;
+  const plan = areaPlan(rows({ id: 'first', widthCm: 50 }), rows({ id: 'second', xCm: 50, widthCm: 50 }));
+  const showArea = (selectedId, selection = {}) =>
+    act(async () =>
+      root.render(createElement(AreaPlanCanvas, { bed, plan, selection: { selectedId, onSelect() {}, ...selection } })),
+    );
+  await showArea(null);
+  assert.equal(spoken(), '');
+  await showArea('second');
+  assert.match(spoken(), /^Area 2 selected: [^,]+, \d+ rows?$/);
+  assert.match(surface().getAttribute('aria-label'), /Enter opens its controls/);
+  // Where Enter opens nothing, as on a phone, the drawing does not say that it does.
+  await showArea('second', { enterOpens: false });
+  assert.doesNotMatch(surface().getAttribute('aria-label'), /Enter/);
+  assert.match(surface().getAttribute('aria-label'), /Arrow keys select an area, and Escape deselects\.$/);
 
-    const dimensions = { widthCm: 500, lengthCm: 500 };
-    const showBed = (selectedId) =>
-      act(async () =>
-        root.render(createElement(GardenCanvas, { dimensions, beds: [bed], selection: { selectedId, onSelect() {} } })),
-      );
-    await showBed(null);
-    assert.equal(spoken(), '');
-    await showBed(bed.id);
-    assert.match(spoken(), new RegExp(`^Selected bed: ${bed.name}, `));
-  },
-);
+  const dimensions = { widthCm: 500, lengthCm: 500 };
+  const showBed = (selectedId) =>
+    act(async () =>
+      root.render(createElement(GardenCanvas, { dimensions, beds: [bed], selection: { selectedId, onSelect() {} } })),
+    );
+  await showBed(null);
+  assert.equal(spoken(), '');
+  await showBed(bed.id);
+  assert.match(spoken(), new RegExp(`^Selected bed: ${bed.name}, `));
+});

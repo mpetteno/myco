@@ -39,7 +39,12 @@ export function BedPageCanvas({ bed, plan, act, locked, leaving, tools }: Props)
       act.setResizing(false);
     },
   };
-  const selection: AreaCanvasSelection = { selectedId: plan.selectedId, onSelect: tools.selectArea, keyboard: true };
+  const selection: AreaCanvasSelection = {
+    selectedId: plan.selectedId,
+    onSelect: tools.selectArea,
+    keyboard: true,
+    enterOpens: tools.choosingOpensFields,
+  };
   const handlers: AreaCanvasHandlers = { onBounds: act.setAreaBounds, onOpenArea: (focus) => handle.focus(focus.id) };
   const mode: AreaCanvasMode = { resizing: plan.resizing && !locked, readOnly: locked };
   return (

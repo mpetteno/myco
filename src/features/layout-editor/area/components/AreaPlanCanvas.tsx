@@ -39,6 +39,7 @@ import { formatSides } from '@/shared/units/length';
 
 import { AreaCanvasHeader } from './AreaCanvasHeader';
 import { AreaCanvasStage } from './AreaCanvasStage';
+import { AreaSelectionStatus } from './AreaSelectionStatus';
 import { AreaSurfaceMarks } from './AreaSurfaceMarks';
 
 /** An area opened from the drawing, and whether its planting or its mulch is meant. */
@@ -50,6 +51,8 @@ export type AreaCanvasSelection = {
   readonly onSelect: (id: string | null, options?: { openDetails?: boolean }) => void;
   /** Arrow keys move between areas even when the drawing is read-only. */
   readonly keyboard?: boolean;
+  /** Whether Enter opens the selected area's fields, which the drawing's help then says; it does unless this is false. */
+  readonly enterOpens?: boolean;
 };
 
 /** What the drawing reports: a moved or resized area, and an area opened with a double tap. A read-only drawing needs neither. */
@@ -93,7 +96,7 @@ export function AreaPlanCanvas({
   plantSelection,
   preview: planPreview,
 }: Props) {
-  const { selectedId, onSelect, keyboard: keyboardSelection = false } = selection;
+  const { selectedId, onSelect, keyboard: keyboardSelection = false, enterOpens = true } = selection;
   const { onBounds, onOpenArea } = handlers ?? {};
   const { handle, panning = false } = cameraInput ?? {};
   const { readOnly = false, resizing = false } = mode ?? {};
@@ -198,13 +201,14 @@ export function AreaPlanCanvas({
   return (
     <section className="flex h-full min-h-0 w-full flex-col overflow-hidden">
       <AreaCanvasHeader row={selectedRow} index={rowIndex} measurements={measurements} selected={selected} />
+      <AreaSelectionStatus areas={plan.areas} selectedId={selectedId} totals={preview.areas} />
       <div
         ref={ref}
         data-editor-drawing
         id={keyboardEnabled ? canvasId : undefined}
         role={keyboardEnabled ? 'region' : 'img'}
         tabIndex={keyboardEnabled ? 0 : undefined}
-        aria-label={`${t('editor.canvasArea', { name: bed.name, ...formatSides(bed, locale), areas: plan.areas.length, plants: preview.points.length })}${keyboardEnabled ? ` ${t('editor.canvasAreaKeys')}` : ''}`}
+        aria-label={`${t('editor.canvasArea', { name: bed.name, ...formatSides(bed, locale), areas: plan.areas.length, plants: preview.points.length })}${keyboardEnabled ? ` ${t(enterOpens ? 'editor.canvasAreaKeys' : 'editor.canvasAreaKeysSelect')}` : ''}`}
         onKeyDown={
           keyboardEnabled && !panning && !plantSelection?.areaId
             ? (event) => selectAreaByKey(event, areaRectangles, selectedId, onSelect)
