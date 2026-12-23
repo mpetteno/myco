@@ -129,9 +129,7 @@ is done on GitHub, Supabase or Cloudflare without them.
 2. Keep the catalogue export of 14 December outside the repository. The file
    ending in `-v1` is already converted to today's format and ready to import. It
    carries no photos, and there are none to download.
-3. Run `npx supabase unlink`: the command line tool of the working copy is
-   linked to the old production, so a bare `--remote` would act on it.
-4. See in the dashboard whether the old production is paused or gone. It counts
+3. See in the dashboard whether the old production is paused or gone. It counts
    against the two active projects of the Free plan. Its backup of 13 December
    holds one account and no gardens.
 
