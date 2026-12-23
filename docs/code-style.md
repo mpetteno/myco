@@ -361,8 +361,11 @@ not add them. [lint: `file-layout/blank-lines`, which fixes it]
   focus goes to the first field in error, whose error the person is told;
   only when the app marked none, to the first field the browser would
   refuse (the two differ where the app snaps a size to its grid). Only what no single field explains
-  is an `ErrorText` beside the button. [`fields.test.mjs`,
-  `number-wheel.test.mjs`, `date-field.test.mjs`]
+  is an `ErrorText` beside the button. A number that is taken at each key, with
+  no submit, is a `LiveNumberField`: it keeps the text being typed and shows its
+  error once the field is left. A button that belongs to one field goes in as
+  `after`. [`fields.test.mjs`, `number-wheel.test.mjs`, `date-field.test.mjs`,
+  `live-number-field.test.mjs`]
 - A select that offers a list of the app's values takes the list as `values`
   and its handler as `onChoose`, both or neither: the handler gets a value of
   the list, typed, and is not called for anything else, so no screen casts

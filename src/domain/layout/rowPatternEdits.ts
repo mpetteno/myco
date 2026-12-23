@@ -10,6 +10,7 @@ import type { Message } from '@/shared/i18n/i18n';
 import { copyAreaPlan, MAX_AREAS } from './areaPlan';
 import type { AreaPlan, PlanArea, PatternRowArea } from './areaPlan';
 import { validateAreaPlan } from './areaPlanValidation';
+import { FALLBACK_ROW_SPACING_CM } from './areaRows';
 import { GRID_SIZE_CM, halfOnGridCm } from './garden';
 import type { SizeCm } from './garden';
 import type { RowPattern, RowComponent } from './rowPattern';
@@ -38,7 +39,8 @@ export function changeRowPattern(
   return replaceArea(plan, {
     ...current,
     pattern,
-    ...(old.kind === 'single' && kind !== 'single' ? { rowSpacingCm: 0 } : {}),
+    ...(old.kind === 'single' ? { rowSpacingCm: 0 } : {}),
+    ...(pattern.kind === 'single' ? rowSpacingKept(current, pattern) : {}),
   });
 }
 
@@ -90,6 +92,12 @@ export function splitPlanArea(
     ? { error: { key: 'planting.validation.splitFit', values: { error } } }
     : { plan: next, selectedId: second.id };
 }
+
+// A new mixture asks for its row distance; one crop with none left takes the crop's own, as its
+// field is hidden while the number of rows is given.
+const rowSpacingKept = ({ rowSpacingCm }: PatternRowArea, { crop }: { readonly crop: RowComponent['crop'] }) => ({
+  rowSpacingCm: rowSpacingCm > 0 ? rowSpacingCm : (crop.rowSpacingCm ?? FALLBACK_ROW_SPACING_CM),
+});
 
 const blank = (first: RowComponent): RowComponent => ({
   id: crypto.randomUUID(),

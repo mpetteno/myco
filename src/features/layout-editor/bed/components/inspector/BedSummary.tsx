@@ -65,7 +65,7 @@ export function BedSummary({ bed, plan, removeDisabled, onRemoveAll }: Props) {
         </div>
       </dl>
       {!areaPlan.areas.length && <p>{t('editor.noAreas')}</p>}
-      <ErrorText role="status">
+      <ErrorText role="alert">
         {validationError &&
           (fieldProblem
             ? t('editor.invalidQuantitiesField', {

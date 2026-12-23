@@ -64,7 +64,9 @@ function rowProblems(area: PatternRowArea): AreaFieldProblem[] {
   const problems: AreaFieldProblem[] = [];
   if (rowCount !== null && !(Number.isSafeInteger(rowCount) && rowCount >= 1 && rowCount <= MAX_AREA_ROWS))
     problems.push({ field: 'rowCount', error: { key: 'editor.rowCountInvalid', values: { maximum: MAX_AREA_ROWS } } });
-  if (!(rowSpacingCm > 0)) problems.push({ field: 'rowSpacing', error: distanceNeeded });
+  // One crop in a given number of rows has no field for the row distance.
+  if ((area.pattern.kind !== 'single' || rowCount === null) && !(rowSpacingCm > 0))
+    problems.push({ field: 'rowSpacing', error: distanceNeeded });
   for (const { id, crop, plantSpacingCm } of patternComponents(area.pattern)) {
     if (!crop.id) problems.push({ field: 'crop', part: id, error: cropNeeded });
     if (!(plantSpacingCm > 0)) problems.push({ field: 'plantSpacing', part: id, error: distanceNeeded });

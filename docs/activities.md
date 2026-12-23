@@ -71,7 +71,9 @@ When the calendar refuses one of the activities, Plan names it and opens it. Whe
 someone else changed the plan or its garden since you opened it, **Reload plan**
 reads it again and puts back what you typed. An activity that they scheduled or
 removed is not brought back, even if you were changing it. Removals, seedbed
-choices and changes to scheduled transplants that you did not save are undone.
+choices and changes to scheduled transplants that you did not save are undone. A
+sowing refused for that reason offers **Reload plan** in its own dialog, which
+opens again with the number you typed.
 
 Recording the whole draft makes that draft version read-only in Plan.
 Editing the layout creates a new draft version that you can plan again.

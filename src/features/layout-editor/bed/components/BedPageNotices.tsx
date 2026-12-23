@@ -2,7 +2,6 @@ import type { ReactNode } from 'react';
 
 import type { BedCatalogues, BedLeave, BedPlanView } from '@/features/layout-editor/bed/hooks/useBedEditor';
 import type { BedMessage } from '@/features/layout-editor/bed/hooks/useBedShortcuts';
-import { bedPlanReasons } from '@/features/layout-editor/bed/utils/bedPlanReasons';
 import { fieldProblemName } from '@/features/layout-editor/bed/utils/fieldProblemNames';
 import { messageText } from '@/shared/i18n/i18n';
 import type { Translator } from '@/shared/i18n/i18n';
@@ -15,13 +14,15 @@ type Props = {
   leave: BedLeave;
   catalogues: BedCatalogues;
   plan: BedPlanView;
+  /** Why the plan is not saved, as far as no field on the screen says it. */
+  reasons: readonly string[];
 };
 
 /**
  * The messages over the bed editor's canvas: the garden's feedback, what a shortcut did, the
  * question before leaving an unsaved plan, and why the plan cannot be saved.
  */
-export function BedPageNotices({ feedback, message, leave, catalogues, plan }: Props) {
+export function BedPageNotices({ feedback, message, leave, catalogues, plan, reasons }: Props) {
   const { t } = useI18n();
   return (
     <div className="pointer-events-none absolute inset-x-2 top-2 z-30 max-h-[70%] space-y-2 overflow-y-auto [&>*]:pointer-events-auto [&>*]:rounded-lg [&>*]:shadow-lg">
@@ -39,7 +40,7 @@ export function BedPageNotices({ feedback, message, leave, catalogues, plan }: P
           aria-label={t('editor.unappliedChanges')}
           className="shrink-0 space-y-2 border-b border-amber-300 bg-amber-50 p-3 text-sm dark:border-amber-900 dark:bg-amber-950"
         >
-          <p>{leaveHelp(plan, t)}</p>
+          <p>{leaveHelp(plan, reasons, t)}</p>
           <div className="grid gap-2 sm:grid-cols-2">
             <Button variant="secondary" onClick={leave.discard}>
               {t('editor.discardReturn')}
@@ -70,7 +71,7 @@ export function BedPageNotices({ feedback, message, leave, catalogues, plan }: P
             )}
           </p>
         )}
-        {bedPlanReasons(plan).map((reason) => (
+        {reasons.map((reason) => (
           <p key={reason}>{reason}</p>
         ))}
       </div>
@@ -79,9 +80,9 @@ export function BedPageNotices({ feedback, message, leave, catalogues, plan }: P
 }
 
 // What to correct before going back: the field that is wrong, or why the plan is not saved.
-function leaveHelp(plan: BedPlanView, t: Translator): string {
+function leaveHelp(plan: BedPlanView, reasons: readonly string[], t: Translator): string {
   const { fieldProblem: problem, areaPlan } = plan;
-  if (!problem) return t('editor.leaveHelp', { reason: bedPlanReasons(plan).join(' ') });
+  if (!problem) return t('editor.leaveHelp', { reason: reasons.join(' ') });
   return t('editor.leaveFieldHelp', {
     area: areaPlan.areas.indexOf(problem.area) + 1,
     field: messageText(t, fieldProblemName(problem)),

@@ -50,6 +50,8 @@ export type BedPanelView = {
   /** The inspector's own open state: undefined follows the screen width. */
   readonly open: boolean | undefined;
   readonly adviceOpen: boolean;
+  /** Whether the selected area's fields are on the screen. */
+  readonly fieldsShown: boolean;
   /** Whether a phone shows the selected area's fields in place of the bed. */
   readonly editingArea: boolean;
   readonly settingsOpen: boolean;
@@ -80,12 +82,14 @@ export function bedPanelView(panel: BedPanel, screen: BedPanelScreen): BedPanelV
   const inspectorOpen = panel.shown === 'width' ? wide : panel.shown === 'open';
   const shown = inspectorOpen && !historyOpen;
   const adviceOpen = shown && tool === 'suggestions';
-  const editingArea = phoneLayout && shown && tool === 'area';
+  const fieldsShown = shown && tool === 'area';
+  const editingArea = phoneLayout && fieldsShown;
   return {
     tool,
     inspectorOpen,
     open: panel.shown === 'width' ? undefined : panel.shown === 'open',
     adviceOpen,
+    fieldsShown,
     editingArea,
     settingsOpen: shown && tool === 'bed',
     editAreaShown: selected && ((phoneLayout && !editingArea) || adviceOpen || historyOpen),

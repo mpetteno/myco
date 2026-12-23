@@ -38,6 +38,7 @@ import type { BedPlanEvent, BedPlanState, HistoryDirection } from '@/features/la
 import { useGardenCropColors } from '@/features/layout-editor/planting/hooks/CropColorIndexContext';
 import { errorText, invalidError } from '@/shared/errors/dataError';
 import type { DataError } from '@/shared/errors/dataError';
+import { useChanged } from '@/shared/hooks/useChanged';
 import { messageText } from '@/shared/i18n/i18n';
 import type { Message } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
@@ -206,6 +207,8 @@ export function useBedEditor({
   const sources = { catalogue, mixtures, bed };
   const changes = useAreaChanges({ plan, selected, send, sources, loading, suggestionComponentId });
   const layers = useMulchLayers({ selected, mulchCatalogue, updateArea: changes.updateArea });
+  // Corrected or undone meanwhile: nothing is left to ask about, nor later unless Back is pressed again.
+  if (useChanged([dirty]) && !dirty && leave.confirmLeave) leave.dismissPrompt();
   // An unsaved plan makes closing the tab ask first.
   useEffect(() => {
     if (!dirty) return;

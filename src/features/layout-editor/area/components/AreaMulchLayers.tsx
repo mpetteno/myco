@@ -1,8 +1,12 @@
+import { useState } from 'react';
+
 import type { MulchCatalogue } from '@/domain/catalogue/mulchCatalogue';
 import type { PlanArea } from '@/domain/layout/areaPlan';
 import { availableMaterials, MAX_MULCH_LAYERS } from '@/domain/layout/mulchPlan';
+import { areaFieldProblems } from '@/domain/layout/planFieldProblems';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import type { MulchLayerActions } from '@/features/layout-editor/bed/hooks/useMulchLayers';
+import { useChanged } from '@/shared/hooks/useChanged';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { dividedSection } from '@/shared/ui/classNames';
@@ -27,8 +31,18 @@ export function AreaMulchLayers({ area, catalogue, loading, actions }: Props) {
   const materials = [...available.values()]
     .map((type) => ({ id: type.id, name: display.material(type, { captured: false }) }))
     .sort((a, b) => a.name.localeCompare(b.name, locale));
+  // A layer to correct opens the part it is in; closing it is up to the person.
+  const invalid = areaFieldProblems(area).some(({ field }) => field === 'mulchDepth' || field === 'mulchWeight');
+  const [open, setOpen] = useState(invalid);
+  if (useChanged([invalid]) && invalid) setOpen(true);
   return (
-    <details id={controlsId} aria-label={t('editor.mulchArea')} className={dividedSection}>
+    <details
+      id={controlsId}
+      aria-label={t('editor.mulchArea')}
+      className={dividedSection}
+      open={open}
+      onToggle={(event) => setOpen(event.currentTarget.open)}
+    >
       <summary className="min-h-11 cursor-pointer py-3 text-sm font-semibold">
         {t('editor.mulchLayers', { count: area.mulch.length })}
       </summary>

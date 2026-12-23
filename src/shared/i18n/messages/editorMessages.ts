@@ -200,6 +200,7 @@ export const editorMessages = {
   'editor.keepEditing': 'Keep editing',
   'editor.leaveHelp':
     'These changes cannot be saved. {reason} Fix it, or discard the changes to this bed. Your last valid plan is saved.',
+  'editor.fieldNotSaved': 'Area {area} has a value that cannot be saved: {field}.',
   'editor.leaveFieldHelp':
     'Area {area} has a value that cannot be saved: {field}. Fix it, or discard the changes to this bed. Your last valid plan is saved.',
   'editor.fieldOf': '{owner}, {field}',
@@ -518,6 +519,7 @@ export const italianEditorMessages: Record<keyof typeof editorMessages, string> 
   'editor.keepEditing': 'Continua a modificare',
   'editor.leaveHelp':
     'Queste modifiche non si possono salvare. {reason} Correggi il problema, oppure scarta le modifiche a questa proda. L’ultimo piano valido è salvato.',
+  'editor.fieldNotSaved': 'L’area {area} ha un valore che non si può salvare: {field}.',
   'editor.leaveFieldHelp':
     'L’area {area} ha un valore che non si può salvare: {field}. Correggilo, oppure scarta le modifiche a questa proda. L’ultimo piano valido è salvato.',
   'editor.fieldOf': '{owner}, {field}',

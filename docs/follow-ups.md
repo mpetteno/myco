@@ -396,7 +396,6 @@ The review of the part (18 December; four readers, each finding checked by a sec
 - **Two stand-ins were kinder than the database**: the correction's replayed a refused attempt as a success, the note's replayed by id whatever it carried; and the transplant revision spent a lost answer meant for work done.
 - **A line reference** of the workspace item named a line that had moved.
 
-
 ### Part 6g, done: the workspace's drafts through a query
 
 On the branch `stage/6g-workspace-drafts` (18 December), each new behaviour and each new check from a failing test. It brought the counts down: raw setters on `workspaceTypes.ts` 13 to 6, and two hooks fewer on the setter hooks list (`useDraftList`, `useDraftSelection`); components over the props budget 23 to 22 (lint 279 warnings to 278). What it built, and where it is described:
@@ -1428,17 +1427,7 @@ Removals follow one rule: layout edits, where Undo already exists, remove at onc
 
 ### Fields and photos
 
-- **Fields do not show their errors, yet the leave prompt says "Fix the highlighted fields".** `aria-invalid` is set in only five components (mulch layers, plant clearances, garden size, composter coverage, amendment amounts). Density, row count, row spacing, plant spacing, the crop selects and the bed form are never marked, while the prompt in both languages points at highlighted fields. Create garden shows one message for three fields, with the 5 cm hint far from Width and Length. Example: set an area's density to 0, or empty its row spacing, and press Back: nothing looks different. Where: `src/shared/i18n/messages/editorMessages.ts:198`, `src/shared/i18n/messages/editorMessages.ts:509`, `src/features/layout-editor/area/components/BroadcastFields.tsx:83`, `src/features/layout-editor/planting/components/RowLayoutFields.tsx:44`, `src/features/layout-editor/area/components/MulchLayerFields.tsx:73`, `src/domain/layout/areaPlanValidation.ts:74`, `src/features/gardens/components/GardenCreateForm.tsx:45`, `src/features/gardens/components/GardenCreateForm.tsx:94`. Action: feed the `hint` and `error` props of the Stage 5 fields from the same validation result that blocks the save, on every screen named here. On submit, focus the first field in error and name it in the message ("Width must be at least 5 cm"). Put the 5 cm hint under Width and Length. Until a screen is moved, reword its prompt to name the place ("Area 2 has a value that cannot be saved"). First test: in the bed editor UI test, density 0 marks the density field invalid and the prompt names it. Size: M.
-
-- **On phones, the reason a bed plan is not saved hides behind the full-screen inspector.** Area-plan validation messages, draft errors and the "Copy area" message appear only as a banner above the canvas, behind the inspector sheet on a phone; on desktop the banner is an alert that fires on every keystroke while a value is briefly invalid. A few messages already show inside the panel. Where: `src/features/layout-editor/bed/components/BedPageNotices.tsx:49`, `src/shared/ui/EditorSidebar.tsx:70`, `src/features/layout-editor/bed/components/inspector/BedSummary.tsx:65`, `src/features/layout-editor/planting/components/RowPatternFields.tsx:127`, `src/features/layout-editor/planting/components/SingleCropRowFields.tsx:79`. Action: show each field's error under the field inside the sheet (with the item above); keep the page banner for errors not about one field, as a polite status, not an alert. Check first: a browser at phone width. Size: M.
-
 - **A refused photo repeats the help text.** The field takes any image up to 50 MB and `preparePhoto.ts` checks the shrunk file, but on refusal the help text only turns red with an alert role, and "Clear file error" reads as technical. Where: `src/shared/photos/PhotoField.tsx`, `src/shared/i18n/messages/photoMessages.ts` (`photo.help`, `photo.clearError`). Action: write a refusal that names the problem (not an image, or too large), and rename the button "Choose another photo". Check first: an iPhone, with a HEIC photo and a very large one. Size: S.
-
-- **The position and size form.**
-
-  | Where | Today | Action |
-  | --- | --- | --- |
-  | `src/shared/ui/GeometryForm.tsx:55`, `src/shared/ui/GeometryForm.tsx:75`, `src/shared/ui/GeometryForm.tsx:82`, `src/shared/i18n/messages/editorMessages.ts:181`, `src/domain/layout/garden.ts:40` | The position and size form shows one message for every field, says "Position updated." after "Update area bounds", draws its own disclosure without a chevron, and refuses sizes that are not multiples of 5 cm while Create garden rounds them. | Mark and name the field at fault; say "Position and size updated" for bounds; build on `Disclosure`; round to 5 cm in both forms. |
 
 ### Part 8b, done: the planner and the calendars
 
@@ -1496,8 +1485,6 @@ The browser check found that Escape on a question asked over a dialog closed the
 
 | Where | Today | Action |
 | --- | --- | --- |
-| `src/features/layout-editor/planting/components/RowLayoutFields.tsx:44`, `src/features/layout-editor/planting/components/RowLayoutFields.tsx:63`, `docs/mixed-crop-planting.md:148` | "Automatic" row count is reached only by emptying the field; Reset sets 2 rows, and the guide speaks of "choosing Automatic". | Reset returns to Automatic and says so; or an explicit Automatic option. |
-| `src/features/layout-editor/planting/components/PatternComponentFields.tsx:36`, `src/features/layout-editor/planting/components/InRowSequenceFields.tsx:47` | Pattern entries are numbered ("Sequence entry 1") while the example above uses letters ("A: Carrot"). | Letters in both places. |
 | `src/features/gardens/components/GardenSaveFeedback.tsx:28`, `src/shared/i18n/messages/editorMessages.ts:233` | The save-conflict banner offers two discard buttons that differ only in their last words ("…reload saved garden", "…reload gardens"). | With the conflict lock of Stage 5 and 6: one primary "Reload the saved garden", and "Back to gardens" as a secondary link. |
 | `src/features/garden-workspace/components/header/WorkspacePageHeader.tsx:72`, `src/features/garden-workspace/utils/workspaceHeaderText.ts:91` | The Notes button is greyed out with no reason when the work failed to load. | Keep the short disabled states during loads; when the work failed to load, say why next to the button. |
 | `src/shared/keyboard/useEditorShortcuts.ts:45`, `src/features/guide/utils/guideContent.en.ts:246`, `src/shared/ui/EditHistoryActions.tsx:9` | Cmd+Y on a Mac is taken for Redo (Chrome and Safari use it for History); the Undo and Redo tooltips show no keys. | Accept Y with Ctrl only; show the keys in the tooltips; correct the guide. |
@@ -1523,7 +1510,6 @@ The browser check found that Escape on a question asked over a dialog closed the
 - **Visible labels differ from the names that screen readers and voice control use.** The bed toolbar shows "Advice" but is named "Suggestions"; "↑ Higher" and "↓ Lower" are named "Move layer N up/down", "Earlier" and "Later" "Move entry N earlier/later". A voice-control user who says "click Advice" gets nothing (WCAG 2.5.3). Where: `src/features/layout-editor/bed/components/inspector/BedEditorToolbar.tsx:61`, `src/shared/i18n/messages/editorMessages.ts:96`. Action: start each accessible name with the visible word ("Advice", "Higher: move layer 2 up"), or drop the label and add the extra words as visually hidden text. Write the three toolbar buttons out instead of building them from a list with an empty entry. Update the tests that look buttons up by "Suggestions". Size: S.
 
 - **Selecting a bed or area with the keyboard is not announced.** The area canvas never names the selection; the garden canvas only changes the label of the region that has focus, which most screen readers do not read again. Where: `src/features/layout-editor/area/components/AreaPlanCanvas.tsx:139`, `src/features/layout-editor/garden/components/GardenCanvas.tsx:127`. Action: a polite live region next to each canvas ("Area 2 selected: Carrots, 3 rows"), with the count worded in the message (`{count:row|rows}`). Check first: VoiceOver and NVDA. Size: M.
-
 
 - **Smaller accessibility problems.**
 
@@ -1784,4 +1770,3 @@ In order. Each part starts with what needs deciding or checking.
 - Stage 1's smoke tests and the release smoke checks pass, on a computer and on a phone.
 - The catalogue counts equal the export's, import is off in production, and Catalogue → Data shows export only.
 - `npx wrangler deploy --dry-run` is clean, and the site serves the new version.
-

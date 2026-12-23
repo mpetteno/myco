@@ -19,6 +19,7 @@ import { useBedShortcuts } from '@/features/layout-editor/bed/hooks/useBedShortc
 import type { BedAdvicePlanning, BedPageInput } from '@/features/layout-editor/bed/types/bedPage';
 import { saveBedDetails } from '@/features/layout-editor/bed/utils/bedDetails';
 import type { BedEditorTool } from '@/features/layout-editor/bed/utils/bedPanel';
+import { bedPlanReasons } from '@/features/layout-editor/bed/utils/bedPlanReasons';
 import { useChanged } from '@/shared/hooks/useChanged';
 import { usePhoneLayout } from '@/shared/hooks/usePhoneLayout';
 import { useWideLayout } from '@/shared/hooks/useWideLayout';
@@ -59,8 +60,9 @@ export type BedInspectorPanel = {
   readonly recordsRevision: string | undefined;
   /** Goes up each time the focus goes to the first value to correct. */
   readonly corrections: number;
-  /** What a copy or paste left to say, which a phone's panel covers. */
-  readonly message: string;
+  /** What a copy or paste left to say, and why the plan is not saved, which a phone's panel covers. */
+  readonly message: BedMessage;
+  readonly reasons: readonly string[];
 };
 
 /** The bed's own settings: saving, placing, copying and deleting it. */
@@ -87,6 +89,8 @@ export type BedAreaTools = {
 export type BedPageModel = BedPlanEditor & {
   readonly tools: BedPageTools;
   readonly message: BedMessage;
+  /** Why the plan is not saved, as far as no field on the screen says it. */
+  readonly reasons: readonly string[];
   /** Whether the bed may change: the garden allows it and the editor is not leaving. */
   readonly canEdit: boolean;
   /** The toolbar waits while the editor leaves or a workflow runs. */
@@ -153,6 +157,7 @@ export function useBedPage({ bed, garden, host, frame, actions }: BedPageInput):
     canEdit,
     canRemove: !historyOpen,
   });
+  const reasons = bedPlanReasons(plan, tools.fieldsShown ? plan.selected : undefined, t);
   const covered = !active || historyOpen || destination !== 'gardens';
   if (useChanged([active, historyOpen, destination]) && covered) act.setResizing(false);
   useImperativeHandle(frame.handle, () => ({ unsaved: () => plan.dirty }));
@@ -162,12 +167,15 @@ export function useBedPage({ bed, garden, host, frame, actions }: BedPageInput):
       ...leave,
       keepEditing: () => {
         leave.keepEditing();
-        if (plan.fieldProblem) tools.correctArea(plan.fieldProblem.area.id);
+        const areaId = plan.fieldProblem?.area.id;
+        // The bed's settings may hold changes of their own, which going to the area would drop.
+        if (areaId) navigation.requestLeave(() => tools.correctArea(areaId));
       },
     },
     history: { ...history, canUndo: history.canUndo && canEdit, canRedo: history.canRedo && canEdit },
     tools,
     message: shortcuts.message,
+    reasons,
     canEdit,
     toolDisabled: leave.leaving || workflowBusy,
     historyOpen,
@@ -194,7 +202,8 @@ export function useBedPage({ bed, garden, host, frame, actions }: BedPageInput):
       planning: host.planning,
       recordsRevision: host.recordsRevision,
       corrections: tools.corrections,
-      message: shortcuts.message.text,
+      message: shortcuts.message,
+      reasons,
     },
     settings: {
       saveDetails: (details) =>

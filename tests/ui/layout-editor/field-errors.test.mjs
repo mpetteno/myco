@@ -214,7 +214,7 @@ const twoAreas = () => areaPlan(rows({ widthCm: 50, rowCount: 1 }), broadcast({ 
 const panelNotes = () =>
   [...document.querySelectorAll('dialog[open] [role="status"]')].map((item) => item.textContent).join(' ');
 
-test('a value to correct in an area that is not open is named by the notice', { todo: 'red: silent' }, async () => {
+test('a value to correct in an area that is not open is named by the notice', async () => {
   await openBed({ ...bed, areaPlan: twoAreas() });
   await selectArea('area-b');
   await typeIn('broadcast-density', '0');
@@ -228,7 +228,7 @@ test('a value to correct in an area that is not open is named by the notice', { 
   assert.equal(notice().textContent, '', 'its field says it again');
 });
 
-test('on a phone the notice names the value once its fields are closed', { todo: 'red: silent' }, async (t) => {
+test('on a phone the notice names the value once its fields are closed', async (t) => {
   t.after(emulatePhone());
   await openRows({ selectArea: false });
   await selectArea('area-a');
@@ -240,17 +240,18 @@ test('on a phone the notice names the value once its fields are closed', { todo:
   assert.equal(notice().textContent, 'Area 1 has a value that cannot be saved: Between plants in a row.');
 });
 
-test('back to one crop from a new mixture can be saved', { todo: 'red: no row distance' }, async () => {
+test('back to one crop from a new mixture can be saved', async () => {
   await openRows(mixedOptions());
   await choose('row-pattern', 'alternating');
   await choose('row-pattern', 'single');
   await click('Use selected crop');
   assert.ok(currentArea().rowSpacingCm > 0);
-  assert.equal(latestPlan().areas[0].pattern.kind, 'single');
   assert.equal(notice().textContent, '');
+  await type('planting-plant-spacing', '25');
+  assert.equal(latestPlan().areas[0].pattern.plantSpacingCm, 25);
 });
 
-test('a mulch layer to correct opens the part it is in', { todo: 'red: closed' }, async () => {
+test('a mulch layer to correct opens the part it is in', async () => {
   const layer = { id: 'layer-1', material: { ...straw, estimateMode: 'bulk' }, depthCm: 5 };
   await openBed({ ...bed, areaPlan: areaPlan(rows({ mulch: [layer] })) });
   const part = () => document.getElementById('mulch-depth-layer-1').closest('details');
@@ -264,7 +265,7 @@ test('a mulch layer to correct opens the part it is in', { todo: 'red: closed' }
   assert.equal(markedWrong('mulch-depth-layer-1'), true);
 });
 
-test('Keep editing asks before it drops what the bed settings hold', { todo: 'red: dropped' }, async () => {
+test('Keep editing asks before it drops what the bed settings hold', async () => {
   await openRows();
   await typeIn('planting-plant-spacing', '');
   await leaveField();
@@ -277,7 +278,7 @@ test('Keep editing asks before it drops what the bed settings hold', { todo: 're
   assert.equal(document.getElementById('bed-name').value, 'Kitchen herbs');
 });
 
-test('on a phone what a copy said can be dismissed in the panel', { todo: 'red: stuck' }, async (t) => {
+test('on a phone what a copy said can be dismissed in the panel', async (t) => {
   t.after(emulatePhone());
   await openRows({ selectArea: false });
   await selectArea('area-a');
@@ -290,7 +291,7 @@ test('on a phone what a copy said can be dismissed in the panel', { todo: 'red: 
   assert.doesNotMatch(panelNotes(), /Copied/);
 });
 
-test('the question before going back closes once the value is corrected', { todo: 'red: stays' }, async () => {
+test('the question before going back closes once the value is corrected', async () => {
   await openRows();
   await typeIn('planting-plant-spacing', '');
   await leaveField();

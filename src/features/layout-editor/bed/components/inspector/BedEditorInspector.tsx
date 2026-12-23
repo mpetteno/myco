@@ -10,7 +10,6 @@ import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCat
 import { AreaFields } from '@/features/layout-editor/area/components/AreaFields';
 import type { BedCatalogues, BedPlanActions, BedPlanView } from '@/features/layout-editor/bed/hooks/useBedEditor';
 import type { BedAreaTools, BedInspectorPanel, BedSettingsTool } from '@/features/layout-editor/bed/hooks/useBedPage';
-import { bedPlanReasons } from '@/features/layout-editor/bed/utils/bedPlanReasons';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { useFieldPrefix } from '@/shared/ui/FieldScope';
@@ -75,7 +74,7 @@ export function BedEditorInspector({
       onClose={panel.close}
       phoneBackLabel={t('editor.backBed')}
     >
-      <PhoneBedNotice reasons={bedPlanReasons(plan)} message={panel.message} />
+      <PhoneBedNotice reasons={panel.reasons} message={panel.message} />
       {/* A field reached with the keyboard stops below the notice that stays in view, not under it. */}
       <fieldset
         ref={fields}
