@@ -43,7 +43,6 @@ Small additions to the product, not faults.
 | --- | --- | --- |
 | A list of the keyboard shortcuts, opened with "?" | The tooltips of Undo and Redo name their keys already; the rest is in Help | S |
 | "Today's work" in the app menu | An entry that opens today's and overdue work of the open garden, as phones have in Activities | M |
-| One search for a crop and its cultivar | One field that searches both, by family, in place of `CropCultivarFields.tsx`, of which eight pattern entries can mean 32 | L |
 | Moving with the keyboard and a trackpad | Shift and arrows to pan, + and - to zoom, Alt and arrows to move a bed by 5 cm; two fingers pan and a pinch zooms | M |
 
 ## Tidying inside the five screens
@@ -66,7 +65,7 @@ its screen is changed for another reason.
 - **Effects that tell a parent what is on the screen:** `useEditorReturn.ts`,
   `useGardenNotes.ts` and `useGardenEditor.ts`. Comments in the last two say
   why each stays.
-- **Parts drawn by hand:** 24 files with a `<button>`, 18 with a `<details>`
+- **Parts drawn by hand:** 23 files with a `<button>`, 18 with a `<details>`
   and 30 with a status line of their own (`tests/architecture/kit.test.mjs`).
 - **Setters handed out by hooks:** 8 hooks and one type
   (`tests/architecture/setters.test.mjs`), and 5 functions the React Compiler

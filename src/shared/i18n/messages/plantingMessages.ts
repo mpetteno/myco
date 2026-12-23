@@ -4,13 +4,9 @@
  */
 
 export const plantingMessages = {
-  'planting.filterFamily': 'Filter by family',
+  'planting.cropOrCultivar': 'Crop or cultivar',
   'planting.searchCropsCultivars': 'Search crops and cultivars',
-  'planting.allFamilies': 'All families',
-  'planting.chooseFilteredCrop': 'Choose a crop in this family',
   'planting.noCrops': 'No crops are available in the catalogue.',
-  'planting.noFamilyCrops': 'No crops in this family.',
-  'planting.currentOutsideFilter': 'Current planting: {name}. Choose a crop to replace it.',
   'planting.savedReference': '{name} (saved reference)',
   'planting.validation.invalidPlan': 'Invalid area plan.',
   'planting.validation.areaFields': 'Check area names, dimensions, purpose and grid positions.',
@@ -62,13 +58,9 @@ export const plantingMessages = {
 } as const;
 
 export const italianPlantingMessages: Record<keyof typeof plantingMessages, string> = {
-  'planting.filterFamily': 'Filtra per famiglia',
+  'planting.cropOrCultivar': 'Coltura o varietà',
   'planting.searchCropsCultivars': 'Cerca colture e varietà',
-  'planting.allFamilies': 'Tutte le famiglie',
-  'planting.chooseFilteredCrop': 'Scegli una coltura di questa famiglia',
   'planting.noCrops': 'Nessuna coltura disponibile nel catalogo.',
-  'planting.noFamilyCrops': 'Nessuna coltura in questa famiglia.',
-  'planting.currentOutsideFilter': 'Impianto attuale: {name}. Scegli una coltura per sostituirlo.',
   'planting.savedReference': '{name} (riferimento salvato)',
   'planting.validation.invalidPlan': 'Piano delle aree non valido.',
   'planting.validation.areaFields': 'Controlla nomi, dimensioni, finalità e posizioni delle aree sulla griglia.',

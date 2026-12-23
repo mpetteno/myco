@@ -5,7 +5,7 @@ import { cropSelectionKey } from '@/domain/layout/cropSnapshot';
 import type { CropSnapshot } from '@/domain/layout/cropSnapshot';
 import { MAX_MANUAL_SEEDS } from '@/domain/seedbed/seedbed';
 import type { ManualSowing, SeedbedCrop } from '@/domain/seedbed/seedbed';
-import { CropCultivarFields } from '@/features/catalogue/plants/components/CropCultivarFields';
+import { CropPickerField } from '@/features/catalogue/plants/components/CropPickerField';
 import { useSowingCatalogue } from '@/features/seedbed/hooks/useSowingCatalogue';
 import type { SowingFailure, TypedSowing } from '@/features/seedbed/types/typedSowing';
 import { useI18n } from '@/shared/i18n/I18nProvider';
@@ -71,7 +71,7 @@ export function ManualSowingForm({ opened, groups, disabled, failure, onCancel, 
       <form ref={form} onSubmit={submit} className="space-y-4">
         {!group &&
           (catalogue ? (
-            <CropCultivarFields catalogue={catalogue} crop={crop} onCrop={choose} idPrefix="seedbed" />
+            <CropPickerField catalogue={catalogue} crop={crop} onCrop={choose} idPrefix="seedbed" />
           ) : (
             <CatalogueStatus failed={catalogue === null} retry={retry} />
           ))}

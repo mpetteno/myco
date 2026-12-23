@@ -11,6 +11,7 @@ import {
   seedTranslations,
   setRoot,
   unmount,
+  cropOptions,
 } from '../../support/ui/dom.mjs';
 
 const m = await loadModule('tests/ui/catalogue/translation-modules.ts', 'translation', {
@@ -190,7 +191,7 @@ async function render(locale = 'it', extras = {}) {
               },
               onCancel: () => {},
             }),
-            h(m.CropCultivarFields, { catalogue, crop: snapshot, onCrop: () => {} }),
+            h(m.CropPickerField, { catalogue, crop: snapshot, onCrop: () => {} }),
             h(Probe),
           ),
         ),
@@ -239,8 +240,12 @@ test('translated choices and saved references preserve canonical snapshots and d
   const before = structuredClone(catalogue),
     saved = structuredClone(snapshot);
   await render();
-  assert.equal(document.getElementById('planting-crop').selectedOptions[0].textContent, 'Carota');
-  assert.equal(document.getElementById('planting-family').options[1].textContent, 'Apiacee');
+  assert.equal(document.getElementById('planting-crop').value, 'Carota');
+  await act(async () => document.getElementById('planting-crop').click());
+  assert.deepEqual(
+    [...cropOptions()[0].children].map((part) => part.textContent),
+    ['Carota', 'Apiacee'],
+  );
   assert.equal(document.getElementById('saved-reference').textContent, 'Carota');
   const text = m.catalogueText(fixture.data, 'it-IT');
   assert.equal(
@@ -281,14 +286,14 @@ test('field language dialogs save both languages atomically, preserve unrelated 
     ],
   );
   assert.equal(fixture.calls[0].args.p_translations[1].fields.notes, 'Nota italiana');
-  assert.equal(document.getElementById('planting-crop').selectedOptions[0].textContent, 'Carota <$&>');
+  assert.equal(document.getElementById('planting-crop').value, 'Carota <$&>');
   assert.equal(document.getElementById('saved-reference').textContent, 'Carota <$&>');
   assert.equal(crop.name, 'Carrot');
   assert.equal(snapshot.name, 'Carrot');
   assert.equal(fixture.canonicalSaves, undefined);
   assert.equal(document.getElementById('catalogue-entry-name').value, 'Carrot');
   await render('en-US');
-  assert.equal(document.getElementById('planting-crop').selectedOptions[0].textContent, 'Custom English');
+  assert.equal(document.getElementById('planting-crop').value, 'Custom English');
   assert.equal(fixture.calls.length, 1);
 });
 
@@ -325,7 +330,7 @@ test('failed and pending field-language saves retain both drafts, block duplicat
     document.querySelector('dialog').textContent,
     /Qualcuno ha modificato questo elemento\. Ricarica e riprova\./,
   );
-  assert.equal(document.getElementById('planting-crop').selectedOptions[0].textContent, 'Carota');
+  assert.equal(document.getElementById('planting-crop').value, 'Carota');
   fixture.error = null;
   fixture.gate = null;
   await click('Ricarica le lingue e scarta le modifiche');
@@ -385,7 +390,7 @@ test('a failed load of the translations leaves original fields intact', async ()
   await render('it', { unread: true });
   await openName();
   assert.match(document.querySelector('dialog').textContent, /Qualcosa è andato storto\. Riprova\./);
-  assert.equal(document.getElementById('planting-crop').selectedOptions[0].textContent, 'Carrot');
+  assert.equal(document.getElementById('planting-crop').value, 'Carrot');
   assert.equal(fixture.calls.length, 0);
 });
 

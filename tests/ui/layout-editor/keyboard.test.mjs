@@ -178,7 +178,7 @@ test('Backspace and Delete remove only the selected area and keep deletion undoa
   await open([{ ...bed, areaPlan: areaPlan(first, second) }]);
   await click('Edit bed');
   await openSelectedArea();
-  const search = document.getElementById('planting-search');
+  const search = document.getElementById('planting-crop');
   assert.ok(search);
   assert.equal((await key('Backspace', {}, search)).defaultPrevented, false);
   for (const modifiers of [{ repeat: true }, { isComposing: true }, { shiftKey: true }, { ctrlKey: true }]) {

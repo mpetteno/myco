@@ -265,3 +265,18 @@ export function emulatePhone() {
     window.matchMedia = previous;
   };
 }
+
+/** The crops and cultivars the open crop field offers. */
+export const cropOptions = () => [...document.querySelectorAll('[role="listbox"] [role="option"]')];
+
+/** Finds `label` ("Tomato", or "San Marzano · Tomato") in the crop field `id` and chooses it. */
+export async function pickCrop(id, label) {
+  const input = document.getElementById(id);
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set.call(input, label);
+    input.dispatchEvent(new window.Event('input', { bubbles: true }));
+  });
+  const option = cropOptions().find((item) => item.firstChild.textContent === label);
+  if (!option) throw new Error(`The crop field ${id} does not offer ${label}`);
+  await act(async () => option.click());
+}

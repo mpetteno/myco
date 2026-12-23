@@ -24,7 +24,6 @@ const rawButtons = [
   'src/features/calendar/components/WorkAgenda.tsx',
   'src/features/canvas/components/CanvasControl.tsx',
   'src/features/catalogue/localization/components/CatalogueLanguageButton.tsx',
-  'src/features/catalogue/plants/components/CropSearchField.tsx',
   'src/features/catalogue/seasonal-guidance/components/CalendarOwnerCard.tsx',
   'src/features/garden-workspace/components/header/WorkspaceDraftButtons.tsx',
   'src/features/garden-workspace/components/header/WorkspaceNotesButton.tsx',

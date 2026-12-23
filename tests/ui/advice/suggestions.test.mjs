@@ -6,7 +6,7 @@ import { areaPlan, rows } from '../../support/fixtures/areas.mjs';
 import { straw } from '../../support/fixtures/mulch.mjs';
 import { patternArea, patternPlan } from '../../support/fixtures/patterns.mjs';
 import { bed, snapshot } from '../../support/fixtures/planting.mjs';
-import { queries } from '../../support/ui/dom.mjs';
+import { queries, pickCrop } from '../../support/ui/dom.mjs';
 import {
   canvasProps,
   act,
@@ -171,7 +171,7 @@ test('whole-bed crop actions update the target draft area while advice keeps its
 
   await selectArea(neighbor.id);
   await click('Edit area');
-  await choose('planting-crop', 'type-b');
+  await pickCrop('planting-crop', 'Type B');
   await click('Advice');
   await choose('bed-advice-area', '');
   const reopened = [...suggestionsPanel().querySelectorAll('details')].find((item) =>
