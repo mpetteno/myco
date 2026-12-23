@@ -81,7 +81,7 @@ test('a closed sheet gives the focus to the element it names, or back to the one
   assert.equal(document.activeElement.id, 'named');
 });
 
-test('Escape on a sheet opened over another closes that one only', { todo: 'red: both' }, async () => {
+test('Escape on a sheet opened over another closes that one only', async () => {
   showOn('wide');
   const closed = [];
   const over = h(m.Sheet, { title: 'Question', onClose: () => closed.push('question') }, 'text');
