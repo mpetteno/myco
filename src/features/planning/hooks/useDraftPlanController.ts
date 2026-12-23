@@ -103,7 +103,10 @@ export function useDraftPlanController({ draft, opened, reload, today }: DraftPl
       garden,
       disabled: plan.disabled,
       save: draftSave.saveSeedbed,
-      failure: { error, reload: outOfDate ? (sowing) => void refresh.reloadPlan(sowing) : undefined },
+      failure: {
+        error: failure ? planFailureText(failure, t, 'planning.planChangedSowing') : '',
+        reload: outOfDate ? (sowing) => void refresh.reloadPlan(sowing) : undefined,
+      },
       typed: typed?.sowing,
     },
     listError: error && !plan.hasRemovals && !plan.pendingRefresh ? error : '',
@@ -155,9 +158,13 @@ function plannerActions(planner: DraftPlanner): PlannerActions {
   };
 }
 
-// A conflict says who has to reload what; the words of any other failure are its own.
-function planFailureText(failure: DataError, t: Translator): string {
-  return failure.messageKey === 'error.conflict' ? t('planning.planChanged') : errorText(failure, t);
+// A conflict says who has to reload what, and what is kept (`changed`); the words of any other failure are its own.
+function planFailureText(
+  failure: DataError,
+  t: Translator,
+  changed: 'planning.planChanged' | 'planning.planChangedSowing' = 'planning.planChanged',
+): string {
+  return failure.messageKey === 'error.conflict' ? t(changed) : errorText(failure, t);
 }
 
 // Why the draft cannot be saved yet, most urgent first: a failed refresh, then an unsaved calendar edit.

@@ -155,7 +155,10 @@ test('a sowing refused because the plan changed reloads it from its own dialog, 
   await submit();
   const inDialog = (label) =>
     [...document.querySelector('dialog[open]').querySelectorAll('button')].find((item) => item.textContent === label);
-  assert.match(document.querySelector('dialog[open]').textContent, /Someone changed this plan/);
+  assert.match(
+    document.querySelector('dialog[open]').textContent,
+    /Reload the plan to go on: the number you typed here stays\./,
+  );
   await act(async () => inDialog('Reload plan').click());
   assert.equal(document.getElementById('seedbed-manual-quantity').value, '9');
   assert.equal(inDialog('Reload plan'), undefined);

@@ -1,3 +1,7 @@
+/*
+ * A sowing typed in its dialog and not saved, which comes back when the plan is read again.
+ */
+
 import type { SeedbedCrop } from '@/domain/seedbed/seedbed';
 
 /** What was typed for a sowing not saved yet: its crop, and the number of seeds as typed. */
