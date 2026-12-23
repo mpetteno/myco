@@ -253,18 +253,22 @@ after(() => {
   cleanupModules();
 });
 
-/** Makes the page a phone's from the next render on; answers how to undo it. */
-export function emulatePhone() {
+function emulateMedia(matches) {
   const previous = window.matchMedia;
-  window.matchMedia = (query) => ({
-    matches: query.startsWith('(max-width: 639px)'),
-    addEventListener() {},
-    removeEventListener() {},
-  });
+  window.matchMedia = (query) => ({ matches: matches(query), addEventListener() {}, removeEventListener() {} });
   return () => {
     window.matchMedia = previous;
   };
 }
+
+/** Makes the page a phone's from the next render on; answers how to undo it. */
+export const emulatePhone = () => emulateMedia((query) => query.startsWith('(max-width: 639px)'));
+
+/**
+ * Makes the page a tablet's, wider than a phone's and narrower than a computer's, from the next
+ * render on: a side panel is closed until it is asked for. Answers how to undo it.
+ */
+export const emulateTablet = () => emulateMedia(() => false);
 
 /** The crops and cultivars the open crop field offers. */
 export const cropOptions = () => [...document.querySelectorAll('[role="listbox"] [role="option"]')];
