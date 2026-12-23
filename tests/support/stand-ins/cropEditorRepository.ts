@@ -30,6 +30,9 @@ export const saveCropEditor: typeof Real.saveCropEditor = async (entry, edit, re
   const mapError = wordedBy(catalogueTexts);
   const row = `crop ${cultivarId ?? cropId}`;
   const content = { entry, edit, photoPath };
+  const refused = data.refusedOnce;
+  delete data.refusedOnce;
+  if (refused) throw mapError(refusal(refused));
   if (replayed(row, requestId, content, mapError)) return written.get(row) as WrittenCrop;
   if ((owner && owner.version !== entryVersion) || (crop && crop.version !== cropVersion))
     throw mapError(refusal('40001'));

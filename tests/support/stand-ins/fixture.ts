@@ -115,6 +115,8 @@ export type StandInFixture = {
   writes?: FixtureWrite[];
   /** The database code a catalogue save is refused with. */
   saveError?: string | null;
+  /** The code the next crop save is refused with before anything is looked at, as by a time limit. */
+  refusedOnce?: string;
   saveWait?: Gate;
   afterCropSave?: (draft: unknown) => void;
   afterMixtureSave?: () => void;

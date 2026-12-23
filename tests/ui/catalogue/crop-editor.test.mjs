@@ -314,3 +314,87 @@ test('every note of a crop is written on several lines', async () => {
   for (const id of ['details-notes', 'depth-seed-notes'])
     assert.equal(document.getElementById(id).tagName, 'TEXTAREA', id);
 });
+
+const red = { todo: 'red: found by the review of part 8h' };
+
+test('what was discarded after a lost answer is not saved with the next change', red, async () => {
+  const data = fixture();
+  data.catalogue.cultivars[0].photoPath = 'catalogue/old';
+  await editCultivar(data);
+  data.losing('saveCrop');
+  await click('Remove photo');
+  await click('Save');
+  assert.match(alertText(), /connection/i);
+  await discardChanges();
+  assert.equal(document.querySelectorAll('form img').length, 0, 'the entry as the first press left it');
+  assert.equal(alertText(), '');
+  await change('details-notes', 'Only this');
+  await click('Save');
+  assert.equal(data.writes.length, 2);
+  assert.equal(data.writes[1].version, 2);
+  assert.equal('photoPath' in data.writes[1], false);
+});
+
+test('a press that never arrived and was discarded is never written', red, async () => {
+  const data = fixture();
+  await editCultivar(data);
+  data.saveWait = async () => {
+    throw { message: 'TypeError: Failed to fetch', code: '' };
+  };
+  await change('details-name', 'Discarded');
+  await click('Save');
+  data.saveWait = undefined;
+  await discardChanges();
+  await change('details-notes', 'Only this');
+  await click('Save');
+  assert.deepEqual(
+    data.writes.map(({ details }) => details.name),
+    ['Crimson Sweet'],
+  );
+});
+
+test('discarding with no connection after a lost answer waits for Refresh saved entry', red, async () => {
+  const data = fixture();
+  await editCultivar(data);
+  data.losing('saveCrop');
+  await change('details-name', 'Mine');
+  await click('Save');
+  data.referenceLoadError = true;
+  await discardChanges();
+  assert.equal(document.getElementById('details-name').disabled, true);
+  data.referenceLoadError = false;
+  await click('Refresh saved entry');
+  assert.equal(document.getElementById('details-name').disabled, false);
+  await change('details-notes', 'Only this');
+  await click('Save');
+  assert.equal(alertText(), '');
+});
+
+test('a press sent again and refused for a passing reason is kept', red, async () => {
+  const data = fixture();
+  await editCrop(data);
+  data.losing('saveCrop');
+  await change('details-name', 'Mine');
+  await click('Save');
+  data.refusedOnce = '57014';
+  await click('Save');
+  assert.notEqual(alertText(), '');
+  assert.doesNotMatch(alertText(), /changed/);
+  await click('Save');
+  assert.equal(alertText(), '');
+  assert.equal(data.writes.length, 1);
+});
+
+test('an entry left after a lost answer opens again as it was saved', red, async () => {
+  const data = fixture();
+  await editCultivar(data);
+  data.losing('saveCrop');
+  await change('details-name', 'Mine');
+  await click('Save');
+  await click('Back to catalogue');
+  await click('Discard and leave');
+  await act(async () => document.querySelector('[data-detail-entry="cultivar"]').click());
+  await change('details-notes', 'Again');
+  await click('Save');
+  assert.equal(alertText(), '');
+});
