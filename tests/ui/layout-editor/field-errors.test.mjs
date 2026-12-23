@@ -8,6 +8,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { areaPlan, broadcast, rows } from '../../support/fixtures/areas.mjs';
+import { straw } from '../../support/fixtures/mulch.mjs';
 import { patternArea, patternPlan } from '../../support/fixtures/patterns.mjs';
 import { bed } from '../../support/fixtures/planting.mjs';
 import {
@@ -206,4 +207,98 @@ test('the bed settings mark only the field that is wrong, and say what they roun
   assert.equal(document.getElementById('bed-length').value, '185');
   assert.match(document.body.textContent, /Saved\. Length rounded to 185 cm\./);
   assert.equal(canvasProps().bed.lengthCm, 185);
+});
+
+const twoAreas = () => areaPlan(rows({ widthCm: 50, rowCount: 1 }), broadcast({ id: 'area-b', xCm: 50, widthCm: 50 }));
+
+const panelNotes = () =>
+  [...document.querySelectorAll('dialog[open] [role="status"]')].map((item) => item.textContent).join(' ');
+
+test('a value to correct in an area that is not open is named by the notice', { todo: 'red: silent' }, async () => {
+  await openBed({ ...bed, areaPlan: twoAreas() });
+  await selectArea('area-b');
+  await typeIn('broadcast-density', '0');
+  await leaveField();
+  assert.equal(notice().textContent, '');
+  await selectArea('area-a');
+  assert.equal(notice().textContent, 'Area 2 has a value that cannot be saved: Sowing density.');
+  await click('Summary');
+  assert.equal(notice().textContent, 'Area 2 has a value that cannot be saved: Sowing density.');
+  await selectArea('area-b');
+  assert.equal(notice().textContent, '', 'its field says it again');
+});
+
+test('on a phone the notice names the value once its fields are closed', { todo: 'red: silent' }, async (t) => {
+  t.after(emulatePhone());
+  await openRows({ selectArea: false });
+  await selectArea('area-a');
+  await click('Edit area');
+  await typeIn('planting-plant-spacing', '');
+  await leaveField();
+  assert.doesNotMatch(panelNotes(), /cannot be saved/);
+  await click('Back to bed');
+  assert.equal(notice().textContent, 'Area 1 has a value that cannot be saved: Between plants in a row.');
+});
+
+test('back to one crop from a new mixture can be saved', { todo: 'red: no row distance' }, async () => {
+  await openRows(mixedOptions());
+  await choose('row-pattern', 'alternating');
+  await choose('row-pattern', 'single');
+  await click('Use selected crop');
+  assert.ok(currentArea().rowSpacingCm > 0);
+  assert.equal(latestPlan().areas[0].pattern.kind, 'single');
+  assert.equal(notice().textContent, '');
+});
+
+test('a mulch layer to correct opens the part it is in', { todo: 'red: closed' }, async () => {
+  const layer = { id: 'layer-1', material: { ...straw, estimateMode: 'bulk' }, depthCm: 5 };
+  await openBed({ ...bed, areaPlan: areaPlan(rows({ mulch: [layer] })) });
+  const part = () => document.getElementById('mulch-depth-layer-1').closest('details');
+  assert.equal(part().open, false);
+  part().open = true;
+  await typeIn('mulch-depth-layer-1', '0');
+  await leaveField();
+  await act(async () => canvasProps().selection.onSelect(null));
+  await selectArea('area-a');
+  assert.equal(part().open, true);
+  assert.equal(markedWrong('mulch-depth-layer-1'), true);
+});
+
+test('Keep editing asks before it drops what the bed settings hold', { todo: 'red: dropped' }, async () => {
+  await openRows();
+  await typeIn('planting-plant-spacing', '');
+  await leaveField();
+  await click('Settings');
+  await type('bed-name', 'Kitchen herbs');
+  await click('Back to garden');
+  await click('Keep editing');
+  assert.equal(document.getElementById('bed-name').value, 'Kitchen herbs');
+  await click('Stay');
+  assert.equal(document.getElementById('bed-name').value, 'Kitchen herbs');
+});
+
+test('on a phone what a copy said can be dismissed in the panel', { todo: 'red: stuck' }, async (t) => {
+  t.after(emulatePhone());
+  await openRows({ selectArea: false });
+  await selectArea('area-a');
+  await click('Edit area');
+  await click('Copy area');
+  assert.match(panelNotes(), /Copied/);
+  const dismiss = [...document.querySelectorAll('dialog[open] button')].find((item) => item.textContent === 'Dismiss');
+  assert.ok(dismiss, 'the panel offers Dismiss');
+  await act(async () => dismiss.click());
+  assert.doesNotMatch(panelNotes(), /Copied/);
+});
+
+test('the question before going back closes once the value is corrected', { todo: 'red: stays' }, async () => {
+  await openRows();
+  await typeIn('planting-plant-spacing', '');
+  await leaveField();
+  await click('Back to garden');
+  await typeIn('planting-plant-spacing', '30');
+  const asking = () => document.querySelector('section[aria-label="Unapplied area changes"]');
+  assert.equal(asking(), null);
+  // Another wrong value asks again only when the person goes back.
+  await typeIn('planting-plant-spacing', '');
+  assert.equal(asking(), null);
 });
