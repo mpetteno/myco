@@ -179,6 +179,19 @@ test('only the listed files put a status or alert role on an element of their ow
   );
 });
 
+test(
+  'no line of text leaves the page while it is empty',
+  { todo: 'red: the kit’s own lines and three others do' },
+  () => {
+    const lines = sourceFiles().filter((path) => readSource(path).includes('empty:hidden'));
+    assert.deepEqual(
+      lines,
+      [],
+      'A screen reader hears a text only when its line was in the page before it: `empty:sr-only` keeps an empty line there, taking no room.',
+    );
+  },
+);
+
 test('no input, select or textarea writes text of 14 px', () => {
   assert.deepEqual(
     found.smallFields,

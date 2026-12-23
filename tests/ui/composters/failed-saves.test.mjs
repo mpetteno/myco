@@ -55,6 +55,18 @@ test('a fill level that fails to save stays chosen and says it was not saved', a
   assert.equal(f().fillReadings?.length ?? 0, 0);
 });
 
+test(
+  'the line that says a fill level was saved is there before it',
+  { todo: 'red: the line comes with its text' },
+  async () => {
+    await openBin();
+    const lines = [...document.querySelectorAll('[role="status"]')];
+    await change(document.getElementById('composter-fill-level'), '60');
+    await click('Save fill level');
+    assert.ok(lines.some((line) => line.isConnected && line.textContent === 'Fill level saved.'));
+  },
+);
+
 test('a fill level refused because the readings changed asks for a refresh', async () => {
   await openBin();
   await change(document.getElementById('composter-fill-level'), '60');

@@ -62,6 +62,23 @@ test('a planner status shown before a language switch shows in the new language'
   assert.match(shown('[role="status"]'), /«Reviewed plan» è in calendario\./);
 });
 
+test(
+  'the lines that say what a change of the plan did are there before it',
+  { todo: 'red: each line comes with its text' },
+  async () => {
+    await open({ records: [] });
+    await editDraft();
+    await click('Plan draft');
+    const lines = visible('[role="status"]');
+    const row = activityRow('Layout work');
+    await choosePlanDate(row, day());
+    await act(async () => rowButton(row, 'Schedule').click());
+    const said = visible('[role="status"]').find((line) => /was scheduled/.test(line.textContent));
+    assert.ok(said, shown('[role="status"]'));
+    assert.ok(lines.includes(said));
+  },
+);
+
 test('a schedule the server refused is sent again as a new request', async () => {
   await open();
   await editDraft();
