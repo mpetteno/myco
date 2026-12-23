@@ -13,6 +13,8 @@ export const authTexts: ErrorTexts = {
   user_already_exists: 'auth.existingUser',
   same_password: 'auth.samePassword',
   weak_password: 'auth.weakPassword',
+  // Only the choice in place of a temporary password can be this late: a change from Account signs in first.
+  reauthentication_needed: 'auth.signInTooOld',
   over_email_send_rate_limit: 'auth.rateLimit',
   over_request_rate_limit: 'auth.rateLimit',
   signup_disabled: 'auth.signupDisabled',

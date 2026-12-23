@@ -214,24 +214,20 @@ test('a refused new password keeps the account on the password screen', async ()
   assert.ok(document.getElementById('auth-email'), 'signing out from the password screen works');
 });
 
-test(
-  'a page left open for a day says to sign in again before a new password',
-  { todo: 'red: the refusal reads as "Something went wrong"' },
-  async () => {
-    const fake = fakeAuth({ mustChangePassword: true, changeError: { code: 'reauthentication_needed' } });
-    await render(fake);
-    await type('auth-email', 'gardener@example.test');
-    await type('auth-password', 'myco-local-admin');
-    await submit();
-    await type('auth-new-password', 'A-new-password!');
-    await type('auth-confirmation', 'A-new-password!');
-    await submit();
-    assert.equal(
-      document.getElementById('auth-error').textContent,
-      'You signed in more than a day ago. Sign out, then sign in again with the temporary password.',
-    );
-  },
-);
+test('a page left open for a day says to sign in again before a new password', async () => {
+  const fake = fakeAuth({ mustChangePassword: true, changeError: { code: 'reauthentication_needed' } });
+  await render(fake);
+  await type('auth-email', 'gardener@example.test');
+  await type('auth-password', 'myco-local-admin');
+  await submit();
+  await type('auth-new-password', 'A-new-password!');
+  await type('auth-confirmation', 'A-new-password!');
+  await submit();
+  assert.equal(
+    document.getElementById('auth-error').textContent,
+    'You signed in more than a day ago. Sign out, then sign in again with the temporary password.',
+  );
+});
 
 // A form with changes on the page under Account, as Rename garden on a computer.
 function DirtyForm({ log }) {
