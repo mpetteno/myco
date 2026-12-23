@@ -211,7 +211,7 @@ async function openPhoneSettings(t, section) {
   await click(section);
 }
 
-test('on a phone, Rename garden with a changed name asks before its sheet closes or returns to the menu', async (t) => {
+test('on a phone, Rename garden with a changed name asks before it returns to the settings', async (t) => {
   await openPhoneSettings(t, 'Rename garden');
   const name = () => document.querySelector('dialog[open] input[id$="garden-identity-name"]');
   await change(name(), 'Orchard');
@@ -225,6 +225,8 @@ test('on a phone, Rename garden with a changed name asks before its sheet closes
   assert.deepEqual(openDialogs(), ['Garden settings']);
   await click('Rename garden');
   assert.equal(name().value, garden.name);
+  await escape();
+  assert.deepEqual(openDialogs(), ['Garden settings']);
   await escape();
   assert.deepEqual(openDialogs(), []);
 });
@@ -269,14 +271,14 @@ test('the leave prompt says it is saving, and only for Save and leave', async (t
   await act(async () => answer());
 });
 
-test('on a phone, Garden location with another region asks before its sheet closes', async (t) => {
+test('on a phone, Garden location with another region asks before it returns to the settings', async (t) => {
   await openPhoneSettings(t, 'Garden location');
   const region = () => document.querySelector('dialog[open] select[id$="garden-location-region"]');
   await change(region(), 'IT-25');
   await escape();
   assert.deepEqual(openDialogs(), ['Garden location', prompt]);
   await click('Discard and leave');
-  assert.deepEqual(openDialogs(), []);
+  assert.deepEqual(openDialogs(), ['Garden settings']);
 });
 
 test('on a computer, the Garden settings panel asks before a changed name is left, by Back or by Close', async () => {
