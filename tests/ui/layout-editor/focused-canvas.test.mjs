@@ -1013,31 +1013,27 @@ test('an edit of the selected area or bed is not read aloud as a new selection',
   assert.equal(spoken(), first);
 });
 
-test(
-  'the line over a drawing names the gestures of the screen, and the button as it is written',
-  { todo: 'red: a wheel on a phone, and a button named Pan' },
-  async (t) => {
-    const line = async () => {
-      const root = createRoot(document.getElementById('root'));
-      globalThis.__focusSize = { widthPx: 600, heightPx: 400 };
-      await act(async () =>
-        root.render(
-          createElement(AreaPlanCanvas, {
-            bed: bed(),
-            plan: areaPlan([rows()]),
-            selection: { selectedId: null, onSelect: () => {} },
-            mode: {},
-          }),
-        ),
-      );
-      const said = [...document.querySelectorAll('p')]
-        .map((item) => item.textContent)
-        .find((text) => text.includes('zoom'));
-      await unmount();
-      return said;
-    };
-    assert.equal(await line(), 'Wheel or pinch to zoom · Use Pan view to move the view');
-    t.after(emulatePhone());
-    assert.equal(await line(), 'Pinch to zoom · Pan view to move');
-  },
-);
+test('the line over a drawing names the gestures of the screen, and the button as it is written', async (t) => {
+  const line = async () => {
+    const root = createRoot(document.getElementById('root'));
+    globalThis.__focusSize = { widthPx: 600, heightPx: 400 };
+    await act(async () =>
+      root.render(
+        createElement(AreaPlanCanvas, {
+          bed,
+          plan: areaPlan(rows({ id: 'an-area' })),
+          selection: { selectedId: null, onSelect() {} },
+          handlers: { onBounds() {} },
+        }),
+      ),
+    );
+    const said = [...document.querySelectorAll('p')]
+      .map((item) => item.textContent)
+      .find((text) => text.includes('zoom'));
+    await unmount();
+    return said;
+  };
+  assert.equal(await line(), 'Wheel or pinch to zoom · Use Pan view to move the view');
+  t.after(emulatePhone());
+  assert.equal(await line(), 'Pinch to zoom · Pan view to move');
+});

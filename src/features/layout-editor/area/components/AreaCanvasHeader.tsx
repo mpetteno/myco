@@ -2,6 +2,7 @@ import type { AreaMeasurement } from '@/domain/layout/areaMeasurements';
 import type { PatternRowArea, PlanArea } from '@/domain/layout/areaPlan';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import { AreaCanvasInfo } from '@/features/layout-editor/planting/components/AreaCanvasInfo';
+import { usePhoneLayout } from '@/shared/hooks/usePhoneLayout';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { formatSize } from '@/shared/units/length';
 
@@ -15,6 +16,7 @@ type Props = {
 export function AreaCanvasHeader({ row, index, measurements, selected }: Props) {
   const { t, locale } = useI18n();
   const display = useCatalogueText();
+  const phoneLayout = usePhoneLayout();
   if (row)
     return (
       <AreaCanvasInfo
@@ -30,7 +32,7 @@ export function AreaCanvasHeader({ row, index, measurements, selected }: Props) 
       <p className="h-4 truncate text-xs text-stone-600 dark:text-stone-400">
         {selected
           ? `${formatSize(selected, locale)} · ${selected.kind === 'broadcast' ? t('editor.broadcast') : t('editor.unplanted')}${selected.purpose === 'green_manure' ? ` · ${t('editor.greenManure')}` : ''}`
-          : t('editor.canvasHelp')}
+          : t(phoneLayout ? 'editor.canvasHelpTouch' : 'editor.canvasHelp')}
       </p>
     </div>
   );

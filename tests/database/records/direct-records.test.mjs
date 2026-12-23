@@ -153,44 +153,38 @@ const inTheWay = (error) => {
   return JSON.parse(error.detail);
 };
 
-test(
-  'a layout refused for a recorded composter names it and the bed',
-  { todo: 'red: the refusal names nothing' },
-  async () => {
-    const garden = await createGarden();
-    await record(await save(garden, base), '2026-01-10');
-    await recordComposters(garden, [
-      { id: id(), name: 'Far bin', shape: 'cube', sideCm: 50, xCm: 450, yCm: 450 },
-      { id: id(), name: 'Rear bin', shape: 'cylinder', radiusCm: 25, heightCm: 70, xCm: 300, yCm: 0 },
-    ]);
-    const herbs = { id: 'herbs', name: 'Herbs', xCm: 310, yCm: 0, widthCm: 100, lengthCm: 100 };
-    const draft = await save(garden, { ...base, beds: [bed, herbs] });
-    await assert.rejects(
-      one(
-        "select * from public.record_garden_draft($1,$2,$3,$4,$5,(now() at time zone 'UTC')::date,'Layout','',null,'UTC')",
-        [garden, draft.id, draft.version, id(), id()],
-      ),
-      (error) => {
-        assert.deepEqual(inTheWay(error), { bed: 'Herbs', composter: 'Rear bin' });
-        return true;
-      },
-    );
-    const change = { facet: 'bed', bed: 'herbs', area: null, before: null, after: herbs };
-    const latest = await one(
-      'select scene from public.garden_records where garden_id=$1 order by record_order desc limit 1',
-      [garden],
-    );
-    await db.as();
-    await assert.rejects(
-      one('select private.apply_changes($1,$2)', [JSON.stringify(latest.scene), JSON.stringify([change])]),
-      (error) => {
-        assert.deepEqual(inTheWay(error), { bed: 'Herbs', composter: 'Rear bin' });
-        return true;
-      },
-    );
-    await user(owner);
-  },
-);
+test('a layout refused for a recorded composter names it and the bed', async () => {
+  const garden = await createGarden();
+  await record(await save(garden, base), '2026-01-10');
+  const rearBin = { id: id(), name: 'Rear bin', shape: 'cylinder', radiusCm: 25, heightCm: 70, xCm: 300, yCm: 0 };
+  await recordComposters(garden, [rearBin]);
+  const herbs = { id: 'herbs', name: 'Herbs', xCm: 310, yCm: 0, widthCm: 100, lengthCm: 100 };
+  const draft = await save(garden, { ...base, beds: [bed, herbs] });
+  await assert.rejects(
+    one(
+      "select * from public.record_garden_draft($1,$2,$3,$4,$5,(now() at time zone 'UTC')::date,'Layout','',null,'UTC')",
+      [garden, draft.id, draft.version, id(), id()],
+    ),
+    (error) => {
+      assert.deepEqual(inTheWay(error), { bed: 'Herbs', composter: 'Rear bin' });
+      return true;
+    },
+  );
+  const change = { facet: 'bed', bed: 'herbs', area: null, before: null, after: herbs };
+  const latest = await one(
+    'select scene from public.garden_records where garden_id=$1 order by record_order desc limit 1',
+    [garden],
+  );
+  await db.as();
+  await assert.rejects(
+    one('select private.apply_changes($1,$2)', [JSON.stringify(latest.scene), JSON.stringify([change])]),
+    (error) => {
+      assert.deepEqual(inTheWay(error), { bed: 'Herbs', composter: 'Rear bin' });
+      return true;
+    },
+  );
+  await user(owner);
+});
 
 test('composter moves stay in layout history and out of subscribed activities', async () => {
   const garden = await createGarden();

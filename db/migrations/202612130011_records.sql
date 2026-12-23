@@ -131,7 +131,8 @@ begin
     document := document || jsonb_build_object('composters', recorded_bins);
   end if;
   if not private.valid_scene(document) then
-    raise exception 'The draft conflicts with the recorded composters' using errcode = 'P4511';
+    raise exception 'The draft conflicts with the recorded composters'
+      using errcode = 'P4511', detail = private.composter_in_the_way(document);
   end if;
   if p_bed_id is not null and private.scene_bed(document, p_bed_id) is null then
     raise exception 'Choose a bed in this draft' using errcode = '22023';

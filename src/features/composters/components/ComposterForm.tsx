@@ -16,6 +16,7 @@ import { Button } from '@/shared/ui/Button';
 import { ErrorText } from '@/shared/ui/ErrorText';
 import { useScopedId } from '@/shared/ui/FieldScope';
 import { useInvalidFocus } from '@/shared/ui/focusFirstInvalid';
+import { Hint } from '@/shared/ui/Hint';
 import { SelectField } from '@/shared/ui/SelectField';
 import { TextField } from '@/shared/ui/TextField';
 
@@ -113,6 +114,7 @@ export function ComposterForm({
 
   return (
     <>
+      {composter && <Hint>{t('composter.moveHelp')}</Hint>}
       <form id={formId} ref={form} onSubmit={submit} noValidate inert={disabled || saving} className="space-y-4">
         <TextField
           id="composter-name"

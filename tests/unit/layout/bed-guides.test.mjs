@@ -40,15 +40,6 @@ test('a bed that does not face a side leaves the border as that side’s distanc
   assert.equal(side(guides.bedClearances(placed, garden, [placed, below]), 'right').kind, 'border');
 });
 
-test('a bed in the corner is 0 cm from the two borders it touches', () => {
-  const corner = bed({ xCm: 0, yCm: 0 });
-  const list = guides.bedClearances(corner, garden, [corner]);
-  assert.deepEqual(
-    ['left', 'top'].map((name) => side(list, name).distanceCm),
-    [0, 0],
-  );
-});
-
 test('a bed whose left edge meets another bed’s right edge is aligned there', () => {
   const placed = bed({ xCm: 250 });
   const other = bed({ id: 'bed-b', xCm: 150, yCm: 0, lengthCm: 50 });
@@ -72,16 +63,12 @@ test('a bed off the border and every centre has no alignment', () => {
   assert.deepEqual(guides.bedAlignments(loose, garden, [loose]), []);
 });
 
-test(
-  'a side that touches the border or another bed has no distance to draw',
-  { todo: 'red: 0 cm covers the size of the bed' },
-  () => {
-    const corner = { id: 'corner', name: 'Corner', xCm: 0, yCm: 0, widthCm: 100, lengthCm: 100 };
-    const beside = { ...corner, id: 'beside', xCm: 100 };
-    const list = guides.bedClearances(corner, { widthCm: 500, lengthCm: 500 }, [corner, beside]);
-    assert.deepEqual(
-      list.map(({ side, distanceCm }) => [side, distanceCm]),
-      [['bottom', 400]],
-    );
-  },
-);
+test('a side that touches the border or another bed has no distance to draw', () => {
+  const corner = { id: 'corner', name: 'Corner', xCm: 0, yCm: 0, widthCm: 100, lengthCm: 100 };
+  const beside = { ...corner, id: 'beside', xCm: 100 };
+  const list = guides.bedClearances(corner, { widthCm: 500, lengthCm: 500 }, [corner, beside]);
+  assert.deepEqual(
+    list.map(({ side, distanceCm }) => [side, distanceCm]),
+    [['bottom', 400]],
+  );
+});

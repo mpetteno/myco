@@ -53,8 +53,6 @@ export const workMessages = {
   'work.removeItem': 'Remove work item {number}',
   'work.addItem': 'Add work item',
   'work.noItems': 'No checklist items. Add an instruction or generate a recap.',
-  'work.checkedItem': 'Checked',
-  'work.uncheckedItem': 'Unchecked',
 } as const;
 
 export const italianWorkMessages: Record<keyof typeof workMessages, string> = {
@@ -110,6 +108,4 @@ export const italianWorkMessages: Record<keyof typeof workMessages, string> = {
   'work.removeItem': 'Rimuovi istruzione {number}',
   'work.addItem': 'Aggiungi istruzione',
   'work.noItems': 'Nessuna istruzione. Aggiungine una o genera un riepilogo.',
-  'work.checkedItem': 'Spuntata',
-  'work.uncheckedItem': 'Da eseguire',
 };

@@ -10,6 +10,8 @@ export const activityMessages = {
   'activity.prerequisite':
     'The affected garden state changed or needs preparation. Check the recorded garden and complete any required layout work first.',
   'activity.invalidLayout': 'The changes would create an invalid layout. Review the affected layout changes together.',
+  'activity.composterInTheWay':
+    '“{bed}” would overlap the composter “{composter}”. Move the composter on the garden map, then record again.',
   'activity.backdated': 'A newer garden layout is already recorded. This activity is still pending.',
   'activity.alreadyPlanned': 'This work already has a pending activity. Review it in the calendar.',
   'activity.doneHelp': 'Confirm the work in this activity is done.',
@@ -64,6 +66,8 @@ export const italianActivityMessages: Record<keyof typeof activityMessages, stri
     'Lo stato dell’orto è cambiato o l’area richiede preparazione. Controlla l’orto registrato e completa prima i lavori necessari.',
   'activity.invalidLayout':
     'Queste modifiche renderebbero la disposizione non valida. Rivedi insieme le modifiche interessate.',
+  'activity.composterInTheWay':
+    '«{bed}» si sovrapporrebbe alla compostiera «{composter}». Sposta la compostiera sulla mappa dell’orto, poi registra di nuovo.',
   'activity.backdated': 'È già stata registrata una disposizione più recente. L’attività è ancora da completare.',
   'activity.alreadyPlanned': 'È già prevista un’attività per questo lavoro. Controllala nel calendario.',
   'activity.doneHelp': 'Conferma di aver completato il lavoro di questa attività.',

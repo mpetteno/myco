@@ -21,12 +21,15 @@ type DataErrorDetails = {
   cause?: unknown;
 };
 
+/** The words for a refusal that says more in its detail, as the names of what is in the way. */
+export type DetailWords = (detail: string) => Message;
+
 /**
  * The words an operation has for a failure: a message key by database code, or by kind
- * (`offline`, `conflict`…). A code wins over its kind. A table holds only what its operation
+ * (`offline`, `conflict`…); a function where the refusal's detail completes them. A code wins over its kind. A table holds only what its operation
  * says differently: what it leaves out reads as the one text of the kind (`generalTexts`).
  */
-export type ErrorTexts = Readonly<Record<string, TranslationKey>>;
+export type ErrorTexts = Readonly<Record<string, TranslationKey | DetailWords>>;
 
 // The one text of each kind, the same on every screen: no answer came, someone else changed
 // the thing, or the server answered what the app has no words for. That a person may not do
@@ -86,9 +89,12 @@ export function toDataError(problem: unknown, texts: ErrorTexts = {}): DataError
   if (problem instanceof DataError) return problem;
   const code = errorCodeOf(problem) || null;
   const kind = code === null ? kindWithoutCode(problem) : errorKindOfCode(code);
-  const ownWords = code === null ? undefined : textIn(texts, code);
+  const detail = detailOf(problem);
+  const ownWords = code === null ? undefined : textIn(texts, code, detail);
+  const words = ownWords ?? textIn(texts, kind, detail);
   return new DataError(ownWords && kind === 'unknown' ? 'refused' : kind, {
-    messageKey: ownWords ?? textIn(texts, kind) ?? generalTexts[kind],
+    messageKey: words?.key ?? generalTexts[kind],
+    values: words?.values,
     refusal: code === null ? undefined : errorNameOfCode(code),
     message: messageOf(problem),
     cause: problem,
@@ -110,7 +116,7 @@ export function mayHaveWritten(failure: DataError): boolean {
  * (`gone`), an update that changed none (`conflict`). Worded as toDataError words that kind.
  */
 export function dataErrorOfKind(kind: ErrorKind, texts: ErrorTexts = {}): DataError {
-  return new DataError(kind, { messageKey: textIn(texts, kind) ?? generalTexts[kind] });
+  return new DataError(kind, { messageKey: textIn(texts, kind)?.key ?? generalTexts[kind] });
 }
 
 /**
@@ -136,11 +142,19 @@ export function errorText(problem: unknown, t: Translator, nameOf?: (entry: Entr
 /** The message a refused request's code has in `messages`, if any. */
 export function messageForCode(problem: unknown, messages: ErrorTexts): TranslationKey | undefined {
   const code = errorCodeOf(problem);
-  return code === null ? undefined : textIn(messages, code);
+  return code === null ? undefined : textIn(messages, code, detailOf(problem))?.key;
 }
 
-const textIn = (texts: ErrorTexts, name: string): TranslationKey | undefined =>
-  Object.hasOwn(texts, name) ? texts[name] : undefined;
+function textIn(texts: ErrorTexts, name: string, detail = ''): Message | undefined {
+  const words = Object.hasOwn(texts, name) ? texts[name] : undefined;
+  return typeof words === 'function' ? words(detail) : words && { key: words };
+}
+
+// What the database adds to a refusal, in the words of its own error: empty when it adds nothing.
+function detailOf(problem: unknown): string {
+  const detail = problem && typeof problem === 'object' && 'details' in problem ? problem.details : undefined;
+  return typeof detail === 'string' ? detail : '';
+}
 
 // The answer's status when the failure has no database code: an Edge Function's is in `context`,
 // and storage says what it meant in `statusCode`. Zero when no answer came.

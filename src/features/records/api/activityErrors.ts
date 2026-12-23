@@ -6,12 +6,14 @@
  */
 
 import type { DataError, ErrorTexts } from '@/shared/errors/dataError';
+import type { Message } from '@/shared/i18n/i18n';
 import { errorCodes } from '@/shared/supabase/errorCodes';
+import { isObject } from '@/shared/types/isObject';
 
 /** The words of this area for each refusal. A draft, activity or record that is denied or gone reads as access removed. */
 export const activityTexts: ErrorTexts = {
   [errorCodes.activityPrerequisite]: 'activity.prerequisite',
-  [errorCodes.activityGeometry]: 'activity.invalidLayout',
+  [errorCodes.activityGeometry]: invalidLayout,
   [errorCodes.activityBackdated]: 'activity.backdated',
   [errorCodes.activityAlreadyPlanned]: 'activity.alreadyPlanned',
   // A unique index refused the row: a duplicate the checks above did not foresee.
@@ -46,4 +48,21 @@ export function refusedActivity({ cause }: DataError): number {
   const details = cause && typeof cause === 'object' && 'details' in cause ? cause.details : undefined;
   const position = typeof details === 'string' ? /^activity (\d+)$/.exec(details) : null;
   return position ? Number(position[1]) - 1 : -1;
+}
+
+// The database names the bed and the composter that would overlap (private.composter_in_the_way),
+// as the text of { bed, composter }; for any other invalid layout it names nothing.
+function invalidLayout(detail: string): Message {
+  const { bed, composter } = namesIn(detail);
+  if (typeof bed !== 'string' || typeof composter !== 'string') return { key: 'activity.invalidLayout' };
+  return { key: 'activity.composterInTheWay', values: { bed, composter } };
+}
+
+function namesIn(detail: string): Readonly<Record<string, unknown>> {
+  try {
+    const names: unknown = JSON.parse(detail);
+    return isObject(names) ? names : {};
+  } catch {
+    return {};
+  }
 }
