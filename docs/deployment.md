@@ -245,8 +245,14 @@ Re-running an old run uses the workflow of its own commit, so a run from before
 these variables does not wait for them. A tag named `main` or `dev` deploys
 nothing.
 
-`validate` runs on a GitHub-hosted runner without Supabase: `npm ci`,
-`npm test`, `npm run typecheck` and `npm run build`. In `npm test`, the database tests apply every migration to a
+`validate` passes when two jobs before it did: `tests` runs the suite in halves,
+side by side, and `build` runs `npm run typecheck` and `npm run build`. The
+branch rules name only `validate` and `lint`, so the work can be split again
+without changing them. The jobs run on GitHub's own machines without Supabase,
+with the Node version of `.node-version` and with each action pinned to a commit.
+A new push to a pull request stops the run of the push before it.
+
+The database tests apply every migration to a
 fresh PGlite database with the Supabase stand-in, so a migration that fails, or
 uses more of Supabase than the stand-in holds, fails `validate`;
 `tests/architecture/migrations.test.mjs` checks the file names and versions
@@ -282,6 +288,15 @@ also an annotation on the run, naming the rule.
 Deploys to one environment queue instead of overlapping. If a step fails, the
 remaining migrations and the frontend wait for a fixing commit. `dev` has no
 hosted frontend; use `npm run dev:remote` against it.
+
+### Updates
+
+Dependabot opens one pull request a month with the new minor and patch versions
+of the packages and of the actions, each at least a week old
+([`.github/dependabot.yml`](../.github/dependabot.yml)). Merge it when the
+checks pass. It leaves out new major versions, which `npm outdated` lists, and
+the two Supabase packages the Edge Functions pin too: see
+[Edge Function dependencies](#edge-function-dependencies).
 
 ### GitHub setup
 

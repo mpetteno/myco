@@ -18,25 +18,61 @@ on:
 permissions:
   contents: read
 
+# A new push to a pull request stops the run of the push before it. A run of main or dev is never stopped.
+concurrency:
+  group: ${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: true
+
 jobs:
-  validate:
+  # The test files in two halves, side by side. The migrations are applied once in each to a fresh
+  # database, and each database test file opens a copy.
+  # Tests run in a new random order each time, so one that needs another test's data fails here.
+  # To repeat a failing order: TEST_SHARD=<half>/2 npm run test:random -- with the printed seed
+  # (docs/architecture.md, "Verify changes").
+  tests:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2]
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
         with:
-          node-version: 26
+          node-version-file: .node-version
           cache: npm
       - run: npm ci
-      # How many cores the runner has, to choose how many test files run at once.
-      - run: nproc
-      # The migrations are applied once to a fresh database, and each database test file opens a copy.
-      # Tests run in a new random order each time, so one that needs another test's data fails here.
-      # To repeat a failing order, pass the printed seed: --test-random-seed=<seed>.
       - run: npm run test:random
+        env:
+          TEST_SHARD: ${{ matrix.part }}/2
+
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - run: npm ci
       - run: npm run typecheck
       - run: npm run build
+
+  # The check the branch rule asks for, with one name however the work above is split.
+  validate:
+    needs: [tests, build]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Tests, types and build all passed
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "tests, build: $RESULTS"
+          [ "$RESULTS" = "success success" ]
 
   # Style checks in their own job, so they report without waiting for the tests.
   # CI never rewrites code: fix locally with `npm run format`, and see
@@ -45,10 +81,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
         with:
-          node-version: 26
+          node-version-file: .node-version
           cache: npm
       - run: npm ci
       - name: Formatting (fix with npm run format)
@@ -97,10 +133,10 @@ jobs:
             require Variable VITE_SUPABASE_PUBLISHABLE_KEY VITE_SUPABASE_PUBLISHABLE_KEY
           fi
           exit $missing
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
         with:
-          node-version: 26
+          node-version-file: .node-version
           cache: npm
       - run: npm ci
       - name: Pending migrations

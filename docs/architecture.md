@@ -732,7 +732,8 @@ Run `npm test`, `npm run typecheck`, `npm run lint`, `npm run format:check` and 
 stand-ins) through `config/typescript/tsconfig.tests.json`; the `.mjs` tests themselves are not type-checked.
 `npm run test:random` runs the suite in a random order and prints the seed, as CI does: each test
 makes the data it reads, so it passes alone and in any order. Repeat an order with
-`--test-random-seed=<seed>` placed before the file pattern.
+`--test-random-seed=<seed>` placed before the file pattern: Node ignores an option written after it.
+CI runs the files in halves, side by side; `TEST_SHARD=1/2 npm run test:random` is the first.
 What lint and the architecture tests hold, and how a lint count is lowered, is in [Code style](code-style.md#the-checks).
 
 Tests are grouped by what they need to run, then by app area:
