@@ -26,7 +26,7 @@ function browser(bytes, { webp = true, clear = false } = {}) {
   const canvas = { width: 0, height: 0 };
   const pixels = new Uint8ClampedArray(4 * 4).fill(255);
   if (clear) pixels[7] = 254;
-  canvas.getContext = () => ({ drawImage() {}, getImageData: () => ({ data: pixels }) });
+  canvas.getContext = () => ({ drawImage() {}, canvas, getImageData: () => ({ data: pixels }) });
   canvas.toBlob = (done, type) =>
     done(new Blob([new Uint8Array(bytes)], { type: type === 'image/webp' && !webp ? 'image/png' : type }));
   globalThis.createImageBitmap = async () => ({ width: 4000, height: 3000, close() {} });
@@ -44,15 +44,11 @@ test('a large original that shrinks under 10 MiB is kept, and a shrunk photo ove
   await assert.rejects(preparePhoto(original));
 });
 
-test(
-  'where the browser writes no WebP, a photo becomes JPEG, and stays PNG only when it is see-through somewhere',
-  { todo: 'red: without WebP, a photo that was no JPEG is kept as a large PNG (Stage 9)' },
-  async () => {
-    const screenshot = new File(['png'], 'screenshot.png', { type: 'image/png' });
-    browser(MIB, { webp: false });
-    const { name, type } = await preparePhoto(screenshot);
-    assert.deepEqual({ name, type }, { name: 'photo.jpg', type: 'image/jpeg' });
-    browser(MIB, { webp: false, clear: true });
-    assert.equal((await preparePhoto(screenshot)).type, 'image/png');
-  },
-);
+test('where the browser writes no WebP, a photo becomes JPEG, and stays PNG only when it is see-through somewhere', async () => {
+  const screenshot = new File(['png'], 'screenshot.png', { type: 'image/png' });
+  browser(MIB, { webp: false });
+  const { name, type } = await preparePhoto(screenshot);
+  assert.deepEqual({ name, type }, { name: 'photo.jpg', type: 'image/jpeg' });
+  browser(MIB, { webp: false, clear: true });
+  assert.equal((await preparePhoto(screenshot)).type, 'image/png');
+});

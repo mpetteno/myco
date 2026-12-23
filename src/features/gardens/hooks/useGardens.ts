@@ -246,31 +246,19 @@ function missingPlace(place: Place, open: SavedGarden | null): GardenList['missi
   return addressed !== undefined && addressed !== open?.id ? 'garden' : undefined;
 }
 
-// The gardens to list and the one to open. The garden the address names is opened or, when it
-// is gone or not shared, none is. Without one in the address: the garden this tab last had
-// open, unless it is gone or no longer shared, else the first. Gardens deleted meanwhile are
-// left out.
+// The gardens to list and the one to open, as the list has it. The garden the address names is
+// opened or, when it is gone or not shared, none is. Without one in the address: the garden this
+// tab last had open, unless it is gone or no longer shared, else the first. Gardens deleted
+// meanwhile are left out.
 async function openFirstGarden(
   userId: string,
   deleted: ReadonlySet<string>,
   wanted: Wanted,
 ): Promise<{ list: GardenListItem[]; garden: SavedGarden | null }> {
-  let list = (await listGardens()).filter((item) => !deleted.has(item.id));
+  const list = (await listGardens()).filter((item) => !deleted.has(item.id));
   if (wanted === 'none') return { list, garden: null };
   const linked = typeof wanted === 'object';
   const firstId = linked ? wanted.id : readActiveGarden(userId);
-  const listed = list.find((item) => item.id === firstId);
-  let garden: SavedGarden | null = null;
-  if (listed) {
-    try {
-      garden = await loadGarden(listed.id);
-    } catch (problem) {
-      const { kind } = toDataError(problem);
-      if (kind !== 'gone' && kind !== 'denied') throw problem;
-      list = list.filter((item) => item.id !== listed.id);
-    }
-  }
-  const first = list[0];
-  if (!garden && !linked && first) garden = await loadGarden(first.id);
-  return { list, garden };
+  const listed = list.find((item) => item.id === firstId) ?? (linked ? undefined : list[0]);
+  return { list, garden: listed ? { ...listed, beds: [] } : null };
 }

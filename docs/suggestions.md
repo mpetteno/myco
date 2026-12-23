@@ -248,7 +248,10 @@ or unassigned ground in the working plan prompts consideration of mulch or
 green manure; it does not establish today's physical soil condition. Watering
 and feeding are never labelled overdue without recorded activities.
 
-Editing recomputes advice locally. Returning from history reloads the
+The bed editor loads and works out the crop ideas only while they are open, so
+the first opening shows **Loading suggestions…** for a moment. Closed and
+opened again they keep the chosen date. While they are open, editing
+recomputes advice locally. Returning from history reloads the
 evidence, including corrected/deleted records, and a catalogue save reloads
 the references. The
 advice and the planner's amendments read one shared copy of the garden's

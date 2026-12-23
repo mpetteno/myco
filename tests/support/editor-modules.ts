@@ -11,6 +11,7 @@ export { WorkspaceNavigationProvider } from '@/shared/navigation/WorkspaceNaviga
 export { useWorkspaceNavigation } from '@/shared/navigation/workspaceNavigationContext';
 
 export { useBedEditor } from '@/features/layout-editor/bed/hooks/useBedEditor';
+export { useBedSuggestions } from '@/features/advice/hooks/useBedSuggestions';
 
 export { I18nProvider } from '@/shared/i18n/I18nProvider';
 export { DeleteGardenDialog } from '@/features/gardens/components/DeleteGardenDialog';

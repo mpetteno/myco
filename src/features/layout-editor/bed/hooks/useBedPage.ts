@@ -11,6 +11,8 @@ import { useImperativeHandle, useRef } from 'react';
 import type { RefObject } from 'react';
 
 import type { BedDetails } from '@/domain/layout/bed';
+import { useBedSuggestions } from '@/features/advice/hooks/useBedSuggestions';
+import type { BedAdvice } from '@/features/advice/types/bedAdvice';
 import type { AdviceView } from '@/features/advice/utils/adviceViews';
 import type { BedPlanEditor } from '@/features/layout-editor/bed/hooks/useBedEditor';
 import { useBedEditor } from '@/features/layout-editor/bed/hooks/useBedEditor';
@@ -92,7 +94,8 @@ export type BedAreaTools = {
 };
 
 /** What the bed editor page draws, and what its parts do. */
-export type BedPageModel = BedPlanEditor & {
+export type BedPageModel = Omit<BedPlanEditor, 'advised'> & {
+  readonly suggestions: BedAdvice;
   readonly tools: BedPageTools;
   readonly message: BedMessage;
   /** Why the plan is not saved, as far as no field on the screen says it. */
@@ -133,14 +136,9 @@ export function useBedPage({ bed, garden, host, frame, actions }: BedPageInput):
     onBack: actions.onBack,
     initialAreaId: adviceOrigin?.areaId,
     gardenBeds: lastSavedGarden().beds,
-    suggestionContext: {
-      gardenId,
-      location: lastSavedGarden().location,
-      enabled: !correctingRecord,
-      initialDate: adviceOrigin?.date,
-    },
   });
-  const { plan, leave } = core;
+  const { advised, ...editor } = core;
+  const { plan, leave, catalogues } = editor;
   const tools = useBedPageTools({
     plan,
     act: core.act,
@@ -151,6 +149,26 @@ export function useBedPage({ bed, garden, host, frame, actions }: BedPageInput):
     onCloseHistory: draftHistory?.onClose,
     leaveForms: (action) => navigation.requestLeave(action, inspectorRef.current),
   });
+  const { location } = lastSavedGarden();
+  // Without work to plan, advice is the crop ideas alone.
+  const cropIdeasShown = !host.planning || tools.adviceView === 'cropIdeas';
+  const suggestions = useBedSuggestions(
+    {
+      gardenId,
+      location,
+      enabled: !correctingRecord,
+      shown: tools.adviceOpen && cropIdeasShown,
+      initialDate: adviceOrigin?.date,
+    },
+    {
+      bed,
+      plan: plan.areaPlan,
+      selectedId: plan.selectedId,
+      componentId: advised.componentId,
+      catalogue: catalogues.catalogue,
+      mixtures: catalogues.mixtures,
+    },
+  );
   const act = useBedRemovals({ core, restoreArea: tools.restoreArea, showUndo: undoMessage.show });
   // A step that takes the selected area away asks about its changed form first; what is saved then is
   // the last change, which Undo would take back.
@@ -184,7 +202,8 @@ export function useBedPage({ bed, garden, host, frame, actions }: BedPageInput):
   if (useChanged([active, historyOpen, destination]) && covered) act.setResizing(false);
   useImperativeHandle(frame.handle, () => ({ unsaved: () => plan.dirty }));
   return {
-    ...core,
+    ...editor,
+    suggestions: { ...advised, suggestions, location },
     act,
     leave: {
       ...leave,

@@ -102,7 +102,9 @@ recorded crop groups. Note photos are stored in the private
 and current editors can add, edit, and remove notes from Actual State. Notes
 keep their observation dates and saved labels when their targets disappear
 from the current layout. The browser resizes new photos to a maximum of
-1,600 pixels on their longest edge and encodes them as WebP where supported.
+1,600 pixels on their longest edge and encodes them as WebP. A browser that cannot write
+WebP (Safari) makes a JPEG, or a PNG for a picture that is see-through
+somewhere. A saved photo is downloaded once and kept while the app is open.
 
 Open **Notes** in Actual state or on the phone tab bar. **Add note** and
 contextual note actions can prefill the garden, bed, area, composter, seedbed

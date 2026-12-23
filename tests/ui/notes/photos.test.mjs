@@ -129,18 +129,14 @@ const photoNote = {
   photoPath: 'garden-a/photo-1',
 };
 
-test(
-  'a saved photo is downloaded once, however often it is shown',
-  { todo: 'red: a photo is downloaded again each time it is shown (Stage 9)' },
-  async () => {
-    await open({ notes: [structuredClone(photoNote)] });
-    const shown = () => document.querySelector('img[alt="Photo attached to note"]');
-    await click('Notes');
-    assert.ok(shown());
-    await click('Back to garden');
-    assert.equal(shown(), null);
-    await click('Notes');
-    assert.ok(shown());
-    assert.equal(f().photoDownloads, 1);
-  },
-);
+test('a saved photo is downloaded once, however often it is shown', async () => {
+  await open({ notes: [structuredClone(photoNote)] });
+  const shown = () => document.querySelector('img[alt="Photo attached to note"]');
+  await click('Notes');
+  assert.ok(shown());
+  await click('Back to garden');
+  assert.equal(shown(), null);
+  await click('Notes');
+  assert.ok(shown());
+  assert.equal(f().photoDownloads, 1);
+});

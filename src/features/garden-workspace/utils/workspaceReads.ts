@@ -6,13 +6,20 @@
 import { isWorkOnlyCompletion } from '@/domain/activities/activities';
 import type { Activity } from '@/domain/activities/activities';
 import type { CalendarEntry } from '@/domain/calendar/calendarEntries';
-import type { ListedRecord } from '@/domain/records/records';
+import type { ListedRecord, RecordWithScene } from '@/domain/records/records';
 import { latestRecorded } from '@/domain/records/records';
 import { isSeedbedOnlyActivity } from '@/domain/seedbed/recordedSeedbed';
 import { keptStateKey } from '@/features/actual-state/utils/shownState';
 import type { ShownState } from '@/features/actual-state/utils/shownState';
 import { loadActivity } from '@/features/records/api/activityRepository';
 import { loadRecord } from '@/features/records/api/recordRepository';
+
+/** The records of a garden, and how one of them is read with its scene. */
+export type RecordHistory = {
+  readonly gardenId: string;
+  readonly records: readonly ListedRecord[];
+  readonly readRecord: (record: ListedRecord) => Promise<RecordWithScene>;
+};
 
 type RecordedState = Extract<ShownState, { kind: 'recorded' }>;
 
@@ -30,27 +37,24 @@ export function readPhoneActivity(entry: CalendarEntry): Promise<ShownState> {
 }
 
 /** The garden as recorded on a day: the latest layout recorded by then. */
-export async function readDate(gardenId: string, date: string, records: readonly ListedRecord[]): Promise<ShownState> {
+export async function readDate(date: string, { records, readRecord }: RecordHistory): Promise<ShownState> {
   const latest = latestRecorded(records, date);
   if (!latest) return { kind: 'empty', date };
-  return { kind: 'recorded', date, record: await loadRecord(gardenId, latest.id), latestOfDay: true };
+  return { kind: 'recorded', date, record: await readRecord(latest), latestOfDay: true };
 }
 
 /**
- * The read that shows `selected` again once the records are `records`: a record read as its day shows
+ * The read that shows `selected` again once the records are those of `history`: a record read as its day shows
  * the day's latest one now; a record opened another way, while the work still has it, or an activity,
  * is read again as itself. Nothing for a day or a record gone: its day is read again. A record
  * that took the place of an older one keeps that one's key while its version is the same; a newer
  * record of the day keeps the key of the one it replaces.
  */
-export function readAgain(
-  gardenId: string,
-  selected: ShownState,
-  records: readonly ListedRecord[],
-): (() => Promise<ShownState>) | undefined {
+export function readAgain(selected: ShownState, history: RecordHistory): (() => Promise<ShownState>) | undefined {
+  const { gardenId, records } = history;
   if (selected.kind === 'recorded' && selected.latestOfDay)
     return async () => {
-      const next = await readDate(gardenId, selected.date, records);
+      const next = await readDate(selected.date, history);
       if (next.kind !== 'recorded') return next;
       return next.record.id === selected.record.id
         ? keepFollowed(selected, next)
@@ -64,22 +68,18 @@ export function readAgain(
 }
 
 /**
- * The read that makes `selected` follow the work `after`, which the store read on its own: a
+ * The read that makes `selected` follow the work of `after`, which the store read on its own: a
  * record read as its day shows the day's latest one now, and keeps its key; anything else is
  * read as a refresh reads it again (`readAgain`), or as its day.
  */
-export function readFollowing(
-  gardenId: string,
-  selected: ShownState,
-  after: readonly ListedRecord[],
-): () => Promise<ShownState> {
-  const day = () => readDate(gardenId, selected.date, after);
+export function readFollowing(selected: ShownState, after: RecordHistory): () => Promise<ShownState> {
+  const day = () => readDate(selected.date, after);
   if (selected.kind === 'recorded' && selected.latestOfDay)
     return async () => {
       const next = await day();
       return next.kind === 'recorded' ? { ...next, follows: keptStateKey(selected) } : next;
     };
-  return readAgain(gardenId, selected, after) ?? day;
+  return readAgain(selected, after) ?? day;
 }
 
 // An activity as it is now: planned, or recorded by the record or the work that completed it.

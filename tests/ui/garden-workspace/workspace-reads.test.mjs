@@ -130,14 +130,10 @@ test('a focus right after the garden opens reads nothing again', async (t) => {
   assert.deepEqual(reads(), before);
 });
 
-test(
-  'a garden that opens on its latest record reads that record once',
-  { todo: 'red: the latest record is read twice when a garden opens (Stage 9)' },
-  async (t) => {
-    await openWithRecords(t);
-    assert.equal(reads().record, 1);
-  },
-);
+test('a garden that opens on its latest record reads that record once', async (t) => {
+  await openWithRecords(t);
+  assert.equal(reads().record, 1);
+});
 
 const statuses = () => visible('[role="status"]').map((item) => item.textContent);
 

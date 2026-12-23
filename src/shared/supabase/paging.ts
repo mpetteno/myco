@@ -1,7 +1,7 @@
 /*
- * A whole list is read page by page, stopping at the first page that is not full. A page must
- * therefore not exceed the most rows the API returns in one answer: max_rows, 1000 in
- * supabase/config.jsonc. readAll counts rows, so the order of its pages must end in a unique
+ * A whole list is read page by page, stopping at the first page that is not full. A page is the
+ * most rows the API returns in one answer (max_rows in supabase/config.jsonc, "Max rows" of a
+ * hosted project): were that smaller, every list would end at its first page. readAll counts rows, so the order of its pages must end in a unique
  * column, the id, and a row added meanwhile can still shift the pages. readAllAfter asks for the
  * rows after the last one read, by a column that only grows, so no row is read twice or skipped.
  * readPage reads one page of a list a person pages through.
@@ -14,7 +14,7 @@ import { integer, rowsOf } from '@/shared/supabase/rows';
 import type { DatabaseRow } from '@/shared/supabase/rows';
 
 // How many rows one request reads when a list is fetched page by page.
-const READ_PAGE_SIZE = 200;
+const READ_PAGE_SIZE = 1000;
 
 /**
  * Reads a whole list: `page` asks for the rows from `from` to `to`, both included, in an order

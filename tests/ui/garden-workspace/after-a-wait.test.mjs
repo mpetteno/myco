@@ -140,7 +140,7 @@ test('the calendar of Actual state keeps the focus where it was pressed', async 
   t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-12-20T12:00:00Z') });
   await open({
     activities: [activity('water', garden.id, 'Water')],
-    records: [record('first', '2026-12-01'), record('second', '2026-12-05')],
+    records: [record('first', '2026-12-01'), record('second', '2026-12-05'), record('third', '2026-12-08')],
   });
   await calendar();
   const day = (label) =>

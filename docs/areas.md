@@ -202,8 +202,8 @@ signing out and a correction ask the bed page through its handle
 together for `BedPage` to draw, and stops a resize while rendering once the
 editor is hidden, covered by the draft history or left for another screen.
 The editor hands each part the slice it reads: `useBedEditor` gives the plan as
-shown, the catalogues, the advice, Undo and Redo, leaving and the changes, and
-`useBedPage` adds the side panel, the message a copy or paste left, and the
+shown, the catalogues, what the advice is for, Undo and Redo, leaving and the
+changes, and `useBedPage` adds the crop ideas, the side panel, the message a copy or paste left, and the
 groups of the header, the canvas and the inspector. While an area is moved or
 resized on the canvas, the canvas applies the change once, to the neighbours a
 resize pushes too, and the plants and the measurements follow that one result;

@@ -386,6 +386,8 @@ and it has not been rehearsed.
    - Let the workflow migrate and deploy the functions on the next push to
      `dev`, or run `npm run db:migrate` with dev's `MYCO_DATABASE_URL`.
    - Turn on import: `node scripts/db/migrate.mjs setting catalogue_import_enabled true`.
+   - Leave **Max rows** (Project Settings, Data API) at 1,000, the default: the app
+     reads long lists 1,000 rows at a time and takes a shorter answer as the end.
    - Set the Auth Site URL and redirect to `http://localhost:5173/`,
      make your account, which can edit the catalogue
      (`npm run account -- add <email> --admin --project myco-dev`, see

@@ -12,7 +12,6 @@ import type { CareValues, ReferenceTablesWithCrops } from '@/domain/catalogue/re
 import type { SeedMixture } from '@/domain/catalogue/seedMixture';
 import type { GardenLocation } from '@/domain/gardens/gardenLocation';
 import type { AreaPlan } from '@/domain/layout/areaPlan';
-import type { Bed } from '@/domain/layout/bed';
 import { cropLabel, cropSelectionKey } from '@/domain/layout/cropSnapshot';
 import type { CropSnapshot } from '@/domain/layout/cropSnapshot';
 import type { RectCm } from '@/domain/layout/geometry';
@@ -37,7 +36,8 @@ export type CareReference = {
 };
 
 export type SuggestionInput = {
-  readonly bed: Bed;
+  /** Where the bed is in the garden, and its size. */
+  readonly bed: RectCm;
   readonly plan: AreaPlan;
   readonly selectedId: string | null;
   readonly componentId?: string | null;
@@ -135,7 +135,7 @@ function patternComponent(entries: readonly RowComponent[], componentId: string 
 
 // Where one crop of a row pattern grows, in garden coordinates.
 function componentRegions(
-  bed: Bed,
+  bed: RectCm,
   preview: PlanPreview | undefined,
   { areaId, componentId }: { areaId: string | undefined; componentId: string | undefined },
 ): RectCm[] {
@@ -157,7 +157,7 @@ function precedingEvidence(history: readonly GroundObservation[], target: readon
 }
 
 // Crops still recorded on the part of the bed outside the target.
-function neighbourCrops(history: readonly GroundObservation[], bed: Bed, target: readonly RectCm[]): CropSnapshot[] {
+function neighbourCrops(history: readonly GroundObservation[], bed: RectCm, target: readonly RectCm[]): CropSnapshot[] {
   const neighboringGround = target.reduce<readonly RectCm[]>(
     (parts, region) => parts.flatMap((part) => subtract(part, region)),
     [bed],

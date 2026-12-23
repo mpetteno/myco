@@ -17,7 +17,7 @@ export type RecordedGroundLoad = { ground: RecordedGround | undefined; loadFaile
 
 /** The recorded ground of the garden, read from its shared records while the panel's screen shows. */
 export function useRecordedGround({ gardenId, shown, markedAt }: LayoutsRead, today: string): RecordedGroundLoad {
-  const read = useGardenRecords(shown ? gardenId : undefined, markedAt);
+  const read = useGardenRecords(shown ? gardenId : undefined, { markedAt });
   const { records } = read;
   // Kept by hand: it reads every record of the garden.
   const ground = useMemo(() => {

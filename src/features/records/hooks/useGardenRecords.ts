@@ -24,19 +24,27 @@ export type GardenRecordsState = {
   retry: () => void;
 };
 
-/**
- * The records of `gardenId`; nothing is read while it is undefined. `markedAt` is when they were
- * last marked out of date, for a reader that says so when the read after it fails.
- */
-export function useGardenRecords(gardenId: string | undefined, markedAt = 0): GardenRecordsState {
+type GardenRecordsOptions = {
+  /** When the records were last marked out of date, for a reader that says so when the read after it fails. */
+  markedAt?: number;
+  /** While false nothing is read, and the records read before stay. */
+  enabled?: boolean;
+};
+
+/** The records of `gardenId`; nothing is read while it is undefined. */
+export function useGardenRecords(
+  gardenId: string | undefined,
+  { markedAt = 0, enabled = true }: GardenRecordsOptions = {},
+): GardenRecordsState {
+  const reading = gardenId !== undefined && enabled;
   const shown = useContext(ScreenShownScope);
   const { data, dataUpdatedAt, isPending, isError, refetch } = useQuery({
     ...recordsQuery(gardenId ?? ''),
-    enabled: gardenId !== undefined && shown,
+    enabled: reading && shown,
   });
   return {
     records: data,
-    loading: gardenId !== undefined && isPending,
+    loading: reading && isPending,
     loadFailed: isError && (data === undefined || dataUpdatedAt <= markedAt),
     retry: () => void refetch(),
   };

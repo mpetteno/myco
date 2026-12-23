@@ -353,14 +353,14 @@ client, and reads again by one policy. `src/app/queryClient.ts` makes the
 store and sets the policy by the first word of a query's key, so no feature
 has its own:
 
-| | `garden` data | `catalogue` data |
-| --- | --- | --- |
-| Trusted without asking again for | one minute | one hour; after that it is read again, behind what is shown, when a screen needs it |
-| Read again when the window gets its focus back, or the connection returns | when older than that | never |
-| Kept after its last screen closed | five minutes | the session |
-| A read that failed | tried once more after a second, and only when it reads as a lost connection: no answer came, or a database answer came with no code | the same |
-| A save that failed | never sent again | never sent again |
-| Without a connection | the read or the save fails at once | the same |
+| | `garden` data | `catalogue` data | a `photo` |
+| --- | --- | --- | --- |
+| Trusted without asking again for | one minute | one hour; after that it is read again, behind what is shown, when a screen needs it | always: a photo never changes under its path |
+| Read again when the window gets its focus back, or the connection returns | when older than that | never | never |
+| Kept after its last screen closed | five minutes | the session | the session |
+| A read that failed | tried once more after a second, and only when it reads as a lost connection: no answer came, or a database answer came with no code | the same | the same |
+| A save that failed | never sent again | never sent again | |
+| Without a connection | the read or the save fails at once | the same | the same |
 
 A read that is made again keeps the last answer on screen, and so does one
 that fails: a screen shows the full error only when it has nothing to show.
@@ -374,11 +374,24 @@ without the person knowing.
   saves run through `useSave`, which needs one, and keeps its request ids
   with it until a save succeeds or is refused.
 - **Keys and queries** of an area live in its `api/queries.ts`. A key starts
-  with `garden` or `catalogue`; a hook of the area reads the query, and a
+  with `garden` or `catalogue`, or with `photo` in
+  `src/shared/photos/queries.ts`; a hook of the area reads the query, and a
   key a save marks, or a read or a write of the store names, is one of
   these. No file but the set-up says how long data is trusted, when it is
   read again or what is retried, in a call or in a query written as a plain
   object (`tests/architecture/queries.test.mjs`).
+- **A photo** is downloaded the first time it is shown and kept until the
+  person signs out or closes the page. The browser's own cache keeps nothing
+  of it, so a photo stays out of reach once the person is out.
+- **A list is read 1,000 rows at a time** (`READ_PAGE_SIZE` in
+  `src/shared/supabase/paging.ts`), the most the server answers with
+  (`max_rows` in `supabase/config.jsonc`, "Max rows" on a hosted project). A
+  read whose rows need the check of a garden's access starts beside that
+  check, not after it; the check's failure is the one that is said.
+- **The advice of a bed** reads the reference tables and the history only
+  while its crop ideas are on the screen, and works nothing out while they
+  are not (`useBedSuggestions.ts`): typing in a bed costs nothing for advice
+  nobody sees.
 - **The garden's history** is the first query: `recordsQuery` in
   `features/records/api/queries.ts`, read with `useGardenRecords`. The advice,
   the planner's amendments and the draft editor's History panel share it. A

@@ -15,7 +15,6 @@ import { rotationAdvice } from '@/domain/catalogue/rotationRules';
 import type { AreaPlan, PlanArea } from '@/domain/layout/areaPlan';
 import { defaultRowDirection } from '@/domain/layout/areaRows';
 import { balancedAreaLayout } from '@/domain/layout/balancedAreaLayout';
-import type { Bed } from '@/domain/layout/bed';
 import { cropEntryName, cropLabel } from '@/domain/layout/cropSnapshot';
 import type { CropSnapshot } from '@/domain/layout/cropSnapshot';
 import type { SizeCm } from '@/domain/layout/garden';
@@ -47,7 +46,7 @@ export type PrecedingEvidence = {
 
 /** What every reason is weighed against: the area, its ground, its history and the catalogue. */
 export type SuggestionScope = {
-  readonly bed: Bed;
+  readonly bed: RectCm;
   readonly plan: AreaPlan;
   readonly catalogue: PlantCatalogue;
   readonly references: ReferenceTablesWithCrops | null;

@@ -30,21 +30,23 @@ const located = { ...garden, location: { countryCode: 'IT', regionCode: 'IT-25',
 // The person comes back from another window.
 const focusWindow = () => act(async () => window.dispatchEvent(new window.Event('focus')));
 
-// The bed editor of the draft, with its advice: it reads the garden's history.
+// The bed editor of the draft, with its crop ideas open: they read the garden's history.
 async function openBedWithAdvice(t) {
   t.mock.timers.enable({ apis: ['Date'], now: Date.now() });
   await open({ garden: located, references: adviceReferences() });
   await editDraft();
   await click('Select fixture bed');
   await click('Edit bed');
+  await click('Advice');
+  await click('Crop ideas');
   return f().suggestionReads;
 }
 
 const laterThanFresh = (t) => t.mock.timers.setTime(Date.now() + MINUTE_MS + 1);
 
-test('a focus right after the bed opens reads no history', async (t) => {
+test('a focus right after the crop ideas open reads no history', async (t) => {
   const reads = await openBedWithAdvice(t);
-  assert.ok(reads > 0, 'the bed read the history when it opened');
+  assert.ok(reads > 0, 'the crop ideas read the history when they opened');
   await focusWindow();
   assert.equal(f().suggestionReads, reads);
 });

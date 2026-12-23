@@ -19,6 +19,7 @@ import { latestRecorded, sameRecord } from '@/domain/records/records';
 import type { WorkspaceActual, WorkspaceWork } from '@/features/garden-workspace/types/workspaceTypes';
 import { readNow, settled, shownFailure } from '@/features/garden-workspace/utils/askedReads';
 import type { Failure } from '@/features/garden-workspace/utils/askedReads';
+import type { RecordHistory } from '@/features/garden-workspace/utils/workspaceReads';
 import {
   latestRecordKey,
   latestRecordQuery,
@@ -28,6 +29,7 @@ import {
   workQuery,
 } from '@/features/records/api/queries';
 import type { GardenWork } from '@/features/records/api/queries';
+import { loadRecord } from '@/features/records/api/recordRepository';
 import { seedbedKey, seedbedQuery } from '@/features/seedbed/api/queries';
 import { errorText, toDataError } from '@/shared/errors/dataError';
 import { useI18n } from '@/shared/i18n/I18nProvider';
@@ -147,6 +149,18 @@ export function useWorkspaceData(openedGarden: SavedGarden, today: string): Work
     if (record) await client.fetchQuery(latestRecordQuery(gardenId, record.id, record.version));
   }
 
+  function historyOf(listed: readonly ListedRecord[]): RecordHistory {
+    const newest = latestRecorded(listed, localDay());
+    return {
+      gardenId,
+      records: listed,
+      readRecord: (record) =>
+        record.id === newest?.id
+          ? client.fetchQuery(latestRecordQuery(gardenId, record.id, record.version))
+          : loadRecord(gardenId, record.id),
+    };
+  }
+
   return {
     garden,
     settingsSaved: (value) => setGarden(value),
@@ -194,7 +208,7 @@ export function useWorkspaceData(openedGarden: SavedGarden, today: string): Work
     pendingRecords: work.data !== onScreen.data ? work.data?.records : undefined,
     pendingAt: work.data !== onScreen.data ? work.dataUpdatedAt : 0,
     showStoredWork,
-    reads: { readWork, readLatestRecord, fetchLatestRecord },
+    reads: { readWork, readLatestRecord, fetchLatestRecord, historyOf },
   };
 }
 

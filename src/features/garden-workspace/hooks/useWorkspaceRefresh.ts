@@ -114,9 +114,10 @@ export function useWorkspaceRefresh(
       if (problem && isAlive() && !phoneLayout) showFailure(problem);
     });
     if (mode === 'keepDay' || dayRead.movedSince(day)) return;
-    if (mode === 'todaysGarden') return inspect(() => readDate(garden.id, localDay(), records));
+    const history = workspace.reads.historyOf(records);
+    if (mode === 'todaysGarden') return inspect(() => readDate(localDay(), history));
     const selected = workspace.shownStateRef.current;
-    const again = mode === 'first' ? undefined : readAgain(garden.id, selected, records);
+    const again = mode === 'first' ? undefined : readAgain(selected, history);
     if (again) void inspect(again);
     else showDate(selected.date, records);
   }
@@ -134,7 +135,7 @@ export function useWorkspaceRefresh(
     if (asked.current > 0 || refreshing || reading) return;
     const selected = workspace.shownStateRef.current;
     const mark = dayRead.mark();
-    const day = readFollowing(garden.id, selected, stored)();
+    const day = readFollowing(selected, workspace.reads.historyOf(stored))();
     void Promise.all([day, workspace.reads.fetchLatestRecord(stored)]).then(
       ([next]) => {
         if (!isAlive() || id !== followGeneration.current) return;

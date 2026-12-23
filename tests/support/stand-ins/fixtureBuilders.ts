@@ -28,6 +28,7 @@ const catalogueKeys = [
   'catalogue',
   'catalogueLoadError',
   'catalogueLoadWait',
+  'photoDownloads',
   'references',
   'referenceLoad',
   'referenceLoadError',

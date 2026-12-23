@@ -424,17 +424,17 @@ test('fallback and intentional blank notes remain distinct and only translatable
 
 test('translation reads paginate both views and preserve source fields', async () => {
   setup();
-  fixture.entryRows = Array.from({ length: 401 }, (_, i) => ({ ...entry, entry_id: `entry-${i}` }));
-  fixture.translationRows = Array.from({ length: 201 }, (_, i) => ({
+  fixture.entryRows = Array.from({ length: 2001 }, (_, i) => ({ ...entry, entry_id: `entry-${i}` }));
+  fixture.translationRows = Array.from({ length: 1001 }, (_, i) => ({
     ...fixture.data.translations[0],
     entry_id: `entry-${i}`,
   }));
   const result = await m.loadTranslations();
-  assert.equal(result.entries.length, 401);
-  assert.equal(result.translations.length, 201);
+  assert.equal(result.entries.length, 2001);
+  assert.equal(result.translations.length, 1001);
   assert.deepEqual(
     fixture.reads.filter((row) => row.table === 'catalogue_translation_entries').map((row) => row.start),
-    [0, 200, 400],
+    [0, 1000, 2000],
   );
   assert.deepEqual(
     fixture.reads.filter((row) => row.table === 'catalogue_translations').map((row) => row.orders),

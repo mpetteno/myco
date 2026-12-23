@@ -45,6 +45,7 @@ export const {
   GardenSharingPanel,
   I18nProvider,
   useBedEditor,
+  useBedSuggestions,
   GardenPage,
   GardenGrid,
   BedResizeHandles,
