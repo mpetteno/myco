@@ -135,7 +135,7 @@ export const italianGuide = {
       details: [
         'In Pianifica bozza, scegli Trapianto per l’area in file. Scegli ogni data nella stessa scheda, seleziona le posizioni e indica quante piantine vengono dal semenzaio.',
         'Usa Pianifica la semina se devi ancora seminare. In Pianificazione del semenzaio puoi aggiungere semine senza destinazione o semi di riserva.',
-        'Scegli una semina esistente per collegare più trapianti allo stesso lotto. Se il catalogo riporta una stima di sopravvivenza, controlla quanti semi in più vengono suggeriti prima di programmare una nuova semina.',
+        'Scegli una semina esistente per collegare più trapianti allo stesso lotto. Se il catalogo riporta una stima di sopravvivenza, controlla quanti semi in più vengono suggeriti prima di mettere in calendario una nuova semina.',
         'In Registra esecuzione, conferma le posizioni trapiantate e quante piantine sono venute dal semenzaio. Per altre rettifiche, usa Registra perdita o scarto in Stato attuale → Semenzaio.',
       ],
       keywords: 'vivaio piantine germinazione vassoio riserva scorta disponibilità bilancio seedbed transplant',
@@ -157,10 +157,10 @@ export const italianGuide = {
     activities: {
       title: 'Pianificare e registrare le attività',
       summary:
-        'Programma il lavoro partendo da una bozza e registralo quando l’hai svolto. Ogni attività pianificata conserva la disposizione che hai confermato.',
+        'Metti in calendario il lavoro partendo da una bozza e registralo quando l’hai svolto. Ogni attività pianificata conserva la disposizione che hai confermato.',
       details: [
         'Scegli Pianifica bozza per rivedere il lavoro suggerito e aggiungere attività per l’intero orto, una proda o un’area. Assegna una data a ogni attività e rivedi il riepilogo e la lista delle operazioni.',
-        'Usa Salva modifiche alla bozza per salvare con la bozza, per tutti i membri dell’orto, le attività ancora da programmare. Usa Metti tutto in calendario per aggiungere al calendario i lavori confermati.',
+        'Usa Salva modifiche alla bozza per salvare con la bozza, per tutti i membri dell’orto, le attività non ancora in calendario. Usa Metti tutto in calendario per aggiungere al calendario i lavori confermati.',
         'Apri un’attività nel Calendario per cambiare data, note o lista delle operazioni, oppure per annullarla. Per cambiare la disposizione che applicherà, torna in Pianifica bozza, scegli Riporta nella bozza, poi rivedi l’attività e mettila di nuovo in calendario.',
         'Spunta le operazioni per salvare i progressi. Una volta finito il lavoro, scegli Registra esecuzione, controlla data e quantità effettive se richieste, poi conferma. Cura e raccolta registrano il lavoro svolto. Disposizione, impianto e pacciamatura applicano la modifica pianificata per ciascuna attività.',
         'Dall’elenco delle bozze puoi registrare un’intera bozza senza pianificazione.',

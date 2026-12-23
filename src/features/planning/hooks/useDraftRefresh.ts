@@ -5,7 +5,7 @@
  * (utils/keptEdits.ts).
  */
 
-import { draftRowKey, editableSavedRows } from '@/domain/activities/draftActivities';
+import { draftRowKey, editableSavedRows, manualDraftActivities } from '@/domain/activities/draftActivities';
 import { draftProposals } from '@/domain/activities/draftProposals';
 import type { DraftPlanState, PendingRefresh } from '@/features/planning/types/draftPlan';
 import { typedPlan } from '@/features/planning/utils/keptEdits';
@@ -76,7 +76,12 @@ export function useDraftRefresh(plan: DraftPlanState): DraftRefresh {
   }
 
   async function reloadPlan() {
-    const typed = typedPlan(plan.editedRows, plan.savedRows, plan.activityFocus);
+    // The reload undoes the removals, so what was typed in a removed row comes back with it.
+    const typed = typedPlan({
+      ...plan,
+      rows: [...plan.editedRows, ...plan.stagedRemovals.map(({ row }) => row)],
+      storedManualRows: manualDraftActivities(plan.stored.rows, plan.source),
+    });
     try {
       await plan.attempt(() => plan.reload(plan.source, typed));
     } catch (problem) {

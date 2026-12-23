@@ -33,7 +33,7 @@ garden, a bed, or an area. **Save draft changes** and **Save and leave** save
 unscheduled dates, notes, and manual activities with the draft, so every member of
 the garden sees them on any device, and apply confirmed editor removals to the
 saved draft. If another member saved the plan since you opened it, saving says so
-and offers **Reload plan**, which shows their changes in place of your unsaved ones.
+and offers **Reload plan**, which shows their changes and keeps what you typed.
 
 Open an activity card to see its dates and controls. For a row-area transplant,
 open the crop’s card, choose a day on its calendar, and select positions on the
@@ -65,8 +65,9 @@ listed under the bed's name, or under **Removed bed**.
 
 When the calendar refuses one of the activities, Plan names it and opens it. When
 someone else changed the plan or its garden since you opened it, **Reload plan**
-reads it again and puts back what you typed. Removals, seedbed choices and
-changes to scheduled transplants that you did not save are undone.
+reads it again and puts back what you typed. An activity that they scheduled or
+removed is not brought back, even if you were changing it. Removals, seedbed
+choices and changes to scheduled transplants that you did not save are undone.
 
 Recording the whole draft makes that draft version read-only in Plan.
 Editing the layout creates a new draft version that you can plan again.

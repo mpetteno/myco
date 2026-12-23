@@ -89,7 +89,7 @@ export const italianSeedbedMessages: Record<keyof typeof seedbedMessages, string
   'seedbed.recordedLoadFailed': 'Impossibile caricare il semenzaio registrato.',
   'seedbed.plannedQuantities': 'Quantità pianificate',
   'seedbed.noTransplantPlan':
-    'Seleziona una coltura di quest’area per la semina in semenzaio prima di programmare il trapianto.',
+    'Seleziona una coltura di quest’area per la semina in semenzaio prima di mettere in calendario il trapianto.',
   'seedbed.plannedTransplants': '{count} {count:trapianto pianificato|trapianti pianificati}',
   'seedbed.plannedSeeds': '{count} {count:seme pianificato|semi pianificati}',
   'seedbed.actualSown': 'Semi effettivamente seminati',

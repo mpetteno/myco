@@ -3,10 +3,11 @@
  * together, so that the two belong to the same moment. A failure of either is one failure, and
  * one retry reads both again. A retry, and the reload of an open plan that is out of date, first
  * read the draft itself, which another tab or member may have saved since; the workspace is told
- * when it moved on. A reload that fails leaves the open plan as it is.
+ * when it moved on. A reload that fails leaves the open plan as it is; an answer that comes
+ * after the page was left changes nothing, as another draft may be open by then.
  */
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import type { ActivityReview } from '@/domain/activities/activityProposals';
 import { savedDraftSource } from '@/domain/activities/drafts';
@@ -52,8 +53,10 @@ export function useDraftPlanReading(
   const [opened, setOpened] = useState<DraftPlanReading['opened']>();
   // The failure is kept, and worded while rendering, so a language switch reads nothing again.
   const [failure, setFailure] = useState<DataError>();
+  const mounted = useRef(true);
   useEffect(() => {
     let active = true;
+    mounted.current = true;
     void readPlan(openedFor).then(
       (read) => {
         if (active) setOpened({ ...read, reloads: 0 });
@@ -64,12 +67,14 @@ export function useDraftPlanReading(
     );
     return () => {
       active = false;
+      mounted.current = false;
     };
   }, [openedFor]);
 
   async function readNewest(shown: DraftSource, typed?: TypedPlan) {
     const draft = shown.draftId ? await loadDraft(shown.draftId) : undefined;
     const read = await readPlan(draft ? savedDraftSource(draft, shown.garden) : shown);
+    if (!mounted.current) return;
     if (draft && draft.version !== shown.version) onDraftChanged(draft);
     setOpened((current) => ({ ...read, typed, reloads: (current?.reloads ?? 0) + 1 }));
   }

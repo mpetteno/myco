@@ -55,7 +55,7 @@ export const italianDraftMessages: Record<keyof typeof draftMessages, string> = 
   'draft.rename': 'Rinomina bozza',
   'draft.choose': 'Scegli bozza',
   'draft.none': 'Non ci sono bozze. Crea una bozza con nome per progettare l’orto.',
-  'draft.recordUnplanned': 'Registra questa bozza senza pianificarla',
+  'draft.recordUnplanned': 'Registra questa bozza senza metterla in calendario',
   'draft.actions': 'Azioni della bozza',
   'draft.fromPlanned': 'Nuova bozza dalla disposizione pianificata',
   'draft.loading': 'Caricamento delle bozze…',

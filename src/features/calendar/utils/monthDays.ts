@@ -12,7 +12,8 @@ import { DAYS_PER_WEEK, utcMonth, parseDay } from '@/shared/units/days';
 /** How the advised days look, on a grid and in its legend. Work never uses these colours (docs/appearance.md). */
 export const toneLook: Readonly<Record<DayTone, string>> = {
   possible: 'bg-blue-100 ring-1 ring-inset ring-blue-500 dark:bg-blue-950 dark:ring-blue-400',
-  suggested: 'bg-blue-100 ring-2 ring-inset ring-blue-700 dark:bg-blue-950 dark:ring-blue-300',
+  suggested:
+    'bg-blue-100 ring-2 ring-inset ring-blue-700 aria-pressed:ring-blue-500 dark:bg-blue-950 dark:ring-3 dark:ring-blue-300 dark:aria-pressed:ring-white',
   regional: 'ring-1 ring-inset ring-stone-400 dark:ring-stone-500',
 };
 

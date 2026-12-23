@@ -208,14 +208,15 @@ export const planningMessages = {
   'planning.refresh': 'Refresh plan',
   'planning.reloadPlan': 'Reload plan',
   'planning.planChanged':
-    'Someone changed this plan or its garden since you opened it. Reload the plan to see the changes: what you typed here stays, but unsaved removals, seedbed choices and changes to scheduled transplants are undone.',
+    'Someone changed this plan or its garden since you opened it. Reload the plan to see the changes: what you typed stays in the activities that are still there, but unsaved removals, seedbed choices and changes to scheduled transplants are undone.',
   'planning.activityRefused': '“{activity}”: {problem}',
 } as const;
 
 export const italianPlanningMessages: Record<keyof typeof planningMessages, string> = {
   'planning.upcoming': 'Prossimi lavori',
   'planning.cropIdeas': 'Idee di coltivazione',
-  'planning.emptyWork': 'Nessuna messa a dimora, semina in semenzaio o trapianto da programmare in questa bozza.',
+  'planning.emptyWork':
+    'Nessuna messa a dimora, semina in semenzaio o trapianto da mettere in calendario in questa bozza.',
   'planning.planActivity': 'Pianifica attività',
   'planning.openBedAdvice': 'Apri i consigli della proda',
   'planning.openBedToAdd': 'Apri la proda per aggiungere un’area',
@@ -368,7 +369,7 @@ export const italianPlanningMessages: Record<keyof typeof planningMessages, stri
   'planning.undoRemoval': 'Annulla rimozione di {activity}',
   'planning.saveDraftChanges': 'Salva modifiche alla bozza',
   'planning.removalChanged':
-    'I dettagli della semina sono cambiati. Riapri la programmazione e controlla la bozza prima di rimuovere le colture.',
+    'I dettagli della semina sono cambiati. Riapri il piano e controlla la bozza prima di rimuovere le colture.',
   'planning.removalSaved':
     'Modifiche alla bozza salvate. Rivedi le attività rimanenti prima di metterle in calendario.',
   'planning.draftRefreshFailed':
@@ -428,6 +429,6 @@ export const italianPlanningMessages: Record<keyof typeof planningMessages, stri
   'planning.refresh': 'Aggiorna il piano',
   'planning.reloadPlan': 'Ricarica il piano',
   'planning.planChanged':
-    'Qualcuno ha modificato questo piano o il suo orto dopo che l’hai aperto. Ricarica il piano per vedere le modifiche: quello che hai scritto qui resta, ma le rimozioni, le scelte del semenzaio e le modifiche ai trapianti in calendario non salvate vengono annullate.',
+    'Qualcuno ha modificato questo piano o il suo orto dopo che l’hai aperto. Ricarica il piano per vedere le modifiche: quello che hai scritto resta nelle attività ancora presenti, ma le rimozioni, le scelte del semenzaio e le modifiche ai trapianti in calendario non salvate vengono annullate.',
   'planning.activityRefused': '«{activity}»: {problem}',
 };

@@ -1445,6 +1445,8 @@ Removals follow one rule: layout edits, where Undo already exists, remove at onc
 
 On the branch `stage/8b-planner-calendars` (23 December); each fault started from a failing test. Scheduled work goes **Back to draft** and draft work is **Remove from draft**, each with a line that says what it does; in Italian each action has its own words, and scheduled is "In calendario". The planner has no Cancel, as Back leaves it, and a phone keeps only Schedule activities at the bottom. The colours of a day mean one thing on every calendar, each calendar has its legend, today is marked and the moon is drawn as pictures ([Appearance](appearance.md#the-colours-of-a-day)). The full calendar opens on the month of the day it is opened from. Every conflict in the planner offers Reload plan, which reads the draft, its review and its rows and puts back what was typed (`src/features/planning/utils/keptEdits.ts`); the row the database refuses is named (`0012`); a sowing the draft kept closes its dialog. Work of a removed bed is listed under the bed's name.
 
+Two readers reviewed the part. Six faults were confirmed and fixed, each from a failing test: after a seedbed save the reload put the old version of an untouched activity over the other member's; a saved activity that someone else scheduled or removed came back as a second one; the activity the plan was opened to add was lost; so was text typed in an activity marked for removal; an answer that came after the page was left replaced the draft open by then; and a legend listed the regional window when no day was drawn with it.
+
 ### Planner and calendars
 
 - **Smaller planner and calendar problems.**
@@ -1452,6 +1454,8 @@ On the branch `stage/8b-planner-calendars` (23 December); each fault started fro
   | Where | Today | Action |
   | --- | --- | --- |
   | `src/features/planning/utils/transplantDayStatus.ts:9`, `src/features/planning/utils/positionMarks.ts:10` | ● and ✓ mean one thing in the day calendar and another in the position picker below. | One symbol per meaning across the planner, with the position picker's drawing. |
+  | `src/features/planning/hooks/useActivityAdoption.ts:89` | A saved activity added by hand is scheduled, then the plan's list is refused as out of date: after Reload plan it shows as a draft beside the scheduled one. | Leave out of the plan the rows whose activity was scheduled. |
+  | `src/features/planning/hooks/useScheduling.ts` | Work that another member scheduled is refused as already in the calendar, with no Reload plan to show it. | Offer Reload plan there too. |
 
 ### Account, garden list and app frame
 

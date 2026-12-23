@@ -89,7 +89,7 @@ export const italianActivityMessages: Record<keyof typeof activityMessages, stri
   'activity.purchasedTransplanted': '{count} {count:piantina acquistata trapiantata|piantine acquistate trapiantate}',
   'activity.confirmTransplantSources': 'Inserisci quante piantine del semenzaio hai trapiantato in queste posizioni.',
   'activity.transplantAlreadyScheduled':
-    'Per questa coltura c’è già un trapianto pianificato in quella data. Modifica quel trapianto.',
+    'Per questa coltura c’è già un trapianto in calendario per quella data. Modifica quel trapianto.',
   'activity.invalidTransplantPositions': 'Scegli le posizioni disponibili per questo trapianto.',
   'activity.transplantRemainingHelp':
     'Deseleziona le posizioni che non hai trapiantato. Saranno disponibili nel piano della bozza.',

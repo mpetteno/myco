@@ -5,7 +5,7 @@
  */
 
 import { isRecommendedDay, isRegionalDay } from '@/domain/advice/activityTiming';
-import type { ActivityTiming } from '@/domain/advice/activityTiming';
+import type { ActivityTiming, DateRange } from '@/domain/advice/activityTiming';
 import type { DayTone, LegendEntry } from '@/features/calendar/types/monthGrid';
 import type { TranslationKey, Translator } from '@/shared/i18n/i18n';
 
@@ -30,6 +30,10 @@ export function adviceLegend(timing: ActivityTiming | undefined, t: Translator):
   const tones: DayTone[] = [];
   if (timing.recommended.length) tones.push('possible');
   if (timing.suggestedDay) tones.push('suggested');
-  if (timing.regional) tones.push('regional');
+  if (timing.regional && !coveredBy(timing.recommended, timing.regional)) tones.push('regional');
   return tones.map((tone) => ({ tone, label: t(toneLabels[tone]) }));
 }
+
+// Every day of the window is a possible one, so no day is drawn as only inside it.
+const coveredBy = (ranges: readonly DateRange[], { start, end }: DateRange): boolean =>
+  ranges.some((range) => range.start <= start && range.end >= end);

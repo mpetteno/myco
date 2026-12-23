@@ -28,7 +28,11 @@ const row = (id, details = {}) => ({
 
 const proposal = (type, bedId = 'bed') => ({ type, bedId });
 
-const reload = (typed, saved, read, focus) => withTypedEdits(read, typedPlan(typed, saved, focus), source);
+// Of the saved rows, those without a proposal are the ones the draft has as added by hand.
+const typedIn = (rows, savedRows, activityFocus) =>
+  typedPlan({ rows, savedRows, storedManualRows: savedRows.filter((row) => !row.proposal), activityFocus });
+
+const reload = (typed, saved, read) => withTypedEdits(read, typedIn(typed, saved), source);
 
 test('nothing typed keeps the rows as they were read', () => {
   const saved = [row('a', { proposal: proposal('care') }), row('b')];
@@ -63,6 +67,11 @@ test('a row added by hand comes along while its place exists, and the row of a p
   );
 });
 
+test('a row the draft had and has no more stays away, whatever was typed in it', () => {
+  const saved = [row('a', { bedId: 'bed' })];
+  assert.deepEqual(reload([{ ...saved[0], notes: 'Mine' }], saved, []), []);
+});
+
 test('a row added by hand and changed by both keeps what each typed', () => {
   const saved = [row('a', { bedId: 'bed' })];
   const typed = [{ ...saved[0], title: 'Mine' }];
@@ -74,6 +83,6 @@ test('the plan stays on the activity it was opened for only while nothing else w
   const saved = [row('a', { proposal: proposal('care') }), row('b', { proposal: proposal('mulch') })];
   const focus = activityKey(proposal('care'));
   const edited = (index) => saved.map((item, at) => (at === index ? { ...item, notes: 'Mine' } : item));
-  assert.equal(typedPlan(edited(0), saved, focus).activityFocus, focus);
-  assert.equal(typedPlan(edited(1), saved, focus).activityFocus, undefined);
+  assert.equal(typedIn(edited(0), saved, focus).activityFocus, focus);
+  assert.equal(typedIn(edited(1), saved, focus).activityFocus, undefined);
 });

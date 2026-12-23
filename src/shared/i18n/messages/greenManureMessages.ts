@@ -26,7 +26,8 @@ export const greenManureMessages = {
   'greenManure.cutDateOrder': 'Choose a cutting date on or after the sowing date.',
   'greenManure.waitForSowing':
     'Record the linked sowing before recording the cut. The cutting date must be on or after the actual sowing date.',
-  'greenManure.removeCutFirst': 'Cancel or unplan the linked cutting activity before removing its sowing.',
+  'greenManure.removeCutFirst':
+    'Take the linked cutting activity back to the draft, or cancel it, before removing its sowing.',
   'greenManure.layerLimit':
     'The area already has eight mulch layers. Make room for the cuttings before recording the cut.',
   'greenManure.cutUnavailable':
@@ -63,7 +64,7 @@ export const italianGreenManureMessages: Record<keyof typeof greenManureMessages
   'greenManure.cutDateOrder': 'Scegli una data di sfalcio uguale o successiva alla semina.',
   'greenManure.waitForSowing':
     'Registra la semina collegata prima dello sfalcio. La data dello sfalcio deve essere uguale o successiva alla semina effettiva.',
-  'greenManure.removeCutFirst': 'Annulla o rimuovi dal calendario lo sfalcio collegato prima di rimuovere la semina.',
+  'greenManure.removeCutFirst': 'Riporta nella bozza o annulla lo sfalcio collegato prima di rimuovere la semina.',
   'greenManure.layerLimit': 'L’area ha già otto strati di pacciamatura. Fai spazio allo sfalcio prima di registrarlo.',
   'greenManure.cutUnavailable':
     'Il sovescio collegato o la relativa semina sono cambiati. Controlla l’orto e le attività.',

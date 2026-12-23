@@ -17,12 +17,8 @@ const tones = (recommended) =>
     (entry) => entry.tone,
   );
 
-test(
-  'the regional window is in the legend only when a day of it is not a possible one',
-  { todo: 'red: the legend lists the regional window when every day of it is possible' },
-  () => {
-    assert.deepEqual(tones([season]), ['possible', 'suggested']);
-    assert.deepEqual(tones([{ start: '2027-04-10', end: '2027-06-30' }]), ['possible', 'suggested', 'regional']);
-    assert.deepEqual(tones([]), ['regional']);
-  },
-);
+test('the regional window is in the legend only when a day of it is not a possible one', () => {
+  assert.deepEqual(tones([season]), ['possible', 'suggested']);
+  assert.deepEqual(tones([{ start: '2027-04-10', end: '2027-06-30' }]), ['possible', 'suggested', 'regional']);
+  assert.deepEqual(tones([]), ['regional']);
+});

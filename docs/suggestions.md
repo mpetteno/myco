@@ -73,7 +73,7 @@ linked explicitly.
 Plan uses chosen, scheduled, or recorded transplant dates to suggest dates for
 the seedbed batches supplying those transplants. In the transplant calendar,
 assign plants to a date to make it part of the plan. The seedbed calendar
-highlights the selected batch’s suggested sowing date in amber.
+highlights the selected batch’s suggested sowing date with a thick border.
 A sowing date can trigger a readiness warning for transplanting. Changing the
 outdoor date updates linked calendars and flags dates that fall outside the
 new recommendation. You can still choose a date manually.
