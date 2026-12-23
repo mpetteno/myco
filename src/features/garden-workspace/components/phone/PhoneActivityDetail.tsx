@@ -112,7 +112,7 @@ export function PhoneActivityDetail({
       )}
       {completedNotes && completedNotes !== notes && (
         <section className="space-y-2">
-          <h3 className="font-semibold">{t('timeline.completed')}</h3>
+          <h3 className="font-semibold">{t('activity.status.completed')}</h3>
           <p className="text-sm break-words whitespace-pre-wrap">{completedNotes}</p>
         </section>
       )}
@@ -125,7 +125,7 @@ export function PhoneActivityDetail({
       />
       {canRecord && (
         <Button disabled={recordPending} onClick={() => onRecord(shownState)}>
-          {t('timeline.done')}
+          {t('activity.recordDone')}
         </Button>
       )}
       {canPreview && (
@@ -168,7 +168,7 @@ function loadState({
 // The line under the instructions while the activity's garden state is read, or when it cannot be.
 function DetailLoadState({ state, onRetry }: { state: LoadState; onRetry: () => void }) {
   const { t } = useI18n();
-  if (state === 'removed') return <p className="text-sm">{t('workspace.historyRemoved')}</p>;
+  if (state === 'removed') return <p className="text-sm">{t('record.linkRemoved')}</p>;
   if (state === 'reading')
     return (
       <p role="status" className="text-sm">

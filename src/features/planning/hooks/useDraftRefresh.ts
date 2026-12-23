@@ -63,7 +63,7 @@ export function useDraftRefresh(plan: DraftPlanState): DraftRefresh {
     try {
       return await refreshPlan(next);
     } catch {
-      fail(dataError('timeline.sowingRemovalRefreshFailed'));
+      fail(dataError('planning.draftRefreshFailed'));
       return false;
     }
   }

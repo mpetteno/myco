@@ -18,15 +18,15 @@ export function FilterSheet({
 }) {
   const { t } = useI18n();
   return (
-    <Sheet title={t('workspace.filters')} onClose={onClose}>
+    <Sheet title={t('filters.title')} onClose={onClose}>
       <div className="space-y-4">
         {children}
         <div data-phone-form-actions className="grid grid-cols-2 gap-2">
           <Button type="button" variant="secondary" onClick={onClear}>
-            {t('phone.clearFilters')}
+            {t('filters.clear')}
           </Button>
           <Button type="button" onClick={onApply}>
-            {t('phone.applyFilters')}
+            {t('filters.apply')}
           </Button>
         </div>
       </div>

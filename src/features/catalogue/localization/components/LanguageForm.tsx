@@ -43,7 +43,7 @@ export function LanguageForm({ entry, draft, initialField, readOnly, sourceChang
       className="space-y-4"
     >
       <h3 className="font-semibold break-words">{entry.label}</h3>
-      <Hint size="sm">{t(sourceChanged ? 'language.sourceChanged' : 'language.dialogHelp')}</Hint>
+      <Hint size="sm">{t(sourceChanged ? 'translation.sourceChanged' : 'translation.dialogHelp')}</Hint>
       <SelectField
         id="translation-language"
         label={t('translation.language')}
@@ -79,7 +79,7 @@ export function LanguageForm({ entry, draft, initialField, readOnly, sourceChang
       {!draft.isAdmin && <p className="text-sm">{t('translation.readOnly')}</p>}
       {draft.conflict && (
         <Button type="button" variant="secondary" disabled={pending} onClick={() => void onReload()}>
-          {t('language.reloadDiscard')}
+          {t('translation.reloadDiscard')}
         </Button>
       )}
       {!readOnly && draft.isAdmin && (
@@ -90,7 +90,7 @@ export function LanguageForm({ entry, draft, initialField, readOnly, sourceChang
         </div>
       )}
       <Button type="button" variant="secondary" disabled={pending} onClick={close}>
-        {t('language.close')}
+        {t('translation.close')}
       </Button>
     </form>
   );

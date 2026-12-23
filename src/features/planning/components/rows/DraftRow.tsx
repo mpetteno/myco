@@ -84,7 +84,7 @@ export function DraftRow({ row, sharedSowingCalendar = false }: Props) {
       className="@container/activity-card min-w-0 space-y-3 rounded-xl border border-stone-200 bg-white p-3 dark:border-stone-700 dark:bg-stone-950"
     >
       <legend className="px-1 text-sm font-semibold">
-        {row.proposal || row.title ? row.title : t('timeline.type')}
+        {row.proposal || row.title ? row.title : t('activity.typeLabel')}
       </legend>
       {activity.type === 'planting' &&
         row.areaId &&
@@ -111,7 +111,7 @@ export function DraftRow({ row, sharedSowingCalendar = false }: Props) {
       )}
       {timing?.recommended[0] && isPreparationActivity(row.activityType) && (
         <p className="text-sm">
-          {t('timeline.preparationDateWindow', {
+          {t('planning.preparationWindow', {
             range: formatDayRange(timing.recommended[0].start, timing.recommended[0].end, locale),
           })}
         </p>

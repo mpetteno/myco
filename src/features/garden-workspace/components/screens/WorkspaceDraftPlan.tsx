@@ -37,7 +37,7 @@ export function WorkspaceDraftPlan({ shown, data, commands, heading, action, dra
           <PageHeader
             back={
               <BackButton
-                label={t(action.surface === 'fullCalendar' ? 'workspace.backWork' : 'workspace.backDraft')}
+                label={t(action.surface === 'fullCalendar' ? 'calendar.backToActivities' : 'draft.back')}
                 onClick={commands.close}
               />
             }
@@ -45,7 +45,7 @@ export function WorkspaceDraftPlan({ shown, data, commands, heading, action, dra
           >
             <PageTitle
               ref={heading}
-              title={t('timeline.plan')}
+              title={t('planning.title')}
               subtitle={[draft.title, action.garden.beds.find((bed) => bed.id === action.bedId)?.name]
                 .filter(Boolean)
                 .join(' · ')}

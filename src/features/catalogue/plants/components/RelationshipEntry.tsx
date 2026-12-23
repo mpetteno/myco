@@ -43,7 +43,7 @@ export function RelationshipEntry({ context, row, other }: Props) {
         entity={table}
         current={row.original ?? row.source}
         field="notes"
-        label={`${t('translation.reason')} · ${name(row.values.target)}`}
+        label={`${t('catalogue.relationshipReason')} · ${name(row.values.target)}`}
         sourceValue={String(row.values.notes ?? '')}
         disabled={pending}
         readOnly={!editable || row.inherited}

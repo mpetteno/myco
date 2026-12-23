@@ -23,7 +23,7 @@ export async function uploadStagedPhoto(path: string, file: File, stage: () => P
     await resultOf(upload);
   } catch (problem) {
     // The upload can succeed even when the response is lost.
-    if (!(await stage())) throw dataError('notes.uploadFailed', { kind: toDataError(problem).kind });
+    if (!(await stage())) throw dataError('photo.uploadFailed', { kind: toDataError(problem).kind });
   }
   return path;
 }

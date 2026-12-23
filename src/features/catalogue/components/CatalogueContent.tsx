@@ -45,7 +45,7 @@ export function CatalogueContent({ onBack, backLabel }: CatalogueContentProps) {
   const { label, group } = catalogueSection(section);
   // A detail takes over Back while it is open.
   const back = detailBack ?? {
-    label: backLabel ?? t('catalogue.backToGardens'),
+    label: backLabel ?? t('gardens.back'),
     onClick: () => navigation.requestLeave(onBack),
   };
   function choose(next: CatalogueSectionId) {
@@ -80,7 +80,7 @@ export function CatalogueContent({ onBack, backLabel }: CatalogueContentProps) {
           {phoneLayout && !detailBack && (
             <Select
               className="w-full"
-              aria-label={t('translation.sections')}
+              aria-label={t('catalogue.sections')}
               value={section}
               values={catalogueSectionIds}
               onChoose={choose}

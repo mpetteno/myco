@@ -22,7 +22,7 @@ export function SpacingFields({
   const { t } = useI18n();
   return (
     <fieldset disabled={disabled} className="space-y-3">
-      <legend className="mb-2 text-sm font-medium">{t('translation.spacing')}</legend>
+      <legend className="mb-2 text-sm font-medium">{t('catalogue.recommendedSpacing')}</legend>
       <NumberField
         id="catalogue-plant-spacing"
         label={t('editor.betweenPlants')}
@@ -39,7 +39,7 @@ export function SpacingFields({
         value={row}
         onChange={(event) => onRow(event.target.value)}
       />
-      <Hint>{inherits ? t('translation.familySpacingHelp') : t('translation.defaultSpacingHelp')}</Hint>
+      <Hint>{inherits ? t('catalogue.familySpacingHelp') : t('catalogue.defaultSpacingHelp')}</Hint>
     </fieldset>
   );
 }

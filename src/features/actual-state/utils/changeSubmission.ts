@@ -74,17 +74,17 @@ function formProblem(
 ): Message | null {
   const problem = fieldProblem(action, details, recordDetails);
   if (problem || (action === 'done' && !confirmed))
-    return problem ?? { key: cut ? 'greenManure.confirmCut' : 'timeline.doneHelp' };
+    return problem ?? { key: cut ? 'greenManure.confirmCut' : 'draft.recordHelp' };
   // Work done and corrections of records are past only.
   if ((action === 'done' || action === 'correct') && recordDetails.date > localDay())
-    return { key: recordDraft ? 'timeline.recordFutureDate' : 'timeline.workFutureDate' };
+    return { key: recordDraft ? 'draft.recordFutureDate' : 'activity.futureDate' };
   return null;
 }
 
 function fieldProblem(action: DialogAction, details: ActivityDetails, recordDetails: RecordDetails): Message | null {
   if (action === 'revise') return validateActivity(details);
   if (action === 'copy' || action === 'rename')
-    return !details.title.trim() || details.title.length > MAX_TITLE_LENGTH ? { key: 'timeline.invalid' } : null;
+    return !details.title.trim() || details.title.length > MAX_TITLE_LENGTH ? { key: 'activity.invalidDraft' } : null;
   if (action === 'done' || action === 'correct') return validateRecordDetails(recordDetails);
   return null;
 }
@@ -93,14 +93,14 @@ function fieldProblem(action: DialogAction, details: ActivityDetails, recordDeta
 function transplantProblem(transplant: TransplantCheck | undefined): Message | null {
   if (!transplant) return null;
   const { batch, placed, positions, homeGrown, plannedHomeGrown, sourcesConfirmed } = transplant;
-  if (!placed || !positions.length) return { key: 'timeline.invalidTransplantPositions' };
+  if (!placed || !positions.length) return { key: 'activity.invalidTransplantPositions' };
   const unconfirmed =
     !sourcesConfirmed &&
     plannedHomeGrown > 0 &&
     plannedHomeGrown < batch.positions.length &&
     positions.length !== batch.positions.length;
   if (!validActual(homeGrown) || homeGrown > positions.length || unconfirmed)
-    return { key: 'timeline.confirmTransplantSources' };
+    return { key: 'activity.confirmTransplantSources' };
   return null;
 }
 

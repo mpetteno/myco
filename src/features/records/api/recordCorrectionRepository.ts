@@ -44,7 +44,7 @@ export async function saveRecord(
       p_kind: record.kind,
       p_bed_id: record.bedId ?? null,
     },
-    { oneRow: true, texts: { ...recordTexts, [errorCodes.bedConflict]: 'history.editBedConflict' } },
+    { oneRow: true, texts: { ...recordTexts, [errorCodes.bedConflict]: 'record.correctionBedConflict' } },
   );
   return recordWithSceneFromRow(data);
 }

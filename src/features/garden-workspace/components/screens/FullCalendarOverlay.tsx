@@ -30,10 +30,10 @@ export function FullCalendarOverlay({ shown, data, commands, fullCalendarSelecti
       toolbar={null}
       header={
         <PageHeader
-          back={<BackButton label={t('workspace.backWork')} onClick={commands.back} />}
+          back={<BackButton label={t('calendar.backToActivities')} onClick={commands.back} />}
           actions={<HeaderMenu />}
         >
-          <PageTitle title={t('timeline.calendar')} subtitle={selection?.garden.name ?? data.gardenName} />
+          <PageTitle title={t('calendar.title')} subtitle={selection?.garden.name ?? data.gardenName} />
         </PageHeader>
       }
     >

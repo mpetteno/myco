@@ -10,13 +10,13 @@ import type { TranslationKey } from '@/shared/i18n/i18n';
 export function dayStatusLabel(status: TransplantDay['status']): TranslationKey {
   switch (status) {
     case 'planned':
-      return 'timeline.activityScheduled';
+      return 'planning.scheduled';
     case 'completed':
-      return 'timeline.completed';
+      return 'activity.status.completed';
     case 'cancelled':
-      return 'timeline.cancelled';
+      return 'activity.status.cancelled';
     default:
-      return 'timeline.calendarDraftSelection';
+      return 'planning.calendarDraft';
   }
 }
 

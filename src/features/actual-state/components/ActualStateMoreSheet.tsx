@@ -15,7 +15,7 @@ export function ActualStateMoreSheet() {
       <div className="space-y-3">
         {!navigation.bedFocus && (
           <Button variant="secondary" onClick={commands.openDrafts}>
-            {t('workspace.openDrafts')}
+            {t('draft.openList')}
           </Button>
         )}
         <VersionActions

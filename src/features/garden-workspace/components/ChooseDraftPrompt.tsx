@@ -10,9 +10,9 @@ export function ChooseDraftPrompt({ notices }: Props) {
   if (!notices.planRequested) return null;
   return (
     <div className="flex shrink-0 items-center gap-2 bg-amber-50 px-3 text-sm dark:bg-amber-950">
-      <p className="min-w-0 flex-1 break-words">{t('workspace.choosePlanDraft')}</p>
+      <p className="min-w-0 flex-1 break-words">{t('draft.chooseToPlan')}</p>
       <Button variant="link" onClick={notices.cancelPlanPrompt}>
-        {t('timeline.cancel')}
+        {t('common.cancel')}
       </Button>
     </div>
   );

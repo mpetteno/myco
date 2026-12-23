@@ -25,13 +25,13 @@ import type { PlanPreview } from '@/domain/layout/planPreview';
 import type { PatternWarning } from '@/domain/layout/planPreviewRows';
 import { validateClearances } from '@/domain/layout/plantClearances';
 import type { RowComponent } from '@/domain/layout/rowPattern';
-import type { suggestionMessages } from '@/shared/i18n/messages/suggestionMessages';
+import type { suggestionsMessages } from '@/shared/i18n/messages/suggestionsMessages';
 import { shiftYears } from '@/shared/units/days';
 
 import type { GroundObservation } from './groundHistory';
 
 export type SuggestionReason = {
-  readonly code: keyof typeof suggestionMessages;
+  readonly code: keyof typeof suggestionsMessages;
   readonly values?: Readonly<Record<string, string | number>>;
   readonly sourceIds?: readonly string[];
   readonly caution?: boolean;

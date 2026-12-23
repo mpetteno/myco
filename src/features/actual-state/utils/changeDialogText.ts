@@ -7,25 +7,25 @@ import type { DialogAction } from '@/features/actual-state/types/gardenChange';
 import type { TranslationKey } from '@/shared/i18n/i18n';
 
 const actionLabels = {
-  rename: 'workspace.rename',
-  copy: 'workspace.newDraft',
-  done: 'timeline.done',
-  correct: 'timeline.saveCorrection',
-  revise: 'timeline.reschedule',
-  cancel: 'timeline.cancelPlan',
-  deleteRecord: 'timeline.deleteRecord',
-  remove: 'timeline.remove',
+  rename: 'draft.rename',
+  copy: 'draft.new',
+  done: 'activity.recordDone',
+  correct: 'record.saveCorrection',
+  revise: 'activity.edit',
+  cancel: 'activity.cancel',
+  deleteRecord: 'record.delete',
+  remove: 'draft.delete',
 } satisfies Record<DialogAction, TranslationKey>;
 
 const actionHelp = {
-  done: 'timeline.doneHelp',
-  correct: 'timeline.correctHelp',
-  remove: 'timeline.removeHelp',
-  deleteRecord: 'timeline.deleteRecordHelp',
-  copy: 'timeline.help',
-  rename: 'timeline.help',
-  revise: 'timeline.help',
-  cancel: 'timeline.help',
+  done: 'draft.recordHelp',
+  correct: 'record.correctHelp',
+  remove: 'draft.deleteHelp',
+  deleteRecord: 'record.deleteHelp',
+  copy: 'activity.planHelp',
+  rename: 'activity.planHelp',
+  revise: 'activity.planHelp',
+  cancel: 'activity.planHelp',
 } satisfies Record<DialogAction, TranslationKey>;
 
 /** The dialog's title, also its submit label. */
@@ -35,6 +35,6 @@ export function actionLabelKey(action: DialogAction): TranslationKey {
 
 /** The help above the fields; recording a planned activity of a draft has its own. */
 export function actionHelpKey(action: DialogAction, draftActivity: boolean): TranslationKey {
-  if (action === 'done' && draftActivity) return 'timeline.activityDoneHelp';
+  if (action === 'done' && draftActivity) return 'activity.doneHelp';
   return actionHelp[action];
 }

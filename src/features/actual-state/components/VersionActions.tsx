@@ -37,7 +37,7 @@ export function VersionActions({ shownState, variant, busy, canEditLayout, onAct
       )}
       {(variant === 'calendar' || variant === 'sheet') && activity && (
         <p className="text-sm break-words">
-          {activity.title} · {t('workspace.versionScope', { name: activity.bedName ?? t('timeline.whole') })}
+          {activity.title} · {t('workspace.versionScope', { name: activity.bedName ?? t('activity.wholeGarden') })}
           {activity.areaNumber && ` · ${t('editor.areaNumber', { number: activity.areaNumber })}`}
         </p>
       )}
@@ -53,34 +53,34 @@ export function VersionActions({ shownState, variant, busy, canEditLayout, onAct
         <>
           {!compact && (
             <Button disabled={busy} onClick={() => onAction('done', shownState)}>
-              {t('timeline.done')}
+              {t('activity.recordDone')}
             </Button>
           )}
           <Button variant="secondary" disabled={busy} onClick={() => onAction('revise', shownState)}>
-            {t('timeline.reschedule')}
+            {t('activity.edit')}
           </Button>
         </>
       )}
       {canEditLayout && shownScene(shownState) && (
         <Button variant="secondary" disabled={busy} onClick={() => onAction('copy', shownState)}>
-          {t(activity ? 'workspace.copyPlan' : 'workspace.fromVersion')}
+          {t(activity ? 'draft.fromPlanned' : 'draft.fromVersion')}
         </Button>
       )}
       {shownState.kind === 'recorded' && (
         <>
           {canEditLayout && (
             <Button variant="secondary" disabled={busy} onClick={() => onAction('startCorrection', shownState)}>
-              {t('workspace.correct')}
+              {t('record.correct')}
             </Button>
           )}
           <Button variant="danger" disabled={busy} onClick={() => onAction('deleteRecord', shownState)}>
-            {t('timeline.deleteRecord')}
+            {t('record.delete')}
           </Button>
         </>
       )}
       {activity?.status === 'planned' && (
         <Button variant="danger" disabled={busy} onClick={() => onAction('cancel', shownState)}>
-          {t('timeline.cancelPlan')}
+          {t('activity.cancel')}
         </Button>
       )}
     </div>

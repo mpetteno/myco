@@ -51,7 +51,7 @@ export function TransplantDayCalendar({ calendar, disabled }: { calendar: Transp
         }}
       />
       <Hint>
-        ○ {t('timeline.calendarDraftSelection')} · ● {t('timeline.activityScheduled')} · ✓ {t('timeline.completed')}
+        ○ {t('planning.calendarDraft')} · ● {t('planning.scheduled')} · ✓ {t('activity.status.completed')}
       </Hint>
     </MonthGrid>
   );

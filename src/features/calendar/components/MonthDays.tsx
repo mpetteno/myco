@@ -50,7 +50,7 @@ export function MonthDays({ day, onDay, entries = noEntries, decorate, renderCon
     <div className="max-[359px]:-mx-3 max-[359px]:overflow-x-auto">
       <div className="space-y-2 max-[359px]:min-w-77">
         <div className="grid grid-cols-7 gap-1 text-center text-xs text-stone-500 max-[359px]:gap-0">
-          {t('timeline.weekdays')
+          {t('calendar.weekdays')
             .split(',')
             .map((value) => (
               <span key={value}>{value}</span>

@@ -64,7 +64,7 @@ export function AgendaEntry({ entry, selected, hideNotes, busy, onEntry }: Props
           {selected ? '✓' : '›'}
         </span>
       </button>
-      {entry.historyRemoved && <p className="text-xs">{t('workspace.historyRemoved')}</p>}
+      {entry.historyRemoved && <p className="text-xs">{t('record.linkRemoved')}</p>}
       {entry.notes && !hideNotes && <p className="text-sm break-words whitespace-pre-wrap">{entry.notes}</p>}
       {entry.activity && <ActivityWorkPreview work={entry.activity} />}
     </li>

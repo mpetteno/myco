@@ -37,7 +37,7 @@ export function ActivityCalendar({ timing, date, today, month, limits, onMonth, 
   return (
     <details className="space-y-2" open={open} onToggle={(event) => setOpen(event.currentTarget.open)}>
       <summary ref={summaryRef} className="min-h-11 cursor-pointer content-center text-sm font-medium">
-        {label ?? t('timeline.calendar')}
+        {label ?? t('calendar.title')}
       </summary>
       {open && (
         <MonthGrid month={month} minDay={minDay}>

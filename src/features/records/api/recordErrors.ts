@@ -13,8 +13,8 @@ export const recordTexts: ErrorTexts = {
   denied: 'error.accessRemoved',
   gone: 'error.accessRemoved',
   [errorCodes.seedbedBalanceExceeded]: 'seedbed.balanceExceeded',
-  [errorCodes.bedConflict]: 'history.bedConflict',
-  [errorCodes.recordDateInFuture]: 'timeline.workFutureDate',
-  [errorCodes.invalidInput]: 'history.invalid',
-  [errorCodes.checkFailed]: 'history.invalid',
+  [errorCodes.bedConflict]: 'record.bedConflict',
+  [errorCodes.recordDateInFuture]: 'activity.futureDate',
+  [errorCodes.invalidInput]: 'record.invalid',
+  [errorCodes.checkFailed]: 'record.invalid',
 };

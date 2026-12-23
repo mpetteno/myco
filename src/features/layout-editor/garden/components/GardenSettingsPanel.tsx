@@ -148,7 +148,7 @@ function settingsBackLabel({
   resizable: boolean;
 }): TranslationKey {
   if (openedFromRecap) return 'phone.backToRecap';
-  return resizable ? 'workspace.backDraft' : 'editor.close';
+  return resizable ? 'draft.back' : 'common.close';
 }
 
 function SettingsBack({ onBack, disabled }: { onBack: () => void; disabled: boolean }) {

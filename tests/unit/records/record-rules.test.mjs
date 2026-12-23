@@ -48,7 +48,7 @@ const transplant = (values = {}) => ({
 const errorOf = (values) => rules.checkSubmission(submission(values)).error?.key ?? null;
 
 test('completed work that is not confirmed asks for the confirmation', () => {
-  assert.equal(errorOf({ confirmed: false }), 'timeline.doneHelp');
+  assert.equal(errorOf({ confirmed: false }), 'draft.recordHelp');
 });
 
 test('a green manure cut that is not confirmed asks to confirm the cut', () => {
@@ -58,24 +58,24 @@ test('a green manure cut that is not confirmed asks to confirm the cut', () => {
 test('a field problem is shown before the missing confirmation', () => {
   assert.equal(
     errorOf({ confirmed: false, details: { plannedDate: today, title: ' ', notes: '' } }),
-    'validation.eventTitle',
+    'record.invalidTitle',
   );
 });
 
 test('work recorded as done, a correction and a recorded draft cannot be dated after today', () => {
   const tomorrow = { plannedDate: dayFromToday(1), title: 'Water', notes: '' };
-  assert.equal(errorOf({ details: tomorrow }), 'timeline.workFutureDate');
-  assert.equal(errorOf({ action: 'correct', details: tomorrow }), 'timeline.workFutureDate');
-  assert.equal(errorOf({ details: tomorrow, recordDraft: true }), 'timeline.recordFutureDate');
+  assert.equal(errorOf({ details: tomorrow }), 'activity.futureDate');
+  assert.equal(errorOf({ action: 'correct', details: tomorrow }), 'activity.futureDate');
+  assert.equal(errorOf({ details: tomorrow, recordDraft: true }), 'draft.recordFutureDate');
 });
 
 test('a copy with a title over the limit is refused', () => {
   const title = 'x'.repeat(rules.MAX_TITLE_LENGTH + 1);
-  assert.equal(errorOf({ action: 'copy', details: { plannedDate: today, title, notes: '' } }), 'timeline.invalid');
+  assert.equal(errorOf({ action: 'copy', details: { plannedDate: today, title, notes: '' } }), 'activity.invalidDraft');
 });
 
 test('a transplant with no positions chosen is refused', () => {
-  assert.equal(errorOf({ transplant: transplant({ positions: [] }) }), 'timeline.invalidTransplantPositions');
+  assert.equal(errorOf({ transplant: transplant({ positions: [] }) }), 'activity.invalidTransplantPositions');
 });
 
 test('a transplant from both sources cannot have more home-grown plants than positions', () => {
@@ -84,12 +84,12 @@ test('a transplant from both sources cannot have more home-grown plants than pos
     homeGrown: 3,
     sourcesConfirmed: true,
   });
-  assert.equal(errorOf({ transplant: both }), 'timeline.confirmTransplantSources');
+  assert.equal(errorOf({ transplant: both }), 'activity.confirmTransplantSources');
 });
 
 test('a partial transplant from both sources needs its home-grown count confirmed', () => {
   const partial = { positions: batch.positions.slice(0, 2), homeGrown: 1, plannedHomeGrown: 2 };
-  assert.equal(errorOf({ transplant: transplant(partial) }), 'timeline.confirmTransplantSources');
+  assert.equal(errorOf({ transplant: transplant(partial) }), 'activity.confirmTransplantSources');
   assert.equal(errorOf({ transplant: transplant({ ...partial, sourcesConfirmed: true }) }), null);
 });
 

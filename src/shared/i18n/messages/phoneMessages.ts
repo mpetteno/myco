@@ -1,10 +1,8 @@
 /*
- * Messages of the phone workspace: Recap, Activities and the way back between its screens. Each
- * key has English and Italian.
+ * Messages of the phone's workspace: Recap, Activities and the way back between its screens.
  */
 
 export const phoneMessages = {
-  'phone.back': 'Back',
   'phone.recap': 'Recap',
   'phone.activities': 'Activities',
   'phone.recentWork': 'Recent completed work',
@@ -34,22 +32,13 @@ export const phoneMessages = {
   'phone.refreshLocations': 'Retry loading locations',
   'phone.noteSaved': 'Note saved.',
   'phone.observedOn': '{location} · {date}',
-  'phone.more': 'More',
   'phone.tools': 'Tools',
   'phone.editArea': 'Edit area',
-  'phone.activeFilters': 'Filters ({count})',
-  'phone.applyFilters': 'Apply filters',
-  'phone.clearFilters': 'Clear filters',
   'phone.gardenActions': 'Garden actions',
   'phone.backToBedRecap': 'Back to bed recap',
-  'phone.draftMissingBed':
-    'This draft does not contain {name}. Choose another draft or create one from the recorded layout.',
-  'phone.recordedMissingBed': '{name} is no longer in the recorded layout.',
-  'phone.draftFromRecorded': 'New draft from recorded layout',
 } as const;
 
 export const italianPhoneMessages: Record<keyof typeof phoneMessages, string> = {
-  'phone.back': 'Indietro',
   'phone.recap': 'Panoramica',
   'phone.activities': 'Attività',
   'phone.recentWork': 'Attività completate di recente',
@@ -79,16 +68,8 @@ export const italianPhoneMessages: Record<keyof typeof phoneMessages, string> = 
   'phone.refreshLocations': 'Riprova a caricare le posizioni',
   'phone.noteSaved': 'Nota salvata.',
   'phone.observedOn': '{location} · {date}',
-  'phone.more': 'Altro',
   'phone.tools': 'Strumenti',
   'phone.editArea': 'Modifica area',
-  'phone.activeFilters': 'Filtri ({count})',
-  'phone.applyFilters': 'Applica filtri',
-  'phone.clearFilters': 'Azzera filtri',
   'phone.gardenActions': 'Azioni dell’orto',
   'phone.backToBedRecap': 'Torna alla panoramica della proda',
-  'phone.draftMissingBed':
-    'Questa bozza non contiene {name}. Scegli un’altra bozza o creane una dalla disposizione registrata.',
-  'phone.recordedMissingBed': '{name} non è più nella disposizione registrata.',
-  'phone.draftFromRecorded': 'Nuova bozza dalla disposizione registrata',
 };

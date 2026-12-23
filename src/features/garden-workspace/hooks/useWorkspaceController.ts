@@ -117,17 +117,17 @@ export function useWorkspaceController(props: WorkspaceProps): WorkspaceView {
       props.shell.onSaved(value);
     },
     onDelete: async (value) => {
-      if (workspace.correctionRef.current && workspace.correctionUnsaved()) throw dataError('timeline.discardHelp');
+      if (workspace.correctionRef.current && workspace.correctionUnsaved()) throw dataError('workspace.discardHelp');
       await workspace.flushDraft();
       await props.shell.onDeleteGarden(value);
     },
     onLeave: async (value) => {
-      if (workspace.correctionRef.current && workspace.correctionUnsaved()) throw dataError('timeline.discardHelp');
+      if (workspace.correctionRef.current && workspace.correctionUnsaved()) throw dataError('workspace.discardHelp');
       await workspace.flushDraft();
       await props.shell.onLeaveGarden(value);
     },
     onReload: async () => {
-      if (workspace.correctionRef.current && workspace.correctionUnsaved()) throw dataError('timeline.discardHelp');
+      if (workspace.correctionRef.current && workspace.correctionUnsaved()) throw dataError('workspace.discardHelp');
       await workspace.flushDraft();
       await props.shell.onReload();
     },

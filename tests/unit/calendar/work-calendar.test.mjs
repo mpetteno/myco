@@ -422,6 +422,6 @@ test('Italian work uses saved catalogue translations, quantities and scope witho
   );
   assert.doesNotMatch(sow.workRecap, /Basilico/);
   assert.equal(model.validateWork(sow.workRecap, sow.workItems), null);
-  assert.deepEqual(model.validateActivity(activity({ plannedDate: '' })), { key: 'calendar.invalidDate' });
+  assert.deepEqual(model.validateActivity(activity({ plannedDate: '' })), { key: 'activity.invalidDate' });
   assert.deepEqual(garden, original);
 });

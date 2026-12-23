@@ -12,11 +12,11 @@ import type { TranslationKey, Translator } from '@/shared/i18n/i18n';
 export type SaveWords = { readonly error: string; readonly message: string };
 
 // What a save says when the catalogue was not read again after it: shown as an error.
-const UNREAD: readonly TranslationKey[] = ['translation.savedNotReadAgain', 'translation.savedEntryNotReadAgain'];
+const UNREAD: readonly TranslationKey[] = ['catalogue.savedNotReadAgain', 'catalogue.savedEntryNotReadAgain'];
 
 /** What a save says it did: that it saved, and whether the catalogue was read again after it. */
 export function savedKey(readAgain: boolean): TranslationKey {
-  return readAgain ? 'translation.catalogueSaved' : 'translation.savedNotReadAgain';
+  return readAgain ? 'catalogue.saved' : 'catalogue.savedNotReadAgain';
 }
 
 /** The words of the last press: its failure, or what `said` (from savedKey) names; empty before one. */

@@ -64,8 +64,8 @@ test('a refused save is the app error of its code, in the words of the caller', 
   const { saveRow } = await helpers();
   fakeSupabase([{ data: { code: '23505', message: 'duplicate key' }, status: 409 }]);
   await assert.rejects(
-    saveRow('plant_families', columns, { values: { name: 'Alliums' } }, { 23505: 'translation.errorDuplicate' }),
+    saveRow('plant_families', columns, { values: { name: 'Alliums' } }, { 23505: 'catalogue.errorDuplicate' }),
     (error) =>
-      error.name === 'DataError' && error.refusal === 'duplicate' && error.messageKey === 'translation.errorDuplicate',
+      error.name === 'DataError' && error.refusal === 'duplicate' && error.messageKey === 'catalogue.errorDuplicate',
   );
 });

@@ -19,12 +19,12 @@ export function WorkspaceCorrectionEditor({ model, shown, data, commands, header
     busy,
     primaryAction: (
       <Button disabled={busy || !!model.action} onClick={commands.review}>
-        {t('timeline.saveCorrection')}
+        {t('record.saveCorrection')}
       </Button>
     ),
     secondaryAction: (
       <Button variant="secondary" disabled={busy} onClick={commands.cancel}>
-        {t('workspace.cancelCorrection')}
+        {t('record.cancelCorrection')}
       </Button>
     ),
     onReloadVersion: () => void commands.editorActions.onReload(),

@@ -32,7 +32,7 @@ export function SeedMixturePanel() {
     setRemoving(undefined);
     setMessage(null);
   });
-  if (!data) return <CatalogueLoadState loading="translation.loadingMixtures" error={error} onRetry={reload} />;
+  if (!data) return <CatalogueLoadState loading="catalogue.loadingMixtures" error={error} onRetry={reload} />;
   const { catalogue, mixtures } = data;
   if (view.kind === 'editor')
     return (
@@ -76,14 +76,14 @@ export function SeedMixturePanel() {
       </Hint>
       <TextField
         id="mixture-search"
-        label={t('translation.searchMixtures')}
+        label={t('catalogue.searchMixtures')}
         type="search"
         value={search}
         onChange={(event) => setSearch(event.target.value)}
       />
       {isAdmin && (
         <Button disabled={!catalogue.crops.length} onClick={() => setView({ kind: 'editor', editor: {} })}>
-          {t('translation.addMixture')}
+          {t('catalogue.addMixture')}
         </Button>
       )}
       <ul className="space-y-3">
@@ -95,10 +95,10 @@ export function SeedMixturePanel() {
               <>
                 <Button
                   variant="secondary"
-                  aria-label={t(isAdmin ? 'translation.editNamed' : 'translation.viewNamed', { name: name(mixture) })}
+                  aria-label={t(isAdmin ? 'catalogue.editNamed' : 'catalogue.viewNamed', { name: name(mixture) })}
                   onClick={() => setView({ kind: 'editor', editor: { current: mixture } })}
                 >
-                  {t(isAdmin ? 'catalogue.edit' : 'translation.view')}
+                  {t(isAdmin ? 'catalogue.edit' : 'catalogue.view')}
                 </Button>
                 {isAdmin && (
                   <Button
@@ -115,7 +115,7 @@ export function SeedMixturePanel() {
           />
         ))}
       </ul>
-      {!shown.length && <p className="text-sm">{t('translation.noMixtures')}</p>}
+      {!shown.length && <p className="text-sm">{t('catalogue.noMixtures')}</p>}
       <CatalogueRefresh refresh={refresh} />
     </div>
   );

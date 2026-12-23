@@ -36,27 +36,27 @@ export function NoGardenStatus({
   const noCalendar = useCoveredRegions().none;
   // A link that did not work says so, above the ways to a garden.
   const notFound = missing && (
-    <StatusText alert>{t(missing === 'garden' ? 'editor.gardenGone' : 'workspace.pageMissing')}</StatusText>
+    <StatusText alert>{t(missing === 'garden' ? 'editor.gardenGone' : 'gardens.pageMissing')}</StatusText>
   );
-  if (loading) return <StatusText>{t('workspace.loading')}</StatusText>;
+  if (loading) return <StatusText>{t('common.loading')}</StatusText>;
   if (error)
     return (
       <>
         <ErrorText role="alert">{error}</ErrorText>
-        <Button onClick={onRetry}>{t('translation.retry')}</Button>
+        <Button onClick={onRetry}>{t('common.retry')}</Button>
       </>
     );
   if (hasGardens)
     return (
       <>
         {notFound}
-        <Hint size="sm">{t('workspace.chooseGardenHint')}</Hint>
-        <Button onClick={onChoose}>{t('workspace.chooseAGarden')}</Button>
+        <Hint size="sm">{t('gardens.chooseHint')}</Hint>
+        <Button onClick={onChoose}>{t('gardens.choose')}</Button>
         {noCalendar ? (
           <NoCalendarNotice />
         ) : (
           <Button variant="secondary" onClick={onCreate}>
-            {t('workspace.createFirstGarden')}
+            {t('gardens.createFirst')}
           </Button>
         )}
       </>
@@ -68,12 +68,12 @@ export function NoGardenStatus({
         <NoCalendarNotice />
       ) : (
         <>
-          <Hint size="sm">{t('workspace.firstGarden')}</Hint>
-          <Button onClick={onCreate}>{t('workspace.createFirstGarden')}</Button>
+          <Hint size="sm">{t('gardens.first')}</Hint>
+          <Button onClick={onCreate}>{t('gardens.createFirst')}</Button>
         </>
       )}
       <Button variant="secondary" onClick={onRetry}>
-        {t('workspace.refreshGardens')}
+        {t('gardens.refresh')}
       </Button>
     </>
   );

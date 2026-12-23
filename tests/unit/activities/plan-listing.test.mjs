@@ -167,13 +167,13 @@ test('a row is refused for its quantities, its positions, its fields, then for t
   const destination = { bedId: 'bed', areaId: 'rows', count: 4 };
 
   assert.equal(rowProblem(row('fine'), check()), undefined);
-  assert.equal(rowProblem(row('undated', { plannedDate: '' }), check()), 'timeline.activityReviewInvalid');
+  assert.equal(rowProblem(row('undated', { plannedDate: '' }), check()), 'planning.invalidDetails');
   assert.equal(
     rowProblem(sowing([line(4, [destination])]), check({ referencesLoaded: false })),
     'seedbed.loadingSurvival',
   );
   assert.equal(rowProblem(sowing([line(1.5)]), check()), 'seedbed.checkQuantities');
-  assert.equal(rowProblem(sowing([]), check()), 'timeline.activityReviewInvalid');
+  assert.equal(rowProblem(sowing([]), check()), 'planning.invalidDetails');
 
   const transplant = row('transplant', {
     activityType: 'transplant',
@@ -182,14 +182,14 @@ test('a row is refused for its quantities, its positions, its fields, then for t
   });
   const plan = (positions, available = positions) => ({ batch: batch(positions), available });
   assert.equal(rowProblem(transplant, check({ positionPlan: plan(['a']) })), undefined);
-  assert.equal(rowProblem(transplant, check({ positionPlan: plan([]) })), 'timeline.invalidTransplantPositions');
+  assert.equal(rowProblem(transplant, check({ positionPlan: plan([]) })), 'activity.invalidTransplantPositions');
   assert.equal(
     rowProblem({ ...transplant, transplantCropKey: 'kale' }, check({ positionPlan: plan(['a']) })),
-    'timeline.invalidTransplantPositions',
+    'activity.invalidTransplantPositions',
   );
   assert.equal(
     rowProblem(transplant, check({ positionPlan: plan(['a'], ['b']) })),
-    'timeline.invalidTransplantPositions',
+    'activity.invalidTransplantPositions',
   );
 
   const cutRow = row('cut', { cutParentId: 'sowing', greenManureCut: { profile: 'autumn', sowingId: 'sowing' } });
@@ -389,13 +389,13 @@ test('a layout proposal lists one work item for each change, and its recap gives
 
   assert.deepEqual(
     workItems.map((item) => item.text),
-    ['timeline.layoutAdd', 'timeline.layoutClear'],
+    ['work.layoutAdd', 'work.layoutClear'],
   );
   assert.equal(workRecap, 'timeline.layoutAdd\ntimeline.layoutClear');
   const plain = draftActivityFromProposal({ type: 'layout', bedId: '' }, { automatic: true }, context, language);
   assert.deepEqual(
     plain.workItems.map((item) => item.text),
-    ['timeline.layoutInstructions'],
+    ['work.layoutInstructions'],
   );
 });
 

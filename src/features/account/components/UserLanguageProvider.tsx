@@ -53,7 +53,7 @@ export function UserLanguageProvider({ children }: { children: ReactNode }) {
     if (outcome.status === 'saved') setPreference(value);
     // Another account signed in in another tab: saving again cannot help.
     if (outcome.status === 'failed')
-      setFailure(outcome.failure.kind === 'conflict' ? 'auth.accountChanged' : 'language.failed');
+      setFailure(outcome.failure.kind === 'conflict' ? 'auth.accountChanged' : 'account.languageFailed');
   }
   const language: LanguagePreference = { preference, pending, failure, change };
   return (

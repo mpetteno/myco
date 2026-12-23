@@ -150,7 +150,7 @@ export function useWorkspaceSaves(
 
   const draftSave: GardenEditorHost['save'] = async (current, document) => {
     const selected = workspace.savedDraft();
-    if (!selected) throw dataError('workspace.noDrafts');
+    if (!selected) throw dataError('draft.none');
     const snapshot = documentOf(document);
     const saved = await drafts.run({
       gardenId: garden.id,

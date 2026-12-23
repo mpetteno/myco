@@ -40,9 +40,9 @@ export type ListedRecord = GardenRecord & { readonly bedName?: string; readonly 
 export type RecordVersion = { readonly id: string; readonly version: number };
 
 export function validateRecordDetails(details: RecordDetails): Message | null {
-  if (!parseDay(details.date)) return { key: 'validation.eventDate' };
-  if (!details.title.trim() || details.title.trim().length > MAX_TITLE_LENGTH) return { key: 'validation.eventTitle' };
-  if (details.notes.length > MAX_NOTES_LENGTH) return { key: 'validation.eventNotes' };
+  if (!parseDay(details.date)) return { key: 'record.invalidDate' };
+  if (!details.title.trim() || details.title.trim().length > MAX_TITLE_LENGTH) return { key: 'record.invalidTitle' };
+  if (details.notes.length > MAX_NOTES_LENGTH) return { key: 'record.notesLimit' };
   return null;
 }
 

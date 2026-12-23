@@ -34,7 +34,9 @@ export function SowingCard({ card }: { card: SowingCardGroup }) {
     dates[0];
   const item = card.items.find((item) => item.id === active?.id);
   const line = item && itemDetails(item).seedbedLines?.[0];
-  const title = line ? `${t('timeline.seedbed_sowing')} · ${display.crop(line.crop)}` : t('timeline.seedbed_sowing');
+  const title = line
+    ? `${t('activity.type.seedbed_sowing')} · ${display.crop(line.crop)}`
+    : t('activity.type.seedbed_sowing');
   const assignDate = (id: string, date: string) => {
     changeRow(id, { plannedDate: date });
     showSowing(card.id, id);
@@ -66,7 +68,7 @@ export function SowingCard({ card }: { card: SowingCardGroup }) {
     <DraftActivityDisclosure
       id={card.id}
       title={title}
-      summary={t('timeline.sowingBatchCount', { count: dates.length })}
+      summary={t('planning.sowingBatchCount', { count: dates.length })}
     >
       <SowingDateCard
         dates={dates}

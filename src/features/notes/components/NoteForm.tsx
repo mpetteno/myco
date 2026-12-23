@@ -58,7 +58,7 @@ export function NoteForm({ garden, note, initialTarget, pending, dirty, events, 
   const actions = (
     <div className="grid grid-cols-2 gap-2">
       <Button type="button" variant="secondary" disabled={pending} onClick={events.onCancel}>
-        {t('timeline.cancel')}
+        {t('common.cancel')}
       </Button>
       <Button type="submit" disabled={photo.blocked} busy={pending} busyLabel={t('notes.saving')}>
         {t('notes.save')}

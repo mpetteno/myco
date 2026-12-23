@@ -50,7 +50,7 @@ export function CalendarSyncFilters({
         ))}
       </fieldset>
       <fieldset disabled={locked} className="grid grid-cols-2 gap-x-3">
-        <legend className="font-semibold">{t('timeline.type')}</legend>
+        <legend className="font-semibold">{t('activity.typeLabel')}</legend>
         <Button variant="link" type="button" className="col-span-2 justify-self-start" onClick={onToggleAllTypes}>
           {t(allTypes ? 'calendarSync.clearTypes' : 'calendarSync.selectTypes')}
         </Button>

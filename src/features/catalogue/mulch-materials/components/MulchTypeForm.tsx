@@ -112,10 +112,10 @@ export function MulchTypeForm({
           onChange={(event) => change({ depthCm: event.target.value })}
         />
       )}
-      <CatalogueLanguageField target={languageTarget('notes', t('translation.notesOptional'), notes)}>
+      <CatalogueLanguageField target={languageTarget('notes', t('catalogue.notesOptional'), notes)}>
         <TextField
           id="mulch-type-notes"
-          label={t('translation.notesOptional')}
+          label={t('catalogue.notesOptional')}
           maxLength={MAX_NOTES_LENGTH}
           value={readOnly && current ? display.field('mulch_types', { id: current.id }, 'notes', notes) : notes}
           disabled={pending || readOnly}
@@ -129,7 +129,7 @@ export function MulchTypeForm({
       {!readOnly && (
         <div data-phone-form-actions>
           <Button type="submit" disabled={pending || readOnly}>
-            {pending ? t('translation.savingEntry') : t('translation.saveMaterial')}
+            {pending ? t('catalogue.savingEntry') : t('catalogue.saveMulchType')}
           </Button>
         </div>
       )}
@@ -139,5 +139,5 @@ export function MulchTypeForm({
 
 // The heading of a form for a material not saved yet: viewing or adding.
 function newTitleKey(readOnly: boolean): TranslationKey {
-  return readOnly ? 'translation.material' : 'translation.addMaterial';
+  return readOnly ? 'catalogue.mulchMaterial' : 'catalogue.addMulchType';
 }

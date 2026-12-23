@@ -25,7 +25,7 @@ export function ChangeReviseFields({ details, types, seedbedLines, pending, onDe
   return (
     <>
       <label className="block text-sm">
-        {t('timeline.type')}
+        {t('activity.typeLabel')}
         <Select
           className="mt-1 block w-full"
           value={details.activityType}

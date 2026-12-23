@@ -19,10 +19,10 @@ export function DraftRowDetails({ row }: { row: DraftActivity }) {
   const activity = rowProposal(row);
   return (
     <details className="text-sm">
-      <summary className="min-h-11 cursor-pointer content-center">{t('timeline.activityDetails')}</summary>
+      <summary className="min-h-11 cursor-pointer content-center">{t('planning.activityDetails')}</summary>
       <div className="space-y-3">
         <label className="block">
-          {t('timeline.title')}
+          {t('activity.title')}
           <input
             required
             maxLength={MAX_TITLE_LENGTH}
@@ -32,7 +32,7 @@ export function DraftRowDetails({ row }: { row: DraftActivity }) {
           />
         </label>
         <label className="block">
-          {t('timeline.notes')}
+          {t('activity.notes')}
           <textarea
             rows={2}
             maxLength={MAX_NOTES_LENGTH}

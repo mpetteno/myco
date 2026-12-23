@@ -66,6 +66,6 @@ export function entryFieldsKey(fields: PlantEntryFields): string {
 
 /** The heading of a form for a new entry, by whether it can be saved and what it adds. */
 export function newEntryHeading(kind: 'family' | 'crop', readOnly: boolean): TranslationKey {
-  if (readOnly) return kind === 'crop' ? 'translation.viewCrop' : 'translation.viewFamily';
-  return kind === 'crop' ? 'translation.addCrop' : 'translation.addPlantFamily';
+  if (readOnly) return kind === 'crop' ? 'catalogue.viewCrop' : 'catalogue.viewFamily';
+  return kind === 'crop' ? 'catalogue.addCrop' : 'catalogue.addPlantFamily';
 }

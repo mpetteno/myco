@@ -1,10 +1,6 @@
-/*
- * Messages of crop suggestions: the panel and the reasons the advice gives for or against a
- * crop. Each key has English and Italian; a third table holds the Italian of the reference
- * labels the advice panel shows, whose English is in referenceMessages.ts.
- */
+/* Messages of crop ideas: the panel and the reasons for or against a crop. */
 
-export const suggestionMessages = {
+export const suggestionsMessages = {
   'suggestions.title': 'Suggestions',
   'suggestions.date': 'Advice date',
   'suggestions.today': 'Today',
@@ -70,9 +66,9 @@ export const suggestionMessages = {
   'suggestions.depth': '{method} depth: {depth} cm. {notes}',
   'suggestions.harvest':
     'The regional harvest window includes this month; this does not establish that this crop is ready.',
-};
+} as const;
 
-export const italianSuggestionMessages: Record<keyof typeof suggestionMessages, string> = {
+export const italianSuggestionsMessages: Record<keyof typeof suggestionsMessages, string> = {
   'suggestions.title': 'Suggerimenti',
   'suggestions.date': 'Data dei consigli',
   'suggestions.today': 'Oggi',
@@ -138,34 +134,4 @@ export const italianSuggestionMessages: Record<keyof typeof suggestionMessages, 
   'suggestions.depth': 'Profondità per {method}: {depth} cm. {notes}',
   'suggestions.harvest':
     'Il calendario regionale include questo mese per la raccolta; non garantisce che la coltura sia pronta.',
-};
-
-/** The Italian of the reference labels the advice panel shows. Their English is in referenceMessages.ts. */
-export const italianAdviceReferenceMessages = {
-  'catalogue.label.sunlight': 'Esposizione',
-  'catalogue.label.tolerates_shade': 'Tollera l’ombra',
-  'catalogue.label.organic_feed_level': 'Apporto di concime organico',
-  'catalogue.label.feed_in_planting_hole': 'Concimazione nella buca di impianto',
-  'catalogue.label.monthly_feeding': 'Concimazione mensile',
-  'catalogue.label.reduce_water_before_harvest': 'Ridurre l’acqua prima della raccolta',
-  'catalogue.label.stop_water_before_harvest': 'Sospendere l’acqua prima della raccolta',
-  'catalogue.label.watering_notes': 'Indicazioni di irrigazione',
-  'catalogue.label.yes': 'Sì',
-  'catalogue.label.no': 'No',
-  'catalogue.option.full_sun': 'Pieno sole',
-  'catalogue.option.sun_or_part_shade': 'Sole o mezz’ombra',
-  'catalogue.option.low': 'Basso',
-  'catalogue.option.medium': 'Medio',
-  'catalogue.option.abundant': 'Abbondante',
-  'catalogue.option.direct_sowing': 'Semina diretta',
-  'catalogue.option.seedbed_sowing': 'Semina in semenzaio',
-  'catalogue.option.transplant': 'Trapianto',
-  'catalogue.option.harvest': 'Raccolta',
-  'catalogue.option.seed': 'Seme',
-  'catalogue.option.crown': 'Corona',
-  'catalogue.option.bulb': 'Bulbo',
-  'catalogue.option.tuber': 'Tubero',
-  'catalogue.option.sucker': 'Pollone',
-  'catalogue.option.offset': 'Propaggine',
-  'catalogue.option.plant': 'Piantina',
 };

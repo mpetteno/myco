@@ -9,9 +9,9 @@ import { errorCodes } from '@/shared/supabase/errorCodes';
 
 /** The words of this area for each refusal. */
 export const activityListTexts: ErrorTexts = {
-  [errorCodes.invalidInput]: 'calendar.invalid',
-  [errorCodes.checkFailed]: 'calendar.invalid',
+  [errorCodes.invalidInput]: 'activity.invalidDetails',
+  [errorCodes.checkFailed]: 'activity.invalidDetails',
   denied: 'error.accessRemoved',
   gone: 'error.accessRemoved',
-  [errorCodes.bedConflict]: 'history.bedConflict',
+  [errorCodes.bedConflict]: 'record.bedConflict',
 };

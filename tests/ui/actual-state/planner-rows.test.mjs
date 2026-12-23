@@ -61,10 +61,10 @@ test('a planner save for a draft that is gone, closed, changed or recorded is re
     (error) => error.kind === 'conflict',
   );
   globalThis.__fixture.drafts[0].closedAt = '2026-11-24T12:00:00Z';
-  await assert.rejects(m.saveDraftActivities(draft, undefined, [row]), refusedWith('workspace.draftReopenRequired'));
+  await assert.rejects(m.saveDraftActivities(draft, undefined, [row]), refusedWith('draft.reopenRequired'));
   globalThis.__fixture.drafts[0].closedAt = undefined;
   await m.recordDraft(source, details, { recordId: 'record', requestId: 'request' });
-  await assert.rejects(m.saveDraftActivities(draft, undefined, [row]), refusedWith('timeline.draftVersionRecorded'));
+  await assert.rejects(m.saveDraftActivities(draft, undefined, [row]), refusedWith('planning.versionRecorded'));
 });
 
 test('the list keeps rows as the repository sends them, and recording the whole draft empties it', async () => {

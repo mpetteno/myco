@@ -8,9 +8,9 @@ import { Button } from '@/shared/ui/Button';
 
 // The badge of an activity that is no longer a draft.
 const statusKeys = {
-  scheduled: 'timeline.activityScheduled',
-  completed: 'timeline.completed',
-  cancelled: 'timeline.cancelled',
+  scheduled: 'planning.scheduled',
+  completed: 'activity.status.completed',
+  cancelled: 'activity.status.cancelled',
 } satisfies Record<Exclude<PlanItem['kind'], 'draft'>, TranslationKey>;
 
 /** One activity of the plan: its form while it is a draft, a summary once it is scheduled, done or cancelled. */
@@ -49,17 +49,17 @@ export function PlanItemCard({ item }: { item: PlanItem }) {
               disabled={disabled || needsDraftSave || waitingForSowing}
               onClick={() => void openRecordDialogForActivity(activity)}
             >
-              {t('timeline.done')}
+              {t('activity.recordDone')}
             </Button>
             <Button
               type="button"
               width="auto"
               variant="secondary"
               disabled={unplanDisabled}
-              aria-label={t('timeline.unplanActivityFor', { activity: activity.title })}
+              aria-label={t('planning.unplanFor', { activity: activity.title })}
               onClick={() => void unplan(activity)}
             >
-              {t('timeline.unplanActivity')}
+              {t('planning.unplan')}
             </Button>
           </div>
         )}
@@ -87,8 +87,8 @@ export function PlanItemCard({ item }: { item: PlanItem }) {
       {activity.transplantBatch && (
         <p>
           {kind === 'completed' && activity.completedTransplantPositions
-            ? t('timeline.actualPositionCount', { count: activity.completedTransplantPositions.length })
-            : t('timeline.selectedPositionCount', { count: activity.transplantBatch.positions.length })}
+            ? t('planning.actualPositionCount', { count: activity.completedTransplantPositions.length })
+            : t('planning.selectedPositionCount', { count: activity.transplantBatch.positions.length })}
         </p>
       )}
       {kind === 'scheduled' && waitingForSowing && <p>{t('greenManure.waitForSowing')}</p>}

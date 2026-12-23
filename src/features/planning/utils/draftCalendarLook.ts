@@ -8,12 +8,12 @@ import type { TranslationKey } from '@/shared/i18n/i18n';
 
 /** The name of each status an entry can have. */
 export const entryStatusLabels = {
-  draft: 'timeline.calendarDraftSelection',
-  suggested: 'timeline.calendarSuggested',
-  undated: 'timeline.calendarUndated',
-  scheduled: 'timeline.activityScheduled',
-  completed: 'timeline.completed',
-  cancelled: 'timeline.cancelled',
+  draft: 'planning.calendarDraft',
+  suggested: 'planning.calendarSuggested',
+  undated: 'planning.undated',
+  scheduled: 'planning.scheduled',
+  completed: 'activity.status.completed',
+  cancelled: 'activity.status.cancelled',
 } as const satisfies Record<CalendarEntryStatus, TranslationKey>;
 
 /** The border, fill and text of the activities drawn in a colour of their own. */

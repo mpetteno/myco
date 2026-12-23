@@ -454,11 +454,11 @@ test('translation reads paginate both views and preserve source fields', async (
 
 test('language and translation messages have Italian text and identical interpolation fields', () => {
   const placeholders = (text) => [...text.matchAll(/\{(\w+)\}/g)].map((match) => match[1]).sort();
-  for (const [key, value] of Object.entries(m.catalogues.en).filter(
+  for (const [key, value] of Object.entries(m.messageTables.en).filter(
     ([key]) => key.startsWith('translation.') || key.startsWith('language.'),
   )) {
-    assert.ok(m.catalogues.it[key], key);
-    assert.deepEqual(placeholders(value), placeholders(m.catalogues.it[key]), key);
+    assert.ok(m.messageTables.it[key], key);
+    assert.deepEqual(placeholders(value), placeholders(m.messageTables.it[key]), key);
   }
 });
 

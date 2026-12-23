@@ -82,13 +82,13 @@ const expected = {
   timeline: {
     ...everywhere,
     ...accessRemoved,
-    23505: 'timeline.activityPlanned',
+    23505: 'activity.alreadyPlanned',
     P4501: 'seedbed.balanceExceeded',
-    P4503: 'history.bedConflict',
-    22023: 'timeline.invalid',
-    23514: 'timeline.invalid',
-    22003: 'timeline.invalid',
-    '22P02': 'timeline.invalid',
+    P4503: 'record.bedConflict',
+    22023: 'activity.invalidDraft',
+    23514: 'activity.invalidDraft',
+    22003: 'activity.invalidDraft',
+    '22P02': 'activity.invalidDraft',
   },
   // What the person typed is still on screen.
   draftSave: { ...everywhere, ...accessRemoved, 'no answer': 'error.offlineEditsKept' },
@@ -96,17 +96,17 @@ const expected = {
     ...everywhere,
     ...accessRemoved,
     P4501: 'seedbed.balanceExceeded',
-    P4503: 'history.bedConflict',
-    P4522: 'timeline.workFutureDate',
-    22023: 'history.invalid',
-    23514: 'history.invalid',
+    P4503: 'record.bedConflict',
+    P4522: 'activity.futureDate',
+    22023: 'record.invalid',
+    23514: 'record.invalid',
   },
   activities: {
     ...everywhere,
     ...accessRemoved,
-    P4503: 'history.bedConflict',
-    22023: 'calendar.invalid',
-    23514: 'calendar.invalid',
+    P4503: 'record.bedConflict',
+    22023: 'activity.invalidDetails',
+    23514: 'activity.invalidDetails',
   },
   // The feed changed since it was loaded, which the sheet reads again; any other refusal says what did not work.
   calendarFeed: {
@@ -126,7 +126,7 @@ const expected = {
     P0002: 'notes.deleted',
     P4522: 'notes.invalidDate',
     P4630: 'notes.targetUnavailable',
-    P4631: 'notes.imageExpired',
+    P4631: 'photo.expired',
     XX000: 'notes.saveFailed',
     22023: 'notes.saveFailed',
   },
@@ -152,15 +152,15 @@ const expected = {
   },
   catalogue: {
     ...everywhere,
-    42501: 'translation.errorAdmin',
-    P0002: 'translation.errorRemoved',
-    23505: 'translation.errorDuplicate',
-    23514: 'translation.errorFields',
-    22003: 'translation.errorFields',
+    42501: 'catalogue.errorAdmin',
+    P0002: 'catalogue.errorRemoved',
+    23505: 'catalogue.errorDuplicate',
+    23514: 'catalogue.errorFields',
+    22003: 'catalogue.errorFields',
   },
   mulch: {
     ...everywhere,
-    42501: 'translation.errorAdmin',
+    42501: 'catalogue.errorAdmin',
     23505: 'mulch.duplicateMaterial',
     23514: 'mulch.invalidMaterial',
   },
@@ -168,7 +168,7 @@ const expected = {
   products: {
     ...everywhere,
     40001: 'catalogue.saveConflict',
-    42501: 'translation.errorAdmin',
+    42501: 'catalogue.errorAdmin',
     23505: 'product.invalid',
     23514: 'product.invalid',
   },
@@ -176,7 +176,7 @@ const expected = {
   translations: {
     ...everywhere,
     42501: 'translation.permission',
-    P0002: 'translation.errorRemoved',
+    P0002: 'catalogue.errorRemoved',
     22023: 'translation.invalid',
     23514: 'translation.invalid',
     22003: 'translation.invalid',
@@ -209,7 +209,7 @@ test('no answer is offline and a stale version is a conflict, in every area', as
 });
 
 test('a failure the app raised itself keeps its key; any other error without a code reads as a lost connection', () => {
-  const own = m.dataError('timeline.plannedActivityChanged');
+  const own = m.dataError('planning.plannedActivityChanged');
   const timeline = (problem) => m.toDataError(problem, m.activityTexts);
   assert.equal(timeline(own), own);
   const fault = timeline(new TypeError("Cannot read properties of undefined (reading 'id')"));

@@ -128,7 +128,7 @@ function rowTitle(activity: TitledActivity, context: PlanInput, { t, display }: 
       : undefined;
   const name = t(activityNameKey(activity, garden));
   const scoped = activity.type !== 'seedbed_sowing' || !crop;
-  const area = activity.bedId ? activityAreaLabel(garden, review.base, activity, t) : t('timeline.whole');
+  const area = activity.bedId ? activityAreaLabel(garden, review.base, activity, t) : t('activity.wholeGarden');
   const omitArea = !!activity.bedId && isPreparationActivity(activity.type);
   return activityTitle(name, crop, scoped && !omitArea ? area : undefined);
 }

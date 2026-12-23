@@ -1,7 +1,4 @@
-/*
- * Messages about sowing and cutting green manure, in planning and in recorded work. Each key
- * has English and Italian.
- */
+/* Messages of sowing and cutting green manure, in planning and in recorded work. */
 
 export const greenManureMessages = {
   'greenManure.profile': 'Green manure profile',
@@ -36,6 +33,7 @@ export const greenManureMessages = {
     'The linked green manure or sowing record has changed. Review the garden and the activities.',
   'greenManure.planAgain': 'Plan the cut again',
   'greenManure.confirmCut': 'The cover crop has stopped growing and I left the cuttings on the soil as mulch.',
+  'greenManure.scheduleSowingFirst': 'Schedule or record the green manure sowing first.',
 } as const;
 
 export const italianGreenManureMessages: Record<keyof typeof greenManureMessages, string> = {
@@ -71,4 +69,5 @@ export const italianGreenManureMessages: Record<keyof typeof greenManureMessages
     'Il sovescio collegato o la relativa semina sono cambiati. Controlla l’orto e le attività.',
   'greenManure.planAgain': 'Pianifica di nuovo lo sfalcio',
   'greenManure.confirmCut': 'Il sovescio ha smesso di crescere e ho lasciato lo sfalcio sul terreno come pacciamatura.',
+  'greenManure.scheduleSowingFirst': 'Pianifica o registra prima la semina del sovescio.',
 };

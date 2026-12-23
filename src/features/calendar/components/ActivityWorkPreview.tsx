@@ -8,8 +8,8 @@ export function ActivityWorkPreview({ work, open = false }: { work: Partial<Acti
   return (
     <details open={open} className="rounded-lg border border-stone-200 p-3 dark:border-stone-700">
       <summary className="min-h-11 cursor-pointer content-center text-sm font-medium">
-        {t('timeline.work')} ·{' '}
-        {t('timeline.checked', { done: items.filter((item) => item.done).length, total: items.length })}
+        {t('work.title')} ·{' '}
+        {t('work.checkedCount', { done: items.filter((item) => item.done).length, total: items.length })}
       </summary>
       <div className="space-y-3 pt-2">
         {work.workRecap && (
@@ -18,7 +18,7 @@ export function ActivityWorkPreview({ work, open = false }: { work: Partial<Acti
         <ul className="space-y-2 text-sm">
           {items.map((item) => (
             <li key={item.id} className="flex items-start gap-2">
-              <span aria-label={t(item.done ? 'timeline.checkedItem' : 'timeline.uncheckedItem')} className="shrink-0">
+              <span aria-label={t(item.done ? 'work.checkedItem' : 'work.uncheckedItem')} className="shrink-0">
                 {item.done ? '☑' : '☐'}
               </span>
               <span className={`min-w-0 break-words ${item.done ? 'text-stone-500 line-through' : ''}`}>

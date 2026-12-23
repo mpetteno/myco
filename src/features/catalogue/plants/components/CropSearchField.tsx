@@ -75,7 +75,7 @@ export function CropSearchField({ idPrefix, catalogue, crops, onPick }: Props) {
           </ul>
         ) : (
           <Hint size="sm" role="status">
-            {t('translation.noMatches')}
+            {t('catalogue.noMatches')}
           </Hint>
         ))}
     </div>

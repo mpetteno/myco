@@ -34,10 +34,10 @@ export function MulchEntryActions({ item, living, isAdmin, onEdit, onRemove, onO
       <Button
         variant="secondary"
         data-detail-entry={item.id}
-        aria-label={t(isAdmin ? 'translation.editNamed' : 'translation.viewNamed', { name })}
+        aria-label={t(isAdmin ? 'catalogue.editNamed' : 'catalogue.viewNamed', { name })}
         onClick={onEdit}
       >
-        {t(isAdmin ? 'catalogue.edit' : 'translation.view')}
+        {t(isAdmin ? 'catalogue.edit' : 'catalogue.view')}
       </Button>
       {isAdmin && (
         <Button type="button" variant="danger" aria-label={t('catalogue.removeNamed', { name })} onClick={onRemove}>

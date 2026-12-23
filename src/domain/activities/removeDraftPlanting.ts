@@ -38,7 +38,7 @@ type RemovalState = {
 
 export function removeDraftPlanting(document: GardenDocument, removals: readonly Removal[]): GardenDocument {
   const seedbed = document.seedbed;
-  if (!seedbed) throw dataError('timeline.sowingRemovalChanged');
+  if (!seedbed) throw dataError('planning.removalChanged');
   const state: RemovalState = {
     links: seedbedLinksByKey(seedbed.links),
     manual: new Map(seedbed.manual.map((entry) => [cropSelectionKey(entry.crop), entry])),
@@ -62,7 +62,7 @@ export function removeDraftPlanting(document: GardenDocument, removals: readonly
 function removeLine(state: RemovalState, removal: Removal, { crop, buffer, sources }: SeedbedLine): void {
   const cropKey = cropSelectionKey(crop);
   if (removal.activityType === 'seedbed_sowing') {
-    if (buffer > 0 && state.manual.get(cropKey)?.seeds !== buffer) throw dataError('timeline.sowingRemovalChanged');
+    if (buffer > 0 && state.manual.get(cropKey)?.seeds !== buffer) throw dataError('planning.removalChanged');
     if (buffer > 0) state.removedManual.add(cropKey);
     return;
   }
@@ -71,7 +71,7 @@ function removeLine(state: RemovalState, removal: Removal, { crop, buffer, sourc
 
 function removeDestination(state: RemovalState, cropKey: string, { bedId, areaId }: SeedbedLine['sources'][number]) {
   const link = seedbedLinkKey({ bedId, areaId, cropKey });
-  if (!state.links.has(link)) throw dataError('timeline.sowingRemovalChanged');
+  if (!state.links.has(link)) throw dataError('planning.removalChanged');
   state.removedLinks.add(link);
   const areas = state.destinations.get(bedId) ?? new Map<string, Set<string>>();
   const crops = areas.get(areaId) ?? new Set<string>();
@@ -95,16 +95,16 @@ function bedsAfterRemoval(document: GardenDocument, { destinations }: RemovalSta
 // Each target's id must still name a bed or an area.
 function requireAll(targets: ReadonlyMap<string, unknown>, present: readonly { readonly id: string }[]): void {
   const ids = new Set(present.map((item) => item.id));
-  if ([...targets.keys()].some((id) => !ids.has(id))) throw dataError('timeline.sowingRemovalChanged');
+  if ([...targets.keys()].some((id) => !ids.has(id))) throw dataError('planning.removalChanged');
 }
 
 // An area left empty by a removed transplant is deleted, unless it is mulched.
 function areaAfterRemoval(bed: Bed, targets: ReadonlyMap<string, ReadonlySet<string>>, area: PlanArea): PlanArea[] {
   const crops = targets.get(area.id);
   if (!crops) return [area];
-  if (area.kind !== 'rows') throw dataError('timeline.sowingRemovalChanged');
+  if (area.kind !== 'rows') throw dataError('planning.removalChanged');
   const present = new Set(patternComponents(area.pattern).map((entry) => cropSelectionKey(entry.crop)));
-  if ([...crops].some((crop) => !present.has(crop))) throw dataError('timeline.sowingRemovalChanged');
+  if ([...crops].some((crop) => !present.has(crop))) throw dataError('planning.removalChanged');
   const next = removeFromArea(area, crops, bed);
   return next.kind === 'unplanted' && !next.mulch.length ? [] : [next];
 }

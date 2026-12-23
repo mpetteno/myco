@@ -23,8 +23,8 @@ import { useWorkspaceDestination } from './useWorkspaceDestination';
 import type { BackTarget } from './useWorkspaceDestination';
 
 const editorBackKeys: Record<EditorContext, TranslationKey> = {
-  garden: 'workspace.backGarden',
-  bed: 'workspace.backBed',
+  garden: 'common.backToGarden',
+  bed: 'common.backToBed',
 };
 
 export function AppShell() {
@@ -80,11 +80,11 @@ export function AppShell() {
             />
           ) : (
             <CardScreen
-              title={store.loading ? t('workspace.loadingGardens') : t('workspace.yourGardens')}
+              title={store.loading ? t('gardens.loading') : t('gardens.yours')}
               back={
                 phoneLayout
                   ? {
-                      label: t('catalogue.backToGardens'),
+                      label: t('gardens.back'),
                       onClick: showList,
                       disabled: store.loading || !!store.error,
                     }
@@ -137,5 +137,5 @@ function backLabelKey(behind: BackTarget, hasActive: boolean, editorContext: Edi
   if (behind === 'calendar') return 'calendar.back';
   if (behind === 'catalogue') return 'catalogue.cancel';
   if (hasActive && behind !== 'list') return editorBackKeys[editorContext];
-  return 'catalogue.backToGardens';
+  return 'gardens.back';
 }

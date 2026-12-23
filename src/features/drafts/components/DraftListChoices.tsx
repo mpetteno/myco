@@ -17,13 +17,13 @@ export function DraftListChoices({ view, busy, actions }: Props) {
     <div className="space-y-4 rounded-xl border border-stone-200 bg-white p-4 dark:border-stone-800 dark:bg-stone-900">
       <SelectField
         id="garden-draft-author"
-        label={t('workspace.createdBy')}
+        label={t('draft.createdBy')}
         disabled={busy}
         value={author}
         onChange={(event) => view.chooseAuthor(event.target.value)}
       >
-        <option value={userId}>{t('workspace.you')}</option>
-        <option value="all">{t('workspace.allCreators')}</option>
+        <option value={userId}>{t('draft.you')}</option>
+        <option value="all">{t('draft.allCreators')}</option>
         {[...view.creators.entries()]
           .filter(([id]) => id !== userId)
           .sort(([, first], [, second]) => first.localeCompare(second, locale))
@@ -34,18 +34,18 @@ export function DraftListChoices({ view, busy, actions }: Props) {
           ))}
       </SelectField>
       {view.shown.some((draft) => draft.creatorLabelMissing) && (
-        <p className={`text-sm ${subduedText}`}>{t('workspace.creatorLabelsMissing')}</p>
+        <p className={`text-sm ${subduedText}`}>{t('draft.creatorLabelsMissing')}</p>
       )}
       {options.length ? (
         <SelectField
           id="garden-draft-choice"
-          label={t('workspace.draft')}
+          label={t('draft.label')}
           disabled={busy}
           value={chosen?.id ?? ''}
           onChange={(event) => view.choose(event.target.value)}
         >
           <option value="" disabled>
-            {t('workspace.chooseDraft')}
+            {t('draft.choose')}
           </option>
           {options.map((draft) => (
             <option key={draft.id} value={draft.id}>
@@ -54,11 +54,11 @@ export function DraftListChoices({ view, busy, actions }: Props) {
           ))}
         </SelectField>
       ) : (
-        <p className="text-sm">{t('workspace.noMatchingDrafts')}</p>
+        <p className="text-sm">{t('draft.noMatching')}</p>
       )}
       {chosen && (
         <p className={`text-sm break-words ${subduedText}`}>
-          {t('workspace.createdByName', {
+          {t('draft.createdByName', {
             name: authorLabel(chosen),
             date: formatInstantDay(chosen.createdAt, locale),
           })}
@@ -72,7 +72,7 @@ export function DraftListChoices({ view, busy, actions }: Props) {
             if (chosen) onSetClosed(chosen, false);
           }}
         >
-          {t('workspace.reopenDraft')}
+          {t('draft.reopen')}
         </Button>
       ) : (
         <Button
@@ -82,7 +82,7 @@ export function DraftListChoices({ view, busy, actions }: Props) {
             if (chosen) onChoose(chosen.id);
           }}
         >
-          {t('workspace.returnDraft')}
+          {t('draft.goTo')}
         </Button>
       )}
     </div>

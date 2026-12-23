@@ -19,7 +19,7 @@ export function MixtureComponentFields({ catalogue, components, disabled, onUpda
   const { t } = useI18n();
   return (
     <fieldset className="space-y-3">
-      <legend className="font-medium">{t('translation.components')}</legend>
+      <legend className="font-medium">{t('catalogue.mixtureComponents')}</legend>
       {components.map((component, index) => (
         <MixtureComponentRow
           // oxlint-disable-next-line react/no-array-index-key -- the rows have no identity and every field is controlled; by position, the focus stays on the same control when a row is removed
@@ -34,7 +34,7 @@ export function MixtureComponentFields({ catalogue, components, disabled, onUpda
         />
       ))}
       <p role="status" className="text-sm">
-        {t('translation.totalPercentage', {
+        {t('catalogue.totalPercentage', {
           value: Number(components.reduce((sum, item) => sum + item.percentage, 0).toFixed(6)),
         })}
       </p>
@@ -43,7 +43,7 @@ export function MixtureComponentFields({ catalogue, components, disabled, onUpda
         disabled={disabled || components.length >= MAX_MIXTURE_COMPONENTS}
         onClick={() => onChange([...components, { cropId: '', cultivarId: null, percentage: 0 }])}
       >
-        {t('translation.addComponent')}
+        {t('catalogue.addComponent')}
       </Button>
     </fieldset>
   );

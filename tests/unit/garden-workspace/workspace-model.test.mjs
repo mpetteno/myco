@@ -77,7 +77,7 @@ test('the drafts opened from a bed open the list of drafts on that bed, and leav
   const { model, at } = await start({
     phoneFocus: { bedId: 'b1' },
     phoneBedEdit: bed('b2'),
-    bedDraftError: { key: 'phone.draftMissingBed', values: { name: 'x' } },
+    bedDraftError: { key: 'draft.missingBed', values: { name: 'x' } },
   });
   const next = model.workspaceReducer(at, { type: 'draftsOpened', bedId: 'b1' });
   assert.equal(next.page, 'drafts');
@@ -93,7 +93,7 @@ test('a phone bed edited opens the draft on it when the draft has it, else the l
   const { model, at } = await start({
     gardenView: 'seedbed',
     phoneFocus: { bedId: 'b1' },
-    bedDraftError: { key: 'phone.draftMissingBed', values: { name: 'x' } },
+    bedDraftError: { key: 'draft.missingBed', values: { name: 'x' } },
   });
   const inDraft = model.workspaceReducer(at, { type: 'phoneBedEdited', bed: bed('b1'), inDraft: true });
   assert.equal(inDraft.page, 'drafts');
@@ -115,7 +115,7 @@ test('a draft without the phone bed keeps the list of drafts open with the messa
     bedIdForNextDraft: 'b1',
     phoneBedEdit: bed('b1'),
   });
-  const message = { key: 'phone.draftMissingBed', values: { name: 'b1' } };
+  const message = { key: 'draft.missingBed', values: { name: 'b1' } };
   const missing = model.workspaceReducer(at, { type: 'bedMissing', message });
   assert.equal(missing.draftListOpen, true);
   assert.equal(missing.bedIdForNextDraft, 'b1');
@@ -134,7 +134,7 @@ test('back to the phone recap clears the list of drafts, its bed, the phone bed 
       draftListOpen: true,
       bedIdForNextDraft: 'b1',
       phoneBedEdit: bed('b1'),
-      bedDraftError: { key: 'phone.draftMissingBed', values: { name: 'x' } },
+      bedDraftError: { key: 'draft.missingBed', values: { name: 'x' } },
     },
     { phoneLayout: true },
   );
@@ -155,7 +155,7 @@ test("Actual state opened on a bed starts on today's empty state, in the layout"
     bedIdForNextDraft: 'b2',
     requestedPlan: { date: today },
     phoneBedEdit: bed('b2'),
-    bedDraftError: { key: 'phone.draftMissingBed', values: { name: 'x' } },
+    bedDraftError: { key: 'draft.missingBed', values: { name: 'x' } },
   });
   const onBed = model.workspaceReducer(at, { type: 'actualStatePageShown', bed: bed('b1'), today });
   assert.equal(onBed.page, 'actualState');
@@ -349,7 +349,7 @@ test("closing Actual state's calendar closes the dialog opened on it, and no oth
 });
 
 test('a copy opens its dialog in the list of drafts, a duplicate on the open draft', async () => {
-  const { model, at } = await start({ bedDraftError: { key: 'phone.draftMissingBed', values: { name: 'x' } } });
+  const { model, at } = await start({ bedDraftError: { key: 'draft.missingBed', values: { name: 'x' } } });
   const copy = model.workspaceReducer(at, {
     type: 'copyStarted',
     action: action('copy', 'draftList'),
@@ -373,7 +373,7 @@ test('a correction starts on the drafts page from its record, and its editor clo
 });
 
 test('the dialogs, the draft actions, the list of drafts and the discard question open and close', async () => {
-  const { model, at } = await start({ bedDraftError: { key: 'phone.draftMissingBed', values: { name: 'x' } } });
+  const { model, at } = await start({ bedDraftError: { key: 'draft.missingBed', values: { name: 'x' } } });
   const run = () => {};
   const steps = [
     [{ type: 'dialogOpened', action: action('rename') }, { action: action('rename') }],

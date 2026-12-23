@@ -21,23 +21,23 @@ export function DraftActions({
 }: DraftActionsProps & { stacked?: boolean }) {
   const { t } = useI18n();
   return (
-    <section aria-label={t('workspace.draftActions')} className={stacked ? 'grid gap-2' : 'grid gap-2 sm:grid-cols-2'}>
+    <section aria-label={t('draft.actions')} className={stacked ? 'grid gap-2' : 'grid gap-2 sm:grid-cols-2'}>
       <Button variant="secondary" disabled={busy} onClick={onDuplicate}>
-        {t('workspace.duplicate')}
+        {t('draft.duplicate')}
       </Button>
       <Button variant="secondary" disabled={busy} onClick={onRename}>
-        {t('workspace.rename')}
+        {t('draft.rename')}
       </Button>
       <Button variant="secondary" disabled={busy} onClick={onRecord}>
-        {t('workspace.recordUnplanned')}
+        {t('draft.recordUnplanned')}
       </Button>
       {onCloseDraft && (
         <Button variant="secondary" disabled={busy} onClick={onCloseDraft}>
-          {t('workspace.closeDraft')}
+          {t('draft.close')}
         </Button>
       )}
       <Button variant="danger" disabled={busy} onClick={onRemove}>
-        {t('timeline.remove')}
+        {t('draft.delete')}
       </Button>
     </section>
   );

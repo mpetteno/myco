@@ -16,9 +16,9 @@ import { DraftActivityGroups } from './DraftActivityGroups';
 import type { GroupReaders } from './DraftActivityGroups';
 
 const statusLabels = {
-  scheduled: 'timeline.activityScheduled',
-  completed: 'timeline.completed',
-  cancelled: 'timeline.cancelled',
+  scheduled: 'planning.scheduled',
+  completed: 'activity.status.completed',
+  cancelled: 'activity.status.cancelled',
 } as const satisfies Record<Exclude<PlanItem['kind'], 'draft'>, TranslationKey>;
 
 /** The activities of a plan draft by bed, each as its card. */
@@ -37,7 +37,7 @@ export function PlanActivityList({ list }: { list: PlanListPart }) {
   return (
     <>
       {!list.visibleRows.length && (
-        <p className="text-sm">{t(list.staleFocus ? 'planning.staleActivity' : 'timeline.activityNoneSelected')}</p>
+        <p className="text-sm">{t(list.staleFocus ? 'planning.staleActivity' : 'planning.noneSelected')}</p>
       )}
       {reference.loadFailed &&
         list.projectedRows.some(
@@ -78,6 +78,6 @@ function PlanGroupCard({ item }: { item: PlanGroup }) {
 
 // A draft shows its planned day; a scheduled, done or cancelled activity its day and status.
 function itemSummary(item: PlanItem, t: Translator): string {
-  if (item.kind === 'draft') return item.row.plannedDate || t('timeline.calendarUndated');
+  if (item.kind === 'draft') return item.row.plannedDate || t('planning.undated');
   return `${item.activity.completedDate ?? item.activity.date} · ${t(statusLabels[item.kind])}`;
 }

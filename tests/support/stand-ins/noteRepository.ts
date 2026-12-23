@@ -66,6 +66,6 @@ export const stageNotePhoto: typeof Real.stageNotePhoto = async (gardenId, id, f
 };
 
 // A failed upload, in the words the photo repository gives it.
-const uploadFailure = (problem: unknown) => dataError('notes.uploadFailed', { kind: toDataError(problem).kind });
+const uploadFailure = (problem: unknown) => dataError('photo.uploadFailed', { kind: toDataError(problem).kind });
 
 standsInFor<typeof Real>({ listNotes, saveNote, deleteNote, stageNotePhoto });

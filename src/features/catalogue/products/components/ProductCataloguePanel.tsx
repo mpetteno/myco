@@ -38,7 +38,7 @@ export function ProductCataloguePanel({ section }: { section: ProductSection }) 
   const { data, isAdmin, error, reload, refresh } = useProductSection(() => setMessage(null));
   const detailScroll = useDetailScroll(view.kind === 'list' && !!data);
   const container = useDetailFocus(view.kind === 'editor' ? view.editor.key : undefined);
-  if (!data) return <CatalogueLoadState loading="translation.loadingProducts" error={error} onRetry={reload} />;
+  if (!data) return <CatalogueLoadState loading="catalogue.loadingProducts" error={error} onRetry={reload} />;
   const name = (entry: ProductEntry) => productEntryName(entry, display);
   if (view.kind === 'editor') {
     const detail = view.editor;
@@ -114,7 +114,7 @@ export function ProductCataloguePanel({ section }: { section: ProductSection }) 
                       <Button
                         variant="secondary"
                         data-detail-entry={entry.id}
-                        aria-label={t(isAdmin ? 'translation.editNamed' : 'translation.viewNamed', {
+                        aria-label={t(isAdmin ? 'catalogue.editNamed' : 'catalogue.viewNamed', {
                           name: name(entry),
                         })}
                         onClick={() => {
@@ -125,7 +125,7 @@ export function ProductCataloguePanel({ section }: { section: ProductSection }) 
                           });
                         }}
                       >
-                        {t(isAdmin ? 'catalogue.edit' : 'translation.view')}
+                        {t(isAdmin ? 'catalogue.edit' : 'catalogue.view')}
                       </Button>
                       {isAdmin && !isProduct(entry) && (
                         <Button

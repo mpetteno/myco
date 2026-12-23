@@ -17,7 +17,7 @@ export type GardenSignOutScope = {
 
 export function useGardenSignOutCheck({ host, persistence, bedUnsaved }: GardenSignOutScope): void {
   useWorkspaceBeforeSignOut(async () => {
-    if (host.kind === 'correction' && host.hasLocalChanges()) return dataError('timeline.discardHelp');
+    if (host.kind === 'correction' && host.hasLocalChanges()) return dataError('workspace.discardHelp');
     if (bedUnsaved()) return dataError('editor.finishAreaSignout');
     return persistence.beforeLeaving();
   });

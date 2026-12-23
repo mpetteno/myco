@@ -23,7 +23,7 @@ export function WorkFilterFields({ values, beds, gardenName, phoneLayout, onChan
     <div className={`grid gap-3 ${phoneLayout ? '' : 'sm:grid-cols-2 lg:grid-cols-4'}`}>
       <SelectField
         id="work-gardens"
-        label={t('workspace.gardens')}
+        label={t('gardens.title')}
         value={values.scope}
         values={calendarScopes}
         onChoose={(scope) => onChange({ scope, bedKey: '' })}
@@ -36,7 +36,7 @@ export function WorkFilterFields({ values, beds, gardenName, phoneLayout, onChan
       </SelectField>
       <SelectField
         id="work-bed"
-        label={t('record.bedLabel')}
+        label={t('calendar.bed')}
         value={values.bedKey}
         onChange={(event) => onChange({ bedKey: event.target.value })}
       >
@@ -64,7 +64,7 @@ export function WorkFilterFields({ values, beds, gardenName, phoneLayout, onChan
       </SelectField>
       <SelectField
         id="work-type"
-        label={t('timeline.type')}
+        label={t('activity.typeLabel')}
         value={values.activity}
         values={activityChoices}
         onChoose={(activity) => onChange({ activity })}

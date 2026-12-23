@@ -17,7 +17,7 @@ export type PlannedTransplant = Activity & { readonly transplantBatch: Transplan
 export async function loadOwnPlannedActivity(id: string, owner: Owner): Promise<Activity> {
   const activity = await loadActivity(id);
   if (activity.status !== 'planned' || activity.gardenId !== owner.gardenId || activity.sourceDraftId !== owner.draftId)
-    throw dataError('timeline.plannedActivityChanged');
+    throw dataError('planning.plannedActivityChanged');
   return activity;
 }
 
@@ -25,6 +25,6 @@ export async function loadOwnPlannedActivity(id: string, owner: Owner): Promise<
 export async function loadOwnPlannedTransplant(id: string, owner: Owner): Promise<PlannedTransplant> {
   const activity = await loadOwnPlannedActivity(id, owner);
   const batch = activity.transplantBatch;
-  if (!batch) throw dataError('timeline.plannedActivityChanged');
+  if (!batch) throw dataError('planning.plannedActivityChanged');
   return { ...activity, transplantBatch: batch };
 }

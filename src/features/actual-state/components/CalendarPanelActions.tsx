@@ -15,8 +15,8 @@ export function CalendarPanelActions({ refreshing, onRefresh, onFullCalendar }: 
       <button
         type="button"
         className={squareButton}
-        aria-label={t('timeline.refresh')}
-        title={t('timeline.refresh')}
+        aria-label={t('calendar.refresh')}
+        title={t('calendar.refresh')}
         disabled={refreshing}
         onClick={onRefresh}
       >
@@ -26,8 +26,8 @@ export function CalendarPanelActions({ refreshing, onRefresh, onFullCalendar }: 
         <button
           type="button"
           className={squareButton}
-          aria-label={t('workspace.openFullCalendar')}
-          title={t('workspace.openFullCalendar')}
+          aria-label={t('calendar.openFull')}
+          title={t('calendar.openFull')}
           onClick={onFullCalendar}
         >
           ⤢

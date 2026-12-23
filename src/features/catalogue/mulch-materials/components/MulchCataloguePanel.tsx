@@ -52,7 +52,7 @@ export function MulchCataloguePanel() {
           ? { ...current.editor, current: entry }
           : { current: entry, sequence: [], key: entry.id },
     }));
-    setMessage(readAgain ? 'translation.materialSaved' : 'translation.savedNotReadAgain');
+    setMessage(readAgain ? 'catalogue.mulchTypeSaved' : 'catalogue.savedNotReadAgain');
   }
   function edit(item: MulchType, group: MulchGroup) {
     detailScroll.remember();
@@ -68,7 +68,7 @@ export function MulchCataloguePanel() {
     detailScroll.remember();
     setView({ kind: 'plant', page: { target, siblings: plantTargets(group.items) } });
   }
-  if (!data) return <CatalogueLoadState loading="translation.loadingMulch" error={error} onRetry={reload} />;
+  if (!data) return <CatalogueLoadState loading="catalogue.loadingMulch" error={error} onRetry={reload} />;
   if (view.kind === 'plant')
     return <PlantDetailContent initial={view.page.target} siblings={view.page.siblings} onBack={backToList} />;
   if (view.kind === 'editor')
@@ -122,7 +122,7 @@ export function MulchCataloguePanel() {
             setMessage(null);
           }}
         >
-          {t('translation.addMaterial')}
+          {t('catalogue.addMulchType')}
         </Button>
       )}
       <SuccessText role="status">{message && t(message)}</SuccessText>
@@ -143,9 +143,7 @@ export function MulchCataloguePanel() {
             onOpenPlant={openPlant}
           />
         ))}
-      {!matches.length && (
-        <Hint size="sm">{search.trim() ? t('translation.noMulch') : t('translation.noMulchYet')}</Hint>
-      )}
+      {!matches.length && <Hint size="sm">{search.trim() ? t('catalogue.noMulch') : t('catalogue.noMulchYet')}</Hint>}
       <CatalogueRefresh refresh={refresh} />
     </div>
   );

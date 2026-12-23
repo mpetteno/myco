@@ -41,7 +41,7 @@ export function App({ createClient = createQueryClient }: { createClient?: () =>
       <CardScreen title={t('auth.sessionFailed')}>
         <ErrorText role="alert">{t('auth.sessionUnavailable')}</ErrorText>
         <Button type="button" onClick={retry}>
-          {t('translation.retry')}
+          {t('common.retry')}
         </Button>
       </CardScreen>,
     );

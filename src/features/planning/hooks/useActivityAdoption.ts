@@ -100,7 +100,7 @@ export function useActivityAdoption(plan: DraftPlanState): CalendarRows {
       baseline: stored ? baseline : baseline.filter((row) => !promotedCuts.some((cut) => cut.id === row.id)),
       notice: told
         ? {
-            key: activity.status === 'completed' ? 'timeline.activityRecorded' : 'timeline.activityScheduleSaved',
+            key: activity.status === 'completed' ? 'planning.activityRecorded' : 'planning.activityScheduled',
             activity: activity.title,
           }
         : undefined,

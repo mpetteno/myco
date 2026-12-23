@@ -25,12 +25,12 @@ export function TransplantOccurrence({ entry, editing, commitDisabled, actions, 
       <p>
         {t(dayStatusLabel(entry.status))} ·{' '}
         {entry.completedCount !== undefined
-          ? t('timeline.actualPositionCount', { count: entry.completedCount })
-          : t('timeline.selectedPositionCount', { count: entry.batch.positions.length })}
+          ? t('planning.actualPositionCount', { count: entry.completedCount })
+          : t('planning.selectedPositionCount', { count: entry.batch.positions.length })}
       </p>
       <p>
         {t(
-          'timeline.transplantSourceSplit',
+          'planning.transplantSourceSplit',
           transplantSourceCounts(entry.batch, entry.completedCount, entry.completedSeedbedCount),
         )}
       </p>
@@ -43,10 +43,10 @@ export function TransplantOccurrence({ entry, editing, commitDisabled, actions, 
             disabled={commitDisabled}
             onClick={() => actions.onEdit(entry.id)}
           >
-            {t('timeline.editTransplantDate')}
+            {t('planning.editBatch')}
           </Button>
           <Button type="button" width="auto" disabled={commitDisabled} onClick={() => actions.onRecord(entry)}>
-            {t('timeline.done')}
+            {t('activity.recordDone')}
           </Button>
           <Button
             type="button"
@@ -55,7 +55,7 @@ export function TransplantOccurrence({ entry, editing, commitDisabled, actions, 
             disabled={!actions.onUnplan}
             onClick={() => actions.onUnplan?.(entry.id)}
           >
-            {t('timeline.unplanActivity')}
+            {t('planning.unplan')}
           </Button>
         </div>
       )}

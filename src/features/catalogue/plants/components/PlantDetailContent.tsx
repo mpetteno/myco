@@ -70,7 +70,7 @@ export function PlantDetailContent({ initial, siblings: initialSiblings, onBack 
         />
       ) : (
         <CatalogueLoadState
-          loading="translation.loadingPlants"
+          loading="catalogue.loadingPlants"
           error={error || (catalogue ? t('catalogue.entryUnavailable') : '')}
           onRetry={catalogue ? undefined : reload}
           onBack={onBack}

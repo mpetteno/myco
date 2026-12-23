@@ -26,7 +26,7 @@ export function DraftPlanStatus({ status }: { status: PlanStatusPart }) {
       {error && (hasRemovals || pendingRefresh) && <ErrorText role="alert">{error}</ErrorText>}
       {status.saved && !pendingRefresh && !hasRemovals && (
         <p role="status" className="text-sm">
-          {t('timeline.sowingRemovalSaved')}
+          {t('planning.removalSaved')}
         </p>
       )}
       {status.activityNotice && (
@@ -36,7 +36,7 @@ export function DraftPlanStatus({ status }: { status: PlanStatusPart }) {
       )}
       {status.unplannedTitle && (
         <p role="status" className="text-sm">
-          {t('timeline.activityUnplanned', { activity: status.unplannedTitle })}
+          {t('planning.activityUnplanned', { activity: status.unplannedTitle })}
         </p>
       )}
       {pendingRefresh && (
@@ -47,14 +47,14 @@ export function DraftPlanStatus({ status }: { status: PlanStatusPart }) {
             disabled={busy}
             onClick={() => void status.run(() => status.refreshSavedPlan(pendingRefresh))}
           >
-            {t('timeline.refresh')}
+            {t('calendar.refresh')}
           </Button>
         </div>
       )}
       {status.reload && (
         <div className="inline-block">
           <Button type="button" variant="secondary" disabled={busy} onClick={status.reload}>
-            {t('timeline.reloadPlan')}
+            {t('planning.reloadPlan')}
           </Button>
         </div>
       )}
@@ -69,7 +69,7 @@ export function DraftPlanStatus({ status }: { status: PlanStatusPart }) {
             void status.refreshAfterRecording();
           }}
         >
-          {t('timeline.refresh')}
+          {t('calendar.refresh')}
         </Button>
       )}
     </>

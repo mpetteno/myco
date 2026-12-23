@@ -1,10 +1,12 @@
 /*
- * Messages of the garden, bed and area editors, and of a garden's settings, sharing and
- * deletion. Each key has English and Italian; the Italian table also holds the Italian of the
- * planting, keyboard and location messages written in en.ts.
+ * Messages of the garden, bed and area editors, and a garden's settings, sharing and deletion.
  */
 
 export const editorMessages = {
+  'editor.areaCopied': 'Copied “{name}”.',
+  'editor.areaPasted': 'Pasted “{name}”.',
+  'editor.areaNoSpace':
+    'This area cannot be pasted here. Check available space, the area limit and any invalid settings.',
   'editor.deleteAllAreas': 'Delete all areas',
   'editor.deleteAllAreasTitle': 'Delete every area in this bed?',
   'editor.deleteAllAreasHelp': 'This clears all areas and their planting and mulch from {name}.',
@@ -104,7 +106,6 @@ export const editorMessages = {
   'editor.remove': 'Remove',
   'editor.undo': 'Undo',
   'editor.redo': 'Redo',
-  'editor.close': 'Close',
   'editor.dismiss': 'Dismiss',
   'editor.cancel': 'Cancel',
   'editor.hideControls': 'Hide controls',
@@ -195,15 +196,6 @@ export const editorMessages = {
   'editor.leaveHelp':
     'Some area changes could not be saved. Fix the highlighted fields or discard those changes before returning to the garden. Your last valid plan is saved separately.',
   'editor.saveFailed': 'Save failed',
-  'editor.zoomOut': 'Zoom out',
-  'editor.zoomIn': 'Zoom in',
-  'editor.gardenView': 'Garden view',
-  'editor.bedView': 'Bed view',
-  'editor.fitGarden': 'Fit garden',
-  'editor.fitBed': 'Fit bed',
-  'editor.focusBed': 'Focus bed',
-  'editor.focusArea': 'Focus area',
-  'editor.panView': 'Pan view',
   'editor.dimensionsSnap': 'Dimensions snap to 5 cm.',
   'editor.bedInvalid': 'Enter a name and dimensions of at least 5 cm each.',
   'editor.dimensionsInvalid': 'Enter a valid width and length of at least 5 cm each.',
@@ -272,8 +264,6 @@ export const editorMessages = {
     'Measured from the {container}’s original top-left corner, even when the drawing turns to fit the screen.',
   'editor.containerGarden': 'garden',
   'editor.containerBed': 'bed',
-  'editor.lightMode': 'Switch to light mode',
-  'editor.darkMode': 'Switch to dark mode',
   'editor.sequenceTop': 'The row sequence starts at the top.',
   'editor.sequenceLeft': 'The row sequence starts at the left.',
   'editor.plantsLeft': 'The first plant is at the left; rows start at the top.',
@@ -323,7 +313,11 @@ export const editorMessages = {
   'editor.finishAreaSignout': 'Complete or discard the area settings before signing out.',
 } as const;
 
-export const italianEditorMessages = {
+export const italianEditorMessages: Record<keyof typeof editorMessages, string> = {
+  'editor.areaCopied': '«{name}» copiata.',
+  'editor.areaPasted': '«{name}» incollata.',
+  'editor.areaNoSpace':
+    'Non puoi incollare qui questa area. Controlla lo spazio disponibile, il limite delle aree e le impostazioni non valide.',
   'editor.deleteAllAreas': 'Elimina tutte le aree',
   'editor.deleteAllAreasTitle': 'Eliminare tutte le aree di questa proda?',
   'editor.deleteAllAreasHelp': 'Verranno eliminate tutte le aree, le colture e la pacciamatura da {name}.',
@@ -426,7 +420,6 @@ export const italianEditorMessages = {
   'editor.remove': 'Rimuovi',
   'editor.undo': 'Annulla',
   'editor.redo': 'Ripeti',
-  'editor.close': 'Chiudi',
   'editor.dismiss': 'Chiudi',
   'editor.cancel': 'Annulla',
   'editor.hideControls': 'Nascondi controlli',
@@ -519,15 +512,6 @@ export const italianEditorMessages = {
   'editor.leaveHelp':
     'Alcune modifiche alle aree non sono state salvate. Correggi i campi evidenziati o scarta le modifiche prima di tornare all’orto. L’ultimo piano valido resta salvato.',
   'editor.saveFailed': 'Salvataggio non riuscito',
-  'editor.zoomOut': 'Riduci zoom',
-  'editor.zoomIn': 'Aumenta zoom',
-  'editor.gardenView': 'Vista dell’orto',
-  'editor.bedView': 'Vista della proda',
-  'editor.fitGarden': 'Inquadra orto',
-  'editor.fitBed': 'Inquadra proda',
-  'editor.focusBed': 'Inquadra selezione',
-  'editor.focusArea': 'Inquadra area',
-  'editor.panView': 'Sposta vista',
   'editor.dimensionsSnap': 'Le dimensioni vengono arrotondate a multipli di 5 cm.',
   'editor.bedInvalid': 'Inserisci un nome e dimensioni di almeno 5 cm ciascuna.',
   'editor.dimensionsInvalid': 'Inserisci larghezza e lunghezza valide, di almeno 5 cm ciascuna.',
@@ -599,8 +583,6 @@ export const italianEditorMessages = {
     'Misurata dall’angolo superiore sinistro originale {container}, anche quando il disegno ruota per adattarsi allo schermo.',
   'editor.containerGarden': 'dell’orto',
   'editor.containerBed': 'della proda',
-  'editor.lightMode': 'Passa al tema chiaro',
-  'editor.darkMode': 'Passa al tema scuro',
   'editor.sequenceTop': 'La sequenza di file inizia in alto.',
   'editor.sequenceLeft': 'La sequenza di file inizia a sinistra.',
   'editor.plantsLeft': 'La prima pianta è a sinistra; le file iniziano in alto.',
@@ -650,25 +632,4 @@ export const italianEditorMessages = {
     'Questa posizione o dimensione causerebbe sovrapposizioni, uscirebbe dalla proda o lascerebbe troppo poco spazio alle piante.',
   'editor.finishAreaResize': 'Completa o scarta le impostazioni delle aree prima di ridimensionare la proda.',
   'editor.finishAreaSignout': 'Completa o scarta le impostazioni delle aree prima di uscire dall’account.',
-  'planting.filterFamily': 'Filtra per famiglia',
-  'planting.searchCropsCultivars': 'Cerca colture e cultivar',
-  'planting.allFamilies': 'Tutte le famiglie',
-  'planting.chooseFilteredCrop': 'Scegli una coltura di questa famiglia',
-  'planting.noCrops': 'Nessuna coltura disponibile nel catalogo.',
-  'planting.noFamilyCrops': 'Nessuna coltura in questa famiglia.',
-  'planting.currentOutsideFilter': 'Impianto attuale: {name}. Scegli una coltura per sostituirlo.',
-  'planting.savedReference': '{name} (riferimento salvato)',
-  'keyboard.areaCopied': '«{name}» copiata.',
-  'keyboard.areaPasted': '«{name}» incollata.',
-  'keyboard.areaNoSpace':
-    'Non puoi incollare qui questa area. Controlla lo spazio disponibile, il limite delle aree e le impostazioni non valide.',
-  'location.title': 'Posizione dell’orto',
-  'location.region': 'Regione',
-  'location.chooseRegion': 'Scegli una regione',
-  'location.city': 'Città (facoltativa)',
-  'location.required': 'Scegli una regione supportata per l’orto.',
-  'location.save': 'Salva posizione',
-  'location.calendarFailed': 'Impossibile caricare le indicazioni del calendario. Riprova.',
-  'location.noCoverage': 'Nessuna regione ha ancora un calendario di semina, quindi non si può creare un orto.',
-  'location.notCovered': 'Questa regione non ha ancora un calendario di semina. Scegli un’altra regione.',
-} satisfies Record<keyof typeof editorMessages, string> & Record<string, string>;
+};

@@ -57,7 +57,7 @@ export function CalendarAgenda({ day, entries, selection, filters, beds, busy, o
           aria-expanded={phoneLayout ? undefined : filtersOpen}
           onClick={phoneLayout ? filters.openSheet : filters.toggleFilters}
         >
-          {phoneLayout && filterCount ? t('phone.activeFilters', { count: filterCount }) : t('workspace.filters')}
+          {phoneLayout && filterCount ? t('filters.active', { count: filterCount }) : t('filters.title')}
         </button>
       </div>
       {!phoneLayout && filtersOpen && (
@@ -89,7 +89,7 @@ export function CalendarAgenda({ day, entries, selection, filters, beds, busy, o
           ))}
         </ol>
       ) : (
-        <Hint size="sm">{t('timeline.empty')}</Hint>
+        <Hint size="sm">{t('calendar.emptyDay')}</Hint>
       )}
     </section>
   );

@@ -210,7 +210,7 @@ function DialogButtons({ label, danger, pending, onClose }: DialogButtonsProps) 
         {label}
       </Button>
       <Button type="button" variant="secondary" disabled={pending} onClick={onClose}>
-        {t('timeline.cancel')}
+        {t('common.cancel')}
       </Button>
     </div>
   );
@@ -228,7 +228,7 @@ function DoneConfirmation({ checked, cut, onChange }: DoneConfirmationProps) {
         onChange={(e) => onChange(e.target.checked)}
         className="h-5 w-5"
       />
-      {t(cut ? 'greenManure.confirmCut' : 'timeline.confirm')}
+      {t(cut ? 'greenManure.confirmCut' : 'activity.confirm')}
     </label>
   );
 }

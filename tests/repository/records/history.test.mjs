@@ -218,7 +218,7 @@ test('a refused activity request shows the message for its code, and only a chan
 
   assert.equal(stale.messageKey, 'error.conflict');
   assert.equal(stale.kind, 'conflict');
-  assert.equal(unchosen.messageKey, 'timeline.invalidTransplantPositions');
+  assert.equal(unchosen.messageKey, 'activity.invalidTransplantPositions');
   assert.notEqual(unchosen.kind, 'conflict');
   assert.equal(unknown.messageKey, 'error.unknown');
   assert.equal(refused(null).messageKey, 'error.offline');

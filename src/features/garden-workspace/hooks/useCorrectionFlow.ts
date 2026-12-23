@@ -56,7 +56,7 @@ export function useCorrectionFlow(workspace: Parts): CorrectionFlow {
     if (correctionRef.current) {
       const problem = await correctionEditor.current?.beforeLeaving();
       if (problem) return problem;
-      if (correctionUnsaved()) return dataError('timeline.discardHelp');
+      if (correctionUnsaved()) return dataError('workspace.discardHelp');
     }
     return (await draftEditor.current?.beforeLeaving()) ?? null;
   });
@@ -125,7 +125,7 @@ export function useCorrectionFlow(workspace: Parts): CorrectionFlow {
         workspace.openDraftGone();
         send({ type: 'draftClosedElsewhere' });
         workspace.draftListed(value);
-        workspace.showFailure(dataError('workspace.draftReopenRequired'));
+        workspace.showFailure(dataError('draft.reopenRequired'));
       });
   }
 

@@ -13,8 +13,8 @@ export function RecordSteps({ onPrevious, onNext }: Props) {
   const { t } = useI18n();
   return (
     <MonthHeader
-      previousLabel={t('workspace.previousRecord')}
-      nextLabel={t('workspace.nextRecord')}
+      previousLabel={t('record.previous')}
+      nextLabel={t('record.next')}
       onPrevious={onPrevious}
       onNext={onNext}
     />

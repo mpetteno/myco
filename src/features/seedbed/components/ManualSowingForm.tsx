@@ -103,7 +103,7 @@ function CatalogueStatus({ failed, retry }: { failed: boolean; retry: () => void
     <>
       <StatusText alert>{t('seedbed.catalogueFailed')}</StatusText>
       <Button type="button" variant="secondary" onClick={retry}>
-        {t('translation.retry')}
+        {t('common.retry')}
       </Button>
     </>
   );

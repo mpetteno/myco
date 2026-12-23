@@ -86,7 +86,7 @@ export function PlantEntryForm({
           disabled={pending || readOnly}
           onChange={(event) => change({ familyId: event.target.value })}
         >
-          <option value="">{t('translation.chooseFamily')}</option>
+          <option value="">{t('catalogue.chooseFamily')}</option>
           {families.map((family) => (
             <option key={family.id} value={family.id}>
               {display.name('plant_families', family)}
@@ -106,7 +106,7 @@ export function PlantEntryForm({
       {kind === 'crop' && (
         <NumberField
           id="catalogue-border-distance"
-          label={t('translation.minimumBorder')}
+          label={t('catalogue.minimumBorder')}
           min={GRID_SIZE_CM}
           step={GRID_SIZE_CM}
           required
@@ -115,10 +115,10 @@ export function PlantEntryForm({
           onChange={(event) => change({ borderDistanceCm: event.target.value })}
         />
       )}
-      <CatalogueLanguageField target={languageTarget('notes', t('translation.notesOptional'), notes)}>
+      <CatalogueLanguageField target={languageTarget('notes', t('catalogue.notesOptional'), notes)}>
         <TextField
           id="catalogue-entry-notes"
-          label={t('translation.notesOptional')}
+          label={t('catalogue.notesOptional')}
           maxLength={MAX_NOTES_LENGTH}
           value={readOnly && current ? display.field(table, { id: current.id }, 'notes', notes) : notes}
           disabled={pending || readOnly}
@@ -132,7 +132,7 @@ export function PlantEntryForm({
       {!readOnly && (
         <div data-phone-form-actions>
           <Button type="submit" disabled={pending || readOnly}>
-            {pending ? t('translation.savingEntry') : t('translation.saveEntry')}
+            {pending ? t('catalogue.savingEntry') : t('catalogue.saveEntry')}
           </Button>
         </div>
       )}

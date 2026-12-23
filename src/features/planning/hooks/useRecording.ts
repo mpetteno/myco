@@ -69,7 +69,7 @@ export function useRecording(plan: DraftPlanState, calendar: CalendarRows): Acti
       });
     } catch {
       edit({ type: 'reviewReadFailed' });
-      plan.fail(dataError('timeline.activityReviewRefreshFailed'));
+      plan.fail(dataError('planning.activityRefreshFailed'));
     }
   }
 

@@ -32,8 +32,8 @@ export function CatalogueLanguageButton({
       <button
         ref={button}
         type="button"
-        aria-label={t('language.languagesFor', { field: label })}
-        title={t('language.languagesFor', { field: label })}
+        aria-label={t('translation.languagesFor', { field: label })}
+        title={t('translation.languagesFor', { field: label })}
         aria-haspopup="dialog"
         disabled={disabled}
         onClick={() => setOpen(true)}

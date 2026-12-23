@@ -13,9 +13,9 @@ import { DraftCalendar } from './DraftCalendar';
 type RecordedKind = 'scheduled' | 'completed' | 'cancelled';
 
 const kindLabels = {
-  completed: 'timeline.completed',
-  scheduled: 'timeline.activityScheduled',
-  cancelled: 'timeline.cancelled',
+  completed: 'activity.status.completed',
+  scheduled: 'planning.scheduled',
+  cancelled: 'activity.status.cancelled',
 } as const satisfies Record<RecordedKind, TranslationKey>;
 
 type RecordedItem = { id: string; activity: RelatedActivity; kind: RecordedKind };
@@ -52,8 +52,8 @@ export function RecordedPlan({ source, review, today, showHeading }: Props) {
   const documents = { garden: source.garden, base: review.base };
   return (
     <section className="space-y-3">
-      {showHeading && <h3 className="font-semibold">{t('timeline.plan')}</h3>}
-      <p role="status">{t('timeline.draftVersionRecorded')}</p>
+      {showHeading && <h3 className="font-semibold">{t('planning.title')}</h3>}
+      <p role="status">{t('planning.versionRecorded')}</p>
       <div className="grid min-w-0 items-start gap-4 lg:grid-cols-[minmax(0,4fr)_minmax(0,5fr)]">
         <DraftCalendar today={today} entries={items.map((item) => planCalendarEntry(item, { ...documents, t }))} />
         <div className="space-y-3">

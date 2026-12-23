@@ -21,7 +21,7 @@ export function DraftRowActions({ row }: { row: DraftActivity }) {
           disabled={needsDraftSave || !!row.cutParentId}
           onClick={() => void schedule([row])}
         >
-          {t('timeline.scheduleOne')}
+          {t('planning.scheduleOne')}
         </Button>
         <Button
           type="button"
@@ -30,7 +30,7 @@ export function DraftRowActions({ row }: { row: DraftActivity }) {
           disabled={needsDraftSave || waitingForSowing}
           onClick={() => openRecordDialog(row)}
         >
-          {t('timeline.done')}
+          {t('activity.recordDone')}
         </Button>
         <Button
           type="button"
@@ -41,7 +41,7 @@ export function DraftRowActions({ row }: { row: DraftActivity }) {
             else stageRemoval(row, { positionsOnly: !!row.sowingBatchId });
           }}
         >
-          {t('timeline.activityRemove')}
+          {t('planning.removeActivity')}
         </Button>
       </div>
     </>

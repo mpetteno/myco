@@ -21,10 +21,10 @@ export type WorkStatus = (typeof workStatuses)[number];
 
 /** The message that names each status. */
 export const workStatusLabels = {
-  planned: 'calendar.statusPlanned',
-  overdue: 'timeline.overdue',
-  completed: 'timeline.completed',
-  cancelled: 'timeline.cancelled',
+  planned: 'activity.status.planned',
+  overdue: 'activity.status.overdue',
+  completed: 'activity.status.completed',
+  cancelled: 'activity.status.cancelled',
 } as const satisfies Record<WorkStatus, TranslationKey>;
 
 export type CalendarEntry = {

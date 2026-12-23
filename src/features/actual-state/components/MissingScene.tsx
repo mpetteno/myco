@@ -27,7 +27,7 @@ export function MissingScene({ controls }: Props) {
             <p className="text-sm">{t(missingMessage(shownState, scene))}</p>
             {!screen.phoneLayout && !bedFocus && (
               <div className="max-w-xs">
-                <Button onClick={navigation.onDrafts}>{t('workspace.openDrafts')}</Button>
+                <Button onClick={navigation.onDrafts}>{t('draft.openList')}</Button>
               </div>
             )}
           </>

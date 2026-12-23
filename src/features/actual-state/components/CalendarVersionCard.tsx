@@ -98,7 +98,7 @@ function VersionSummary({ shownState, title, status }: Pick<Props, 'shownState' 
       <p className="text-xs">
         {versionLabel(shownState, t)}
         {shownState.kind === 'planned' &&
-          ` · ${t('workspace.versionScope', { name: shownState.activity.bedName ?? t('timeline.whole') })}`}
+          ` · ${t('workspace.versionScope', { name: shownState.activity.bedName ?? t('activity.wholeGarden') })}`}
         {shownState.kind === 'planned' &&
           shownState.activity.areaNumber &&
           ` · ${t('editor.areaNumber', { number: shownState.activity.areaNumber })}`}
@@ -114,7 +114,7 @@ function versionLabel(shownState: ShownState, t: Translator): string | undefined
   if (shownState.kind === 'recorded') return t('workspace.effective', { date: shownState.record.date });
   if (shownState.kind === 'seedbed') return t('draftHistory.seedbedWork');
   const activity = shownState.kind === 'empty' ? undefined : shownState.activity;
-  if (activity?.status === 'planned') return t('timeline.planned', { date: shownState.date });
+  if (activity?.status === 'planned') return t('activity.plannedOn', { date: shownState.date });
   return activity && t(workStatusLabels[activity.status]);
 }
 

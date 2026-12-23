@@ -32,12 +32,12 @@ export function CalendarDaySection({ day, entries, marker, adjacent, status, nav
   const { previous, next } = adjacent;
   const { onDay, onRecord } = navigation;
   return (
-    <section aria-label={t('timeline.date')} className="space-y-2">
+    <section aria-label={t('common.date')} className="space-y-2">
       <div className="flex items-center gap-1">
         <label className="min-w-0 flex-1">
-          <span className="sr-only">{t('timeline.date')}</span>
+          <span className="sr-only">{t('common.date')}</span>
           <input
-            aria-label={t('timeline.date')}
+            aria-label={t('common.date')}
             type="date"
             min={FIRST_DAY}
             max={LAST_DAY}

@@ -91,14 +91,14 @@ export function GardenWorkspacePage(props: WorkspaceProps) {
 function DiscardSheet({ onDiscard, onStay }: DiscardProps) {
   const { t } = useI18n();
   return (
-    <Sheet title={t('timeline.discardTitle')} onClose={onStay}>
+    <Sheet title={t('workspace.discardTitle')} onClose={onStay}>
       <div className="space-y-3">
-        <p>{t('timeline.discardHelp')}</p>
+        <p>{t('workspace.discardHelp')}</p>
         <Button variant="danger" onClick={onDiscard}>
-          {t('timeline.discard')}
+          {t('workspace.discard')}
         </Button>
         <Button variant="secondary" onClick={onStay}>
-          {t('timeline.stay')}
+          {t('workspace.keepEditing')}
         </Button>
       </div>
     </Sheet>

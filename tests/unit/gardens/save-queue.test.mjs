@@ -193,14 +193,14 @@ test('a keyed error from the save keeps its key, so the banner words it in the r
   const queue = new GardenSaveQueue(
     initial,
     async () => {
-      throw dataError('workspace.noDrafts');
+      throw dataError('draft.none');
     },
     () => {},
   );
   queue.enqueue(document('Autosaved'));
   await assert.rejects(queue.flush());
   assert.equal(queue.getSnapshot().state, 'error');
-  assert.equal(queue.getSnapshot().error.messageKey, 'workspace.noDrafts');
+  assert.equal(queue.getSnapshot().error.messageKey, 'draft.none');
 });
 
 test('a save refused with a key and values keeps the values', async () => {

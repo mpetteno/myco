@@ -34,7 +34,7 @@ export function DraftRowSeedCounts({ row }: { row: DraftActivity }) {
             return (
               <div key={key} className="space-y-1 text-sm">
                 <CountField
-                  label={t('timeline.seedbedSeedsFor', { area: scopeLabel(garden, review.base, destination, t) })}
+                  label={t('planning.seedsFor', { area: scopeLabel(garden, review.base, destination, t) })}
                   count={destination.count}
                   minimum={1}
                   maximum={MAX_DESTINATION_SEEDS}
@@ -66,7 +66,7 @@ export function DraftRowSeedCounts({ row }: { row: DraftActivity }) {
           .map((line) => (
             <CountField
               key={cropSelectionKey(line.crop)}
-              label={t('timeline.sowingSeedQuantity')}
+              label={t('planning.seedsToSow')}
               count={line.buffer}
               minimum={1}
               maximum={MAX_MANUAL_SEEDS}

@@ -41,7 +41,7 @@ export function WorkspaceMenu({
   const session = useSession();
   const accountOffered = typeof session !== 'string' && !session.user.mustChangePassword;
   if (!navigation.destination && !accountOffered && !(phoneLayout && help)) return null;
-  const menuLabel = t(phoneLayout ? 'phone.more' : 'workspace.menu');
+  const menuLabel = t(phoneLayout ? 'menu.more' : 'menu.title');
   // Every entry closes the menu first, then acts.
   const choose = (action: () => void) => () => {
     setOpen(false);
@@ -52,7 +52,7 @@ export function WorkspaceMenu({
       <button
         ref={menu}
         type="button"
-        aria-label={phoneLayout ? menuLabel : t('language.menu')}
+        aria-label={phoneLayout ? menuLabel : t('menu.label')}
         aria-haspopup="dialog"
         aria-expanded={open}
         disabled={disabled}
@@ -69,7 +69,7 @@ export function WorkspaceMenu({
             </div>
           )}
           <nav
-            aria-label={t('workspace.appNavigation')}
+            aria-label={t('menu.navigation')}
             className={phoneLayout ? 'grid gap-2 [&>button]:text-left' : 'space-y-2'}
           >
             {navigation.destination &&
@@ -80,7 +80,7 @@ export function WorkspaceMenu({
                   aria-current={navigation.destination === destination ? 'page' : undefined}
                   onClick={choose(() => goTo(destination))}
                 >
-                  {destination === 'gardens' ? t('workspace.gardens') : t('catalogue.title')}
+                  {destination === 'gardens' ? t('gardens.title') : t('catalogue.title')}
                 </Button>
               ))}
             {calendarOffered && (
@@ -99,7 +99,7 @@ export function WorkspaceMenu({
                 aria-current={currentPanel === 'help' ? 'page' : undefined}
                 onClick={choose(openHelp)}
               >
-                {t('language.helpAction')}
+                {t('guide.open')}
               </Button>
             )}
             {accountOffered && AccountPanel && (
@@ -110,7 +110,7 @@ export function WorkspaceMenu({
                   if (currentPanel !== 'account') setAccountOpen(true);
                 })}
               >
-                {t('language.account')}
+                {t('account.title')}
               </Button>
             )}
           </nav>
@@ -118,7 +118,7 @@ export function WorkspaceMenu({
       )}
       {accountOpen && accountOffered && AccountPanel && (
         <SheetPanelScope value="account">
-          <Sheet full title={t('language.account')} onClose={() => setAccountOpen(false)}>
+          <Sheet full title={t('account.title')} onClose={() => setAccountOpen(false)}>
             <AccountPanel beforeSignOut={navigation.beforeSignOut} />
           </Sheet>
         </SheetPanelScope>
@@ -135,7 +135,7 @@ function MenuButtonContent({ phoneLayout, compact, label }: { phoneLayout: boole
   return (
     <>
       <MenuDots className="mx-auto md:hidden" />
-      <span className="hidden md:inline">{t('workspace.menu')}</span>
+      <span className="hidden md:inline">{t('menu.title')}</span>
     </>
   );
 }

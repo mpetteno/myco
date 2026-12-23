@@ -35,7 +35,7 @@ export function SeedbedStage({ controls }: Props) {
       <section className="min-h-0 flex-1 space-y-3 overflow-y-auto p-4">
         {noteActions}
         <h2 className="font-semibold">
-          {t('timeline.seedbed_sowing')} · {sowingActivity.title}
+          {t('activity.type.seedbed_sowing')} · {sowingActivity.title}
         </h2>
         <SeedbedLinesPreview type="seedbed_sowing" lines={sowingActivity.seedbedLines ?? []} />
       </section>

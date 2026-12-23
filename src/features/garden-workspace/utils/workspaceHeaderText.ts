@@ -31,24 +31,24 @@ export function headerSubtitle(
   const { draft, correction, gardenName, shownState, draftListShown } = data;
   const activeDraft = data.page === 'drafts' && !correction && !draftListShown && !context.back ? draft : undefined;
   if (activeDraft)
-    return t('workspace.draftHeader', {
+    return t('draft.header', {
       name: activeDraft.title,
       date: formatInstantDay(activeDraft.createdAt, locale),
     });
-  if (correction) return t('workspace.correcting', { date: correction.record.date });
+  if (correction) return t('record.correcting', { date: correction.record.date });
   if (data.page === 'drafts') {
     if (draftListShown) return data.phoneBedEdit?.name;
     return draft && context.title ? `${gardenName} · ${draft.title}` : gardenName;
   }
   if (shownState.kind === 'planned')
-    return `${t('timeline.planned', { date: shownState.date })} · ${shownState.activity.title}`;
+    return `${t('activity.plannedOn', { date: shownState.date })} · ${shownState.activity.title}`;
   return t(shownState.date === data.today ? 'workspace.current' : 'workspace.past', { date: shownState.date });
 }
 
 /** On a phone's drafts page, the back button says where it returns: the draft, the bed's recap or the recap. */
 export function draftsBackLabel(data: HeaderData, t: Translator): string | undefined {
   if (!data.phoneLayout || data.page !== 'drafts') return undefined;
-  if (data.acting) return t('workspace.backDraft');
+  if (data.acting) return t('draft.back');
   return t(data.phoneBedEdit ? 'phone.backToBedRecap' : 'phone.backToRecap');
 }
 

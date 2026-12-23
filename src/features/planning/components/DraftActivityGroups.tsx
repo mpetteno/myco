@@ -94,7 +94,7 @@ export function DraftActivityGroups<T extends { id: string }>({
     const { remaining, completed, total } = counts.get(bedId) ?? { remaining: 0, completed: 0, total: 0 };
     const allPlanned = total > 0 && remaining === 0;
     const allCompleted = allPlanned && completed === total;
-    const plannedLabel = allCompleted ? 'timeline.groupAllCompleted' : 'timeline.groupAllPlanned';
+    const plannedLabel = allCompleted ? 'planning.groupAllCompleted' : 'planning.groupAllPlanned';
     const styles = bedId && allPlanned ? groupStyles[allCompleted ? 'completed' : 'planned'] : groupStyles.neutral;
     return (
       <details
@@ -114,7 +114,7 @@ export function DraftActivityGroups<T extends { id: string }>({
             <span className="shrink-0 rounded-full bg-stone-100 px-2 py-0.5 text-xs font-medium text-stone-700 dark:bg-stone-900 dark:text-stone-200">
               {allPlanned
                 ? t(plannedLabel)
-                : t('timeline.groupActivityProgress', {
+                : t('planning.groupProgress', {
                     remaining: remaining.toLocaleString(locale),
                     total: total.toLocaleString(locale),
                   })}

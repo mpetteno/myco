@@ -30,11 +30,11 @@ export function DesktopWorkCommands({
         <div className="flex flex-wrap items-center gap-2 sm:[&>button]:w-auto">
           <div className="min-w-0 flex-1 sm:flex-none">{planning}</div>
           <Button type="button" variant="secondary" aria-expanded={filtersOpen} onClick={onToggleFilters}>
-            {t('workspace.filters')}
+            {t('filters.title')}
           </Button>
           <div className="flex w-full gap-2 sm:w-auto sm:[&>button]:w-auto">
             <Button type="button" variant="secondary" onClick={refresh.onRefresh} disabled={refresh.disabled}>
-              {t('timeline.refresh')}
+              {t('calendar.refresh')}
             </Button>
             {onOpenSync && (
               <Button type="button" variant="secondary" onClick={onOpenSync}>

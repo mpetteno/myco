@@ -55,11 +55,11 @@ export function PhotoField({
   if (readOnly) return savedPath ? <PhotoPreview path={savedPath} /> : null;
   return (
     <fieldset className="min-w-0 space-y-3 rounded-xl border border-stone-200 bg-white p-4 dark:border-stone-700 dark:bg-stone-900">
-      <legend className="px-1 text-sm font-medium">{t('notes.image')}</legend>
+      <legend className="px-1 text-sm font-medium">{t('photo.label')}</legend>
       <input
         ref={libraryInput}
         hidden
-        aria-label={t('notes.choosePhoto')}
+        aria-label={t('photo.choose')}
         type="file"
         accept="image/*"
         disabled={disabled}
@@ -68,7 +68,7 @@ export function PhotoField({
       <input
         ref={captureInput}
         hidden
-        aria-label={t('notes.takePhoto')}
+        aria-label={t('photo.take')}
         type="file"
         accept="image/*"
         capture="environment"
@@ -97,11 +97,11 @@ export function PhotoField({
           <PhotoPreview path={savedPath} file={file} />
           {invalid ? (
             <StatusText alert id={help}>
-              {t('notes.imageHelp')}
+              {t('photo.help')}
             </StatusText>
           ) : (
             <Hint size="sm" id={help}>
-              {t('notes.imageHelp')}
+              {t('photo.help')}
             </Hint>
           )}
           <div className="grid gap-2 sm:grid-cols-2">
@@ -117,7 +117,7 @@ export function PhotoField({
                 } else captureInput.current?.click();
               }}
             >
-              {t('notes.takePhoto')}
+              {t('photo.take')}
             </Button>
             <Button
               type="button"
@@ -126,7 +126,7 @@ export function PhotoField({
               aria-describedby={help}
               onClick={() => libraryInput.current?.click()}
             >
-              {t('notes.choosePhoto')}
+              {t('photo.choose')}
             </Button>
           </div>
           {(file || savedPath || invalid) && (
@@ -142,7 +142,7 @@ export function PhotoField({
                   } else onChange(null);
                 }}
               >
-                {t(invalid ? 'notes.clearInvalidImage' : 'notes.removeImage')}
+                {t(invalid ? 'photo.clearError' : 'photo.remove')}
               </Button>
             </div>
           )}

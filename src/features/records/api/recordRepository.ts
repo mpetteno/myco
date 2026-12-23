@@ -52,7 +52,7 @@ export function recordWithSceneFromRow(value: unknown): RecordWithScene {
   const row = rowOf(value);
   if (row.deleted_at) throw dataErrorOfKind('gone', recordTexts);
   const { scene } = row;
-  if (!isScene(scene)) throw dataError('history.invalidLayout');
+  if (!isScene(scene)) throw dataError('record.invalidLayout');
   return { ...recordFromRow(row), scene };
 }
 

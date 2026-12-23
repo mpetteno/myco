@@ -20,23 +20,23 @@ export function PhoneAgenda({
 }) {
   const { t } = useI18n();
   const groups: { title: TranslationKey; items: CalendarEntry[] }[] = completed
-    ? [{ title: 'timeline.completed', items: entries.filter((entry) => entry.status === 'completed').reverse() }]
+    ? [{ title: 'activity.status.completed', items: entries.filter((entry) => entry.status === 'completed').reverse() }]
     : [
-        { title: 'timeline.overdue', items: entries.filter((entry) => entry.status === 'overdue') },
+        { title: 'activity.status.overdue', items: entries.filter((entry) => entry.status === 'overdue') },
         {
-          title: 'timeline.today',
+          title: 'common.today',
           items: entries.filter((entry) => entry.status === 'planned' && entry.date === today),
         },
         { title: 'phone.upcoming', items: entries.filter((entry) => entry.status === 'planned' && entry.date > today) },
       ];
   return (
     <div className="space-y-5">
-      <div role="group" aria-label={t('workspace.activityStatus')} className="grid grid-cols-2 gap-2">
+      <div role="group" aria-label={t('activity.statusLabel')} className="grid grid-cols-2 gap-2">
         <Button variant="secondary" aria-pressed={!completed} onClick={() => onFilter(false)}>
           {t('phone.activeWork')}
         </Button>
         <Button variant="secondary" aria-pressed={completed} onClick={() => onFilter(true)}>
-          {t('timeline.completed')}
+          {t('activity.status.completed')}
         </Button>
       </div>
       {groups.every((group) => !group.items.length) && (

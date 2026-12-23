@@ -12,7 +12,7 @@ import { errorCodes } from '@/shared/supabase/errorCodes';
 /** The words of a product or category save. */
 export const productSaveTexts: ErrorTexts = {
   ...photoTexts,
-  [errorCodes.notAllowed]: 'translation.errorAdmin',
+  [errorCodes.notAllowed]: 'catalogue.errorAdmin',
   [errorCodes.duplicate]: 'product.invalid',
   [errorCodes.checkFailed]: 'product.invalid',
   conflict: 'catalogue.saveConflict',

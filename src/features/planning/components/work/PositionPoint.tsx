@@ -24,7 +24,7 @@ export function PositionPoint({ point, area, state, pressed, onSelect }: Props) 
   const display = useCatalogueText();
   const id = point.positionId;
   const mark = positionMarks[state];
-  const name = t('timeline.positionLabel', {
+  const name = t('planning.positionLabel', {
     plant: display.crop(point.crop),
     row: (point.rowIndex + 1).toString(),
     x: point.xCm - area.xCm,

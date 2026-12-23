@@ -19,7 +19,7 @@ export function HistoryLoadStatus({
       <div className="space-y-2">
         <StatusText alert>{error}</StatusText>
         <Button variant="secondary" disabled={disabled} onClick={retry}>
-          {t('translation.retry')}
+          {t('common.retry')}
         </Button>
       </div>
     );

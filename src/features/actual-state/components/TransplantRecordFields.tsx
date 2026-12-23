@@ -17,7 +17,7 @@ export function TransplantRecordFields({ batch, layout, recording }: Props) {
   const { positions, homeGrownText, homeGrown } = recording;
   return (
     <>
-      <p className="text-sm">{t('timeline.transplantRemainingHelp')}</p>
+      <p className="text-sm">{t('activity.transplantRemainingHelp')}</p>
       <TransplantPositionPicker
         layout={layout}
         selected={positions}
@@ -27,7 +27,7 @@ export function TransplantRecordFields({ batch, layout, recording }: Props) {
       />
       <div className="space-y-2">
         <label className="block text-sm">
-          {t('timeline.actualHomeGrown')}
+          {t('activity.homeGrownTransplanted')}
           <input
             type="number"
             inputMode="numeric"
@@ -41,7 +41,7 @@ export function TransplantRecordFields({ batch, layout, recording }: Props) {
           />
         </label>
         {validActual(homeGrown) && homeGrown <= positions.length && (
-          <p className="text-sm">{t('timeline.actualPurchasedCount', { count: positions.length - homeGrown })}</p>
+          <p className="text-sm">{t('activity.purchasedTransplanted', { count: positions.length - homeGrown })}</p>
         )}
       </div>
     </>

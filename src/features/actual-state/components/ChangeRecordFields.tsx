@@ -35,7 +35,7 @@ export function ChangeRecordFields({
     <>
       {!['cancel', 'remove', 'deleteRecord'].includes(action) && (
         <label className="block text-sm">
-          {t(action === 'copy' || action === 'rename' ? 'timeline.name' : 'timeline.title')}
+          {t(action === 'copy' || action === 'rename' ? 'draft.name' : 'activity.title')}
           <input
             className={plainInput}
             readOnly={titleReadOnly}
@@ -49,7 +49,7 @@ export function ChangeRecordFields({
       {!['copy', 'rename', 'cancel', 'remove', 'deleteRecord'].includes(action) && (
         <>
           <label className="block text-sm">
-            {t('timeline.date')}
+            {t('common.date')}
             <input
               type="date"
               required
@@ -61,7 +61,7 @@ export function ChangeRecordFields({
             />
           </label>
           <label className="block text-sm">
-            {t('timeline.notes')}
+            {t('activity.notes')}
             <textarea
               className={plainInput}
               maxLength={MAX_NOTES_LENGTH}
@@ -74,7 +74,7 @@ export function ChangeRecordFields({
       )}
       {scopeChoosable && (
         <label className="block text-sm">
-          {t('timeline.scope')}
+          {t('activity.scope')}
           <Select
             className="mt-1 block w-full"
             value={details.bedId}
@@ -82,10 +82,10 @@ export function ChangeRecordFields({
           >
             {details.bedId && !beds.some((bed) => bed.id === details.bedId) && (
               <option value={details.bedId} disabled>
-                {t('workspace.choosePlanScope')}
+                {t('activity.chooseScope')}
               </option>
             )}
-            <option value="">{t('timeline.whole')}</option>
+            <option value="">{t('activity.wholeGarden')}</option>
             {beds.map((bed) => (
               <option value={bed.id} key={bed.id}>
                 {bed.name}

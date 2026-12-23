@@ -68,7 +68,7 @@ export function PasswordChangeScreen({ email }: { email: string | null }) {
         </Button>
       </form>
       <Button type="button" variant="secondary" disabled={pending} onClick={leave}>
-        {t('language.signOut')}
+        {t('account.signOut')}
       </Button>
     </CardScreen>
   );

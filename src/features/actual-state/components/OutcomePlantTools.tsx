@@ -41,7 +41,7 @@ export function OutcomePlantTools({ id, outcome, disabled }: Props) {
             disabled={disabled || !positions.length}
             onClick={() => outcome.choosePositions([])}
           >
-            {t('timeline.clearPositions')}
+            {t('planning.clearPositions')}
           </Button>
           {outcome.crops.size > 1 && <OutcomeCropShortcuts outcome={outcome} disabled={disabled} />}
           <Button
@@ -86,6 +86,6 @@ export function OutcomePlantTools({ id, outcome, disabled }: Props) {
 
 function selectionStatus(t: Translator, { area, positions }: PlantOutcomeRecording): string {
   if (!area) return t('plants.chooseArea');
-  if (positions.length) return t('timeline.selectedPositionCount', { count: positions.length });
+  if (positions.length) return t('planning.selectedPositionCount', { count: positions.length });
   return t('plants.selectOnMap');
 }

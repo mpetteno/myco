@@ -100,7 +100,7 @@ export function usePlanModel({ initialFocus, request, ...opened }: PlanToOpen): 
       edit({ type: 'rowsStored', stored });
     } catch (problem) {
       if (toDataError(problem).kind === 'conflict' && (await listChanged(draftId)))
-        throw dataError('timeline.planRowsChanged', { kind: 'conflict' });
+        throw dataError('planning.rowsChanged', { kind: 'conflict' });
       throw problem;
     }
   }

@@ -62,7 +62,7 @@ export function UpcomingWork({
     );
 
   const garden = source.garden;
-  if (review.recorded) return <p className="text-sm">{t('timeline.draftVersionRecorded')}</p>;
+  if (review.recorded) return <p className="text-sm">{t('planning.versionRecorded')}</p>;
   const chronological = draftProposals(garden, review)
     .flatMap((unscoped) => {
       const proposal = scopedActivity(unscoped, bedArea);

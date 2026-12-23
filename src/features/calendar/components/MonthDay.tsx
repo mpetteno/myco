@@ -29,7 +29,7 @@ export function MonthDay({ date, index, items, grid }: Props) {
   const decoration = valid ? decorate?.(key) : undefined;
   const marker = grid.marker?.date === key ? grid.marker : undefined;
   const harvestCount = grid.harvestCounts?.get(key) ?? 0;
-  const activityLabel = decoration?.label ?? t('timeline.activities', { date: key, count: items.length });
+  const activityLabel = decoration?.label ?? t('calendar.dayActivities', { date: key, count: items.length });
   const harvestLabel = harvestCount
     ? t(harvestCount === 1 ? 'harvest.countOne' : 'harvest.countMany', { count: harvestCount })
     : undefined;

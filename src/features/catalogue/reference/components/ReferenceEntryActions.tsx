@@ -23,7 +23,7 @@ export function ReferenceEntryActions({ row, section, isAdmin, title, onOpen, on
     <>
       {section === 'plant_cultivars' ? (
         <Button variant="secondary" data-detail-entry={row.id} onClick={() => onOpen(row)}>
-          {t(isAdmin ? 'catalogue.edit' : 'translation.view')}
+          {t(isAdmin ? 'catalogue.edit' : 'catalogue.view')}
         </Button>
       ) : (
         isAdmin && (

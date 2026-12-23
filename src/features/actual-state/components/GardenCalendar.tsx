@@ -96,7 +96,7 @@ export function GardenCalendar({ source, status, navigation, panel, selectionAct
   return (
     <EditorSidebar
       id={calendarPanelId}
-      title={t('timeline.calendar')}
+      title={t('calendar.title')}
       focusTarget={calendarButtonId}
       onClose={panel.onClose}
       header={

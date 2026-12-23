@@ -172,7 +172,7 @@ export function scopeLabel(
   t: Translator,
 ): string {
   const bed = garden.beds.find((bed) => bed.id === bedId) ?? base.beds.find((bed) => bed.id === bedId);
-  if (!bed) return t('timeline.whole');
+  if (!bed) return t('activity.wholeGarden');
   const area = activityAreaLabel(garden, base, { bedId, areaId }, t);
   return area ? `${bed.name} · ${area}` : bed.name;
 }
@@ -250,21 +250,21 @@ export function proposalInstructions(
   t: Translator,
 ): readonly string[] {
   if (proposal.type === 'layout') {
-    if (!proposal.changes?.length) return [t('timeline.layoutInstructions')];
+    if (!proposal.changes?.length) return [t('work.layoutInstructions')];
     return proposal.changes.map((change) => {
       const scope = scopeLabel(garden, base, { bedId: change.bed ?? undefined, areaId: change.area ?? undefined }, t);
-      if (change.facet === 'prepare-area') return t('timeline.layoutClear', { scope });
-      if (change.before === null) return t('timeline.layoutAdd', { scope });
-      if (change.after === null) return t('timeline.layoutRemove', { scope });
-      return t('timeline.layoutAdjust', { scope });
+      if (change.facet === 'prepare-area') return t('work.layoutClear', { scope });
+      if (change.before === null) return t('work.layoutAdd', { scope });
+      if (change.after === null) return t('work.layoutRemove', { scope });
+      return t('work.layoutAdjust', { scope });
     });
   }
   if (proposal.changes?.some((change) => change.facet === 'crop' && change.after === null))
-    return [t('timeline.clearPlanting')];
+    return [t('work.clearPlanting')];
   if (
     proposal.changes?.some((change) => change.facet === 'mulch' && Array.isArray(change.after) && !change.after.length)
   ) {
-    return [t('timeline.clearMulch')];
+    return [t('work.clearMulch')];
   }
   return [];
 }

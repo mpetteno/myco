@@ -31,7 +31,7 @@ export function DraftPlanEditor(props: DraftPlanEditorProps) {
           onSubmit={(event) => event.preventDefault()}
           className="space-y-4"
         >
-          {props.draft.showHeading !== false && <h3 className="font-semibold">{t('timeline.plan')}</h3>}
+          {props.draft.showHeading !== false && <h3 className="font-semibold">{t('planning.title')}</h3>}
           <DraftPlanStatus status={status} />
           <div className="grid min-w-0 items-start gap-4 lg:grid-cols-[minmax(0,4fr)_minmax(0,5fr)]">
             <DraftCalendar today={calendar.today} entries={calendar.entries} onActivity={calendar.open} />
@@ -52,7 +52,7 @@ export function DraftPlanEditor(props: DraftPlanEditorProps) {
         </form>
         <details ref={seedbedSection} className="mt-4 rounded-xl border border-stone-200 dark:border-stone-700">
           <summary className="min-h-11 cursor-pointer content-center px-3 text-sm font-semibold">
-            {t('timeline.seedbedPlanning')}
+            {t('planning.seedbed')}
           </summary>
           <SeedbedPage
             draft={seedbed.garden}

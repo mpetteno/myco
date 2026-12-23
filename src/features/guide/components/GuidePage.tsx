@@ -55,7 +55,7 @@ export function GuidePage({ onBack }: { onBack: () => void }) {
   if (phoneLayout)
     return (
       <SheetPanelScope value="help">
-        <Sheet full title={t('language.helpTitle')} backLabel={t('guide.back')} onClose={onBack}>
+        <Sheet full title={t('guide.title')} backLabel={t('guide.back')} onClose={onBack}>
           {content}
         </Sheet>
       </SheetPanelScope>
@@ -67,7 +67,7 @@ export function GuidePage({ onBack }: { onBack: () => void }) {
         toolbar={null}
         header={
           <PageHeader back={<BackButton label={t('guide.back')} onClick={onBack} />} actions={<ThemeToggle />}>
-            <PageTitle ref={title} title={t('language.helpTitle')} />
+            <PageTitle ref={title} title={t('guide.title')} />
           </PageHeader>
         }
       >

@@ -27,7 +27,7 @@ export function CardScreen({ title, children, actions, back }: CardScreenProps) 
   };
 
   // A phone always shows Back: one that cannot be pressed where there is nowhere to go back to.
-  const phoneBack = back ?? { label: t('phone.back'), disabled: true, onClick: () => {} };
+  const phoneBack = back ?? { label: t('common.back'), disabled: true, onClick: () => {} };
 
   return (
     <main

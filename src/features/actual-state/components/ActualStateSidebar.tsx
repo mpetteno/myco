@@ -10,7 +10,7 @@ export function ActualStateSidebar({ controls, seedbed }: Props) {
   return (
     <aside
       data-canvas-sidebar={seedbed ? 'seedbed' : 'garden'}
-      aria-label={t(seedbed ? 'seedbed.title' : 'editor.gardenView')}
+      aria-label={t(seedbed ? 'seedbed.title' : 'canvas.gardenView')}
       className="flex shrink-0 flex-col justify-center border-r border-stone-200 bg-white p-1 dark:border-stone-800 dark:bg-stone-900"
     >
       {controls.note}

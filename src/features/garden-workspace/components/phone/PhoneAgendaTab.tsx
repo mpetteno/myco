@@ -28,7 +28,7 @@ export function PhoneAgendaTab({ shown, scrollRef, status, entries, filter, retr
         {retry}
         {!status.workLoaded && (
           <p role="status" className="text-sm">
-            {t('workspace.loading')}
+            {t('common.loading')}
           </p>
         )}
         {showsWork(status, entries) && (

@@ -58,7 +58,7 @@ export function ShownStateBody({ shownState, work, scene, bed, garden, missing }
       <TransplantNotice activity={activity} transplanted={!!work.transplant} />
       {layout && transplantPlan ? (
         <div className="min-h-0 overflow-y-auto p-4">
-          <p className="mb-2 text-sm">{t('timeline.transplantSourceSplit', transplantSourceCounts(transplantPlan))}</p>
+          <p className="mb-2 text-sm">{t('planning.transplantSourceSplit', transplantSourceCounts(transplantPlan))}</p>
           <TransplantPositionPicker layout={layout} selected={transplantPlan.positions} />
         </div>
       ) : (
@@ -77,11 +77,11 @@ function TransplantNotice({ activity, transplanted }: { activity?: Activity; tra
   const count = activity.completedTransplantPositions.length;
   return (
     <div className="shrink-0 p-2 text-sm">
-      <p>{t('timeline.actualPositionCount', { count })}</p>
+      <p>{t('planning.actualPositionCount', { count })}</p>
       {activity.transplantBatch && (
         <p>
           {t(
-            'timeline.transplantSourceSplit',
+            'planning.transplantSourceSplit',
             transplantSourceCounts(activity.transplantBatch, count, activity.completedTransplantSeedbedCount),
           )}
         </p>

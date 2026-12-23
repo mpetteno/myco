@@ -6,9 +6,7 @@ import { usePhotoUrl } from './usePhotoUrl';
 export function PhotoPreview({ path, file }: { path?: string | null; file?: File }) {
   const { t } = useI18n();
   const photo = usePhotoUrl(file ?? path ?? undefined);
-  if (photo.failed) return <p className="text-sm">{t('notes.imageFailed')}</p>;
+  if (photo.failed) return <p className="text-sm">{t('photo.loadFailed')}</p>;
   if (!photo.url) return null;
-  return (
-    <img src={photo.url} alt={t('notes.imageDescription')} className="max-h-64 max-w-full rounded-lg object-contain" />
-  );
+  return <img src={photo.url} alt={t('photo.description')} className="max-h-64 max-w-full rounded-lg object-contain" />;
 }

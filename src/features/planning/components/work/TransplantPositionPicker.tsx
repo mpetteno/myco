@@ -67,7 +67,7 @@ export function TransplantPositionPicker({
     ...(assigned.length ? (['assigned'] as const) : []),
     ...(planted.length ? (['planted'] as const) : []),
   ] as const;
-  const label = heading ?? t(recording ? 'timeline.actualPositions' : 'timeline.transplantPositions');
+  const label = heading ?? t(recording ? 'planning.actualPositions' : 'planning.transplantPositions');
 
   function selectPosition(id: string, extend: boolean) {
     if (extend && anchor && editable.has(anchor.id)) {
@@ -93,7 +93,7 @@ export function TransplantPositionPicker({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h5 className="font-semibold">{label}</h5>
         <span role={onChange ? 'status' : undefined}>
-          {t(recording ? 'timeline.actualPositionCount' : 'timeline.selectedPositionCount', { count: selected.length })}
+          {t(recording ? 'planning.actualPositionCount' : 'planning.selectedPositionCount', { count: selected.length })}
         </span>
       </div>
       <div
@@ -128,7 +128,7 @@ export function TransplantPositionPicker({
         ))}
       </ul>
       {onChange && selectable.length > 1 && (
-        <p className="text-xs text-stone-600 dark:text-stone-300">{t('timeline.positionRangeHelp')}</p>
+        <p className="text-xs text-stone-600 dark:text-stone-300">{t('planning.positionRangeHelp')}</p>
       )}
       <PositionControls
         editing={onChange && { onSelectAll: () => replaceSelection(selectable), onClear: () => replaceSelection([]) }}

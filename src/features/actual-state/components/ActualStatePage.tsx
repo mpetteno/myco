@@ -70,7 +70,7 @@ export function ActualStatePage(props: Props) {
           })}
           <span className="sr-only" aria-live="polite">
             {shownState.kind === 'planned'
-              ? t('timeline.planned', { date: shownState.date })
+              ? t('activity.plannedOn', { date: shownState.date })
               : t(shownState.date === today ? 'workspace.current' : 'workspace.past', { date: shownState.date })}
           </span>
           <div className="flex min-h-0 flex-1 flex-col lg:flex-row">

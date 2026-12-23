@@ -21,7 +21,7 @@ export function MonthGrid({ month, minDay, disabled = false, compact = false, ch
   const grid: MonthGridDisplay = { month, minDay, disabled, compact };
   return (
     <section
-      aria-label={t('timeline.month')}
+      aria-label={t('calendar.month')}
       className="phone-month-grid space-y-2 rounded-xl border border-stone-200 bg-white p-3 dark:border-stone-700 dark:bg-stone-900"
     >
       <MonthGridContext value={grid}>{children}</MonthGridContext>

@@ -1,9 +1,17 @@
 /*
- * What the validators of a bed's plan say when they refuse it: areas, row patterns, clearances,
- * mulch, splits and resizing. Each key has English and Italian.
+ * Messages of choosing a crop, and what refuses a bed's plan: areas, row patterns, clearances,
+ * mulch, splits and resizing.
  */
 
-export const plantingValidationMessages = {
+export const plantingMessages = {
+  'planting.filterFamily': 'Filter by family',
+  'planting.searchCropsCultivars': 'Search crops and cultivars',
+  'planting.allFamilies': 'All families',
+  'planting.chooseFilteredCrop': 'Choose a crop in this family',
+  'planting.noCrops': 'No crops are available in the catalogue.',
+  'planting.noFamilyCrops': 'No crops in this family.',
+  'planting.currentOutsideFilter': 'Current planting: {name}. Choose a crop to replace it.',
+  'planting.savedReference': '{name} (saved reference)',
   'planting.validation.invalidPlan': 'Invalid area plan.',
   'planting.validation.areaFields': 'Check area names, dimensions, purpose and grid positions.',
   'planting.validation.chooseMethod': 'Choose Plant rows or Broadcast sowing for this area.',
@@ -52,7 +60,15 @@ export const plantingValidationMessages = {
   'planting.validation.splitFit': 'Both halves must fit their planting settings. {error}',
 } as const;
 
-export const italianPlantingValidationMessages = {
+export const italianPlantingMessages: Record<keyof typeof plantingMessages, string> = {
+  'planting.filterFamily': 'Filtra per famiglia',
+  'planting.searchCropsCultivars': 'Cerca colture e cultivar',
+  'planting.allFamilies': 'Tutte le famiglie',
+  'planting.chooseFilteredCrop': 'Scegli una coltura di questa famiglia',
+  'planting.noCrops': 'Nessuna coltura disponibile nel catalogo.',
+  'planting.noFamilyCrops': 'Nessuna coltura in questa famiglia.',
+  'planting.currentOutsideFilter': 'Impianto attuale: {name}. Scegli una coltura per sostituirlo.',
+  'planting.savedReference': '{name} (riferimento salvato)',
   'planting.validation.invalidPlan': 'Piano delle aree non valido.',
   'planting.validation.areaFields': 'Controlla nomi, dimensioni, finalità e posizioni delle aree sulla griglia.',
   'planting.validation.chooseMethod': 'Scegli Coltivazione in file o Semina a spaglio per questa area.',
@@ -103,4 +119,4 @@ export const italianPlantingValidationMessages = {
   'planting.validation.resizePlanted': 'Prepara l’area piantata in parte prima di ridimensionare l’aiuola.',
   'planting.validation.smallSplit': 'Questa area è troppo piccola per essere divisa.',
   'planting.validation.splitFit': 'Entrambe le metà devono rispettare le proprie impostazioni di impianto. {error}',
-} satisfies Record<keyof typeof plantingValidationMessages, string>;
+};

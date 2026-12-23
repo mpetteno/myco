@@ -6,19 +6,19 @@
 import type { TranslationKey } from '@/shared/i18n/i18n';
 
 export const positionMarks = {
-  available: { style: 'border-stone-500 bg-white dark:bg-stone-950', mark: '○', label: 'timeline.positionsAvailable' },
-  selected: { style: 'border-green-800 bg-green-700 text-white', mark: '✓', label: 'timeline.positionsSelected' },
-  scheduled: { style: 'border-sky-800 bg-sky-700 text-white', mark: '◷', label: 'timeline.positionsScheduled' },
+  available: { style: 'border-stone-500 bg-white dark:bg-stone-950', mark: '○', label: 'planning.positionsAvailable' },
+  selected: { style: 'border-green-800 bg-green-700 text-white', mark: '✓', label: 'planning.positionsSelected' },
+  scheduled: { style: 'border-sky-800 bg-sky-700 text-white', mark: '◷', label: 'planning.positionsScheduled' },
   assigned: {
     style: 'border-sky-700 bg-sky-100 text-sky-900 dark:border-sky-400',
     mark: '◐',
-    label: 'timeline.positionsAssigned',
+    label: 'planning.positionsAssigned',
   },
-  planted: { style: 'border-amber-900 bg-amber-800 text-white', mark: '●', label: 'timeline.positionsPlanted' },
+  planted: { style: 'border-amber-900 bg-amber-800 text-white', mark: '●', label: 'planning.positionsPlanted' },
   other: {
     style: 'border-stone-300 bg-stone-200 dark:border-stone-700 dark:bg-stone-800',
     mark: '·',
-    label: 'timeline.positionsOther',
+    label: 'planning.positionsOther',
   },
 } as const satisfies Record<string, { style: string; mark: string; label: TranslationKey }>;
 

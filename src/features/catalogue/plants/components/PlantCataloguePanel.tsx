@@ -24,8 +24,8 @@ import { PlantRemovalDialog } from './PlantRemovalDialog';
 
 // The button that adds an entry to each section.
 const addLabels = {
-  families: 'translation.addFamily',
-  plants: 'translation.addCrop',
+  families: 'catalogue.addFamily',
+  plants: 'catalogue.addCrop',
 } as const satisfies Record<PlantListKind, TranslationKey>;
 
 /** The families or the crops: the list, a new entry's form, or an entry's page. */
@@ -43,7 +43,7 @@ export function PlantCataloguePanel({ section }: { section: PlantListKind }) {
     setMessage(null);
   });
   const detailScroll = useDetailScroll(view.kind === 'list' && !!data);
-  if (!data) return <CatalogueLoadState loading="translation.loadingPlants" error={error} onRetry={reload} />;
+  if (!data) return <CatalogueLoadState loading="catalogue.loadingPlants" error={error} onRetry={reload} />;
   if (view.kind === 'plant')
     return (
       <PlantDetailContent
@@ -104,7 +104,7 @@ export function PlantCataloguePanel({ section }: { section: PlantListKind }) {
       {!phoneLayout && description}
       <TextField
         id="catalogue-search"
-        label={t('translation.searchCatalogue')}
+        label={t('catalogue.searchCatalogue')}
         type="search"
         value={search}
         onChange={(event) => setSearch(event.target.value)}
@@ -121,7 +121,7 @@ export function PlantCataloguePanel({ section }: { section: PlantListKind }) {
           {t(addLabels[section])}
         </Button>
       )}
-      {isAdmin && cannotAdd && <Hint size="sm">{t('translation.familyFirst')}</Hint>}
+      {isAdmin && cannotAdd && <Hint size="sm">{t('catalogue.familyFirst')}</Hint>}
       <SuccessText role="status">{message && t(message)}</SuccessText>
       <CatalogueEntries
         catalogue={data}

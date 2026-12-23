@@ -58,7 +58,7 @@ export function rowProblem(row: DraftActivity, check: RowCheck): TranslationKey 
     (row.activityType === 'transplant' && !row.proposal && !row.transplantCropKey) ||
     (row.greenManureCut?.nextCropDate && !parseDay(row.greenManureCut.nextCropDate))
   ) {
-    return 'timeline.activityReviewInvalid';
+    return 'planning.invalidDetails';
   }
   return cutProblem(row, check);
 }
@@ -110,7 +110,7 @@ function positionProblem(row: DraftActivity, positionPlan: PositionPlan | undefi
     positionPlan.batch.cropKey !== positionCropKey(row) ||
     positionPlan.batch.positions.some((position) => !available.has(position))
   )
-    return 'timeline.invalidTransplantPositions';
+    return 'activity.invalidTransplantPositions';
 }
 
 // Why a green manure cut cannot go ahead: its sowing is not scheduled with it, not done yet, or dated after it.

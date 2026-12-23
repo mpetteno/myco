@@ -130,7 +130,7 @@ export function SeasonalGuidance({ garden, onPlan }: Props) {
         ))}
       </ul>
       <Button variant="secondary" disabled={refresh.running} onClick={refresh.run}>
-        {t('calendar.refresh')}
+        {t('seasonal.refresh')}
       </Button>
       {isAdmin && <CalendarSettings onOpen={setOpenSection} />}
     </div>
@@ -170,7 +170,7 @@ function CalendarSettings({ onOpen }: { onOpen: (section: CalendarSection) => vo
       <summary className="min-h-11 cursor-pointer text-sm font-medium">{t('seasonal.settings')}</summary>
       <div className="space-y-2 pt-2">
         <Button variant="secondary" onClick={() => onOpen('calendar_profiles')}>
-          {t('translation.calendars')}
+          {t('catalogue.calendarProfiles')}
         </Button>
         <Button variant="secondary" onClick={() => onOpen('calendar_coverage')}>
           {t('seasonal.coverage')}
@@ -187,7 +187,7 @@ function CalendarConfiguration({ section, onBack }: { section: CalendarSection; 
   return (
     <div className="space-y-4">
       <PageBack label={t('calendar.backSeasonal')} onBack={onBack} priority={-1} />
-      <h2 className="text-lg font-semibold">{t(profiles ? 'translation.calendars' : 'seasonal.coverage')}</h2>
+      <h2 className="text-lg font-semibold">{t(profiles ? 'catalogue.calendarProfiles' : 'seasonal.coverage')}</h2>
       <PageBackLabel label={t(profiles ? 'seasonal.backProfiles' : 'seasonal.backCoverage')}>
         <ReferenceCataloguePanel section={section} />
       </PageBackLabel>

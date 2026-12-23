@@ -80,7 +80,7 @@ export function useDraftPlanController({ draft, opened, today }: DraftPlanEditor
       savePlan: draftSave.savePlan,
       refreshSavedPlan: refresh.refreshSavedPlan,
       error,
-      reload: plan.failure?.messageKey === 'timeline.planRowsChanged' ? () => opened.reload(plan.source) : undefined,
+      reload: plan.failure?.messageKey === 'planning.rowsChanged' ? () => opened.reload(plan.source) : undefined,
       activityNotice: plan.activityStatus ? t(plan.activityStatus.key, { activity: plan.activityStatus.activity }) : '',
     },
     list: { ...plan, documents: { garden, base } },
@@ -109,7 +109,7 @@ export function useDraftPlanController({ draft, opened, today }: DraftPlanEditor
       submit: () => draftSave.savePlan(),
       discard: onClose,
       saveUnavailable: saveBlocker && t(saveBlocker),
-      help: t(plan.hasRemovals ? 'timeline.draftPlanRemovalLeaveHelp' : 'timeline.draftPlanLeaveHelp'),
+      help: t(plan.hasRemovals ? 'planning.removalLeaveHelp' : 'planning.leaveHelp'),
     },
   };
 }
@@ -147,7 +147,7 @@ function saveBlockerKey(
   { pendingRefresh, reviewRefreshNeeded }: Pick<DraftPlanState, 'pendingRefresh' | 'reviewRefreshNeeded'>,
   unsavedCalendarEdit: boolean,
 ): TranslationKey | undefined {
-  if (pendingRefresh) return 'timeline.sowingRemovalRefreshFailed';
-  if (reviewRefreshNeeded) return 'timeline.activityReviewRefreshFailed';
-  return unsavedCalendarEdit ? 'timeline.transplantEditLeaveHelp' : undefined;
+  if (pendingRefresh) return 'planning.draftRefreshFailed';
+  if (reviewRefreshNeeded) return 'planning.activityRefreshFailed';
+  return unsavedCalendarEdit ? 'planning.batchLeaveHelp' : undefined;
 }

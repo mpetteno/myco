@@ -17,10 +17,10 @@ export function TransplantBatchButtons({ activeScheduled, activeDraft, disabled,
     return (
       <div className="flex flex-wrap gap-2">
         <Button type="button" width="auto" disabled={disabled} onClick={() => actions.onSave(activeScheduled.id)}>
-          {t('timeline.saveTransplantDate')}
+          {t('planning.saveBatch')}
         </Button>
         <Button type="button" width="auto" variant="secondary" onClick={() => actions.onCancelEdit(activeScheduled.id)}>
-          {t('timeline.cancel')}
+          {t('common.cancel')}
         </Button>
       </div>
     );
@@ -28,7 +28,7 @@ export function TransplantBatchButtons({ activeScheduled, activeDraft, disabled,
   return (
     <div className="flex flex-wrap gap-2">
       <Button type="button" width="auto" disabled={disabled} onClick={() => actions.onSchedule(activeDraft.id)}>
-        {t('timeline.scheduleOne')}
+        {t('planning.scheduleOne')}
       </Button>
       <Button
         type="button"
@@ -37,10 +37,10 @@ export function TransplantBatchButtons({ activeScheduled, activeDraft, disabled,
         disabled={disabled}
         onClick={() => actions.onRecord(activeDraft)}
       >
-        {t('timeline.done')}
+        {t('activity.recordDone')}
       </Button>
       <Button type="button" width="auto" variant="secondary" onClick={() => actions.onClear(activeDraft.id)}>
-        {t('timeline.clearTransplantDate')}
+        {t('planning.clearBatch')}
       </Button>
     </div>
   );

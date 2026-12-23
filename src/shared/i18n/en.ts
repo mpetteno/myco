@@ -1,203 +1,84 @@
 /*
- * The English catalogue: every message of the interface by key, spread from the files in
- * messages/ plus the messages written here, whose Italian is in catalogueMessages.ts,
- * editorMessages.ts and uiMessages.ts. Its keys are the type of a message key, and a key is
- * defined once. See docs/localization.md, "Fixed frontend messages".
+ * Every English message by key, spread from the files in messages/. Its keys are the type of a
+ * message key. See docs/localization.md, "Fixed frontend messages".
  */
 
-import { translationMessages } from './messages/catalogueMessages';
+import { accountMessages } from './messages/accountMessages';
+import { activityMessages } from './messages/activityMessages';
+import { amendmentMessages } from './messages/amendmentMessages';
+import { authMessages } from './messages/authMessages';
+import { calendarMessages } from './messages/calendarMessages';
+import { calendarSyncMessages } from './messages/calendarSyncMessages';
+import { canvasMessages } from './messages/canvasMessages';
+import { catalogueMessages } from './messages/catalogueMessages';
 import { catalogueTransferMessages } from './messages/catalogueTransferMessages';
+import { commonMessages } from './messages/commonMessages';
 import { composterMessages } from './messages/composterMessages';
+import { draftHistoryMessages } from './messages/draftHistoryMessages';
+import { draftMessages } from './messages/draftMessages';
 import { editorMessages } from './messages/editorMessages';
-import { gardenWorkspaceMessages } from './messages/gardenWorkspaceMessages';
+import { errorMessages } from './messages/errorMessages';
+import { filtersMessages } from './messages/filtersMessages';
+import { gardensMessages } from './messages/gardensMessages';
 import { greenManureMessages } from './messages/greenManureMessages';
 import { guideMessages } from './messages/guideMessages';
-import { languageMessages } from './messages/languageMessages';
+import { harvestMessages } from './messages/harvestMessages';
+import { leaveMessages } from './messages/leaveMessages';
+import { locationMessages } from './messages/locationMessages';
+import { menuMessages } from './messages/menuMessages';
 import { mulchMessages } from './messages/mulchMessages';
-import { noteMessages } from './messages/noteMessages';
+import { notesMessages } from './messages/notesMessages';
 import { phoneMessages } from './messages/phoneMessages';
+import { photoMessages } from './messages/photoMessages';
 import { planningMessages } from './messages/planningMessages';
-import { plantingValidationMessages } from './messages/plantingValidationMessages';
-import { plantOutcomeMessages } from './messages/plantOutcomeMessages';
+import { plantingMessages } from './messages/plantingMessages';
+import { plantsMessages } from './messages/plantsMessages';
 import { productMessages } from './messages/productMessages';
-import { referenceMessages } from './messages/referenceMessages';
+import { recordMessages } from './messages/recordMessages';
+import { seasonalMessages } from './messages/seasonalMessages';
 import { seedbedMessages } from './messages/seedbedMessages';
-import { suggestionMessages } from './messages/suggestionMessages';
-import { taskWorkMessages } from './messages/taskWorkMessages';
-import { timelineMessages } from './messages/timelineMessages';
-import { calendarSyncMessages, uiMessages } from './messages/uiMessages';
+import { suggestionsMessages } from './messages/suggestionsMessages';
+import { translationMessages } from './messages/translationMessages';
+import { workMessages } from './messages/workMessages';
+import { workspaceMessages } from './messages/workspaceMessages';
 
 export const en = {
-  ...plantOutcomeMessages,
-  ...phoneMessages,
-  ...taskWorkMessages,
-  ...uiMessages,
+  ...accountMessages,
+  ...activityMessages,
+  ...amendmentMessages,
+  ...authMessages,
+  ...calendarMessages,
   ...calendarSyncMessages,
-  ...productMessages,
-  ...noteMessages,
+  ...canvasMessages,
+  ...catalogueMessages,
+  ...catalogueTransferMessages,
+  ...commonMessages,
   ...composterMessages,
-  ...mulchMessages,
-  ...gardenWorkspaceMessages,
+  ...draftMessages,
+  ...draftHistoryMessages,
+  ...editorMessages,
+  ...errorMessages,
+  ...filtersMessages,
+  ...gardensMessages,
   ...greenManureMessages,
   ...guideMessages,
-  ...languageMessages,
-  ...timelineMessages,
-  ...translationMessages,
-  ...catalogueTransferMessages,
-  ...editorMessages,
-  ...plantingValidationMessages,
-  'catalogue.accessAdmin': 'Shared across all gardens. You can add, edit and remove entries.',
-  'catalogue.accessReader': 'Shared across all gardens. Catalogue administrators manage these entries.',
-  'catalogue.viewPlant': 'View plant',
-  'catalogue.planningGuidance': 'Spacing and companion rules are recommendations; planning allows exceptions.',
-  'catalogue.mixtureGuidance':
-    'Mixtures combine crops or cultivars by percentage of seed weight. Green manure areas specify grams per m².',
-  'catalogue.removeCropGuidance':
-    'Its care, planting depths, companion rules, rotations and calendar guidance will also be removed. Cultivars and seed mixtures must be updated first.',
-  'catalogue.familyInUse':
-    'This family is used by crops or relationship rules. Update those references before removing it.',
-  'catalogue.cropInUse':
-    'This crop is used by cultivars, seed mixtures or living mulch. Update those references before removing it.',
-  'catalogue.categoryInUse':
-    'This category is used by materials or enabled living-mulch plants. Update those references before removing it.',
-  'catalogue.livingManaged': 'Living mulch comes from the flag on crops and cultivars in the plant catalogue.',
-  'catalogue.noLivingPlants': 'No plants are enabled for living mulch yet.',
-  'catalogue.noMatchingLiving': 'No matching living mulch plants.',
-  'catalogue.browseEntries': 'Browse entries',
-  'catalogue.relatedEntries': 'Related plants',
-  'catalogue.previousEntry': 'Previous',
-  'catalogue.nextEntry': 'Next',
-  'catalogue.openFamily': 'Open family {name}',
-  'catalogue.openCrop': 'Open crop {name}',
-  'catalogue.openCultivar': 'Open cultivar {name}',
-  'catalogue.parentFamily': 'Family: {name}',
-  'catalogue.parentCrop': 'Crop: {name}',
-  'catalogue.relatedCrops': 'Crops in this family ({count})',
-  'catalogue.relatedCultivars': 'Cultivars of this crop ({count})',
-  'catalogue.noRelatedCrops': 'No crops in this family yet.',
-  'catalogue.noRelatedCultivars': 'No cultivars of this crop yet.',
-  'catalogue.entryUnavailable': 'This entry is no longer available. Return to the catalogue and refresh.',
-  'planting.filterFamily': 'Filter by family',
-  'planting.searchCropsCultivars': 'Search crops and cultivars',
-  'planting.allFamilies': 'All families',
-  'planting.chooseFilteredCrop': 'Choose a crop in this family',
-  'planting.noCrops': 'No crops are available in the catalogue.',
-  'planting.noFamilyCrops': 'No crops in this family.',
-  'planting.currentOutsideFilter': 'Current planting: {name}. Choose a crop to replace it.',
-  'planting.savedReference': '{name} (saved reference)',
-  'keyboard.areaCopied': 'Copied “{name}”.',
-  'keyboard.areaPasted': 'Pasted “{name}”.',
-  'keyboard.areaNoSpace':
-    'This area cannot be pasted here. Check available space, the area limit and any invalid settings.',
-  ...suggestionMessages,
+  ...harvestMessages,
+  ...leaveMessages,
+  ...locationMessages,
+  ...menuMessages,
+  ...mulchMessages,
+  ...notesMessages,
+  ...phoneMessages,
+  ...photoMessages,
   ...planningMessages,
+  ...plantingMessages,
+  ...plantsMessages,
+  ...productMessages,
+  ...recordMessages,
+  ...seasonalMessages,
   ...seedbedMessages,
-  ...referenceMessages,
-  'location.title': 'Garden location',
-  'location.region': 'Region',
-  'location.chooseRegion': 'Choose a region',
-  'location.city': 'City (optional)',
-  'location.required': 'Choose a supported garden region.',
-  'location.save': 'Save location',
-  'location.calendarFailed': 'Could not load calendar guidance. Try again.',
-  'location.noCoverage': 'No region has a planting calendar yet, so no garden can be created.',
-  'location.notCovered': 'This region has no planting calendar yet. Choose another region.',
-
-  'catalogue.unsavedOverride': 'Unsaved override',
-  'catalogue.suggestedCompanions': 'Suggestions',
-  'catalogue.favourablePredecessors': 'Favourable after',
-  'catalogue.avoidPredecessors': 'Avoid after',
-  'catalogue.unknownPlant': 'Unknown plant',
-  'catalogue.noLinkedPlants': 'No plants linked.',
-  'catalogue.moveRelationship': 'Move {name} to {list}',
-  'catalogue.undoRelationship': 'Restore {name}',
-  'catalogue.addToRelationship': 'Add to {list}',
-  'catalogue.chooseLinkedPlant': 'Choose a crop, cultivar or family',
-  'catalogue.relationshipInheritance':
-    'Inherited links come from the crop or family. Move them to the other list to create an override. Removing an override restores the inherited recommendation after saving.',
-  'catalogue.useCrop': 'Use crop default',
-  'catalogue.editPageHint': 'Edit the fields below. Save all changes together when you’re done.',
-  'catalogue.readPageHint': 'Crop details and growing recommendations.',
-  'catalogue.inheritPageHint':
-    'Empty fields use the crop’s recommendation. Editing inherited relationships or calendar activities creates a cultivar override.',
-  'catalogue.depthPageHint':
-    'Depths are in centimetres. Leave a depth empty to use the crop default, or leave it unknown when there is no default.',
-  'catalogue.rotationPageHint': 'Choose the crops or families that should precede this crop.',
-  'catalogue.automatic': 'Automatic',
-  'catalogue.rotationException': 'Exception to the automatic family rule',
-  'catalogue.automaticRotationHint':
-    'Own family is avoided automatically. Explicit rules take precedence; rotation intervals still apply.',
-  'catalogue.addCalendarActivity': 'Add calendar activity',
-  'catalogue.willRemove': 'Will be removed when you save.',
-  'catalogue.undo': 'Undo',
-  'catalogue.savingAll': 'Saving all changes…',
-  'catalogue.savedAll': 'All changes saved.',
-  'catalogue.unsaved': 'Unsaved changes',
-  'catalogue.noChanges': 'No unsaved changes',
-  'catalogue.discardChanges': 'Discard changes',
-  'catalogue.saveAll': 'Save',
-  'catalogue.details': 'Details',
-  'catalogue.viewDetails': 'View details',
-  'catalogue.inherited': 'Inherited',
-  'catalogue.caution': 'Caution',
-  'catalogue.cultivarOptional': 'Cultivar (optional)',
-  'catalogue.unspecifiedCultivar': 'Unspecified cultivar',
-  'catalogue.title': 'Catalogue',
-  'catalogue.seedMixtures': 'Seed mixtures',
-  'catalogue.backToGardens': 'Back to gardens',
-  'catalogue.description': 'Browse plants, growing guidance and mulch materials.',
-  'catalogue.plants': 'Plants',
-  'catalogue.families': 'Families',
-  'catalogue.crops': 'Crops',
-  'catalogue.companions': 'Companions',
-  'catalogue.mulch': 'Mulch',
-  'catalogue.materials': 'Mulch materials',
-  'catalogue.scientificName': 'Scientific name (optional)',
-  'catalogue.livingEligible': 'Can be used as living mulch',
-  'catalogue.loadingReference': 'Loading reference guidance…',
-  'catalogue.inheritance':
-    'Cultivars inherit crop guidance. Empty overrides use the crop recommendation; missing crop guidance is unknown.',
-  'catalogue.search': 'Search reference guidance',
-  'catalogue.addEntry': 'Add entry',
-  'catalogue.edit': 'Edit',
-  'catalogue.noEntries': 'No matching entries.',
-  'catalogue.refresh': 'Refresh catalogue',
-  'catalogue.refreshing': 'Refreshing catalogue…',
-  'catalogue.monthWindows': 'Month ranges (1–12)',
-  'catalogue.noWindows':
-    'No month ranges means this activity does not apply. Cultivar entries replace the matching crop activity and planting method.',
-  'catalogue.startMonth': 'Start month',
-  'catalogue.endMonth': 'End month',
-  'catalogue.addWindow': 'Add month range',
-  'catalogue.removeWindow': 'Remove',
-  'catalogue.save': 'Save entry',
-  'catalogue.cancel': 'Back to catalogue',
-  'catalogue.category': 'Mulch category',
-  'catalogue.unclassified': 'Unclassified',
-  'catalogue.choosePlant': 'Choose an eligible crop or cultivar',
-  'catalogue.remove': 'Remove',
-  'catalogue.removeNamed': 'Remove {name}',
-  'catalogue.removeTitle': 'Remove {name}?',
-  'catalogue.removeDescription':
-    'This removes the entry from the catalogue. Existing garden plans, activities and history keep their saved references.',
-  'catalogue.removeCultivarGuidance':
-    'Its cultivar-specific care, planting depths, companion rules, rotations and calendar guidance will also be removed.',
-  'catalogue.confirmRemove': 'Remove from catalogue',
-  'catalogue.cancelRemoval': 'Cancel',
-  'catalogue.removing': 'Removing…',
-  'catalogue.removed': 'Catalogue entry removed.',
-  'catalogue.removedNotReadAgain':
-    'Removed, but the catalogue could not be read again. Refresh catalogue to update the lists.',
-  'catalogue.removalAdminOnly': 'Only catalogue administrators can remove entries. Refresh to check your access.',
-  'catalogue.cultivarInUse':
-    'This cultivar is used by a living mulch type or seed mixture. Change or remove that reference first.',
-  'catalogue.removalInUse': 'This entry is used by another catalogue item. Update that reference before removing it.',
-
-  'record.bedLabel': 'Bed',
-  'validation.eventDate': 'Choose a valid event date.',
-  'validation.eventTitle': 'Enter a title of 1 to 120 characters.',
-  'validation.eventNotes': 'Keep event notes within 2000 characters.',
-  'history.bedConflict':
-    'This bed conflicts with recorded history. Record the actual garden layout or correct its history before completing the activity.',
-  'history.invalid': 'Check the event date, title, notes and historical layout.',
-};
+  ...suggestionsMessages,
+  ...translationMessages,
+  ...workMessages,
+  ...workspaceMessages,
+} as const;

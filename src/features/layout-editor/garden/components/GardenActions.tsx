@@ -42,7 +42,7 @@ export function GardenActions({
             onReloadVersion();
           }}
         >
-          {t('timeline.reload')}
+          {t('record.reload')}
         </Button>
       )}
       {selected && !correctionBedId && (

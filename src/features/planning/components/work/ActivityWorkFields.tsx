@@ -21,14 +21,14 @@ export function ActivityWorkFields({
   const { t } = useI18n();
   return (
     <fieldset
-      aria-label={t('timeline.work')}
+      aria-label={t('work.title')}
       className="space-y-3 rounded-xl border border-stone-200 p-3 dark:border-stone-700"
     >
-      <legend className="px-1 font-semibold">{t('timeline.work')}</legend>
-      <Hint>{t('timeline.workHelp')}</Hint>
+      <legend className="px-1 font-semibold">{t('work.title')}</legend>
+      <Hint>{t('work.help')}</Hint>
       <TextAreaField
         id={recapId}
-        label={t('timeline.recap')}
+        label={t('work.recap')}
         rows={3}
         maxLength={MAX_WORK_RECAP_LENGTH}
         value={work.workRecap}
@@ -37,7 +37,7 @@ export function ActivityWorkFields({
       />
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-stone-600 dark:text-stone-400">
         <span>
-          {t('timeline.checked', {
+          {t('work.checkedCount', {
             done: work.workItems.filter((item) => item.done).length,
             total: work.workItems.length,
           })}
@@ -48,7 +48,7 @@ export function ActivityWorkFields({
           onClick={onGenerate}
           className="min-h-11 cursor-pointer px-2 font-medium underline disabled:opacity-40"
         >
-          {t('timeline.generate')}
+          {t('work.generate')}
         </button>
       </div>
       <ol className="space-y-2">
@@ -56,7 +56,7 @@ export function ActivityWorkFields({
           <li key={item.id} className="flex items-start gap-2 rounded-lg bg-stone-50 p-2 dark:bg-stone-950">
             <input
               type="checkbox"
-              aria-label={t('timeline.markItem', { number: index + 1 })}
+              aria-label={t('work.markItem', { number: index + 1 })}
               checked={item.done}
               disabled={busy}
               className="mt-3 h-5 w-5 shrink-0 accent-green-700"
@@ -70,7 +70,7 @@ export function ActivityWorkFields({
               }
             />
             <textarea
-              aria-label={t('timeline.workItem', { number: index + 1 })}
+              aria-label={t('work.item', { number: index + 1 })}
               value={item.text}
               rows={2}
               maxLength={MAX_WORK_ITEM_LENGTH}
@@ -88,8 +88,8 @@ export function ActivityWorkFields({
             />
             <button
               type="button"
-              aria-label={t('timeline.removeItem', { number: index + 1 })}
-              title={t('timeline.removeItem', { number: index + 1 })}
+              aria-label={t('work.removeItem', { number: index + 1 })}
+              title={t('work.removeItem', { number: index + 1 })}
               disabled={busy}
               className="min-h-11 min-w-11 cursor-pointer rounded-lg text-lg text-stone-600 hover:bg-stone-200 dark:text-stone-300 dark:hover:bg-stone-800"
               onClick={() => onChange({ ...work, workItems: work.workItems.filter((row) => row.id !== item.id) })}
@@ -99,7 +99,7 @@ export function ActivityWorkFields({
           </li>
         ))}
       </ol>
-      {!work.workItems.length && <p className="text-sm text-stone-500">{t('timeline.noItems')}</p>}
+      {!work.workItems.length && <p className="text-sm text-stone-500">{t('work.noItems')}</p>}
       <button
         type="button"
         disabled={busy || work.workItems.length >= MAX_WORK_ITEMS}
@@ -108,7 +108,7 @@ export function ActivityWorkFields({
           onChange({ ...work, workItems: [...work.workItems, { id: crypto.randomUUID(), text: '', done: false }] })
         }
       >
-        {t('timeline.addItem')}
+        {t('work.addItem')}
       </button>
     </fieldset>
   );

@@ -173,7 +173,7 @@ function MulchOrder({ area }: { area: PlanArea }) {
   const display = useCatalogueText();
   return (
     <section>
-      <h4 className="font-semibold">{t('workspace.mulchOrder')}</h4>
+      <h4 className="font-semibold">{t('mulch.layerOrder')}</h4>
       <ol className="mt-1 list-decimal space-y-1 pl-5">
         {area.mulch.map((layer) => (
           <li className="break-words" key={layer.id}>

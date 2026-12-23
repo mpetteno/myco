@@ -59,7 +59,7 @@ export function MulchEstimateSummary({
       )}
       {showLayers && (
         <div className="space-y-3">
-          <h4 className="font-medium">{t('workspace.mulchOrder')}</h4>
+          <h4 className="font-medium">{t('mulch.layerOrder')}</h4>
           {areas.map((area) => (
             <div key={area.id}>
               <p className="font-medium break-words">

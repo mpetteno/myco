@@ -27,12 +27,12 @@ export function DraftPlanPage(props: DraftPlanProps) {
   if (plan) return <DraftPlanEditor draft={props} opened={plan} today={today} />;
   return (
     <section className="space-y-3">
-      {props.showHeading !== false && <h3 className="font-semibold">{t('timeline.plan')}</h3>}
+      {props.showHeading !== false && <h3 className="font-semibold">{t('planning.title')}</h3>}
       {error ? <p role="alert">{error}</p> : <p role="status">{t('workspace.readingVersion')}</p>}
       <div className="flex flex-wrap gap-2">
-        {error && <Button onClick={readAgain}>{t('timeline.refresh')}</Button>}
+        {error && <Button onClick={readAgain}>{t('calendar.refresh')}</Button>}
         <Button variant="danger" onClick={props.events.close}>
-          {t('timeline.cancel')}
+          {t('common.cancel')}
         </Button>
       </div>
     </section>

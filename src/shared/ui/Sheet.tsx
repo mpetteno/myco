@@ -92,7 +92,7 @@ export function Sheet({
   }, [screenShown]);
   // A sheet shown as a page closes with Back, unless a detail inside it has taken Back over.
   const pageBack = back ?? {
-    label: backLabel ?? t('editor.close'),
+    label: backLabel ?? t('common.close'),
     onClick: close,
     disabled: !dismissible,
   };

@@ -159,7 +159,7 @@ export function readCatalogueAgain(client: QueryClient): Promise<boolean> {
  */
 export async function catalogueSaved(client: QueryClient): Promise<void> {
   await reloadCatalogue(client).catch((problem: unknown) => {
-    throw dataError('translation.savedRefreshFailed', { kind: toDataError(problem).kind });
+    throw dataError('catalogue.savedRefreshFailed', { kind: toDataError(problem).kind });
   });
 }
 

@@ -83,23 +83,23 @@ export function PhotoCamera({
         className="max-h-64 w-full rounded-lg bg-stone-950 object-contain"
       />
       {failed ? (
-        <StatusText alert>{t('notes.cameraFailed')}</StatusText>
+        <StatusText alert>{t('photo.cameraFailed')}</StatusText>
       ) : (
-        !ready && <StatusText>{t('notes.cameraOpening')}</StatusText>
+        !ready && <StatusText>{t('photo.cameraOpening')}</StatusText>
       )}
       <div className="grid gap-2 sm:grid-cols-2">
         {!failed && (
           <Button type="button" onClick={capture} disabled={!ready || capturing}>
-            {t('notes.capture')}
+            {t('photo.capture')}
           </Button>
         )}
         {failed && onChoose && (
           <Button type="button" onClick={onChoose}>
-            {t('notes.choosePhoto')}
+            {t('photo.choose')}
           </Button>
         )}
         <Button type="button" variant="secondary" onClick={onClose} disabled={capturing}>
-          {t('notes.closeCamera')}
+          {t('photo.closeCamera')}
         </Button>
       </div>
     </div>

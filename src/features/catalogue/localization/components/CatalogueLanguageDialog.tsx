@@ -53,8 +53,8 @@ export function CatalogueLanguageDialog({ entity, current, field, sourceValue, r
       />
     );
   return (
-    <Sheet title={t('language.dialog')} onClose={onClose} full>
-      {view === 'saveFirst' && <p>{t('language.saveFirst')}</p>}
+    <Sheet title={t('translation.dialog')} onClose={onClose} full>
+      {view === 'saveFirst' && <p>{t('translation.saveFirst')}</p>}
       {view === 'failed' && state.error && (
         <div className="space-y-3">
           <ErrorText role="alert">{errorText(state.error, t)}</ErrorText>
@@ -65,7 +65,7 @@ export function CatalogueLanguageDialog({ entity, current, field, sourceValue, r
       )}
       {view === 'unavailable' && <ErrorText role="alert">{t('translation.unavailable')}</ErrorText>}
       <Button type="button" variant="secondary" onClick={onClose}>
-        {t('language.close')}
+        {t('translation.close')}
       </Button>
     </Sheet>
   );
@@ -76,7 +76,7 @@ function LanguageEditor(props: Omit<ComponentProps<typeof LanguageForm>, 'draft'
   const { t } = useI18n();
   const draft = useLanguageDraft({ entry: props.entry, readOnly: props.readOnly });
   return (
-    <Sheet title={t('language.dialog')} dismissible={!draft.pending} onClose={props.onClose} full>
+    <Sheet title={t('translation.dialog')} dismissible={!draft.pending} onClose={props.onClose} full>
       <LanguageForm {...props} draft={draft} />
     </Sheet>
   );

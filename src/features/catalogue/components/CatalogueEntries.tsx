@@ -52,8 +52,7 @@ export function CatalogueEntries({ catalogue, kind, search, isAdmin, onOpen, onR
             catalogue.families.find((family) => family.id === item.familyId)?.name,
           ],
         });
-  if (!shown.length)
-    return <Hint size="sm">{search ? t('translation.noMatches') : t('translation.noEntriesYet')}</Hint>;
+  if (!shown.length) return <Hint size="sm">{search ? t('catalogue.noMatches') : t('catalogue.noEntriesYet')}</Hint>;
   return (
     <ul className="space-y-3">
       {shown.map((entry) => {
@@ -67,10 +66,10 @@ export function CatalogueEntries({ catalogue, kind, search, isAdmin, onOpen, onR
                 <Button
                   variant="secondary"
                   data-detail-entry={entry.id}
-                  aria-label={t(isAdmin ? 'translation.editNamed' : 'translation.viewNamed', { name: title })}
+                  aria-label={t(isAdmin ? 'catalogue.editNamed' : 'catalogue.viewNamed', { name: title })}
                   onClick={() => onOpen(entry, shown)}
                 >
-                  {t(isAdmin ? 'catalogue.edit' : 'translation.view')}
+                  {t(isAdmin ? 'catalogue.edit' : 'catalogue.view')}
                 </Button>
                 {isAdmin && (
                   <Button

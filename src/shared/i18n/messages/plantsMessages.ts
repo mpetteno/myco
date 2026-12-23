@@ -1,9 +1,6 @@
-/*
- * Messages for recording pickings, harvests and dead plants, and for the plant statistics. Each
- * key has English and Italian.
- */
+/* Messages of recording pickings, harvests and dead plants, and the plant statistics. */
 
-export const plantOutcomeMessages = {
+export const plantsMessages = {
   'plants.markHarvested': 'Mark harvested',
   'plants.markDead': 'Mark dead',
   'plants.recordPicking': 'Record picking',
@@ -43,7 +40,7 @@ export const plantOutcomeMessages = {
   'plants.byCrop': 'By crop',
 } as const;
 
-export const italianPlantOutcomeMessages: Record<keyof typeof plantOutcomeMessages, string> = {
+export const italianPlantsMessages: Record<keyof typeof plantsMessages, string> = {
   'plants.markHarvested': 'Segna come raccolte',
   'plants.markDead': 'Segna come morte',
   'plants.recordPicking': 'Registra raccolta parziale',

@@ -99,7 +99,7 @@ export type PendingRefresh = {
 
 /** What the plan says of the activity it last scheduled or recorded, worded where it shows. */
 export type PlanNotice = {
-  key: 'timeline.activityRecorded' | 'timeline.activityScheduleSaved';
+  key: 'planning.activityRecorded' | 'planning.activityScheduled';
   activity: string;
 };
 

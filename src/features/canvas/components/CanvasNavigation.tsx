@@ -21,16 +21,16 @@ export function CanvasNavigation({ scope, camera, focusId, composterSelected, di
   const { handle, panning, togglePan } = camera;
   const { t } = useI18n();
   const garden = scope === 'garden';
-  const fit = t(garden ? 'editor.fitGarden' : 'editor.fitBed');
+  const fit = t(garden ? 'canvas.fitGarden' : 'canvas.fitBed');
   const focus = t(focusKey({ composterSelected, garden }));
   return (
     <div
       data-canvas-sidebar={scope}
       className="flex min-h-0 shrink-0 flex-col justify-center border-r border-stone-200 bg-white p-1 dark:border-stone-800 dark:bg-stone-900"
     >
-      <nav aria-label={t(garden ? 'editor.gardenView' : 'editor.bedView')} className="flex min-h-0 flex-col gap-0.5">
-        <CanvasControl icon="zoom-in" label={t('editor.zoomIn')} disabled={disabled} onClick={handle.zoomIn} />
-        <CanvasControl icon="zoom-out" label={t('editor.zoomOut')} disabled={disabled} onClick={handle.zoomOut} />
+      <nav aria-label={t(garden ? 'canvas.gardenView' : 'canvas.bedView')} className="flex min-h-0 flex-col gap-0.5">
+        <CanvasControl icon="zoom-in" label={t('canvas.zoomIn')} disabled={disabled} onClick={handle.zoomIn} />
+        <CanvasControl icon="zoom-out" label={t('canvas.zoomOut')} disabled={disabled} onClick={handle.zoomOut} />
         <CanvasControl icon="fit" label={fit} disabled={disabled} onClick={handle.fit} />
         <CanvasControl
           icon="focus"
@@ -40,7 +40,7 @@ export function CanvasNavigation({ scope, camera, focusId, composterSelected, di
         />
         <CanvasControl
           icon="pan"
-          label={t('editor.panView')}
+          label={t('canvas.panView')}
           pressed={panning}
           disabled={disabled}
           onClick={togglePan}
@@ -56,5 +56,5 @@ export function CanvasNavigation({ scope, camera, focusId, composterSelected, di
 // What the focus button centres on: the chosen composter, else a bed in the garden or an area in a bed.
 function focusKey({ composterSelected, garden }: { composterSelected?: boolean; garden: boolean }): TranslationKey {
   if (composterSelected) return 'composter.focus';
-  return garden ? 'editor.focusBed' : 'editor.focusArea';
+  return garden ? 'canvas.focusBed' : 'canvas.focusArea';
 }

@@ -37,7 +37,7 @@ export function SheetHeader({ title, titleId, headingRef, back, dismissible, onC
         {title}
       </h2>
       <div className="col-start-3 row-start-1 shrink-0">
-        <IconButton label={t('editor.close')} disabled={!dismissible} onClick={onClose}>
+        <IconButton label={t('common.close')} disabled={!dismissible} onClick={onClose}>
           <svg
             aria-hidden="true"
             width="20"

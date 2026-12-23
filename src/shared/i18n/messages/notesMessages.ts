@@ -1,9 +1,6 @@
-/*
- * Messages of garden notes: the list and its filters, the note form, and the photo field and
- * camera that the catalogue forms use too. Each key has English and Italian.
- */
+/* Messages of garden notes: the list, its filters and the note form. */
 
-export const noteMessages = {
+export const notesMessages = {
   'notes.title': 'Notes',
   'notes.add': 'Add note',
   'notes.edit': 'Edit note',
@@ -30,15 +27,6 @@ export const noteMessages = {
   'notes.growth': 'Growth',
   'notes.harvest': 'Harvest',
   'notes.maintenance': 'Maintenance',
-  'notes.image': 'Photo (optional)',
-  'notes.imageDescription': 'Photo attached to note',
-  'notes.imageHelp': 'A photo up to 50 MB. It is made smaller before it is saved.',
-  'notes.removeImage': 'Remove photo',
-  'notes.clearInvalidImage': 'Clear file error',
-  'notes.imagePreparationFailed': 'Could not prepare this photo. Try a different image.',
-  'notes.imageFailed': 'Could not load the photo.',
-  'notes.uploadFailed': 'Could not upload the photo. Try again.',
-  'notes.imageExpired': 'Select the photo again to retry the upload.',
   'notes.loading': 'Loading notes…',
   'notes.save': 'Save note',
   'notes.saving': 'Saving note…',
@@ -57,16 +45,10 @@ export const noteMessages = {
   'notes.entireSeedbed': 'Whole seedbed',
   'notes.targetType': 'Location type',
   'notes.allTargetTypes': 'All types',
-  'notes.takePhoto': 'Take photo',
-  'notes.choosePhoto': 'Choose photo',
-  'notes.capture': 'Capture photo',
-  'notes.closeCamera': 'Close camera',
-  'notes.cameraOpening': 'Opening camera…',
-  'notes.cameraFailed': 'Could not use the camera. Check camera permissions or choose a photo.',
   'notes.backToNotes': 'Back to notes',
-};
+} as const;
 
-export const italianNoteMessages: Record<keyof typeof noteMessages, string> = {
+export const italianNotesMessages: Record<keyof typeof notesMessages, string> = {
   'notes.title': 'Note',
   'notes.add': 'Aggiungi nota',
   'notes.edit': 'Modifica nota',
@@ -93,15 +75,6 @@ export const italianNoteMessages: Record<keyof typeof noteMessages, string> = {
   'notes.growth': 'Crescita',
   'notes.harvest': 'Raccolto',
   'notes.maintenance': 'Manutenzione',
-  'notes.image': 'Foto (facoltativa)',
-  'notes.imageDescription': 'Foto allegata alla nota',
-  'notes.imageHelp': 'Una foto fino a 50 MB. Viene ridotta prima del salvataggio.',
-  'notes.removeImage': 'Rimuovi foto',
-  'notes.clearInvalidImage': 'Cancella l’errore del file',
-  'notes.imagePreparationFailed': 'Impossibile preparare la foto. Prova con un’altra immagine.',
-  'notes.imageFailed': 'Impossibile caricare la foto.',
-  'notes.uploadFailed': 'Impossibile caricare la foto. Riprova.',
-  'notes.imageExpired': 'Seleziona di nuovo la foto per riprovare.',
   'notes.loading': 'Caricamento delle note…',
   'notes.save': 'Salva nota',
   'notes.saving': 'Salvataggio della nota…',
@@ -120,11 +93,5 @@ export const italianNoteMessages: Record<keyof typeof noteMessages, string> = {
   'notes.entireSeedbed': 'Intero semenziaio',
   'notes.targetType': 'Tipo di posizione',
   'notes.allTargetTypes': 'Tutti i tipi',
-  'notes.takePhoto': 'Scatta foto',
-  'notes.choosePhoto': 'Scegli foto',
-  'notes.capture': 'Scatta',
-  'notes.closeCamera': 'Chiudi fotocamera',
-  'notes.cameraOpening': 'Apertura della fotocamera…',
-  'notes.cameraFailed': 'Impossibile usare la fotocamera. Controlla le autorizzazioni o scegli una foto.',
   'notes.backToNotes': 'Torna alle note',
 };

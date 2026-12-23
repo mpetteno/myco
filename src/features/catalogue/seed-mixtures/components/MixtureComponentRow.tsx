@@ -49,7 +49,7 @@ export function MixtureComponentRow({ catalogue, component, index, disabled, rem
         disabled={disabled}
         onChange={(event) => onUpdate({ cultivarId: event.target.value || null })}
       >
-        <option value="">{t('translation.anyCultivar')}</option>
+        <option value="">{t('catalogue.anyCultivar')}</option>
         {catalogue.cultivars
           ?.filter((cultivar) => cultivar.cropId === component.cropId)
           .map((cultivar) => (
@@ -60,7 +60,7 @@ export function MixtureComponentRow({ catalogue, component, index, disabled, rem
       </SelectField>
       <NumberField
         id={`mixture-percentage-${index}`}
-        label={t('translation.percentage')}
+        label={t('catalogue.percentageByWeight')}
         unit="%"
         min={SMALLEST_POSITIVE_AMOUNT}
         max={FULL_PERCENT}
@@ -71,7 +71,7 @@ export function MixtureComponentRow({ catalogue, component, index, disabled, rem
         onChange={(event) => onUpdate({ percentage: Number(event.target.value) })}
       />
       <Button variant="secondary" disabled={disabled || !removable} onClick={onRemove}>
-        {t('translation.removeComponent')}
+        {t('catalogue.removeComponent')}
       </Button>
     </div>
   );

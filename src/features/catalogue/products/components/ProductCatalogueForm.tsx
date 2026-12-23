@@ -48,7 +48,7 @@ export function ProductCatalogueForm({
   const existingProduct = current && isProduct(current) ? current : undefined;
   const title = entryTitle({ current, section, display, t });
   const nameLabel = t('catalogue.label.name');
-  const notesLabel = t('translation.notesOptional');
+  const notesLabel = t('catalogue.notesOptional');
   // A translatable field of this entry, which its language button opens.
   const languageTarget = (field: string, label: string, sourceValue: string): CatalogueLanguageTarget => ({
     entity: section,
@@ -131,7 +131,7 @@ export function ProductCatalogueForm({
           onAmount={(value) => change({ amount: value })}
           onUnit={(value) => change({ unit: value })}
           readOnly={readOnly}
-          label={t(section === 'products' ? 'product.rate' : 'preparation.categoryRate')}
+          label={t(section === 'products' ? 'product.rate' : 'product.categoryRate')}
         />
       </fieldset>
       {existingProduct?.archived && <p className="text-sm">{t('product.archived')}</p>}
@@ -142,7 +142,7 @@ export function ProductCatalogueForm({
       {!readOnly && (
         <div data-phone-form-actions className="flex flex-wrap gap-2">
           <Button type="submit" disabled={pending || photo.blocked}>
-            {t(pending ? 'translation.savingEntry' : 'catalogue.save')}
+            {t(pending ? 'catalogue.savingEntry' : 'catalogue.save')}
           </Button>
           {existingProduct && (
             <Button type="button" variant="secondary" disabled={pending || form.dirty} onClick={form.archive}>

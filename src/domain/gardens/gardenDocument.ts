@@ -62,12 +62,12 @@ export function validateGarden(document: GardenDocument): Message | null {
     document.seedbed !== undefined &&
     (!validDraftSeedbed(document.seedbed) || withoutStaleLinks(document) !== document)
   )
-    return { key: 'workspace.invalidSeedbed' };
+    return { key: 'gardens.invalidSeedbed' };
   if (!document.name.trim() || document.name.trim().length > MAX_NAME_LENGTH)
     return { key: 'editor.gardenNameInvalid' };
   const { widthCm, lengthCm } = document.dimensions;
   if (![widthCm, lengthCm].every((sideCm) => isOnGridCm(sideCm) && sideCm >= GRID_SIZE_CM)) {
-    return { key: 'workspace.invalidDimensions' };
+    return { key: 'gardens.invalidDimensions' };
   }
   const ids = new Set<string>();
   for (const bed of document.beds) {
@@ -84,10 +84,10 @@ export function validateGarden(document: GardenDocument): Message | null {
       bed.lengthCm < GRID_SIZE_CM ||
       !contains(document.dimensions, bed)
     ) {
-      return { key: 'workspace.invalidBed' };
+      return { key: 'gardens.invalidBed' };
     }
     if (document.beds.some((other) => ids.has(other.id) && overlaps(bed, other)))
-      return { key: 'workspace.overlappingBeds' };
+      return { key: 'gardens.overlappingBeds' };
     if (bed.areaPlan !== undefined) {
       const invalid = validateAreaPlan(bed.areaPlan, bed);
       if (invalid) return invalid;

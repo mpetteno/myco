@@ -26,16 +26,16 @@ export type ActivityType = (typeof activityTypes)[number];
 
 /** The message that names each activity type. */
 export const activityTypeLabels = {
-  layout: 'timeline.layout',
-  planting: 'timeline.planting',
-  mulch: 'timeline.mulch',
-  care: 'timeline.care',
-  harvest: 'timeline.harvest',
-  other: 'timeline.other',
-  seedbed_sowing: 'timeline.seedbed_sowing',
-  transplant: 'timeline.transplant',
-  seedbed_loss: 'timeline.seedbed_loss',
-  seedbed_discard: 'timeline.seedbed_discard',
+  layout: 'activity.type.layout',
+  planting: 'activity.type.planting',
+  mulch: 'activity.type.mulch',
+  care: 'activity.type.care',
+  harvest: 'activity.type.harvest',
+  other: 'activity.type.other',
+  seedbed_sowing: 'activity.type.seedbed_sowing',
+  transplant: 'activity.type.transplant',
+  seedbed_loss: 'activity.type.seedbed_loss',
+  seedbed_discard: 'activity.type.seedbed_discard',
 } as const satisfies Record<ActivityType, TranslationKey>;
 
 /** What a planned activity can be; a calendar entry is also overdue once its date has passed. */
@@ -87,11 +87,11 @@ export type Activity = ListedActivity & {
 };
 
 export function validateActivity(details: ActivityDetails): Message | null {
-  if (!details.gardenId) return { key: 'calendar.chooseGarden' };
-  if (!activityTypes.includes(details.activityType)) return { key: 'calendar.chooseType' };
-  if (!parseDay(details.plannedDate)) return { key: 'calendar.invalidDate' };
-  if (!details.title.trim() || details.title.trim().length > MAX_TITLE_LENGTH) return { key: 'validation.eventTitle' };
-  if (details.notes.length > MAX_NOTES_LENGTH) return { key: 'calendar.notesLimit' };
+  if (!details.gardenId) return { key: 'activity.chooseGarden' };
+  if (!activityTypes.includes(details.activityType)) return { key: 'activity.chooseType' };
+  if (!parseDay(details.plannedDate)) return { key: 'activity.invalidDate' };
+  if (!details.title.trim() || details.title.trim().length > MAX_TITLE_LENGTH) return { key: 'record.invalidTitle' };
+  if (details.notes.length > MAX_NOTES_LENGTH) return { key: 'activity.notesLimit' };
   if (details.workRecap !== undefined || details.workItems !== undefined)
     return validateWork(details.workRecap ?? '', details.workItems ?? []);
   return null;

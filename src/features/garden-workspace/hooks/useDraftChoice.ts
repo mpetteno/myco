@@ -86,7 +86,7 @@ export function useDraftChoice(workspace: Parts, { refresh }: WorkspaceRefresh):
     if (plan) send({ type: 'requestedPlanOpened', action: plan });
   }
 
-  function missingBed(key: 'phone.draftMissingBed' | 'phone.recordedMissingBed', name: string) {
+  function missingBed(key: 'draft.missingBed' | 'record.missingBed', name: string) {
     send({ type: 'bedMissing', message: { key, values: { name } } });
   }
 
@@ -99,7 +99,7 @@ export function useDraftChoice(workspace: Parts, { refresh }: WorkspaceRefresh):
       if (bedId) {
         const document = draftEditor.current?.lastSavedGarden() ?? selected.document;
         if (document.beds.some((bed) => bed.id === bedId)) workspace.bedOpened(bedId);
-        else if (phoneBedEdit?.id === bedId) return missingBed('phone.draftMissingBed', phoneBedEdit.name);
+        else if (phoneBedEdit?.id === bedId) return missingBed('draft.missingBed', phoneBedEdit.name);
       }
       send({ type: 'draftChosen' });
       if (requestedPlan)
@@ -114,14 +114,14 @@ export function useDraftChoice(workspace: Parts, { refresh }: WorkspaceRefresh):
       const value = await loadDraft(id);
       if (value.closedAt) {
         workspace.draftListed(value);
-        throw dataError('workspace.draftReopenRequired');
+        throw dataError('draft.reopenRequired');
       }
       if (
         phoneBedEdit &&
         bedForNextDraft() === phoneBedEdit.id &&
         !value.document.beds.some((bed) => bed.id === phoneBedEdit.id)
       )
-        return missingBed('phone.draftMissingBed', phoneBedEdit.name);
+        return missingBed('draft.missingBed', phoneBedEdit.name);
       workspace.adoptDraft(value, bedForNextDraft());
       send({ type: 'draftChosen', plan: requestedPlanIn(value) });
     });
@@ -159,7 +159,7 @@ export function useDraftChoice(workspace: Parts, { refresh }: WorkspaceRefresh):
         bedForNextDraft() === phoneBedEdit.id &&
         !document.beds.some((bed) => bed.id === phoneBedEdit.id)
       )
-        return missingBed('phone.recordedMissingBed', phoneBedEdit.name);
+        return missingBed('record.missingBed', phoneBedEdit.name);
       onStart?.();
       const action: WorkspaceAction = {
         kind: 'copy',

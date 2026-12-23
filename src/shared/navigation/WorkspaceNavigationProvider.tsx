@@ -67,7 +67,7 @@ export function WorkspaceNavigationProvider({ destination, onNavigate, children,
     };
   }, []);
   async function beforeSignOut() {
-    if (guards.active()) return dataError('translation.signoutDraft');
+    if (guards.active()) return dataError('leave.signOutDraft');
     for (const check of signOutChecks.current.slice().reverse()) {
       const problem = await check();
       if (problem) return problem;
@@ -116,7 +116,7 @@ export function WorkspaceNavigationProvider({ destination, onNavigate, children,
   async function answer(save: boolean) {
     if (!pendingLeave) return;
     const asked = nextGuard(askedGuards(guards.list(), pendingLeave.within), answered);
-    if (save && asked && !(await asked.save().catch(saveFailed))) throw dataError('translation.leaveFailed');
+    if (save && asked && !(await asked.save().catch(saveFailed))) throw dataError('leave.failed');
     if (!save) asked?.discard();
     const nowAnswered = asked ? new Set(answered).add(asked.key) : answered;
     if (nextGuard(askedGuards(guards.list(), pendingLeave.within), nowAnswered)) {
@@ -161,21 +161,21 @@ export function WorkspaceNavigationProvider({ destination, onNavigate, children,
     <WorkspaceNavigationContext value={navigation}>
       <WorkspaceHelp>{children}</WorkspaceHelp>
       {pendingLeave && (
-        <Sheet title={t('translation.unsavedTitle')} dismissible={!saving} onClose={stay}>
+        <Sheet title={t('leave.title')} dismissible={!saving} onClose={stay}>
           <div className="space-y-3">
-            <p>{guard?.saveUnavailable ?? guard?.help ?? t('translation.leaveHelp')}</p>
+            <p>{guard?.saveUnavailable ?? guard?.help ?? t('leave.help')}</p>
             {error && <StatusText alert>{error}</StatusText>}
             <Button
               disabled={saving || guard?.pending || !!guard?.saveUnavailable}
               onClick={() => leave({ save: true })}
             >
-              {t('translation.saveLeave')}
+              {t('leave.save')}
             </Button>
             <Button variant="danger" disabled={saving || guard?.pending} onClick={() => leave({ save: false })}>
-              {t('translation.discardLeave')}
+              {t('leave.discard')}
             </Button>
             <Button variant="secondary" disabled={saving} onClick={stay}>
-              {t('translation.stay')}
+              {t('leave.stay')}
             </Button>
           </div>
         </Sheet>
@@ -188,5 +188,5 @@ const subscribeToNothing = () => () => {};
 
 // A form's save that threw, or the move that followed, which the prompt words as a failed save.
 function saveFailed(): never {
-  throw dataError('translation.saveFailed');
+  throw dataError('leave.saveFailed');
 }

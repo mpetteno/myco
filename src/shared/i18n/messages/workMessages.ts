@@ -1,9 +1,9 @@
 /*
- * The wording of generated recaps and work checklists, and what their validation refuses. Each
- * key has English and Italian.
+ * Messages of the instructions of an activity: the generated recap and checklist, their fields and
+ * what refuses them.
  */
 
-export const taskWorkMessages = {
+export const workMessages = {
   'work.recapLength': 'Use at most 4,000 characters for the recap.',
   'work.itemLimit': 'Use up to 100 checklist items.',
   'work.itemInvalid': 'Each checklist item needs a unique ID and an instruction of 1 to 500 characters.',
@@ -40,9 +40,28 @@ export const taskWorkMessages = {
   'work.emptyOther': 'Describe the work to carry out in the selected scope.',
   'work.gardenBed': '{garden} · {count} bed',
   'work.gardenBeds': '{garden} · {count} beds',
-};
+  'work.layoutInstructions': 'Complete the layout changes for this scope before recording dependent work.',
+  'work.layoutAdd': 'Prepare {scope}.',
+  'work.layoutRemove': 'Remove {scope}.',
+  'work.layoutAdjust': 'Adjust the layout of {scope}.',
+  'work.layoutClear': 'Clear the existing planting and prepare the new dimensions of {scope}.',
+  'work.clearPlanting': 'Clear the existing planting from this area.',
+  'work.clearMulch': 'Remove the existing mulch from this area.',
+  'work.title': 'Work to do',
+  'work.help': 'Review the draft’s instructions. Checked items record progress; completion is confirmed separately.',
+  'work.recap': 'Recap',
+  'work.checkedCount': '{done}/{total} checked',
+  'work.generate': 'Generate from saved plan',
+  'work.markItem': 'Mark work item {number} done',
+  'work.item': 'Work item {number}',
+  'work.removeItem': 'Remove work item {number}',
+  'work.addItem': 'Add work item',
+  'work.noItems': 'No checklist items. Add an instruction or generate a recap.',
+  'work.checkedItem': 'Checked',
+  'work.uncheckedItem': 'Unchecked',
+} as const;
 
-export const italianTaskWorkMessages = {
+export const italianWorkMessages: Record<keyof typeof workMessages, string> = {
   'work.recapLength': 'Il riepilogo può contenere al massimo 4.000 caratteri.',
   'work.itemLimit': 'La lista può contenere al massimo 100 voci.',
   'work.itemInvalid': 'Ogni voce deve avere un identificativo univoco e un’istruzione da 1 a 500 caratteri.',
@@ -80,4 +99,25 @@ export const italianTaskWorkMessages = {
   'work.emptyOther': 'Descrivi il lavoro da svolgere nell’ambito selezionato.',
   'work.gardenBed': '{garden} · {count} proda',
   'work.gardenBeds': '{garden} · {count} prode',
-} satisfies Record<keyof typeof taskWorkMessages, string>;
+  'work.layoutInstructions':
+    'Completa le modifiche alla disposizione in quest’area prima di registrare i lavori che ne dipendono.',
+  'work.layoutAdd': 'Prepara {scope}.',
+  'work.layoutRemove': 'Rimuovi {scope}.',
+  'work.layoutAdjust': 'Modifica la disposizione di {scope}.',
+  'work.layoutClear': 'Rimuovi le colture presenti e prepara le nuove dimensioni di {scope}.',
+  'work.clearPlanting': 'Rimuovi le colture presenti in quest’area.',
+  'work.clearMulch': 'Rimuovi la pacciamatura presente in quest’area.',
+  'work.title': 'Lavori da fare',
+  'work.help':
+    'Controlla le istruzioni della bozza. Le spunte indicano l’avanzamento; l’esecuzione si conferma separatamente.',
+  'work.recap': 'Riepilogo',
+  'work.checkedCount': '{done}/{total} completati',
+  'work.generate': 'Genera dal piano salvato',
+  'work.markItem': 'Segna come eseguita l’istruzione {number}',
+  'work.item': 'Istruzione {number}',
+  'work.removeItem': 'Rimuovi istruzione {number}',
+  'work.addItem': 'Aggiungi istruzione',
+  'work.noItems': 'Nessuna istruzione. Aggiungine una o genera un riepilogo.',
+  'work.checkedItem': 'Spuntata',
+  'work.uncheckedItem': 'Da eseguire',
+};

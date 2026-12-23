@@ -14,7 +14,7 @@ export function DraftActionsSheet({ data, commands, draft }: Props) {
     operation();
   }
   return (
-    <Sheet title={t('workspace.draftActions')} onClose={commands.close}>
+    <Sheet title={t('draft.actions')} onClose={commands.close}>
       <DraftActions
         stacked
         busy={data.busy}

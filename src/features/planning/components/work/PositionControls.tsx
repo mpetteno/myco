@@ -18,19 +18,19 @@ export function PositionControls({ editing, page, pages, onPage }: Props) {
       {editing && (
         <>
           <Button type="button" variant="secondary" width="auto" onClick={editing.onSelectAll}>
-            {t('timeline.selectAllPositions')}
+            {t('planning.selectAllPositions')}
           </Button>
           <Button type="button" variant="secondary" width="auto" onClick={editing.onClear}>
-            {t('timeline.clearPositions')}
+            {t('planning.clearPositions')}
           </Button>
         </>
       )}
       {pages > 1 && (
         <>
           <Button type="button" variant="secondary" width="auto" disabled={!page} onClick={() => onPage(page - 1)}>
-            {t('timeline.previousPositions')}
+            {t('planning.previousPositions')}
           </Button>
-          <span>{t('timeline.positionPage', { page: page + 1, total: pages })}</span>
+          <span>{t('planning.positionPage', { page: page + 1, total: pages })}</span>
           <Button
             type="button"
             variant="secondary"
@@ -38,7 +38,7 @@ export function PositionControls({ editing, page, pages, onPage }: Props) {
             disabled={page + 1 === pages}
             onClick={() => onPage(page + 1)}
           >
-            {t('timeline.nextPositions')}
+            {t('planning.nextPositions')}
           </Button>
         </>
       )}

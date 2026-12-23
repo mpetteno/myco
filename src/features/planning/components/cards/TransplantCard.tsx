@@ -50,7 +50,7 @@ export function TransplantCard({ card }: { card: TransplantCardGroup }) {
   const cropKey =
     draftItems.map(positionCropKey).find(Boolean) ??
     relatedItems.find((row) => row.transplantBatch)?.transplantBatch?.cropKey;
-  const title = draftItems[0]?.title ?? relatedItems[0]?.title ?? t('timeline.transplant');
+  const title = draftItems[0]?.title ?? relatedItems[0]?.title ?? t('activity.type.transplant');
   const dates = cardDays(card, positionPlans);
   const chosen = shownDayByCard[card.id] ?? nearestDay(dates, today);
   const activeDraft = dates.find((entry) => entry.status === 'draft' && entry.date === chosen);
@@ -80,7 +80,7 @@ export function TransplantCard({ card }: { card: TransplantCardGroup }) {
       item.id !== edit?.activity.id ? (scheduledEdits[item.id]?.batch.positions ?? []) : [],
     ),
   });
-  const summary = t('timeline.transplantCardSummary', positions.counts);
+  const summary = t('planning.transplantCardSummary', positions.counts);
   const line =
     draftItems.find((row) => row.seedbedLines?.length)?.seedbedLines?.[0] ??
     relatedItems.find((row) => row.seedbedLines?.length)?.seedbedLines?.[0];

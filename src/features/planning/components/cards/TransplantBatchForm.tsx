@@ -74,25 +74,25 @@ export function TransplantBatchForm({
           <div className="flex flex-wrap items-end gap-3">
             <CountField
               key={batchKey}
-              label={t('timeline.plannedHomeGrown')}
+              label={t('planning.homeGrown')}
               count={homeGrown}
               minimum={0}
               maximum={batch.positions.length}
               onCount={(count) => updateBatch(batch.positions, count)}
             />
             <p className="py-2 text-sm">
-              {t('timeline.plannedPurchasedCount', { count: batch.positions.length - homeGrown })}
+              {t('planning.purchasedCount', { count: batch.positions.length - homeGrown })}
             </p>
           </div>
           {homeGrown > 0 && !activeScheduled && activeDraft && renderSowing?.(activeDraft, homeGrown)}
           {activeDraft && !activeScheduled && (
             <details>
-              <summary className="min-h-11 cursor-pointer content-center text-sm">{t('timeline.notes')}</summary>
+              <summary className="min-h-11 cursor-pointer content-center text-sm">{t('activity.notes')}</summary>
               <textarea
                 className={plainInput}
                 value={draftNotes ?? ''}
                 maxLength={MAX_NOTES_LENGTH}
-                aria-label={t('timeline.notes')}
+                aria-label={t('activity.notes')}
                 onChange={(event) => actions.onDraftNotes(event.target.value)}
               />
             </details>

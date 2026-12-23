@@ -27,7 +27,7 @@ export function DraftRowScope({ row }: { row: DraftActivity }) {
   return (
     <>
       <label className="block text-sm">
-        {t('timeline.type')}
+        {t('activity.typeLabel')}
         <Select
           className="mt-1 w-full"
           value={row.activityType}
@@ -43,13 +43,13 @@ export function DraftRowScope({ row }: { row: DraftActivity }) {
       </label>
       {seedbed !== 'seedbed_sowing' && (
         <label className="block text-sm">
-          {t('timeline.scope')}
+          {t('activity.scope')}
           <Select
             className="mt-1 w-full"
             value={row.bedId}
             onChange={(event) => changeScope(row, row.activityType, event.target.value)}
           >
-            <option value="">{t('timeline.whole')}</option>
+            <option value="">{t('activity.wholeGarden')}</option>
             {garden.beds.map((bed) => (
               <option key={bed.id} value={bed.id}>
                 {bed.name}
@@ -77,7 +77,7 @@ export function DraftRowScope({ row }: { row: DraftActivity }) {
       )}
       {!!cropOptions.length && (
         <label className="block text-sm">
-          {t('timeline.transplantCrop')}
+          {t('planning.transplantCrop')}
           <Select
             className="mt-1 w-full"
             value={
@@ -87,7 +87,7 @@ export function DraftRowScope({ row }: { row: DraftActivity }) {
             }
             onChange={(event) => chooseManualTransplant(row, row, transplantOptionsByLink.get(event.target.value))}
           >
-            <option value="">{t('timeline.chooseTransplantCrop')}</option>
+            <option value="">{t('planning.chooseTransplantCrop')}</option>
             {cropOptions.map((line) => {
               const [destination] = line.sources;
               return (

@@ -19,7 +19,7 @@ export function CropCareSection({ view, actions }: Props) {
   // The form names each field by its column.
   const base: ReferenceRow | undefined = baseCare;
   return (
-    <CropEditorSection id="crop-care-heading" title={t('translation.care')}>
+    <CropEditorSection id="crop-care-heading" title={t('catalogue.careGuidance')}>
       <div className="grid gap-4 sm:grid-cols-2">
         {referenceSections.plant_guidance.fields
           .filter((field) => !field.reference)

@@ -13,12 +13,12 @@ export function DraftPlanActions({ actions, onSeedbed }: { actions: PlanActionsP
     <div data-phone-form-actions className="flex flex-wrap gap-2">
       {!actions.activityFocus && (
         <Button type="button" variant="secondary" disabled={disabled} onClick={actions.addActivity}>
-          {t('timeline.activityAdd')}
+          {t('planning.addActivity')}
         </Button>
       )}
       {(actions.edited || actions.seedbedEdited) && !hasRemovals && (
         <Button type="button" variant="secondary" disabled={disabled} onClick={() => void actions.savePlan()}>
-          {t('timeline.saveDraftChanges')}
+          {t('planning.saveDraftChanges')}
         </Button>
       )}
       <Button
@@ -26,13 +26,13 @@ export function DraftPlanActions({ actions, onSeedbed }: { actions: PlanActionsP
         disabled={!actions.scheduleRows.length || disabled || needsDraftSave || actions.unsavedCalendarEdit}
         onClick={() => void actions.schedule(actions.scheduleRows, { close: true })}
       >
-        {t('timeline.activitySchedule')}
+        {t('planning.scheduleActivities')}
       </Button>
       <Button type="button" variant="secondary" disabled={disabled} onClick={onSeedbed}>
-        {t('timeline.seedbedPlanning')}
+        {t('planning.seedbed')}
       </Button>
       <Button type="button" variant="danger" disabled={actions.busy} onClick={cancel}>
-        {t('timeline.cancel')}
+        {t('common.cancel')}
       </Button>
     </div>
   );

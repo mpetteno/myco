@@ -38,16 +38,16 @@ export function useDraftListView(drafts: readonly DraftListItem[], closableIds: 
   const canClose = !closed && !!chosen && closableIds.has(chosen.id);
 
   function authorLabel(draft: DraftListItem) {
-    if (draft.createdBy === userId) return t('workspace.you');
-    if (!draft.createdBy) return t('workspace.unknownCreator');
-    if (draft.creatorLeft) return t('workspace.formerMember');
-    return draft.creatorLabel || t('workspace.collaborator', { id: draft.createdBy.slice(-6) });
+    if (draft.createdBy === userId) return t('draft.you');
+    if (!draft.createdBy) return t('draft.unknownCreator');
+    if (draft.creatorLeft) return t('draft.formerMember');
+    return draft.creatorLabel || t('draft.collaborator', { id: draft.createdBy.slice(-6) });
   }
 
   function missingAuthorLabel(id: string) {
     const draft = drafts.find((value) => (value.createdBy ?? '') === id);
     if (draft) return authorLabel(draft);
-    return id ? t('workspace.collaborator', { id: id.slice(-6) }) : t('workspace.unknownCreator');
+    return id ? t('draft.collaborator', { id: id.slice(-6) }) : t('draft.unknownCreator');
   }
 
   function viewDrafts(next: boolean) {

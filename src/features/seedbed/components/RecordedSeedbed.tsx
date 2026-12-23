@@ -81,7 +81,7 @@ function RecordStatus({ error, onRefresh }: Omit<RecordedSeedbedLoad, 'events'>)
     <div className="space-y-2">
       <StatusText alert>{error}</StatusText>
       <Button variant="secondary" onClick={onRefresh}>
-        {t('translation.retry')}
+        {t('common.retry')}
       </Button>
     </div>
   );

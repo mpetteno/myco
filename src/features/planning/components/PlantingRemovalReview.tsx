@@ -61,11 +61,11 @@ export function PlantingRemovalReview({ id, removals, busy, onUndo, onSave }: Pr
       <h3 id={heading} className="text-sm font-semibold">
         {t(headingKey)}
       </h3>
-      {removesTransplants && <p className="text-sm">{t('timeline.sowingRemovalHelp')}</p>}
-      {removesTransplants && <p className="text-sm">{t('timeline.transplantRemovalHelp')}</p>}
-      {removesSowings && <p className="text-sm">{t('timeline.unplanSowingHelp')}</p>}
-      {editsLayout && <p className="text-sm">{t('timeline.removeLayoutHelp')}</p>}
-      {editsAreas && !removesTransplants && <p className="text-sm">{t('timeline.removeAreaWorkHelp')}</p>}
+      {removesTransplants && <p className="text-sm">{t('planning.sowingRemovalHelp')}</p>}
+      {removesTransplants && <p className="text-sm">{t('planning.transplantRemovalHelp')}</p>}
+      {removesSowings && <p className="text-sm">{t('planning.unplanSowingHelp')}</p>}
+      {editsLayout && <p className="text-sm">{t('planning.removeLayoutHelp')}</p>}
+      {editsAreas && !removesTransplants && <p className="text-sm">{t('planning.removeAreaWorkHelp')}</p>}
       <ul className="space-y-2 text-sm">
         {[...removedCrops].map(([key, { crop, buffer, sources }]) => (
           <li key={key}>
@@ -83,18 +83,18 @@ export function PlantingRemovalReview({ id, removals, busy, onUndo, onSave }: Pr
                 ))}
               </ul>
             )}
-            {buffer > 0 && <p>{t('timeline.sowingRemovalExtras', { count: buffer })}</p>}
+            {buffer > 0 && <p>{t('planning.sowingRemovalExtras', { count: buffer })}</p>}
           </li>
         ))}
       </ul>
       <div className="flex flex-wrap gap-2 [&>button]:w-auto">
         {removals.map((row) => (
           <Button key={row.id} type="button" variant="secondary" disabled={busy} onClick={() => onUndo(row.id)}>
-            {t('timeline.undoSowingRemoval', { activity: row.title })}
+            {t('planning.undoRemoval', { activity: row.title })}
           </Button>
         ))}
         <Button type="button" disabled={busy} onClick={onSave}>
-          {t('timeline.saveDraftChanges')}
+          {t('planning.saveDraftChanges')}
         </Button>
       </div>
     </section>
@@ -103,8 +103,8 @@ export function PlantingRemovalReview({ id, removals, busy, onUndo, onSave }: Pr
 
 // Sowings only, plantings only, or a mix of activities.
 function removalHeadingKey(removals: readonly RemovalLine[]): TranslationKey {
-  if (removals.every((row) => row.activityType === 'seedbed_sowing')) return 'timeline.sowingRemovals';
+  if (removals.every((row) => row.activityType === 'seedbed_sowing')) return 'planning.sowingRemovals';
   return removals.every((row) => row.activityType === 'transplant')
-    ? 'timeline.plantingRemovals'
-    : 'timeline.pendingActivityRemovals';
+    ? 'planning.plantingRemovals'
+    : 'planning.activityRemovals';
 }

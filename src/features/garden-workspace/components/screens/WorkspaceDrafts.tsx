@@ -27,8 +27,8 @@ type Props = DraftsScreen & {
 
 // What the list says when the draft an address named did not open.
 const unopenedKeys: Record<'closed' | 'gone', TranslationKey> = {
-  closed: 'workspace.draftReopenRequired',
-  gone: 'workspace.draftGone',
+  closed: 'draft.reopenRequired',
+  gone: 'draft.gone',
 };
 
 /** Drafts: the list of drafts, and the open draft or the correction of a record in the layout editor. */
@@ -64,7 +64,7 @@ export function WorkspaceDrafts({ model, shown, data, commands, header, draftEdi
               onSetClosed: commands.setClosed,
               onChoose: commands.choose,
               onNew: commands.newDraft,
-              newLabel: phoneBedEdit && draftListOpen ? t('phone.draftFromRecorded') : undefined,
+              newLabel: phoneBedEdit && draftListOpen ? t('draft.fromRecorded') : undefined,
             }}
             selectionError={
               model.bedDraftError

@@ -12,12 +12,12 @@ import { errorCodes } from '@/shared/supabase/errorCodes';
 
 /** The words of the catalogue for each refusal. */
 export const catalogueTexts: ErrorTexts = {
-  [errorCodes.notAllowed]: 'translation.errorAdmin',
-  [errorCodes.notFound]: 'translation.errorRemoved',
-  [errorCodes.duplicate]: 'translation.errorDuplicate',
-  [errorCodes.brokenReference]: 'translation.errorReference',
-  [errorCodes.checkFailed]: 'translation.errorFields',
-  [errorCodes.numberOutOfRange]: 'translation.errorFields',
+  [errorCodes.notAllowed]: 'catalogue.errorAdmin',
+  [errorCodes.notFound]: 'catalogue.errorRemoved',
+  [errorCodes.duplicate]: 'catalogue.errorDuplicate',
+  [errorCodes.brokenReference]: 'catalogue.errorReference',
+  [errorCodes.checkFailed]: 'catalogue.errorFields',
+  [errorCodes.numberOutOfRange]: 'catalogue.errorFields',
 };
 
 export type CatalogueRemovalKind =
