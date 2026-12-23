@@ -173,6 +173,30 @@ test('the outline of a field, plain and invalid, stands out from the page in bot
       }
 });
 
+test('small grey text and the danger button read well in both themes', { todo: 'red: 4.29, 3.58 and 3.26' }, () => {
+  const css = readFileSync('src/app/styles.css', 'utf8');
+  const colors = Object.fromEntries(
+    [...css.matchAll(/--color-([a-z]+(?:-\d+)?): (#[a-f\d]+)/g)].map((match) => [match[1], match[2]]),
+  );
+  const luminance = (hex) =>
+    [1, 3, 5]
+      .map((index) => parseInt(hex.slice(index, index + 2), 16) / 255)
+      .map((value) => (value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4))
+      .reduce((sum, value, index) => sum + value * [0.2126, 0.7152, 0.0722][index], 0);
+  const contrast = (first, second) => {
+    const [low, high] = [luminance(colors[first]), luminance(colors[second])].sort((a, b) => a - b);
+    return (high + 0.05) / (low + 0.05);
+  };
+  const faint = /export const faintText = '([^']+)'/.exec(readFileSync('src/shared/ui/classNames.ts', 'utf8'))[1];
+  const light = /(?:^| )text-(stone-\d+)/.exec(faint)[1],
+    dark = /dark:text-(stone-\d+)/.exec(faint)?.[1] ?? light;
+  assert.ok(contrast(light, 'stone-50') >= 4.5, `${light} on the light panel`);
+  assert.ok(contrast(dark, 'stone-900') >= 4.5, `${dark} on the dark panel`);
+  const danger = /danger: `([^`]+)`/.exec(readFileSync('src/shared/ui/Button.tsx', 'utf8'))[1];
+  for (const [, fill] of danger.matchAll(/bg-(red-\d+)/g))
+    assert.ok(contrast('white', fill) >= 4.5, `white on ${fill}`);
+});
+
 test('saved and system palettes are applied by the page before React starts', () => {
   const html = readFileSync('index.html', 'utf8');
   for (const [saved, system, expected] of [

@@ -1,3 +1,4 @@
+export { CountField } from '@/shared/ui/CountField';
 export { NumberField } from '@/shared/ui/NumberField';
 export { Select } from '@/shared/ui/Select';
 export { SelectField } from '@/shared/ui/SelectField';

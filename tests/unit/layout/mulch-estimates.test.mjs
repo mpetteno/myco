@@ -101,3 +101,12 @@ test('leaves have their starter weight under the Italian name too', () => {
   assert.equal(defaultMulchWeightPerUnit(leaves('Leaves'), 'bulk'), 135);
   assert.equal(defaultMulchWeightPerUnit(leaves('Foglie'), 'bulk'), 135);
 });
+
+test('a small weight or volume keeps two digits instead of reading 0', { todo: 'red: 0 kg' }, () => {
+  assert.equal(formatMulchQuantity(0.42, 'kg', 'en'), '0.42 kg');
+  assert.equal(formatMulchQuantity(0.42, 'kg', 'it'), '0,42 kg');
+  assert.equal(formatMulchQuantity(3.46, 'kg', 'en'), '3.5 kg');
+  assert.equal(formatMulchQuantity(9.96, 'L', 'en'), '10 L');
+  assert.equal(formatMulchQuantity(12.5, 'kg', 'it'), '13 kg');
+  assert.equal(formatMulchQuantity(0, 'kg', 'en'), '0 kg');
+});
