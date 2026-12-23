@@ -11,7 +11,7 @@ export const italianGuide = {
     workflow: [
       'Crea o apri un orto. Controlla la disposizione in Stato attuale e i lavori nel Calendario.',
       'Usa Bozze per progettare prode, aree di coltivazione, pacciamatura e semine in semenzaio.',
-      'Scegli Pianifica bozza per programmare i lavori e Registra esecuzione quando li completi.',
+      'Scegli Pianifica bozza per mettere i lavori in calendario e Registra esecuzione quando li completi.',
     ],
   },
   topics: {
@@ -112,7 +112,7 @@ export const italianGuide = {
         'Per una Coltura da raccolta, imposta Semina a spaglio nel Metodo di impianto e scegli una coltura con una varietà facoltativa. Per il Sovescio, scegli un miscuglio. Inserisci la Densità di semina in g/m² per calcolare il peso totale e quello di ogni componente.',
         'In Pianifica bozza, scegli Solo semina, Sovescio autunnale o Sovescio primaverile. Gli ultimi due profili pianificano insieme semina e sfalcio e suggeriscono un periodo per controllare le piante.',
         'Registra la semina prima dello sfalcio collegato. Registra lo sfalcio quando il sovescio ha smesso di crescere e hai distribuito il materiale sul terreno. Lo Stato attuale riflette la fine della coltura viva e il nuovo strato di pacciamatura.',
-        'Rimuovi dalla pianificazione o annulla lo sfalcio collegato prima di rimuovere la semina.',
+        'Riporta nella bozza o annulla lo sfalcio collegato prima di rimuovere la semina.',
       ],
       keywords: 'concime verde coltura di copertura semente miscela grammi taglio sfalcio green manure broadcast',
     },
@@ -133,9 +133,9 @@ export const italianGuide = {
       summary:
         'In Pianifica bozza, usa Pianificazione del semenzaio per programmare le semine. In Stato attuale → Semenzaio puoi vedere quante piantine restano dopo i lavori registrati.',
       details: [
-        'In Pianifica bozza, scegli Trapianto per l’area in file. Scegli ogni data nella stessa scheda, seleziona le posizioni e indica quante piantine vengono dal semenzaio.',
+        'In Pianifica bozza, scegli Trapianto per l’area in file. Scegli ogni data nella stessa scheda, seleziona le posizioni e indica quante piantine vengono dal semenzaio. Per scegliere molte piante insieme, usa Seleziona un intervallo, poi premi la prima pianta e l’ultima.',
         'Usa Pianifica la semina se devi ancora seminare. In Pianificazione del semenzaio puoi aggiungere semine senza destinazione o semi di riserva.',
-        'Scegli una semina esistente per collegare più trapianti allo stesso lotto. Se il catalogo riporta una stima di sopravvivenza, controlla quanti semi in più vengono suggeriti prima di programmare una nuova semina.',
+        'Scegli una semina esistente per collegare più trapianti allo stesso lotto. Se il catalogo riporta una stima di sopravvivenza, controlla quanti semi in più vengono suggeriti prima di mettere in calendario una nuova semina.',
         'In Registra esecuzione, conferma le posizioni trapiantate e quante piantine sono venute dal semenzaio. Per altre rettifiche, usa Registra perdita o scarto in Stato attuale → Semenzaio.',
       ],
       keywords: 'vivaio piantine germinazione vassoio riserva scorta disponibilità bilancio seedbed transplant',
@@ -157,11 +157,11 @@ export const italianGuide = {
     activities: {
       title: 'Pianificare e registrare le attività',
       summary:
-        'Programma il lavoro partendo da una bozza e registralo quando l’hai svolto. Ogni attività pianificata conserva la disposizione che hai confermato.',
+        'Metti in calendario il lavoro partendo da una bozza e registralo quando l’hai svolto. Ogni attività pianificata conserva la disposizione che hai confermato.',
       details: [
         'Scegli Pianifica bozza per rivedere il lavoro suggerito e aggiungere attività per l’intero orto, una proda o un’area. Assegna una data a ogni attività e rivedi il riepilogo e la lista delle operazioni.',
-        'Usa Salva modifiche alla bozza per salvare con la bozza, per tutti i membri dell’orto, le attività ancora da programmare. Usa Pianifica attività per aggiungere al calendario i lavori confermati.',
-        'Apri un’attività nel Calendario per cambiare data, note o lista delle operazioni, oppure per annullarla. Per cambiare la disposizione che applicherà, torna in Pianifica bozza, scegli Rimuovi dalla pianificazione, poi rivedi l’attività e pianificala di nuovo.',
+        'Usa Salva modifiche alla bozza per salvare con la bozza, per tutti i membri dell’orto, le attività non ancora in calendario. Usa Metti tutto in calendario per aggiungere al calendario i lavori confermati.',
+        'Apri un’attività nel Calendario per cambiare data, note o lista delle operazioni, oppure per annullarla. Per cambiare la disposizione che applicherà, torna in Pianifica bozza, scegli Riporta nella bozza, poi rivedi l’attività e mettila di nuovo in calendario.',
         'Spunta le operazioni per salvare i progressi. Una volta finito il lavoro, scegli Registra esecuzione, controlla data e quantità effettive se richieste, poi conferma. Cura e raccolta registrano il lavoro svolto. Disposizione, impianto e pacciamatura applicano la modifica pianificata per ciascuna attività.',
         'Dall’elenco delle bozze puoi registrare un’intera bozza senza pianificazione.',
       ],
@@ -249,7 +249,7 @@ export const italianGuide = {
         'Accedi con email e password, oppure scegli Crea un account e segui le istruzioni per la conferma dell’indirizzo, se richiesta. Apri Account per vedere quale indirizzo stai usando o per uscire.',
         'In Lingua dell’interfaccia, scegli English, Italiano o Usa la lingua del browser. La scelta vale per il tuo account. Il tema chiaro o scuro segue il dispositivo finché non ne scegli uno.',
         'Usa Ctrl/Cmd+Z per annullare e Ctrl/Cmd+Maiusc+Z o Ctrl+Y per ripetere. Gli editor dell’orto e della proda conservano fino a 20 modifiche ciascuno finché rimangono aperti. Una nuova modifica azzera le azioni da ripetere.',
-        'Con il disegno attivo, usa le frecce per selezionare, Invio per aprire ed Esc per deselezionare. Usa Ctrl/Cmd+C e Ctrl/Cmd+V per copiare e incollare prode o aree. Puoi incollare un’area in un’altra proda dello stesso orto se c’è spazio. Canc o Backspace elimina la proda selezionata nell’editor dell’orto.',
+        'Con il disegno attivo, usa le frecce per selezionare, Invio per aprire ed Esc per deselezionare. Usa Ctrl/Cmd+C e Ctrl/Cmd+V per copiare e incollare prode o aree. Puoi incollare un’area in un’altra proda dello stesso orto se c’è spazio. Canc o Backspace elimina la proda selezionata nell’editor dell’orto. Tra le piante di un trapianto, le frecce passano dall’una all’altra.',
       ],
       keywords:
         'accesso registrazione login logout preferenze interfaccia inglese italiano tema chiaro scuro tastiera annulla ripeti copia incolla',

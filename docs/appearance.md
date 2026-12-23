@@ -64,9 +64,27 @@ on dark soil and solid plant markers. Mulch materials retain their stable
 natural colours in both modes. Planned history remains cool blue and completed
 history remains moss green, preserving their distinction.
 
+### The colours of a day
+
+One colour means one thing on every calendar, and each calendar has its legend:
+
+- The dots of the work: amber planned, red overdue, green completed, grey
+  cancelled.
+- Light blue: a possible day in the date advice; with a thick border, the
+  suggested day. A thin grey border alone: inside the regional window.
+- The draft's own calendar colours work by kind: cyan direct sowing, rose
+  transplant, violet seedbed sowing, grey for the rest.
+- Today is bold and underlined.
+
+The moon is drawn with its pictures (🌑 🌓 🌕 🌗): the plain circles ○ and ●
+mean other things. In a transplant card a sign means one thing in the calendar and
+among the plants (`positionMarks.ts`): ○ free, ✓ selected, ◐ in the draft, ◷
+scheduled, ● planted. A new calendar takes the looks of `toneLook` in
+`src/features/calendar/utils/monthDays.ts` and explains them with `DayLegend`.
+
 Automated checks cover system preference, switching, persistence across app
 initialization, cross-tab updates, unavailable storage, pre-React startup, text
-contrast and preserving in-progress bed edits. Main text and primary/destructive
-button colour pairs pass 4.5:1 contrast; the outline of a field, plain and
+contrast and preserving in-progress bed edits. Main and small grey text and the
+primary/destructive button colour pairs, hovered too, pass 4.5:1 contrast; the outline of a field, plain and
 invalid, passes 3:1 against the page and the panel in both modes. Browser pixel and native device review
 remain manual.

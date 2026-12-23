@@ -36,7 +36,8 @@ export type BedPanelEvent =
   // An area chosen on the canvas; `openDetails` opens its fields.
   | { readonly type: 'areaSelected'; readonly openDetails: boolean; readonly screen: BedPanelScreen }
   | { readonly type: 'deselected' }
-  | { readonly type: 'areaAdded' }
+  // The fields of the selected area, wherever they were closed.
+  | { readonly type: 'fieldsOpened' }
   | { readonly type: 'backToBed' }
   | { readonly type: 'closed'; readonly screen: BedPanelScreen }
   | { readonly type: 'adviceViewChosen'; readonly view: AdviceView };
@@ -49,6 +50,8 @@ export type BedPanelView = {
   /** The inspector's own open state: undefined follows the screen width. */
   readonly open: boolean | undefined;
   readonly adviceOpen: boolean;
+  /** Whether the selected area's fields are on the screen. */
+  readonly fieldsShown: boolean;
   /** Whether a phone shows the selected area's fields in place of the bed. */
   readonly editingArea: boolean;
   readonly settingsOpen: boolean;
@@ -79,12 +82,14 @@ export function bedPanelView(panel: BedPanel, screen: BedPanelScreen): BedPanelV
   const inspectorOpen = panel.shown === 'width' ? wide : panel.shown === 'open';
   const shown = inspectorOpen && !historyOpen;
   const adviceOpen = shown && tool === 'suggestions';
-  const editingArea = phoneLayout && shown && tool === 'area';
+  const fieldsShown = shown && tool === 'area';
+  const editingArea = phoneLayout && fieldsShown;
   return {
     tool,
     inspectorOpen,
     open: panel.shown === 'width' ? undefined : panel.shown === 'open',
     adviceOpen,
+    fieldsShown,
     editingArea,
     settingsOpen: shown && tool === 'bed',
     editAreaShown: selected && ((phoneLayout && !editingArea) || adviceOpen || historyOpen),
@@ -109,7 +114,7 @@ function changed(panel: BedPanel, event: BedPanelEvent): BedPanel {
     }
     case 'deselected':
       return panel.tool === 'area' ? { ...panel, tool: 'summary', shown: 'width' } : panel;
-    case 'areaAdded':
+    case 'fieldsOpened':
       return { ...panel, tool: 'area', shown: 'open' };
     case 'backToBed':
       return { ...panel, tool: 'summary', shown: 'closed' };

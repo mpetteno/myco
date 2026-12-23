@@ -89,7 +89,7 @@ test('alternating-row replacement targets one repeated entry and keeps its targe
   await click('Suggestions');
   await choose('suggestion-component', 'second-a');
   await click('Edit area');
-  await click('Move entry 2 earlier');
+  await click('Move crop B earlier');
   await click('Suggestions');
   assert.equal(document.getElementById('suggestion-component').value, 'second-a');
   const original = structuredClone(currentArea());

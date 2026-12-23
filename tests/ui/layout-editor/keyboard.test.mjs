@@ -275,6 +275,22 @@ test('text inputs, select controls, editable elements, composition and modified 
   assert.deepEqual(canvasProps().plan, before);
 });
 
+test('Backspace after the wheel turned over a number field edits the field, not the drawing', async () => {
+  await open([{ ...bed, areaPlan: areaPlan(source()) }]);
+  await click('Edit bed');
+  await openSelectedArea();
+  const field = document.querySelector('input[type="number"]:enabled');
+  assert.ok(field);
+  field.focus();
+  await act(async () => {
+    field.dispatchEvent(new window.WheelEvent('wheel', { bubbles: true, deltaY: 40 }));
+    await new Promise((resolve) => setTimeout(resolve));
+  });
+  await key('Backspace', {}, document.activeElement);
+  assert.equal(canvasProps().plan.areas.length, 1);
+  assert.equal(document.activeElement, field);
+});
+
 test('modal confirmations block shortcuts in editors behind them', async () => {
   await open([{ ...bed, areaPlan: areaPlan(source()) }]);
   await click('Edit bed');

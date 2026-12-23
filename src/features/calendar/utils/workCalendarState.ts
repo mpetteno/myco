@@ -2,7 +2,8 @@
  * The work calendar's state: the month in the grid, what the agenda lists and the filters, with
  * the phone's draft of them while its sheet is open (the draft rule of every filter sheet,
  * shared/ui/filterDraft.ts). One reducer of named events changes it; choosing overdue work opens
- * all dates unless a day is shown. See docs/activities.md.
+ * all dates unless a day is shown. Opened again, the calendar shows the month of the day it is
+ * opened from, and keeps the rest. See docs/activities.md.
  */
 
 import type { AgendaRange, CalendarFilters } from '@/features/calendar/types/workCalendar';
@@ -21,6 +22,8 @@ export type WorkCalendarState = {
 };
 
 export type WorkCalendarEvent =
+  // The calendar was opened again, from a garden that shows `day`.
+  | { readonly type: 'opened'; readonly day: string }
   | { readonly type: 'monthShown'; readonly month: string }
   | { readonly type: 'dayShown'; readonly day: string }
   | { readonly type: 'wholeMonthShown' }
@@ -34,6 +37,12 @@ export function initialWorkCalendar(gardenId: string, firstDay: string): WorkCal
 
 export function workCalendarReducer(state: WorkCalendarState, event: WorkCalendarEvent): WorkCalendarState {
   switch (event.type) {
+    case 'opened':
+      return {
+        ...state,
+        month: monthOf(event.day),
+        range: state.range.kind === 'day' ? { kind: 'month' } : state.range,
+      };
     case 'monthShown':
       return { ...state, month: event.month, range: { kind: 'month' } };
     case 'dayShown':

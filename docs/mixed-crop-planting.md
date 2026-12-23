@@ -147,7 +147,8 @@ balanced-row algorithm. Explicit row counts keep that target when it fits and
 compress evenly on the grid when necessary, preserving outside minima. Rows
 remain at least 5 cm apart. An impossible count is invalid; no rows are dropped.
 New pattern drafts start with two rows; an alternating sequence longer than two
-requires increasing the count or choosing Automatic.
+requires increasing the count or choosing **Automatic**, the button beside Number
+of rows.
 
 For alternating rows, compare each actual row gap with the larger captured row
 recommendation of its two crops. For within-row patterns, compare with the largest captured
@@ -210,7 +211,8 @@ shared Rows run, Number of rows and target row distance controls before Pattern
 (Single crop, Alternating rows and Alternating plants within rows).
 
 Mixed controls show an ordered list with a family filter, crop, optional cultivar,
-plant distance and Reset for each component. Add, Remove and Move earlier/later
+plant distance and Reset for each component. Each crop is headed by the letter it
+has in the example above the list (Crop A, Crop B). Add, Remove and Move earlier/later
 controls work with mouse, touch and keyboard. Reordering moves the component and
 its settings together. Removing below two components is blocked; changing to
 Single crop is a separate action. Each of these edits is one Undo step.

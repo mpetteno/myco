@@ -1,3 +1,4 @@
+import { cropLetter } from '@/domain/layout/cropLetter';
 import type { MixedPattern } from '@/domain/layout/rowPattern';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import { useI18n } from '@/shared/i18n/I18nProvider';
@@ -25,8 +26,8 @@ export function ComponentPicker({
     >
       {pattern.components.map((entry, index) => (
         <option key={entry.id} value={entry.id}>
-          {t(pattern.kind === 'in-row' ? 'suggestions.sequenceEntry' : 'suggestions.rowEntry', {
-            number: index + 1,
+          {t('suggestions.patternCrop', {
+            letter: cropLetter(index),
             crop: display.crop(entry.crop) || '—',
           })}
         </option>

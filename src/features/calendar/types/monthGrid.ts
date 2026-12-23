@@ -5,16 +5,26 @@
 
 import type { ReactNode } from 'react';
 
+/** What the date advice says of a day: possible, the one suggested, or only inside the regional window. */
+export type DayTone = 'possible' | 'suggested' | 'regional';
+
 /** A day's label and look when the grid is used to choose a date. */
 export type DayDecoration = {
   readonly label: string;
-  readonly tone?: 'suggested' | 'recommended' | 'regional';
-  readonly possible?: boolean;
+  readonly tone?: DayTone;
   readonly badge?: string;
 };
 
 /** A mark on one day, such as the first recorded activity. */
 export type DayMarker = { readonly date: string; readonly label: string; readonly symbol: string };
+
+/** One line of the legend under a grid: a sign, the look of an advised day, or a colour of its own. */
+export type LegendEntry = {
+  readonly label: string;
+  readonly symbol?: string;
+  readonly tone?: DayTone;
+  readonly color?: string;
+};
 
 /** What every day button of one grid shares. */
 export type DayGrid = {

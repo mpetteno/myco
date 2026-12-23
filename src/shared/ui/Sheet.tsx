@@ -111,6 +111,8 @@ export function Sheet({
         style={viewportStyle}
         data-phone-overlay={overlayKind(phoneLayout, full)}
         onCancel={(event) => {
+          // React also passes on the Escape of a sheet opened from inside this one, which is not for it.
+          if (event.target !== event.currentTarget) return;
           event.preventDefault();
           if (dismissible) close();
         }}

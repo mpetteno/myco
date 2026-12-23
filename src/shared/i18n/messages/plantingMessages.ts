@@ -38,10 +38,11 @@ export const plantingMessages = {
   'planting.validation.choosePattern': 'Choose a row pattern.',
   'planting.validation.invalidSingle': 'Invalid single crop pattern.',
   'planting.validation.chooseArrangement': 'Choose a within-row arrangement.',
-  'planting.validation.componentCount': 'Use two to eight row components.',
-  'planting.validation.invalidRowComponent': 'Invalid row component.',
+  'planting.validation.componentCount': 'Use two to eight crops in the pattern.',
+  'planting.validation.invalidRowComponent':
+    'A crop of the pattern is not valid. Choose a crop and a plant distance above zero.',
   'planting.validation.differentCrops': 'Choose at least two different crops or cultivars.',
-  'planting.validation.componentFit': 'Every row component must fit its plants, rows and minimum clearances.',
+  'planting.validation.componentFit': 'Every crop of the pattern must fit its plants, rows and minimum clearances.',
   'planting.validation.tooManyRows': 'This plan exceeds 20,000 rows. Increase spacing or use smaller areas.',
   'planting.validation.tooManyPlants':
     'This plan exceeds 20,000 candidate plants. Increase spacing or use smaller areas.',
@@ -51,7 +52,7 @@ export const plantingMessages = {
   'planting.validation.minimum':
     'Minimum clearances must use multiples of 5 cm and be at least the saved crop minimum ({minimum} cm).',
   'planting.validation.fit': 'Area {name}: planting does not fit its minimum clearances and the 5 cm grid{rows}.',
-  'planting.validation.withRows': ' with {count} rows',
+  'planting.validation.withRows': ' with {count} {count:row|rows}',
   'planting.validation.bedGrid': 'Bed dimensions must use the 5 cm grid.',
   'planting.validation.resizeFit': 'The areas need more space for their plants and the 5 cm grid. {error}',
   'planting.validation.eachFit': 'Each planting area must still fit its plants.',
@@ -96,12 +97,12 @@ export const italianPlantingMessages: Record<keyof typeof plantingMessages, stri
   'planting.validation.invalidSingle':
     'Schema a coltura singola non valido. Controlla la coltura e la distanza tra le piante.',
   'planting.validation.chooseArrangement': 'Scegli una disposizione delle piante nella fila.',
-  'planting.validation.componentCount': 'Usa da due a otto voci nello schema di file.',
+  'planting.validation.componentCount': 'Usa da due a otto colture nello schema.',
   'planting.validation.invalidRowComponent':
-    'Voce dello schema non valida. Scegli una coltura e una distanza tra le piante maggiore di zero.',
+    'Una coltura dello schema non è valida. Scegli una coltura e una distanza tra le piante maggiore di zero.',
   'planting.validation.differentCrops': 'Scegli almeno due colture o varietà diverse.',
   'planting.validation.componentFit':
-    'Ogni voce dello schema deve avere spazio sufficiente per piante, file e distanze minime dai bordi.',
+    'Ogni coltura dello schema deve avere spazio sufficiente per piante, file e distanze minime dai bordi.',
   'planting.validation.tooManyRows': 'Questo piano supera 20.000 file. Aumenta le distanze o usa aree più piccole.',
   'planting.validation.tooManyPlants':
     'Questo piano supera 20.000 piante potenziali. Aumenta le distanze o usa aree più piccole.',
@@ -112,7 +113,7 @@ export const italianPlantingMessages: Record<keyof typeof plantingMessages, stri
     'Le distanze minime dai bordi devono essere multipli di 5 cm e non inferiori al minimo salvato per la coltura ({minimum} cm).',
   'planting.validation.fit':
     'Area {name}: l’impianto non rispetta le distanze minime dai bordi e la griglia di 5 cm{rows}.',
-  'planting.validation.withRows': ' con {count} file',
+  'planting.validation.withRows': ' con {count} {count:fila|file}',
   'planting.validation.bedGrid': 'Le dimensioni della proda devono rispettare la griglia di 5 cm.',
   'planting.validation.resizeFit': 'Le aree richiedono più spazio per le piante e la griglia di 5 cm. {error}',
   'planting.validation.eachFit': 'Ogni area di impianto deve mantenere spazio sufficiente per le piante.',

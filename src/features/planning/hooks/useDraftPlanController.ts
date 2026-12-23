@@ -11,7 +11,8 @@ import type { DraftPlanScreen } from '@/features/planning/types/draftPlanScreen'
 import { planCalendarEntry } from '@/features/planning/utils/planCalendarEntry';
 import { useSignedInUser } from '@/shared/account/SessionProvider';
 import { errorText } from '@/shared/errors/dataError';
-import type { TranslationKey } from '@/shared/i18n/i18n';
+import type { DataError } from '@/shared/errors/dataError';
+import type { TranslationKey, Translator } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
 import type { DraftPlanner, PlannerActions } from './plannerContext';
@@ -31,14 +32,18 @@ import { useScopeEdits } from './useScopeEdits';
 import { useUnplan } from './useUnplan';
 
 /** The plan of a draft whose review has loaded. */
-export function useDraftPlanController({ draft, opened, today }: DraftPlanEditorProps): DraftPlanScreen {
+export function useDraftPlanController({ draft, opened, reload, today }: DraftPlanEditorProps): DraftPlanScreen {
   const { t } = useI18n();
   // The draft's source is the one the review and rows were read for (`opened`), which a reload moves on.
   const { seedbedEvents, recordDialog, showHeading = true } = draft;
-  const { activityFocus: initialFocus, ...openedFor } = draft.openedFor;
+  const { typed } = opened;
+  const { activityFocus, ...openedFor } = draft.openedFor;
+  // A reload keeps the activity the plan was opened for, or the one added with it, among what was typed.
+  const initialFocus = typed ? typed.activityFocus : activityFocus;
+  const added = typed ? { bedId: openedFor.bedId } : openedFor;
   const { close: onClose, draftChanged: onDraftChanged, unplanned: onUnplanned, planSaved: onSaved } = draft.events;
   const told = { onDraftChanged, onUnplanned, onSaved, recordDialog };
-  const openingProps = { seedbedEvents, ...openedFor, ...told, ...opened, today, userId: useSignedInUser().id };
+  const openingProps = { seedbedEvents, ...added, ...told, ...opened, reload, today, userId: useSignedInUser().id };
   const runner = usePlanRunner();
   const model = usePlanModel({ ...openingProps, initialFocus, request: runner.request });
   const cards = usePlanCards({ ...openingProps, savedRows: model.savedRows, initialFocus });
@@ -67,9 +72,11 @@ export function useDraftPlanController({ draft, opened, today }: DraftPlanEditor
   const edited = rowsEdited(plan.projectedRows, plan.savedRows) || plan.removedStoredRowKeys.size > 0;
   const unsavedCalendarEdit = transplantEditsPending(Object.values(plan.scheduledEdits));
   const saveBlocker = saveBlockerKey(plan, unsavedCalendarEdit);
-  const error = plan.failure ? errorText(plan.failure, t) : '';
+  const { failure } = plan;
+  const error = failure ? planFailureText(failure, t) : '';
   const { garden, recording } = plan;
   const { base } = plan.review;
+  const outOfDate = failure?.kind === 'conflict';
   return {
     planner: { view: planner, actions: plannerActions(planner) },
     showHeading,
@@ -80,7 +87,7 @@ export function useDraftPlanController({ draft, opened, today }: DraftPlanEditor
       savePlan: draftSave.savePlan,
       refreshSavedPlan: refresh.refreshSavedPlan,
       error,
-      reload: plan.failure?.messageKey === 'planning.rowsChanged' ? () => opened.reload(plan.source) : undefined,
+      reload: outOfDate ? () => void refresh.reloadPlan() : undefined,
       activityNotice: plan.activityStatus ? t(plan.activityStatus.key, { activity: plan.activityStatus.activity }) : '',
     },
     list: { ...plan, documents: { garden, base } },
@@ -92,7 +99,16 @@ export function useDraftPlanController({ draft, opened, today }: DraftPlanEditor
       ),
       open: (id) => screen.revealActivity(id),
     },
-    seedbed: { garden, disabled: plan.disabled, save: draftSave.savePlan },
+    seedbed: {
+      garden,
+      disabled: plan.disabled,
+      save: draftSave.saveSeedbed,
+      failure: {
+        error: failure ? planFailureText(failure, t, 'planning.planChangedSowing') : '',
+        reload: outOfDate ? (sowing) => void refresh.reloadPlan(sowing) : undefined,
+      },
+      typed: typed?.sowing,
+    },
     listError: error && !plan.hasRemovals && !plan.pendingRefresh ? error : '',
     record: recording && {
       garden,
@@ -140,6 +156,15 @@ function plannerActions(planner: DraftPlanner): PlannerActions {
     beginScheduledEdit: planner.beginScheduledEdit,
     saveScheduledEdit: planner.saveScheduledEdit,
   };
+}
+
+// A conflict says who has to reload what, and what is kept (`changed`); the words of any other failure are its own.
+function planFailureText(
+  failure: DataError,
+  t: Translator,
+  changed: 'planning.planChanged' | 'planning.planChangedSowing' = 'planning.planChanged',
+): string {
+  return failure.messageKey === 'error.conflict' ? t(changed) : errorText(failure, t);
 }
 
 // Why the draft cannot be saved yet, most urgent first: a failed refresh, then an unsaved calendar edit.

@@ -9,6 +9,7 @@ import type { MulchEstimateMode, MulchType } from '@/domain/catalogue/mulchCatal
 import { isLivingMulch, validMulchMeasurement } from '@/domain/catalogue/mulchCatalogue';
 import type { Mutable } from '@/shared/types/mutable';
 import { CM2_PER_M2, formatSquareMetres } from '@/shared/units/area';
+import { formatKilograms } from '@/shared/units/mass';
 import { CM3_PER_LITRE, LITRES_PER_M3 } from '@/shared/units/volume';
 
 import { compostWeightReference } from './composter';
@@ -131,6 +132,7 @@ export function totalMulchEstimates(areas: readonly MulchedArea[]): (MulchLayerE
 
 export function formatMulchQuantity(quantity: number, unit: MulchUnit | 'kg', locale: string): string {
   if (unit === 'm²') return formatSquareMetres(quantity, locale);
+  if (unit === 'kg') return formatKilograms(quantity, locale);
   return `${quantity.toLocaleString(locale, { maximumFractionDigits: 0 })} ${unit}`;
 }
 

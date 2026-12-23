@@ -3,6 +3,7 @@ import type { BedClipboard } from '@/features/layout-editor/garden/hooks/useBedC
 import type { GardenPanel } from '@/features/layout-editor/garden/types/gardenPanel';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Sheet } from '@/shared/ui/Sheet';
+import { formatSize } from '@/shared/units/length';
 
 import { GardenActions } from './GardenActions';
 import type { GardenPanelActions } from './GardenActions';
@@ -21,11 +22,9 @@ type GardenMoreSheetProps = {
 /** The More sheet of the garden editor. */
 export function GardenMoreSheet({ panel, onClose, selected, clipboard, garden, actions }: GardenMoreSheetProps) {
   const { correctionBedId, locked = false } = garden;
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   if (panel !== 'more') return null;
-  const title = selected
-    ? `${selected.name} · ${selected.widthCm} × ${selected.lengthCm} cm`
-    : t('editor.moreGardenActions');
+  const title = selected ? `${selected.name} · ${formatSize(selected, locale)}` : t('editor.moreGardenActions');
   return (
     <Sheet key={panel} title={title} onClose={onClose}>
       <GardenActions

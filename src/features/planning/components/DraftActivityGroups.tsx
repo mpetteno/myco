@@ -45,7 +45,7 @@ export function DraftActivityGroups<T extends { id: string }>({
   render: (item: T) => ReactNode;
 }) {
   const { activityFor, statusFor, cropFor } = readers;
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
   const headingId = useId();
   const { garden, base } = documents;
   const groups = new Map<string | null, T[]>(
@@ -89,7 +89,8 @@ export function DraftActivityGroups<T extends { id: string }>({
   }
   return [...groups].map(([bedId, group], index) => {
     if (!group.length) return null;
-    const name = bedId === null ? t('seedbed.title') : scopeLabel(garden, base, { bedId }, t);
+    const bedName = group.map((item) => activityFor(item).bedName).find(Boolean);
+    const name = bedId === null ? t('seedbed.title') : scopeLabel(garden, base, { bedId, bedName }, t);
     const id = `${headingId}-${index}`;
     const { remaining, completed, total } = counts.get(bedId) ?? { remaining: 0, completed: 0, total: 0 };
     const allPlanned = total > 0 && remaining === 0;
@@ -107,22 +108,17 @@ export function DraftActivityGroups<T extends { id: string }>({
         <summary
           className={`min-h-11 cursor-pointer list-none content-center px-3 py-2.5 focus-visible:outline-2 focus-visible:-outline-offset-2 sm:px-4 [&::-webkit-details-marker]:hidden ${styles.summary}`}
         >
-          <h3 className="flex items-center gap-2 font-semibold">
+          <h2 className="flex items-center gap-2 font-semibold">
             <span id={id} className="min-w-0 flex-1 wrap-anywhere">
               {name}
             </span>
             <span className="shrink-0 rounded-full bg-stone-100 px-2 py-0.5 text-xs font-medium text-stone-700 dark:bg-stone-900 dark:text-stone-200">
-              {allPlanned
-                ? t(plannedLabel)
-                : t('planning.groupProgress', {
-                    remaining: remaining.toLocaleString(locale),
-                    total: total.toLocaleString(locale),
-                  })}
+              {allPlanned ? t(plannedLabel) : t('planning.groupProgress', { remaining, total })}
             </span>
             <span aria-hidden="true" className="text-stone-500 group-open/activities:rotate-90 dark:text-stone-300">
               ▸
             </span>
-          </h3>
+          </h2>
         </summary>
         <ul className="space-y-3 border-t border-stone-200 p-2 sm:p-4 dark:border-stone-700">
           {orderDraftActivities(

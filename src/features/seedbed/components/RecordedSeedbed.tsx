@@ -8,6 +8,7 @@ import type { SaveSeedbedAdjustment } from '@/features/seedbed/types/seedbedAdju
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { StatusText } from '@/shared/ui/StatusText';
+import { formatDay } from '@/shared/units/days';
 
 import { AdjustmentForm } from './AdjustmentForm';
 import { RecordedSeedbedCrops } from './RecordedSeedbedCrops';
@@ -44,7 +45,7 @@ export function RecordedSeedbed({
       <div className="mx-auto max-w-6xl space-y-4 p-4 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="font-semibold">
-            {t('seedbed.recorded')} · {day}
+            {t('seedbed.recorded')} · {formatDay(day, locale)}
           </h2>
           {!!remainingCrops.length && (
             <div>

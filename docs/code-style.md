@@ -349,6 +349,8 @@ not add them. [lint: `file-layout/blank-lines`, which fixes it]
   `CheckboxField`). A day that is always set is a `DateField`: it keeps a
   day being typed and passes on only a full one, so the screen never checks
   the text itself. A control that cannot be one of them takes `plainInput`.
+  The mouse wheel over a number field scrolls the page and never changes the
+  number (`keepValueOnWheel`); the field keeps the focus.
   No field has text smaller than 16 px: an iPhone zooms in on one that
   has. A field's explanation and its error go in as
   `hint` and `error`: the field draws them under itself, is described by
@@ -359,8 +361,12 @@ not add them. [lint: `file-layout/blank-lines`, which fixes it]
   focus goes to the first field in error, whose error the person is told;
   only when the app marked none, to the first field the browser would
   refuse (the two differ where the app snaps a size to its grid). Only what no single field explains
-  is an `ErrorText` beside the button. [`fields.test.mjs`,
-  `date-field.test.mjs`]
+  is an `ErrorText` beside the button. A number that is taken at each key, with
+  no submit, is a `LiveNumberField`: it keeps the text being typed, takes no text
+  that is not a number yet, and shows and announces its error once the field is
+  left and the press that left it has ended. A button that belongs to one field goes in as
+  `after`. [`fields.test.mjs`, `number-wheel.test.mjs`, `date-field.test.mjs`,
+  `live-number-field.test.mjs`]
 - A select that offers a list of the app's values takes the list as `values`
   and its handler as `onChoose`, both or neither: the handler gets a value of
   the list, typed, and is not called for anything else, so no screen casts
@@ -391,7 +397,10 @@ not add them. [lint: `file-layout/blank-lines`, which fixes it]
   shows the label and announces it. A way to another page or section, and a
   small action inside a form, is the `Button` with `variant="link"`:
   underlined text in the colour of the text around it, as wide as its text;
-  with `aria-current="page"` it is the open page, filled and bold. Each look
+  with `aria-current="page"` it is the open page, filled and bold. A button
+  of a header or a toolbar that opens a panel says so with `open` (on `Button` and `CanvasControl`): it
+  is announced as expanded and looks pressed, without `aria-pressed`, which is
+  for a choice that is on. Each look
   of `Button` is one row of the table at the top of its file. A row of a
   list that is pressed as a whole is `ListRow`: a `title` and a line of
   `detail`, with `aria-pressed` on the chosen one. A line that says what is
@@ -622,6 +631,13 @@ Beside these:
   which answers `null` outside the years the app accepts, so the caller says
   what happens then. The first and last day are `FIRST_DAY` and `LAST_DAY`.
   [`days.test.mjs`]
+- **Sizes and weights.** A length is kept in centimetres and shown with
+  `formatLength`, a width and a length with `formatSize`
+  (`shared/units/length.ts`): in centimetres, or in metres from 10 m up, both
+  sides in the same unit ("120 × 200 cm", "15 × 30 m"). A surface is shown with
+  `formatArea`, seed and harvest with `formatGrams`, mulch and compost with
+  `formatKilograms`, which keeps a decimal under 10 kg. No component writes a
+  unit after a raw number. [`length.test.mjs`, `mulch-estimates.test.mjs`]
 - **Keys.** A key that names a thing by text is built by one function, and
   read back by its partner when it is read at all: `cropSelectionKey` (a
   crop and its cultivar), `pickerKey` and `parsePickerKey` (a picker's options

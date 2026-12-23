@@ -239,3 +239,16 @@ after(() => {
   dom.window.close();
   cleanupModules();
 });
+
+/** Makes the page a phone's from the next render on; answers how to undo it. */
+export function emulatePhone() {
+  const previous = window.matchMedia;
+  window.matchMedia = (query) => ({
+    matches: query.startsWith('(max-width: 639px)'),
+    addEventListener() {},
+    removeEventListener() {},
+  });
+  return () => {
+    window.matchMedia = previous;
+  };
+}

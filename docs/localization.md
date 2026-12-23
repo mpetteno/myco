@@ -155,8 +155,8 @@ Buttons, labels and other fixed application text belong in `src/shared/i18n/`:
   either does not compile.
 - `en.ts` and `it.ts`: every message of a language, spread from those files.
   The keys of `en.ts` are the type of a message key.
-- `i18n.ts`: the message tables, the fallback to English and named
-  interpolation.
+- `i18n.ts`: the message tables, the fallback to English, named interpolation
+  and the word that goes with a count.
 - `I18nProvider.tsx`: React context and locale resolution.
 - `userLanguage.ts`: the interface languages an account can choose.
 
@@ -165,8 +165,14 @@ preference, saves it and falls back to the browser language.
 
 Use `const { t, locale } = useI18n()` in components. Keep full sentences in the
 catalogue and interpolate named values. Render text as React text, never HTML.
-Display-formatted numbers use the resolved locale; numeric input values and
-stored centimetres/densities stay unchanged. Every domain check returns a
+A number given to a message is written as the language writes it (`12,500`,
+`12.500`), so callers pass the number, not its text. A word that changes with a
+count is chosen in the message: `'{count} {count:plant|plants}'` reads "1 plant"
+and "2 plants", and Italian agrees every word that needs it
+(`'{count} {count:seme pianificato|semi pianificati}'`). No screen compares a
+count with 1 to choose between two messages. Numbers shown outside a message use
+the resolved locale; numeric input values and stored centimetres/densities stay
+unchanged. Every domain check returns a
 message, never text; code that writes text kept in a record, such as a copy's
 name or an activity's generated work, takes a translator, English by default for
 callers outside the interface.

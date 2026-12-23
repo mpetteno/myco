@@ -11,8 +11,7 @@ import { RecordedPlan } from './RecordedPlan';
 export function DraftPlanPage(props: DraftPlanProps) {
   const { t } = useI18n();
   const today = useToday();
-  const { opened, error, readAgain, readAt } = useDraftPlanReading(props.source);
-  const plan = opened && { ...opened, reload: readAt };
+  const { opened, error, readAgain, reload } = useDraftPlanReading(props.source, props.events.draftChanged);
 
   if (opened?.review.recorded) {
     return (
@@ -24,17 +23,18 @@ export function DraftPlanPage(props: DraftPlanProps) {
       />
     );
   }
-  if (plan) return <DraftPlanEditor draft={props} opened={plan} today={today} />;
+  if (opened) {
+    return <DraftPlanEditor key={opened.reloads} draft={props} opened={opened} reload={reload} today={today} />;
+  }
   return (
     <section className="space-y-3">
-      {props.showHeading !== false && <h3 className="font-semibold">{t('planning.title')}</h3>}
+      {props.showHeading !== false && <h2 className="font-semibold">{t('planning.title')}</h2>}
       {error ? <p role="alert">{error}</p> : <p role="status">{t('workspace.readingVersion')}</p>}
-      <div className="flex flex-wrap gap-2">
-        {error && <Button onClick={readAgain}>{t('calendar.refresh')}</Button>}
-        <Button variant="danger" onClick={props.events.close}>
-          {t('common.cancel')}
+      {error && (
+        <Button width="auto" onClick={readAgain}>
+          {t('planning.refresh')}
         </Button>
-      </div>
+      )}
     </section>
   );
 }

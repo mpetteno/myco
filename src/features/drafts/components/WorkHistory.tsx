@@ -69,11 +69,11 @@ export function WorkHistory({ work, refresh, today, bed, areaId, names }: Props)
   );
 }
 
-// The bed a record names: its saved name, its name in the latest layout, the open bed's, or the garden.
+// The bed a record names: its saved name, its name in the latest layout, the open bed's, or that it is gone; or the garden.
 function bedLabel(
   entry: CalendarEntry,
   { names, bed, t }: { names: ReadonlyMap<string, string>; bed?: Bed; t: Translator },
 ): string {
   if (!entry.bedId) return t('draftHistory.garden');
-  return entry.bedName ?? names.get(entry.bedId) ?? (bed?.id === entry.bedId ? bed.name : t('editor.bed'));
+  return entry.bedName ?? names.get(entry.bedId) ?? (bed?.id === entry.bedId ? bed.name : t('activity.removedBed'));
 }

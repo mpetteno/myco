@@ -130,6 +130,7 @@ export function GardenCreateForm({ create }: { create: Save<NewGarden, void> }) 
         error={problems.length && t(problems.length)}
         onChange={(event) => setFields((fields) => ({ ...fields, length: event.target.value }))}
       />
+      <Hint>{t('gardens.newDimensions')}</Hint>
       <GardenLocationFields
         key={discards}
         value={location}
@@ -137,7 +138,6 @@ export function GardenCreateForm({ create }: { create: Save<NewGarden, void> }) 
         disabled={pending}
         error={problems.region && t(problems.region)}
       />
-      <Hint>{t('gardens.newDimensions')}</Hint>
       <div data-phone-form-actions className="space-y-2">
         <ErrorText role="alert">{problems.form && errorText(problems.form, t)}</ErrorText>
         <Button type="submit" busy={pending} busyLabel={t('gardens.creating')}>

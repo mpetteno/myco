@@ -22,8 +22,7 @@ export function DraftHistoryButton({
       id={id}
       variant="secondary"
       disabled={disabled}
-      aria-pressed={open}
-      aria-expanded={open}
+      open={open}
       aria-controls={open ? panelId : undefined}
       onClick={onToggle}
     >

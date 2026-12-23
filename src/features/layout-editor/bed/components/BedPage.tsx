@@ -48,6 +48,7 @@ export function BedPage(input: BedPageInput) {
             leave={leave}
             catalogues={catalogues}
             plan={plan}
+            reasons={page.reasons}
           />
           <div inert={leave.leaving || workflowBusy} className="relative flex min-h-0 flex-1 flex-col lg:flex-row">
             <BedPageCanvas

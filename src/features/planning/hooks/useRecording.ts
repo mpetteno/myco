@@ -15,7 +15,7 @@ import {
   recordDraftActivity,
   reviewDraftActivities,
 } from '@/features/records/api/activityRepository';
-import { dataError } from '@/shared/errors/dataError';
+import { dataError, toDataError } from '@/shared/errors/dataError';
 
 import type { CalendarRows } from './useActivityAdoption';
 
@@ -67,9 +67,11 @@ export function useRecording(plan: DraftPlanState, calendar: CalendarRows): Acti
         added,
         positions: missingPositionRows([], next),
       });
-    } catch {
+    } catch (problem) {
+      const failure = toDataError(problem);
       edit({ type: 'reviewReadFailed' });
-      plan.fail(dataError('planning.activityRefreshFailed'));
+      // Against a draft or garden changed since, no retry succeeds: the plan has to be reloaded.
+      plan.fail(failure.kind === 'conflict' ? failure : dataError('planning.activityRefreshFailed'));
     }
   }
 
@@ -95,7 +97,7 @@ export function useRecording(plan: DraftPlanState, calendar: CalendarRows): Acti
       details,
       actual,
     ]);
-    const adopted = await plan.attempt(async () => {
+    const recorded = plan.attempt(async () => {
       const { activity: completedActivity } = await plan.request(key, (id) =>
         payload
           ? recordDraftActivity({ source, review }, { row: payload, details, actual }, id)
@@ -103,6 +105,11 @@ export function useRecording(plan: DraftPlanState, calendar: CalendarRows): Acti
       );
       edit({ type: 'recordingClosed' });
       return await calendar.adoptActivities(row ? [row] : [], [completedActivity], { close: false });
+    });
+    const adopted = await recorded.catch((problem: unknown) => {
+      // The dialog says why; the plan behind it offers to reload when it is out of date.
+      if (toDataError(problem).kind === 'conflict') plan.fail(problem);
+      throw problem;
     });
     // The record is saved: what follows is a read, which leaves nothing to save.
     if (adopted) await refreshAfterRecording(adopted);

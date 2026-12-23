@@ -4,9 +4,10 @@ import { plantingActivity } from '@/domain/activities/draftActivityTiming';
 import { groupStatus } from '@/domain/activities/planCards';
 import type { PlanGroup } from '@/domain/activities/planCards';
 import type { PlanListPart } from '@/features/planning/types/draftPlanScreen';
-import type { TranslationKey, Translator } from '@/shared/i18n/i18n';
+import type { I18n, TranslationKey } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
+import { formatDay } from '@/shared/units/days';
 
 import { PlanItemCard } from './cards/PlanItemCard';
 import { SowingCard } from './cards/SowingCard';
@@ -66,18 +67,19 @@ export function PlanActivityList({ list }: { list: PlanListPart }) {
 
 // A transplant or sowing card, or the disclosure of a single activity.
 function PlanGroupCard({ item }: { item: PlanGroup }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   if (item.kind === 'transplant-card') return <TransplantCard card={item} />;
   if (item.kind === 'sowing-card') return <SowingCard card={item} />;
   return (
-    <DraftActivityDisclosure title={itemDetails(item).title} summary={itemSummary(item, t)}>
+    <DraftActivityDisclosure title={itemDetails(item).title} summary={itemSummary(item, { t, locale })}>
       <PlanItemCard item={item} />
     </DraftActivityDisclosure>
   );
 }
 
 // A draft shows its planned day; a scheduled, done or cancelled activity its day and status.
-function itemSummary(item: PlanItem, t: Translator): string {
-  if (item.kind === 'draft') return item.row.plannedDate || t('planning.undated');
-  return `${item.activity.completedDate ?? item.activity.date} · ${t(statusLabels[item.kind])}`;
+function itemSummary(item: PlanItem, { t, locale }: I18n): string {
+  if (item.kind === 'draft')
+    return item.row.plannedDate ? formatDay(item.row.plannedDate, locale) : t('planning.undated');
+  return `${formatDay(item.activity.completedDate ?? item.activity.date, locale)} · ${t(statusLabels[item.kind])}`;
 }

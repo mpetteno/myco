@@ -13,6 +13,8 @@ type FieldProps = FieldNotes & {
   children: ReactNode;
   /** A control of its own beside the field's, such as a Today button. It is outside the label. */
   after?: ReactNode;
+  /** Keeps the error's line in the page while empty, so its text is announced when it arrives. */
+  announced?: boolean;
 };
 
 /**
@@ -20,7 +22,7 @@ type FieldProps = FieldNotes & {
  * the error. Those stay outside the label, so the control's name is the label alone and they
  * are read as its description.
  */
-export function Field({ id, label, hint, error, children, after }: FieldProps) {
+export function Field({ id, label, hint, error, children, after, announced = false }: FieldProps) {
   const labelled = (
     <label htmlFor={id} className="block min-w-0 flex-1 space-y-2 text-sm font-medium">
       <span>{label}</span>
@@ -38,7 +40,11 @@ export function Field({ id, label, hint, error, children, after }: FieldProps) {
         labelled
       )}
       {hint && <Hint id={hintId(id)}>{hint}</Hint>}
-      {error && <ErrorText id={errorId(id)}>{error}</ErrorText>}
+      {(error || announced) && (
+        <ErrorText id={errorId(id)} role={announced ? 'status' : undefined}>
+          {error}
+        </ErrorText>
+      )}
     </div>
   );
 }

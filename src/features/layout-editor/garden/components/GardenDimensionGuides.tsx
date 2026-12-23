@@ -4,6 +4,7 @@ import type { SizeCm } from '@/domain/layout/garden';
 import type { CanvasCamera } from '@/features/canvas/utils/canvasCamera';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { canvasPalette } from '@/shared/theme/canvasPalette';
+import { formatLength } from '@/shared/units/length';
 
 type Props = {
   dimensions: SizeCm;
@@ -13,7 +14,6 @@ type Props = {
 
 export function GardenDimensionGuides({ dimensions, camera, dark }: Props) {
   const { locale } = useI18n();
-  const format = new Intl.NumberFormat(locale, { style: 'unit', unit: 'centimeter' });
   const colors = canvasPalette(dark);
   const { pixelsPerCm, rotationDeg } = camera;
   const turned = rotationDeg === 90;
@@ -45,7 +45,7 @@ export function GardenDimensionGuides({ dimensions, camera, dark }: Props) {
               strokeWidth={1}
             />
             <Text
-              text={format.format(cm)}
+              text={formatLength(cm, locale, Math.max(horizontalCm, verticalCm))}
               x={(span - labelWidth) / 2}
               y={-8}
               width={labelWidth}

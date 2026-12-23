@@ -160,7 +160,7 @@ test('garden History follows selection and preserves draft camera and Undo', asy
   const writes = f().draftWrites.length;
   await click('History');
   assert.equal(document.getElementById(button('History').getAttribute('aria-controls')), historyPanel());
-  assert.equal(button('History').getAttribute('aria-pressed'), 'true');
+  assert.equal(button('History').getAttribute('aria-expanded'), 'true');
   assert.match(historyPanel().textContent, /Whole garden/);
   assert.equal(button('Calendar'), undefined);
   await click('Select fixture bed');
@@ -173,7 +173,7 @@ test('garden History follows selection and preserves draft camera and Undo', asy
   await act(async () => canvasProps('garden').selection.onSelect(null, { openDetails: false }));
   assert.match(historyPanel().textContent, /Whole garden/);
   await closeHistory();
-  assert.equal(button('History').getAttribute('aria-pressed'), 'false');
+  assert.equal(button('History').getAttribute('aria-expanded'), 'false');
   assert.deepEqual(cameraMoves('garden'), focused, 'History moves no camera, on the same drawing');
   assert.equal(f().draftWrites.length, writes);
   await click('Undo');
@@ -449,4 +449,27 @@ test('the layouts are read on a focus only while the History panel shows', async
   await focusWindow();
   await settle();
   assert.equal(f().suggestionReads, reads + 1);
+});
+
+test('History calls a bed that is gone a removed bed', async () => {
+  const water = {
+    id: 'water',
+    title: 'Water',
+    gardenId: 'garden-a',
+    bedId: 'gone',
+    activityType: 'care',
+    plannedDate: day(),
+    completedDate: day(),
+    notes: '',
+    status: 'completed',
+    draftActivity: true,
+    recordsLayout: false,
+    version: 1,
+    order: 1,
+  };
+  await open({ records: [record('first', day())], activities: [water] });
+  await editDraft();
+  await click('History');
+  assert.match(historyPanel().textContent, /Water/);
+  assert.match(historyPanel().textContent, /Removed bed/);
 });

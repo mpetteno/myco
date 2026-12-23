@@ -131,6 +131,7 @@ const requestGates = {
   loadDrafts: 'draftListLoad',
   saveDraft: 'draftSave',
   loadTimeline: 'timelineLoad',
+  reviewDraft: 'reviewRead',
   savePlan: 'planSave',
   unplan: 'unplanSave',
   savePlanRows: 'planRowsSave',

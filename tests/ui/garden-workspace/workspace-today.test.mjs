@@ -37,7 +37,7 @@ async function openAt(t, now) {
 // What a garden shows for today, however it got there: the new day's record, current, with the
 // actions that need the latest record on today (a note, a composter).
 function assertTodaysGarden(shown) {
-  assert.deepEqual(shown.heading, ['GardenCurrent state · 2026-12-11']);
+  assert.deepEqual(shown.heading, ['GardenCurrent state · Dec 11, 2026']);
   assert.deepEqual(shown.markedToday, ['11●'], 'the calendar marks the new day as today');
   assert.ok(shown.actions.includes('Add note'), shown.actions.join(', '));
   assert.ok(shown.actions.includes('Add composter'), shown.actions.join(', '));
@@ -51,7 +51,7 @@ test('a garden left open across midnight shows today as one opened after midnigh
   await openAt(t, BEFORE_MIDNIGHT);
   assert.deepEqual(
     visible('[data-page-header] h1').map((item) => item.textContent),
-    ['GardenCurrent state · 2026-12-10'],
+    ['GardenCurrent state · Dec 10, 2026'],
   );
   await act(async () => t.mock.timers.tick(31_000));
   leftOpen = await todaysGarden();
@@ -70,6 +70,6 @@ test('past midnight, the day the workspace opened on says it is recorded, not cu
   await act(async () => t.mock.timers.tick(31_000));
   assert.deepEqual(
     visible('[data-page-header] h1').map((item) => item.textContent),
-    ['GardenRecorded state · 2026-12-10'],
+    ['GardenRecorded state · Dec 10, 2026'],
   );
 });

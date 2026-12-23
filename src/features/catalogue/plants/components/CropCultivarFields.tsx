@@ -17,12 +17,15 @@ export function CropCultivarFields({
   onCrop,
   idPrefix = 'planting',
   searchable = false,
+  error,
 }: {
   catalogue: PlantCatalogue;
   crop?: Pick<CropSnapshot, 'id' | 'name' | 'typeVersion' | 'cultivarId' | 'cultivarName' | 'cultivarVersion'>;
   onCrop: (crop: CropSnapshot) => void;
   idPrefix?: string;
   searchable?: boolean;
+  /** What is wrong with the crop. */
+  error?: string;
 }) {
   const { t, locale } = useI18n();
   const display = useCatalogueText();
@@ -68,6 +71,7 @@ export function CropCultivarFields({
         id={`${idPrefix}-crop`}
         label={t('catalogue.label.crop')}
         value={outsideFilter ? '' : cropId}
+        error={error}
         onChange={(event) => pick(pickerKey('crop', event.target.value))}
       >
         {(!crop || outsideFilter) && (

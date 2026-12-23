@@ -11,8 +11,8 @@ export const mutedText = 'text-stone-600 dark:text-stone-400';
 /** Secondary text, one step lighter in the dark theme. */
 export const subduedText = 'text-stone-600 dark:text-stone-300';
 
-/** The smallest secondary text, the same grey in both themes. */
-export const faintText = 'text-xs text-stone-500';
+/** The smallest secondary text. */
+export const faintText = 'text-xs text-stone-600 dark:text-stone-400';
 
 /** Text that asks for attention without being an error. */
 export const warningText = 'text-amber-800 dark:text-amber-300';

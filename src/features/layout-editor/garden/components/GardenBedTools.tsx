@@ -60,8 +60,7 @@ export function GardenBedTools({ selection, add, editable }: Props) {
         id={addButtonId}
         icon="add"
         label={t('editor.addBed')}
-        pressed={addOpen}
-        aria-expanded={addOpen}
+        open={addOpen}
         aria-controls={addOpen ? addPanelId : undefined}
         disabled={!canAdd || !editable}
         onClick={onAdd}
@@ -71,8 +70,7 @@ export function GardenBedTools({ selection, add, editable }: Props) {
           id={composterButtonId}
           icon="add-composter"
           label={t('composter.add')}
-          pressed={addComposterOpen}
-          aria-expanded={addComposterOpen}
+          open={addComposterOpen}
           aria-controls={addComposterOpen ? composterPanelId : undefined}
           disabled={!canAdd || !editable}
           onClick={onAddComposter}

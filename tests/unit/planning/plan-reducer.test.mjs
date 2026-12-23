@@ -31,7 +31,7 @@ const row = (id, details = {}) => ({
 const proposal = (bedId, type = 'other') => ({ type, bedId, changes: [] });
 
 const plan = (details = {}) => ({
-  ...openedPlan({ reviewed, activityFocus: undefined, savedRows: [], hiddenDefaultRows: new Map() }),
+  ...openedPlan({ reviewed, activityFocus: undefined, savedRows: [], editedRows: [], hiddenDefaultRows: new Map() }),
   ...details,
 });
 
@@ -39,10 +39,11 @@ const apply = (model, ...events) => events.reduce(planReducer, model);
 
 const ids = (rows) => rows.map((item) => item.id);
 
-test('a plan opens with its rows as the baseline and nothing to say', () => {
-  const opened = openedPlan({ reviewed, activityFocus: 'key', savedRows: [row('a')], hiddenDefaultRows: new Map() });
-  assert.deepEqual(ids(opened.editedRows), ['a']);
-  assert.equal(opened.editedRows, opened.savedRows);
+test('a plan opens with its rows and nothing to say', () => {
+  const rows = { savedRows: [row('a')], editedRows: [row('a', { notes: 'Typed before a reload' })] };
+  const opened = openedPlan({ reviewed, activityFocus: 'key', ...rows, hiddenDefaultRows: new Map() });
+  assert.equal(opened.editedRows, rows.editedRows);
+  assert.equal(opened.savedRows, rows.savedRows);
   assert.equal(opened.saved, false);
   assert.equal(opened.activityFocus, 'key');
   assert.equal(opened.seedbedChanges.size, 0);

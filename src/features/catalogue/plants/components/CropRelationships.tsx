@@ -15,7 +15,7 @@ type Props = {
 };
 
 export function CropRelationships({ table, rows, view, actions }: Props) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const display = useCatalogueText();
   const { initialDraft, catalogue, cropId, family, admin, locked } = view;
   const linkChoices = [
@@ -34,7 +34,7 @@ export function CropRelationships({ table, rows, view, actions }: Props) {
           familyId: row.cropId === cropId ? family?.id : parent?.familyId,
         };
       })
-      .sort((a, b) => a.label.localeCompare(b.label)),
+      .sort((a, b) => a.label.localeCompare(b.label, locale)),
     ...catalogue.families.map((row) => ({
       value: companionTargetKey({ kind: 'family', id: row.id }),
       label: `${display.name('plant_families', row)} · ${t('catalogue.label.family')}`,

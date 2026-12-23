@@ -58,9 +58,9 @@ export function PlantingRemovalReview({ id, removals, busy, onUndo, onSave }: Pr
       tabIndex={-1}
       className="space-y-3 rounded-xl border border-amber-300 p-3 dark:border-amber-700"
     >
-      <h3 id={heading} className="text-sm font-semibold">
+      <h2 id={heading} className="text-sm font-semibold">
         {t(headingKey)}
-      </h3>
+      </h2>
       {removesTransplants && <p className="text-sm">{t('planning.sowingRemovalHelp')}</p>}
       {removesTransplants && <p className="text-sm">{t('planning.transplantRemovalHelp')}</p>}
       {removesSowings && <p className="text-sm">{t('planning.unplanSowingHelp')}</p>}

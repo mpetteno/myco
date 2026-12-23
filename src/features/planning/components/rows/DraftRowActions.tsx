@@ -2,6 +2,7 @@ import type { DraftActivity } from '@/domain/activities/draftActivities';
 import { usePlannerActions, usePlannerView } from '@/features/planning/hooks/plannerContext';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
+import { Hint } from '@/shared/ui/Hint';
 
 /** Schedule, done and remove for one draft activity, with what a green manure cut is still waiting for. */
 export function DraftRowActions({ row }: { row: DraftActivity }) {
@@ -14,6 +15,7 @@ export function DraftRowActions({ row }: { row: DraftActivity }) {
     <>
       {row.cutParentId && <p className="text-sm">{t('greenManure.scheduleSowingFirst')}</p>}
       {!row.cutParentId && waitingForSowing && <p className="text-sm">{t('greenManure.waitForSowing')}</p>}
+      {row.proposal && <Hint>{t('planning.removeActivityHelp')}</Hint>}
       <div className="flex flex-wrap justify-end gap-2">
         <Button
           type="button"

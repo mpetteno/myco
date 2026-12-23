@@ -110,7 +110,7 @@ export const englishGuide = {
         'For a Harvest crop, set Planting method to Broadcast sowing and pick a crop with an optional cultivar. For Green manure, select a seed mixture. Enter Sowing density in g/m² to calculate the total and the weight of each mixture component.',
         'In Plan draft, choose Sowing only, Autumn green manure or Spring green manure. The seasonal profiles schedule sowing and cutting together and suggest a window to check the plants.',
         'Record the sowing before the linked cut. Record the cut after the cover crop has stopped growing and you have spread the cuttings on the soil. The cut ends live growth in the recorded layout and adds a Green manure cuttings mulch layer.',
-        'Unplan or cancel a linked cutting activity before removing its sowing.',
+        'Take a linked cutting activity back to the draft, or cancel it, before removing its sowing.',
       ],
       keywords: 'cover crop seed mix seeding rate grams termination chop and drop mowing',
     },
@@ -130,7 +130,7 @@ export const englishGuide = {
       summary:
         'Seedbed planning in Plan draft helps you plan seedlings for garden areas. Actual state → Seedbed shows what remains from recorded work.',
       details: [
-        'In Plan draft, choose Transplant for a row area. Pick each date in the same card, select its positions, and enter how many seedlings come from the seedbed.',
+        'In Plan draft, choose Transplant for a row area. Pick each date in the same card, select its positions, and enter how many seedlings come from the seedbed. For many plants at once, choose Select a range, then press the first plant and the last.',
         'Use Plan sowing if you still need to sow the home-grown seedlings. In Seedbed planning, add a manual sowing for a crop without a destination or add extra seeds as a buffer.',
         'Use an existing sowing to link several transplant dates to the same batch. When survival guidance is available, review the suggested extra seeds before scheduling a new batch.',
         'In Record done, confirm which positions you transplanted and how many seedlings came from the seedbed. Use Record loss or discard in Actual state → Seedbed for separate stock adjustments.',
@@ -158,7 +158,7 @@ export const englishGuide = {
       details: [
         'Choose Plan draft to review suggested work and add activities for the whole garden, a bed or an area. Give each activity its own date and review the recap and checklist.',
         'Choose Save draft changes to save unscheduled planner entries with the draft, for everyone in the garden. Choose Schedule activities to add reviewed work to Calendar.',
-        'Open an activity in Calendar to edit its date, notes or checklist, or cancel it. To change the arrangement it applies, return to Plan draft, choose Unplan, then review and schedule it again.',
+        'Open an activity in Calendar to edit its date, notes or checklist, or cancel it. To change the arrangement it applies, return to Plan draft, choose Move back to draft, then review and schedule it again.',
         'Checking off instructions saves progress. Once the work is finished, choose Record done, review the actual date and quantities where required, then confirm. Care and harvest log the work. Layout, planting and mulch apply their own scheduled changes.',
         'Use the draft picker to record an entire draft without scheduling.',
       ],
@@ -245,7 +245,7 @@ export const englishGuide = {
         'Sign in with email and password, or choose Create an account and follow any email confirmation prompt. Open Account to see the signed-in email or sign out.',
         'Choose English, Italiano or Use browser language under Interface language. This choice follows your account. The light or dark theme follows your device until you choose a theme.',
         'Use Ctrl/Cmd+Z to undo and Ctrl/Cmd+Shift+Z or Ctrl+Y to redo. Garden and bed editors keep up to 20 local edits each while open. A new edit clears redo.',
-        'With the drawing focused, use the arrow keys to select, Enter to open and Escape to deselect. Use Ctrl/Cmd+C and Ctrl/Cmd+V to copy and paste a selected bed or area. Areas can be pasted into another bed in the same garden if there is space. Delete or Backspace removes the selected bed in the garden editor.',
+        'With the drawing focused, use the arrow keys to select, Enter to open and Escape to deselect. Use Ctrl/Cmd+C and Ctrl/Cmd+V to copy and paste a selected bed or area. Areas can be pasted into another bed in the same garden if there is space. Delete or Backspace removes the selected bed in the garden editor. Among the plants of a transplant, the arrow keys move from one to the next.',
       ],
       keywords:
         'login signup email password logout settings translation Italian appearance dark light hotkeys keyboard undo redo copy paste',

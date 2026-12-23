@@ -360,7 +360,7 @@ test('one layout preparation date follows the earliest assigned transplant in th
   assert.match(preparation().textContent, /Preparation window · Apr 7.*12/);
   assert.equal(planDay(preparation(), date).getAttribute('aria-pressed'), 'true');
   await choosePlanDate(secondCrop(), '2026-04-22');
-  await act(async () => rowButton(secondCrop(), 'Unplan').click());
+  await act(async () => rowButton(secondCrop(), 'Move back to draft').click());
   await clearPlants(secondCrop());
   assert.equal(suggested(), undefined);
   assert.equal(planDay(preparation(), date).getAttribute('aria-pressed'), 'true');
@@ -447,7 +447,7 @@ test('window focus keeps the amendment amount and unit typed in the planner', as
 
 test('one amendment for an undated transplant and manual products stay in the preparation checklist', async (t) => {
   const { preparation, amendments, labelField, nearby } = await amendmentPlanner(t);
-  assert.equal(amendments().querySelectorAll('h5').length, 1);
+  assert.equal(amendments().querySelectorAll('h4').length, 1);
   assert.match(amendments().textContent, /Compost for Herbs · Area 1 · 1 m²/);
   assert.match(amendments().textContent, /feeding in the planting hole for Tomato/);
   assert.equal(labelField(amendments(), 'Total amount').value, '1200');
@@ -487,7 +487,7 @@ test('one amendment for an undated transplant and manual products stay in the pr
   assert.ok(scheduled.workItems.some((item) => item.text === edited && item.done));
   assert.ok(scheduled.workItems.some((item) => item.text.includes('Local blend')));
   const scheduledCard = document.getElementById(scheduled.id);
-  await act(async () => rowButton(scheduledCard, 'Unplan').click());
+  await act(async () => rowButton(scheduledCard, 'Move back to draft').click());
   assert.ok(item(edited));
   assert.ok(item('Local blend'));
   await act(async () => rowButton(preparation(), 'Record done').click());
@@ -506,7 +506,7 @@ test('Plan draft chooses establishment and plans only explicitly requested seedb
   await click('Plan draft');
   const cards = () => [...document.querySelectorAll('details[data-draft-activity-card]')];
   await act(async () => cards()[0].querySelector('summary').click());
-  await change(cards()[0].querySelector('select'), 'transplant');
+  await act(async () => rowButton(cards()[0], 'Transplant').click());
   const transplant = () => cards().find((card) => card.querySelector('summary').textContent.startsWith('Transplant'));
   assert.ok(transplant());
   if (!transplant().open) await act(async () => transplant().querySelector('summary').click());
@@ -569,9 +569,7 @@ test('one seedbed card saves equal batches for two transplant dates and can shar
     const suggested = rowButton(sowing(), 'Use suggested date');
     assert.ok(suggested);
     const dateLabel = suggested.textContent;
-    const suggestedDays = () => [
-      ...planCalendar(sowing()).querySelectorAll('button[aria-label*="Suggested sowing date"]'),
-    ];
+    const suggestedDays = () => [...planCalendar(sowing()).querySelectorAll('button[aria-label*="Suggested days"]')];
     assert.equal(suggestedDays().length, 1);
     const [day] = suggestedDays();
     assert.ok(dateLabel.includes(day.getAttribute('aria-label').split('. ')[0]));
@@ -697,18 +695,18 @@ test('deselecting the last draft plant removes that date from the calendar and s
   await act(async () => card().querySelector('summary').click());
   await choosePlanDate(card(), first);
   await act(async () => position().click());
-  assert.match(planDay(card(), first).textContent, /○ 1/);
+  assert.match(planDay(card(), first).textContent, /◐ 1/);
   await act(async () => position().click());
   await choosePlanDate(card(), second);
-  assert.doesNotMatch(planDay(card(), first).textContent, /○ 0/);
+  assert.doesNotMatch(planDay(card(), first).textContent, /◐ 0/);
   assert.equal(rowButton(card(), 'Schedule'), undefined);
   await act(async () => position().click());
   await click('Save draft changes');
   await click('Back to draft');
   await click('Plan draft');
   await act(async () => card().querySelector('summary').click());
-  assert.doesNotMatch(planDay(card(), first).textContent, /○/);
-  assert.match(planDay(card(), second).textContent, /○ 1/);
+  assert.doesNotMatch(planDay(card(), first).textContent, /◐/);
+  assert.match(planDay(card(), second).textContent, /◐ 1/);
   await submit();
   assert.deepEqual(
     f()
@@ -798,7 +796,7 @@ test('transplants for one mixed area have independent dates, actions and seedbed
     [[crops[0].id, '2026-05-04']],
   );
   assert.equal(planDay(cropB(), '2026-05-08').getAttribute('aria-pressed'), 'true');
-  assert.match(planDay(cropB(), '2026-05-08').textContent, /○/);
+  assert.match(planDay(cropB(), '2026-05-08').textContent, /◐/);
   await act(async () => rowButton(cropB(), 'Schedule').click());
   assert.deepEqual(
     f().activities.map((activity) => [activity.transplantBatch.cropKey, activity.plannedDate]),
@@ -807,9 +805,9 @@ test('transplants for one mixed area have independent dates, actions and seedbed
       [crops[1].id, '2026-05-08'],
     ],
   );
-  await act(async () => rowButton(cropA(), 'Unplan').click());
-  assert.match(planDay(cropA(), '2026-05-04').textContent, /○/);
-  assert.match(planDay(cropB(), '2026-05-08').textContent, /●/);
+  await act(async () => rowButton(cropA(), 'Move back to draft').click());
+  assert.match(planDay(cropA(), '2026-05-04').textContent, /◐/);
+  assert.match(planDay(cropB(), '2026-05-08').textContent, /◷/);
   assert.deepEqual(
     f().activities.map((activity) => activity.transplantBatch.cropKey),
     [crops[1].id],
@@ -948,7 +946,7 @@ test('a scheduled transplant whose area the draft can no longer lay out asks to 
   await click('Plan draft');
   const [card] = planCards('Transplant into a removed area');
   assert.match(card.textContent, /The rows of this area cannot be laid out\. Fix the area with Edit bed/);
-  assert.ok(rowButton(card, 'Unplan'));
+  assert.ok(rowButton(card, 'Move back to draft'));
 });
 
 test('in a plan opened for one transplant, clearing a saved transplant day takes it off the card', async (t) => {
@@ -962,7 +960,7 @@ test('in a plan opened for one transplant, clearing a saved transplant day takes
     const day = [...card().querySelectorAll('section[aria-label="Month calendar"] button')].find(
       (button) => !button.disabled && button.textContent.startsWith(String(Number(date.slice(8)))),
     );
-    return /○/.test(day.textContent);
+    return /◐/.test(day.textContent);
   };
   await act(async () => card().querySelector(':scope > summary').click());
   await choosePlanDate(card(), '2026-05-05');

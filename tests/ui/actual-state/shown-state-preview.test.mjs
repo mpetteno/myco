@@ -61,7 +61,7 @@ async function preview(shownState, props = {}) {
 
 test('the preview names the day and the title of a recorded entry', async () => {
   const shown = await preview({ kind: 'recorded', date: '2026-03-05', record: record() });
-  assert.equal(shown.querySelector('p').textContent, 'Read-only preview · 2026-03-05 · First layout');
+  assert.equal(shown.querySelector('p').textContent, 'Read-only preview · Mar 5, 2026 · First layout');
 });
 
 test('a day with no recorded state says so', async () => {
@@ -95,6 +95,14 @@ test('a planned transplant shows how many of its plants are home-grown and how m
   });
   const shown = await preview({ kind: 'planned', date: '2026-04-02', activity: planned });
   assert.match(shown.textContent, /1 home-grown · 2 purchased/);
+});
+
+test('the title of a planned transplant is as high as the title of completed work', async () => {
+  const transplantBatch = { cropKey: 'leek', source: 'external', positions: ['0:0:0'], seedbedCount: 0 };
+  const scope = { activityType: 'transplant', bedId: bed.id, areaId: 'rows' };
+  const planned = activity({ ...scope, plannedSnapshot: garden, transplantBatch });
+  const shown = await preview({ kind: 'planned', date: '2026-04-02', activity: planned });
+  assert.equal(shown.querySelector('h2')?.textContent, 'Transplant positions');
 });
 
 test('a recorded transplant says its positions are the planned arrangement, as Actual state does', async () => {
@@ -139,4 +147,11 @@ test('a seedbed entry of the garden shown reads no seedbed of its own', async ()
   const shown = document.querySelector('section[aria-label="Read-only preview"]');
   assert.match(shown.textContent, /Leek/);
   assert.equal(globalThis.__fixture.seedbedReads, undefined);
+});
+
+test('completed work of a bed that is gone names the bed as removed', async () => {
+  const done = activity({ bedId: 'gone', status: 'completed', completedDate: '2026-04-02' });
+  const shown = await preview({ kind: 'work', date: '2026-04-02', activity: done });
+  assert.match(shown.textContent, /Removed bed/);
+  assert.doesNotMatch(shown.textContent, /Whole garden/);
 });

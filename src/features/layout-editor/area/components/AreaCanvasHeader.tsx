@@ -3,6 +3,7 @@ import type { PatternRowArea, PlanArea } from '@/domain/layout/areaPlan';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import { AreaCanvasInfo } from '@/features/layout-editor/planting/components/AreaCanvasInfo';
 import { useI18n } from '@/shared/i18n/I18nProvider';
+import { formatSize } from '@/shared/units/length';
 
 type Props = {
   row: PatternRowArea | undefined;
@@ -12,7 +13,7 @@ type Props = {
 };
 
 export function AreaCanvasHeader({ row, index, measurements, selected }: Props) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const display = useCatalogueText();
   if (row)
     return (
@@ -28,7 +29,7 @@ export function AreaCanvasHeader({ row, index, measurements, selected }: Props) 
       <p className="truncate font-medium">{selected ? display.area(selected, t) : t('editor.selectArea')}</p>
       <p className="h-4 truncate text-xs text-stone-600 dark:text-stone-400">
         {selected
-          ? `${selected.widthCm} × ${selected.lengthCm} cm · ${selected.kind === 'broadcast' ? t('editor.broadcast') : t('editor.unplanted')}${selected.purpose === 'green_manure' ? ` · ${t('editor.greenManure')}` : ''}`
+          ? `${formatSize(selected, locale)} · ${selected.kind === 'broadcast' ? t('editor.broadcast') : t('editor.unplanted')}${selected.purpose === 'green_manure' ? ` · ${t('editor.greenManure')}` : ''}`
           : t('editor.canvasHelp')}
       </p>
     </div>

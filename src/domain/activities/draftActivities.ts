@@ -154,6 +154,7 @@ export function relatedActivity(activity: Activity): RelatedActivity {
     title: activity.title,
     type: activity.activityType,
     bedId: activity.bedId,
+    bedName: activity.bedName,
     areaId: activity.areaId,
     status: activity.status,
     date: activity.plannedDate,

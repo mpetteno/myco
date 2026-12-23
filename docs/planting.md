@@ -193,7 +193,8 @@ appears in text above the drawing and in area controls. These are advisory:
 compressed rows remain applicable while margins and the physical grid fit.
 
 The measurements use the saved type/family reference selected for the plan.
-The **Reset** button beside Number of rows restores the two-row default. The
+The **Automatic** button beside Number of rows lets the row distance decide how
+many fit; pressing it again, or typing a number, fixes the number. The
 **Reset** beside Between plants in a row restores that field’s saved catalogue
 recommendation; it is disabled if no recommendation was saved. Each reset leaves
 the other field unchanged. Selecting a crop captures its current catalogue

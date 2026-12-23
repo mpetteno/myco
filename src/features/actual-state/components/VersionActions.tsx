@@ -1,9 +1,11 @@
 import type { ChangeAction } from '@/features/actual-state/types/gardenChange';
 import { shownScene } from '@/features/actual-state/utils/shownState';
 import type { ShownState } from '@/features/actual-state/utils/shownState';
+import { activityPlaceLabel } from '@/features/calendar/utils/activityPlace';
 import { GreenManureCutAdvice } from '@/features/planning/components/work/GreenManureCutAdvice';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
+import { formatDay } from '@/shared/units/days';
 
 export type SelectionAction = ChangeAction | 'startCorrection';
 
@@ -25,20 +27,19 @@ type Props = {
 
 /** What can be done with the record or planned activity selected. */
 export function VersionActions({ shownState, variant, busy, canEditLayout, onAction }: Props) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const activity = shownState.kind === 'planned' ? shownState.activity : undefined;
   const compact = variant === 'phone';
   return (
     <div className="space-y-2">
       {variant === 'calendar' && shownState.kind === 'recorded' && (
         <p className="text-sm break-words">
-          {t('workspace.effective', { date: shownState.record.date })} · {shownState.record.title}
+          {t('workspace.effective', { date: formatDay(shownState.record.date, locale) })} · {shownState.record.title}
         </p>
       )}
       {(variant === 'calendar' || variant === 'sheet') && activity && (
         <p className="text-sm break-words">
-          {activity.title} · {t('workspace.versionScope', { name: activity.bedName ?? t('activity.wholeGarden') })}
-          {activity.areaNumber && ` · ${t('editor.areaNumber', { number: activity.areaNumber })}`}
+          {activity.title} · {t('workspace.versionScope', { name: activityPlaceLabel(activity, t) })}
         </p>
       )}
       {!compact && activity?.status === 'planned' && activity.greenManureCut && (

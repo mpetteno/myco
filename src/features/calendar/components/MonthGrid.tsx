@@ -11,14 +11,16 @@ type Props = {
   disabled?: boolean;
   /** Shorter days and a short month name, for a grid in a panel or a card. */
   compact?: boolean;
+  /** The grid is in a section with a title of its own: the month's name is a heading one level lower. */
+  inSection?: boolean;
   /** A header (`MonthSteps` or `RecordSteps`), the days (`MonthDays`), then the legend the screen wants. */
   children: ReactNode;
 };
 
 /** The frame of a month grid. The parts inside it read the month and how the grid behaves from it. */
-export function MonthGrid({ month, minDay, disabled = false, compact = false, children }: Props) {
+export function MonthGrid({ month, minDay, disabled = false, compact = false, inSection = false, children }: Props) {
   const { t } = useI18n();
-  const grid: MonthGridDisplay = { month, minDay, disabled, compact };
+  const grid: MonthGridDisplay = { month, minDay, disabled, compact, inSection };
   return (
     <section
       aria-label={t('calendar.month')}

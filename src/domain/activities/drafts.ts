@@ -32,6 +32,12 @@ export type DraftSource = {
   readonly garden: SavedGarden;
 };
 
+/** The source of `draft` as it was loaded or saved, for the planner: the garden with the draft's design. */
+export function savedDraftSource(draft: GardenDraft, garden: SavedGarden): DraftSource {
+  const { id, title, version, document } = draft;
+  return { draftId: id, title, version, garden: { ...garden, ...document, version } };
+}
+
 /**
  * A draft loaded or saved alone, with what the list knew of its creator: the database sends the
  * creator fields only with the list, so a draft replacing its list entry keeps them from it.

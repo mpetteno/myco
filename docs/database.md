@@ -205,7 +205,11 @@ rows and 5 MB, and answers 23514; a row's date and title may still be empty.
 The planner reads the list with the draft's review when it opens and saves it
 whole at the list's version: another tab or member's save since answers
 40001, and so does a draft saved elsewhere since, as `private.draft_scene`
-refuses it. The planner tells the two apart by reading the list's version.
+refuses it. The planner answers both with **Reload plan**.
+
+`schedule_garden_activities` schedules all the rows of a request or none. The
+error of a refused row carries its place in the request as its detail
+(`activity 2`), which the planner turns into the activity's name.
 
 ### Safe retries and conflicts
 

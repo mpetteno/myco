@@ -10,6 +10,7 @@ import { actualStateWork } from '@/features/actual-state/utils/actualStateFocus'
 import { shownScene, shownStateKey } from '@/features/actual-state/utils/shownState';
 import type { ShownState } from '@/features/actual-state/utils/shownState';
 import { useI18n } from '@/shared/i18n/I18nProvider';
+import { formatDay } from '@/shared/units/days';
 
 import { PlantOutcomeDetails } from './PlantOutcomeDetails';
 import { PreviewGarden } from './PreviewGarden';
@@ -26,7 +27,7 @@ type Props = {
 
 /** A read-only preview of one day shown. */
 export function ShownStatePreview({ shownState, bedId, seedbedEvents }: Props) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const scene = shownScene(shownState);
   // Any shown state's activity, a seedbed record's or a work's too; the focus's activity is only a planned or recorded one's.
   const activity = shownState.kind === 'empty' ? undefined : shownState.activity;
@@ -42,7 +43,7 @@ export function ShownStatePreview({ shownState, bedId, seedbedEvents }: Props) {
         title={title}
       >
         {t('workspace.preview')} ·{' '}
-        {outcome && shownState.kind === 'recorded' ? shownState.record.date : shownState.date}
+        {formatDay(outcome && shownState.kind === 'recorded' ? shownState.record.date : shownState.date, locale)}
         {title && ` · ${title}`}
       </p>
       {outcome && (

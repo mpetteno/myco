@@ -35,7 +35,6 @@ export function openedPlan(opening: PlanOpening): PlanModel {
   return {
     ...opening,
     seedbedChanges: new Map(),
-    editedRows: opening.savedRows,
     saved: false,
     unplannedTitle: '',
     invalidRows: new Set(),

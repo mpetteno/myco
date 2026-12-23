@@ -13,6 +13,8 @@ export type MonthGridDisplay = {
   readonly disabled: boolean;
   /** Shorter days and a short month name, for a grid in a panel or a card. */
   readonly compact: boolean;
+  /** The month's name is an h3, under the section's h2; an h2 otherwise. */
+  readonly inSection: boolean;
 };
 
 export const MonthGridContext = createContext<MonthGridDisplay | null>(null);

@@ -6,6 +6,7 @@ import { dayStatusLabel } from '@/features/planning/utils/transplantDayStatus';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { detailCard } from '@/shared/ui/classNames';
+import { Hint } from '@/shared/ui/Hint';
 
 type Props = {
   entry: TransplantDay;
@@ -34,6 +35,7 @@ export function TransplantOccurrence({ entry, editing, commitDisabled, actions, 
           transplantSourceCounts(entry.batch, entry.completedCount, entry.completedSeedbedCount),
         )}
       </p>
+      {open && <Hint>{t('planning.scheduledHelp')}</Hint>}
       {open && (
         <div className="flex flex-wrap gap-2">
           <Button

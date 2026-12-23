@@ -73,7 +73,7 @@ linked explicitly.
 Plan uses chosen, scheduled, or recorded transplant dates to suggest dates for
 the seedbed batches supplying those transplants. In the transplant calendar,
 assign plants to a date to make it part of the plan. The seedbed calendar
-highlights the selected batch’s suggested sowing date in amber.
+highlights the selected batch’s suggested sowing date with a thick border.
 A sowing date can trigger a readiness warning for transplanting. Changing the
 outdoor date updates linked calendars and flags dates that fall outside the
 new recommendation. You can still choose a date manually.
@@ -90,13 +90,14 @@ when a suggestion is available. You can also choose the date manually.
 Confirm activities separately with **Schedule** or together with **Schedule activities**.
 
 Plan adds activities automatically from draft editor changes. Use **Add
-activity** to enter work manually. **Remove from schedule** stages an activity
+activity** to enter work manually. **Remove from draft** stages an activity
 removal. Undo it before saving, or choose **Save draft changes** to apply it.
 Removing the activity for an existing bed move restores its recorded position.
 Removing the activity for a newly added bed deletes the bed. Changes to
 planting and mulch revert to the corresponding recorded values.
 
-Removing a manual sowing takes its seeds out of the draft seedbed. The crop can
+Removing a manual sowing takes its seeds out of the draft seedbed. In **Seedbed
+planning** it asks first, as it is saved at once. The crop can
 still be transplanted using available seedlings. Plan lists the crops and the
 seeds to remove. Undo the removal or choose **Save draft changes** to update the
 draft seedbed. Review the refreshed activities before scheduling.

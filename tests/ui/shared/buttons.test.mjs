@@ -117,3 +117,31 @@ test('a status line is a polite status, and an alert by one prop', async () => {
   assert.equal(document.querySelector('p').getAttribute('role'), 'status');
   assert.equal(document.querySelector('p').textContent, '');
 });
+
+test('a button that opens a panel says it is expanded, not that it is pressed', async () => {
+  await render(h(Button, { open: true }, 'Summary'));
+  assert.equal(button().getAttribute('aria-expanded'), 'true');
+  assert.equal(button().hasAttribute('aria-pressed'), false);
+  await render(h(Button, { open: false }, 'Summary'));
+  assert.equal(button().getAttribute('aria-expanded'), 'false');
+});
+
+test('a button looks on while its panel is open or its choice is on, and only then', async () => {
+  const { CanvasControl } = await loadModule('src/features/canvas/components/CanvasControl.tsx', 'control', external);
+  for (const [name, element] of [
+    ['Button', (props) => h(Button, props, 'Summary')],
+    ['CanvasControl', (props) => h(CanvasControl, { icon: 'more', label: 'Summary', ...props })],
+  ]) {
+    const pressed = name === 'Button' ? 'aria-pressed' : 'pressed';
+    for (const [props, on] of [
+      [{ open: true }, true],
+      [{ [pressed]: true }, true],
+      [{ open: false }, false],
+      [{ [pressed]: false }, false],
+      [{}, false],
+    ]) {
+      await render(element(props));
+      assert.equal(button().hasAttribute('data-active'), on, `${name} ${JSON.stringify(props)}`);
+    }
+  }
+});

@@ -18,9 +18,11 @@ type Waiting = { readonly id: string; readonly before?: readonly unknown[] };
 export function usePlannerFocus(plan: PlanViewed): PlannerFocus {
   const { showSowing, showTransplantDay, initialFocus, savedRows, editedRows: rows, review, recording } = plan;
   const now = [rows, review.related, recording];
-  const [waiting, setWaiting] = useState<Waiting | undefined>(() =>
-    initialFocus && savedRows[0] ? { id: savedRows[0].id } : undefined,
-  );
+  const [waiting, setWaiting] = useState<Waiting | undefined>(() => {
+    // A plan read again opens on the first row that kept what was typed in it.
+    const first = rows.find((row) => !savedRows.includes(row)) ?? (initialFocus ? savedRows[0] : undefined);
+    return first && { id: first.id };
+  });
   // A new object for each opening, so the same element is focused again.
   const [focused, setFocused] = useState<{ readonly id: string }>();
   if (waiting && (!waiting.before || waiting.before.some((value, index) => value !== now[index]))) {

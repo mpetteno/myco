@@ -4,7 +4,7 @@
  * a date takes the suggested day when one is given.
  */
 
-import type { ActivityReview } from '@/domain/activities/activityProposals';
+import type { ActivityReview, WorkPlace } from '@/domain/activities/activityProposals';
 import { scopeLabel } from '@/domain/activities/activityProposals';
 import { itemDetails, itemProposal } from '@/domain/activities/draftActivities';
 import type { PlanItem } from '@/domain/activities/draftActivities';
@@ -26,15 +26,19 @@ export function planCalendarEntry(
   suggestedDate?: string,
 ): DraftCalendarEntry {
   const activity = itemProposal(item);
-  const scoped = (bedId?: string, areaId?: string) => scopeLabel(garden, base, { bedId, areaId }, t);
+  const scoped = (place: WorkPlace) => scopeLabel(garden, base, place, t);
   const sources =
     activity.type === 'seedbed_sowing' ? (activity.seedbedLines?.flatMap((line) => line.sources) ?? []) : [];
   const beds = sources.length
-    ? sources.map((source) => scoped(source.bedId))
-    : [activity.type === 'seedbed_sowing' ? t('seedbed.title') : scoped(activity.bedId)];
+    ? sources.map(({ bedId }) => scoped({ bedId }))
+    : [
+        activity.type === 'seedbed_sowing'
+          ? t('seedbed.title')
+          : scoped({ bedId: activity.bedId, bedName: activity.bedName }),
+      ];
   const scopes = sources.length
-    ? sources.map((source) => scoped(source.bedId, source.areaId))
-    : [activity.type === 'seedbed_sowing' ? t('seedbed.title') : scoped(activity.bedId, activity.areaId)];
+    ? sources.map(({ bedId, areaId }) => scoped({ bedId, areaId }))
+    : [activity.type === 'seedbed_sowing' ? t('seedbed.title') : scoped(activity)];
   const common = {
     id: item.id,
     activityId: item.id,

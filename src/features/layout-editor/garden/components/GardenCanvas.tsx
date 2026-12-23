@@ -19,11 +19,12 @@ import {
   useGardenCropColors,
 } from '@/features/layout-editor/planting/hooks/CropColorIndexContext';
 import { useElementSize } from '@/shared/hooks/useElementSize';
-import type { Message, Translator } from '@/shared/i18n/i18n';
+import type { I18n, Message } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { canvasPalette } from '@/shared/theme/canvasPalette';
 import { useDarkMode } from '@/shared/theme/useTheme';
 import { useScopedId } from '@/shared/ui/FieldScope';
+import { formatSides } from '@/shared/units/length';
 
 import { GardenDimensionGuides } from './GardenDimensionGuides';
 
@@ -89,7 +90,7 @@ export function GardenCanvas({
   const { onMoveBed, onResizeBed, onResizeBlocked, onMoveComposter, onEditBed } = handlers;
   const { readOnly = false, allowReadOnlyOpen = false, allowReadOnlyComposterMove = false } = mode;
   const { showDimensions = false, resizing = false, correctionBedId } = mode;
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const cropColors = useGardenCropColors(beds);
   const { ref, sizePx } = useElementSize();
   const dark = useDarkMode();
@@ -112,7 +113,7 @@ export function GardenCanvas({
   const locked = readOnly || panning || gesturing;
   const canMoveComposter =
     !!onMoveComposter && !correctionBedId && !panning && !gesturing && (!readOnly || allowReadOnlyComposterMove);
-  const description = canvasDescription(t, { dimensions, beds, selected, readOnly });
+  const description = canvasDescription({ t, locale }, { dimensions, beds, selected, readOnly });
   const canOpen = (bed: Bed) => (!readOnly || allowReadOnlyOpen) && (!correctionBedId || correctionBedId === bed.id);
 
   return (
@@ -226,7 +227,7 @@ export function GardenCanvas({
 }
 
 function canvasDescription(
-  t: Translator,
+  { t, locale }: I18n,
   {
     dimensions,
     beds,
@@ -240,13 +241,9 @@ function canvasDescription(
   },
 ): string {
   return t(readOnly ? 'editor.canvasGardenReadOnly' : 'editor.canvasGarden', {
-    width: dimensions.widthCm,
-    length: dimensions.lengthCm,
+    ...formatSides(dimensions, locale),
     count: beds.length,
-    beds: t(beds.length === 1 ? 'editor.bedSingular' : 'editor.bedPlural'),
-    selected: selected
-      ? t('editor.canvasSelectedBed', { name: selected.name, width: selected.widthCm, length: selected.lengthCm })
-      : '',
+    selected: selected ? t('editor.canvasSelectedBed', { name: selected.name, ...formatSides(selected, locale) }) : '',
   });
 }
 

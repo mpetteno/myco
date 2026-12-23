@@ -72,7 +72,7 @@ test('a deselection leaves the area’s fields for the summary, which follows th
 });
 
 test('an added area opens its fields; Back to bed and Close on a phone close them', () => {
-  const added = play(model.startBedPanel(false), { type: 'areaAdded' });
+  const added = play(model.startBedPanel(false), { type: 'fieldsOpened' });
   assert.deepEqual(added, { tool: 'area', shown: 'open', adviceView: 'upcoming' });
   const view = model.bedPanelView(added, selectedOn(phone));
   assert.equal(view.editingArea, true);

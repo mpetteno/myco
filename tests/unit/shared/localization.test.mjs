@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { after, test } from 'node:test';
 
 import { cleanupModules, loadModule } from '../../support/loader.mjs';
+import { readSource, sourceFiles } from '../../support/source-tree.mjs';
 
 const module = await loadModule('tests/unit/shared/localization-modules.ts', 'i18n', {
   external: ['react', 'react/jsx-runtime'],
@@ -67,4 +68,54 @@ test('one word for each idea on screen, in both languages', () => {
     module.messageTables.it['editor.summary'],
     'the phone tab and the summary panel have a word each',
   );
+});
+
+test('one thing is counted in the singular, any other number in the plural', () => {
+  const en = module.createI18n('en').t,
+    it = module.createI18n('it').t;
+  assert.equal(en('editor.plants', { count: 1 }), '1 plant');
+  assert.equal(en('editor.plants', { count: 0 }), '0 plants');
+  assert.equal(en('editor.plants', { count: 2 }), '2 plants');
+  assert.equal(it('editor.plants', { count: 1 }), '1 pianta');
+  assert.equal(it('editor.plants', { count: 2 }), '2 piante');
+  assert.equal(en('editor.rows', { count: 1 }), '1 row');
+  assert.equal(it('editor.rows', { count: 1 }), '1 fila');
+  assert.equal(en('editor.areaPlantCount', { plants: 1, rows: 1 }), '1 plant in 1 row');
+  assert.equal(en('editor.mulchRecap', { areas: 1, layers: 2 }), 'Mulch: 1 area · 2 layers.');
+  assert.equal(it('editor.mulchRecap', { areas: 1, layers: 1 }), 'Pacciamatura: 1 area · 1 strato.');
+  assert.equal(en('calendar.dayActivities', { date: 'Dec 23, 2026', count: 1 }), 'Dec 23, 2026, 1 activity');
+  assert.equal(en('seedbed.total', { count: 1 }), '1 seed to sow');
+  assert.equal(it('seedbed.total', { count: 1 }), '1 seme da seminare');
+});
+
+test("a number in a message is written the reader's way", () => {
+  assert.equal(module.createI18n('en').t('editor.plants', { count: 12500 }), '12,500 plants');
+  assert.equal(module.createI18n('it').t('editor.plants', { count: 12500 }), '12.500 piante');
+  assert.equal(module.createI18n('it').t('editor.savedMinimum', { minimum: 12.5 }).includes('12,5 cm'), true);
+});
+
+test('a measure in a message keeps the decimals it has', () => {
+  assert.equal(
+    module.createI18n('en').t('catalogue.totalPercentage', { value: 99.9999 }).startsWith('Total: 99.9999%'),
+    true,
+  );
+  assert.equal(module.createI18n('it').t('catalogue.totalPercentage', { value: 99.9999 }).includes('99,9999%'), true);
+});
+
+test('a count goes to its message as a number, which chooses the word', () => {
+  const counted = Object.entries(module.messageTables.en).flatMap(([key, text]) =>
+    [...text.matchAll(/\{(\w+):[^}]*\|/g)].map(([, name]) => ({ key, name })),
+  );
+  assert.ok(counted.length > 10);
+  const written = sourceFiles('src').flatMap((path) => {
+    const source = readSource(path);
+    return counted
+      .filter(({ key, name }) =>
+        new RegExp(
+          `'${key.replace('.', '\\.')}', \\{[^}]*\\b${name}: [^,}]*(format\\w*|toString|String|toLocaleString)\\(`,
+        ).test(source),
+      )
+      .map(({ key }) => `${path}: ${key}`);
+  });
+  assert.deepEqual(written, []);
 });

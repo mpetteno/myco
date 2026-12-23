@@ -1,14 +1,14 @@
 import type { PlanStatusPart } from '@/features/planning/types/draftPlanScreen';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
-import { ErrorText } from '@/shared/ui/ErrorText';
 
+import { PlanError } from './PlanError';
 import { PlantingRemovalReview } from './PlantingRemovalReview';
 
 /** What the last change of a plan draft left to say: removals to save, the outcome, and a refresh to retry. */
 export function DraftPlanStatus({ status }: { status: PlanStatusPart }) {
   const { t } = useI18n();
-  const { stagedRemovals, hasRemovals, pendingRefresh, reviewRefreshNeeded, busy, error } = status;
+  const { stagedRemovals, hasRemovals, pendingRefresh, reviewRefreshNeeded, busy, error, reload } = status;
   return (
     <>
       {hasRemovals && (
@@ -23,7 +23,7 @@ export function DraftPlanStatus({ status }: { status: PlanStatusPart }) {
           onSave={() => void status.savePlan()}
         />
       )}
-      {error && (hasRemovals || pendingRefresh) && <ErrorText role="alert">{error}</ErrorText>}
+      {error && (hasRemovals || pendingRefresh) && <PlanError error={error} busy={busy} reload={reload} />}
       {status.saved && !pendingRefresh && !hasRemovals && (
         <p role="status" className="text-sm">
           {t('planning.removalSaved')}
@@ -39,7 +39,7 @@ export function DraftPlanStatus({ status }: { status: PlanStatusPart }) {
           {t('planning.activityUnplanned', { activity: status.unplannedTitle })}
         </p>
       )}
-      {pendingRefresh && (
+      {pendingRefresh && !reload && (
         <div className="inline-block">
           <Button
             type="button"
@@ -47,18 +47,11 @@ export function DraftPlanStatus({ status }: { status: PlanStatusPart }) {
             disabled={busy}
             onClick={() => void status.run(() => status.refreshSavedPlan(pendingRefresh))}
           >
-            {t('calendar.refresh')}
+            {t('planning.refresh')}
           </Button>
         </div>
       )}
-      {status.reload && (
-        <div className="inline-block">
-          <Button type="button" variant="secondary" disabled={busy} onClick={status.reload}>
-            {t('planning.reloadPlan')}
-          </Button>
-        </div>
-      )}
-      {reviewRefreshNeeded && (
+      {reviewRefreshNeeded && !reload && (
         <Button
           type="button"
           width="auto"
@@ -69,7 +62,7 @@ export function DraftPlanStatus({ status }: { status: PlanStatusPart }) {
             void status.refreshAfterRecording();
           }}
         >
-          {t('calendar.refresh')}
+          {t('planning.refresh')}
         </Button>
       )}
     </>

@@ -5,6 +5,7 @@ import type { BedPageBack } from '@/features/layout-editor/bed/hooks/useBedPage'
 import type { EditorHeaderRenderer } from '@/features/layout-editor/garden/types/editorHeader';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { EditHistoryActions } from '@/shared/ui/EditHistoryActions';
+import { formatSize } from '@/shared/units/length';
 
 type BedEditorHeaderProps = {
   bed: Bed;
@@ -30,10 +31,10 @@ export function BedEditorHeader({
   leaving,
   history,
 }: BedEditorHeaderProps) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   return renderHeader({
     title: bed.name,
-    subtitle: `${bed.widthCm} × ${bed.lengthCm} cm · ${t('editor.plants', { count: plantCount })}`,
+    subtitle: `${formatSize(bed, locale)} · ${t('editor.plants', { count: plantCount })}`,
     status:
       status.state === 'error' ? (
         <span role="alert" className="text-xs text-red-700 dark:text-red-400">

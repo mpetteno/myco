@@ -5,6 +5,7 @@ import type {
 } from '@/features/catalogue/plants/types/relationshipListContext';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
+import { Hint } from '@/shared/ui/Hint';
 import { SelectField } from '@/shared/ui/SelectField';
 
 import { RelationshipEntry } from './RelationshipEntry';
@@ -19,11 +20,11 @@ type Props = {
 };
 
 export function RelationshipGroup({ context, group, other, rows, automaticTarget }: Props) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const { table, linkChoices, editable, pending, name } = context;
   const selected = rows
     .filter((row) => !row.removed && row.values.relationship === group.value)
-    .sort((a, b) => name(a.values.target).localeCompare(name(b.values.target)));
+    .sort((a, b) => name(a.values.target).localeCompare(name(b.values.target), locale));
   const removed = rows.filter((row) => row.removed && row.values.relationship === group.value);
   const automaticInGroup = automaticTarget !== undefined;
   const choices = linkChoices.filter(
@@ -38,14 +39,16 @@ export function RelationshipGroup({ context, group, other, rows, automaticTarget
     >
       <h5 id={`${groupId}-heading`} className="flex items-center justify-between gap-2 text-sm font-semibold">
         <span>{group.label}</span>
-        <span className="text-xs font-normal text-stone-500">{selected.length + Number(automaticInGroup)}</span>
+        <span className="text-xs font-normal text-stone-600 dark:text-stone-400">
+          {selected.length + Number(automaticInGroup)}
+        </span>
       </h5>
       {selected.length || automaticInGroup ? (
         <ul className="space-y-2">
           {automaticInGroup && (
             <li className="min-w-0 space-y-1 rounded-lg bg-stone-50 px-3 py-2 text-sm dark:bg-stone-950">
               <span className="block break-words">{name(automaticTarget)}</span>
-              <span className="block text-xs text-stone-500 dark:text-stone-400">{t('catalogue.automatic')}</span>
+              <span className="block text-xs text-stone-600 dark:text-stone-400">{t('catalogue.automatic')}</span>
             </li>
           )}
           {selected.map((row) => (
@@ -53,14 +56,14 @@ export function RelationshipGroup({ context, group, other, rows, automaticTarget
           ))}
         </ul>
       ) : (
-        <p className="text-sm text-stone-500 dark:text-stone-400">{t('catalogue.noLinkedPlants')}</p>
+        <Hint size="sm">{t('catalogue.noLinkedPlants')}</Hint>
       )}
       {removed.length > 0 && (
         <ul className="space-y-1">
           {removed.map((row) => (
             <li
               key={row.key}
-              className="flex items-center justify-between gap-2 text-sm text-stone-500 dark:text-stone-400"
+              className="flex items-center justify-between gap-2 text-sm text-stone-600 dark:text-stone-400"
             >
               <span className="break-words line-through">{name(row.values.target)}</span>
               <Button

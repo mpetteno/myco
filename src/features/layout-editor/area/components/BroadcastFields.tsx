@@ -3,10 +3,12 @@ import type { BroadcastArea } from '@/domain/layout/areaPlan';
 import { cropSelectionKey } from '@/domain/layout/cropSnapshot';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import { CropCultivarFields } from '@/features/catalogue/plants/components/CropCultivarFields';
+import { useFieldReasons } from '@/features/layout-editor/area/hooks/useFieldReasons';
 import type { BedCatalogues, BedPlanActions } from '@/features/layout-editor/bed/hooks/useBedEditor';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { ErrorText } from '@/shared/ui/ErrorText';
 import { keyedByText } from '@/shared/ui/listKeys';
+import { LiveNumberField } from '@/shared/ui/LiveNumberField';
 import { NumberField } from '@/shared/ui/NumberField';
 import { SMALLEST_POSITIVE_AMOUNT } from '@/shared/ui/numberInput';
 import { SelectField } from '@/shared/ui/SelectField';
@@ -23,6 +25,7 @@ export function BroadcastFields({
 }) {
   const { t, locale } = useI18n();
   const display = useCatalogueText();
+  const error = useFieldReasons(area);
   const { catalogue, mixtures } = catalogues;
   const savedMixture =
     area.purpose === 'green_manure' && area.sowing.kind === 'mixture' ? area.sowing.mixture : undefined;
@@ -41,6 +44,7 @@ export function BroadcastFields({
           catalogue={catalogue}
           crop={area.sowing.kind === 'crop' ? area.sowing.crop : undefined}
           onCrop={act.chooseCrop}
+          error={error('crop')}
         />
       )}
       {savedMixture && (
@@ -48,6 +52,7 @@ export function BroadcastFields({
           id="seed-mixture"
           label={t('editor.seedMixture')}
           value={savedMixture.id}
+          error={error('mixture')}
           onChange={(event) => act.chooseMixture(event.target.value)}
         >
           {!savedMixture.id && (
@@ -80,7 +85,7 @@ export function BroadcastFields({
       {savedMixture && !savedMixture.id && !catalogues.loading && !mixtures.length && (
         <ErrorText role="alert">{t('editor.noMixtures')}</ErrorText>
       )}
-      <NumberField
+      <LiveNumberField
         id="broadcast-density"
         label={t('editor.sowingDensity')}
         unit="g/m²"
@@ -89,6 +94,7 @@ export function BroadcastFields({
         step="any"
         required
         value={area.density || ''}
+        error={error('density')}
         onChange={(event) => act.updateArea(area.id, { density: Number(event.target.value) })}
       />
       {quantity && (
@@ -108,7 +114,7 @@ export function BroadcastFields({
                   <NumberField
                     key={key}
                     id={`broadcast-component-${index}`}
-                    label={`${display.crop(component.crop)} · ${component.percentage}%`}
+                    label={`${display.crop(component.crop)} · ${component.percentage.toLocaleString(locale, { maximumFractionDigits: 6 })}%`}
                     unit="g"
                     readOnly
                     value={Math.round(quantity.components[index].grams)}

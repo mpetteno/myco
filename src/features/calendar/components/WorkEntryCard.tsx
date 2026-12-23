@@ -5,7 +5,8 @@ import { ActivityWorkPreview } from '@/features/calendar/components/ActivityWork
 import { activityPlaceLabel } from '@/features/calendar/utils/activityPlace';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
-import { faintText, warningText } from '@/shared/ui/classNames';
+import { faintText, warningText, mutedText } from '@/shared/ui/classNames';
+import { formatDay } from '@/shared/units/days';
 
 type Props = {
   entry: CalendarEntry;
@@ -20,16 +21,17 @@ const statusClasses = {
   overdue: 'text-red-700 dark:text-red-300',
   completed: 'text-green-800 dark:text-green-300',
   planned: warningText,
-  cancelled: 'text-stone-500',
+  cancelled: mutedText,
 } satisfies Record<WorkStatus, string>;
 
 export function WorkEntryCard({ entry, gardenName, loading, disabled, onOpen }: Props) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   return (
     <li className="min-w-0 space-y-2 rounded-xl border border-stone-200 bg-white p-3 text-sm dark:border-stone-700 dark:bg-stone-900">
       <h3 className="font-semibold break-words">{entry.title}</h3>
       <p className={`font-medium ${statusClasses[entry.status]}`}>
-        {t(workStatusLabels[entry.status])} · {entry.date} · {t(activityTypeLabels[entry.activityType])}
+        {t(workStatusLabels[entry.status])} · {formatDay(entry.date, locale)} ·{' '}
+        {t(activityTypeLabels[entry.activityType])}
         {(entry.record?.version ?? 0) > 1 && ` · ${t('calendar.corrected')}`}
       </p>
       <p className="break-words">
@@ -37,7 +39,7 @@ export function WorkEntryCard({ entry, gardenName, loading, disabled, onOpen }: 
         {activityPlaceLabel({ bedName: entry.bedName, bedId: entry.bedId, areaNumber: entry.activity?.areaNumber }, t)}
       </p>
       {entry.status === 'completed' && entry.plannedDate && (
-        <p className={faintText}>{t('calendar.plannedFor', { date: entry.plannedDate })}</p>
+        <p className={faintText}>{t('calendar.plannedFor', { date: formatDay(entry.plannedDate, locale) })}</p>
       )}
       {entry.notes && <p className="break-words whitespace-pre-wrap">{entry.notes}</p>}
       {entry.activity && <ActivityWorkPreview work={entry.activity} />}

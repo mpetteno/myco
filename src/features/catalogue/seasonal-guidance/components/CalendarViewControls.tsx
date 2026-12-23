@@ -19,7 +19,7 @@ export function CalendarViewControls({ filters, onChange }: Props) {
   const setMonth = (value: number) => onChange({ month: value });
   return (
     <>
-      <div className="grid grid-cols-2 gap-2" aria-label={t('seasonal.view')}>
+      <div role="group" className="grid grid-cols-2 gap-2" aria-label={t('seasonal.view')}>
         <Button variant={annual ? 'secondary' : 'primary'} aria-pressed={!annual} onClick={() => setAnnual(false)}>
           {t('seasonal.monthly')}
         </Button>

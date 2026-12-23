@@ -5,6 +5,8 @@ import { usePlannerActions, usePlannerView } from '@/features/planning/hooks/pla
 import type { TranslationKey } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
+import { Hint } from '@/shared/ui/Hint';
+import { formatDay } from '@/shared/units/days';
 
 // The badge of an activity that is no longer a draft.
 const statusKeys = {
@@ -15,12 +17,13 @@ const statusKeys = {
 
 /** One activity of the plan: its form while it is a draft, a summary once it is scheduled, done or cancelled. */
 export function PlanItemCard({ item }: { item: PlanItem }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const { disabled, hasRemovals, unplanDisabled, needsDraftSave, relatedById, cancelledCuts, sowingDateForCut } =
     usePlannerView();
   const { planCutAgain, openRecordDialogForActivity, unplan } = usePlannerActions();
   if (item.kind === 'draft') return <DraftRow row={item.row} />;
   const { activity, kind } = item;
+  const day = activity.completedDate ?? activity.date;
   const cut = activity.greenManureCut;
   const waitingForSowing = cut && relatedById.get(cut.sowingId)?.status !== 'completed';
   return (
@@ -32,14 +35,13 @@ export function PlanItemCard({ item }: { item: PlanItem }) {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="min-w-0 space-y-1">
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <h4 className="font-medium break-words">{activity.title}</h4>
+            <h3 className="font-medium break-words">{activity.title}</h3>
             <span className="rounded-full bg-stone-100 px-2 py-0.5 text-xs text-stone-700 dark:bg-stone-800 dark:text-stone-200">
               {t(statusKeys[kind])}
             </span>
           </div>
-          {kind !== 'cancelled' && (
-            <time dateTime={activity.completedDate ?? activity.date}>{activity.completedDate ?? activity.date}</time>
-          )}
+          {kind !== 'cancelled' && <time dateTime={day}>{formatDay(day, locale)}</time>}
+          {kind === 'scheduled' && <Hint>{t('planning.scheduledHelp')}</Hint>}
         </div>
         {kind === 'scheduled' && (
           <div className="flex flex-wrap gap-2">

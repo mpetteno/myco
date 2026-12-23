@@ -33,11 +33,15 @@ garden, a bed, or an area. **Save draft changes** and **Save and leave** save
 unscheduled dates, notes, and manual activities with the draft, so every member of
 the garden sees them on any device, and apply confirmed editor removals to the
 saved draft. If another member saved the plan since you opened it, saving says so
-and offers **Reload plan**, which shows their changes in place of your unsaved ones.
+and offers **Reload plan**, which shows their changes and keeps what you typed.
 
 Open an activity card to see its dates and controls. For a row-area transplant,
 open the crop’s card, choose a day on its calendar, and select positions on the
-map. Enter the home-grown count and the app shows how many are purchased.
+map. **Select a range** changes every plant from the first you press to the last,
+as a Shift-click does. The Tab key stops once at the plants and the arrow keys
+move between them. The map keeps the rows and the order of the plants, not the
+distances, so that every plant can be pressed with a finger. Enter the
+home-grown count and the app shows how many are purchased.
 Schedule the date or select another day in the same card. You can return later
 to schedule the remaining positions or edit a scheduled batch in place. A
 transplant always goes in by positions: when the rows of its area cannot be laid
@@ -52,21 +56,34 @@ In **Record done**, confirm the positions actually transplanted and the actual
 home-grown count. Missed positions become available again. **Actual state** shows
 the confirmed plants, and the seedbed balance reflects home-grown seedlings only.
 
-Already scheduled work appears in Plan when reopened. **Unplan** takes an
+Already scheduled work appears in Plan when reopened. **Move back to draft** takes an
 activity off the calendar and returns it to the editable list with its previous
 date, title, notes, and checklist saved with the draft. The draft's layout and
 seedbed edits stay in place, and linked work remains scheduled independently.
-Unplan works on every card while seedbed changes are unsaved, and waits while a
+It works on every card while seedbed changes are unsaved, and waits while a
 removal from the draft is unsaved.
 Select **Schedule activities** when you're ready to put the activity back on the
-calendar. Recording the whole draft makes that draft version read-only in Plan.
+calendar. **Remove from draft** is for work that is not scheduled: saving it also
+removes the beds and areas that work would add. Work of a bed that is gone is
+listed under the bed's name, or under **Removed bed**.
+
+When the calendar refuses one of the activities, Plan names it and opens it. When
+someone else changed the plan or its garden since you opened it, **Reload plan**
+reads it again and puts back what you typed. An activity that they scheduled or
+removed is not brought back, even if you were changing it. Removals, seedbed
+choices and changes to scheduled transplants that you did not save are undone. A
+sowing refused for that reason offers **Reload plan** in its own dialog, which
+opens again with the number you typed.
+
+Recording the whole draft makes that draft version read-only in Plan.
 Editing the layout creates a new draft version that you can plan again.
 
 Select an activity in the Actual state calendar, or follow its link from the
 list of drafts, to inspect the frozen arrangement and activity scope. **Edit
 planned activity** changes the date, title, notes, or checklist. **Cancel
 planned activity** leaves a cancelled entry on its scheduled date. To change
-what a scheduled draft activity applies, use **Unplan** in the draft's Plan.
+what a scheduled draft activity applies, use **Move back to draft** in the draft's
+Plan.
 
 ## Green manure
 
@@ -86,7 +103,7 @@ adds a **Green manure cuttings** mulch layer to the same area in actual history.
 The catalogue must contain a mulch material whose `role` is
 `green_manure_cuttings`; otherwise scheduling the cut reports that the cuttings
 material is unavailable.
-Use **Unplan** on the cutting activity before removing its pending sowing.
+Use **Move back to draft** on the cutting activity before removing its pending sowing.
 
 ## Work instructions and completion
 

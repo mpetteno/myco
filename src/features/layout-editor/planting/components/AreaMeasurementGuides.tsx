@@ -4,7 +4,9 @@ import { visibleAreaMeasurements } from '@/domain/layout/areaMeasurements';
 import type { AreaMeasurement } from '@/domain/layout/areaMeasurements';
 import type { SizeCm } from '@/domain/layout/garden';
 import type { PointCm } from '@/domain/layout/geometry';
+import { useI18n } from '@/shared/i18n/I18nProvider';
 import { canvasPalette } from '@/shared/theme/canvasPalette';
+import { formatLength } from '@/shared/units/length';
 
 type AreaMeasurementGuidesProps = {
   measurements: readonly AreaMeasurement[];
@@ -21,6 +23,7 @@ export function AreaMeasurementGuides({
   dark,
   cameraRotationDeg,
 }: AreaMeasurementGuidesProps) {
+  const { locale } = useI18n();
   const tick = 3 / pixelsPerCm,
     textHeightCm = 18 / pixelsPerCm;
   const turned = cameraRotationDeg === 90;
@@ -31,7 +34,7 @@ export function AreaMeasurementGuides({
         const { start, end, warning } = item;
         const horizontal = start.yCm === end.yCm;
         const color = warning ? colors.warning : colors.borderGuide;
-        const text = `${item.distanceCm} cm${warning ? ' !' : ''}`;
+        const text = `${formatLength(item.distanceCm, locale)}${warning ? ' !' : ''}`;
         const textWidthCm = (text.length * 6.5 + 10) / pixelsPerCm;
         const label = { widthCm: turned ? textHeightCm : textWidthCm, lengthCm: turned ? textWidthCm : textHeightCm };
         const { xCm, yCm } = labelPosition(item, { label, bedSize, gapCm: tick });

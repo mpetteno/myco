@@ -113,7 +113,7 @@ export function AdjustmentForm({
         {error && <ErrorText role="alert">{error}</ErrorText>}
         <div data-phone-form-actions>
           <Button type="submit" disabled={saving || !crops.length}>
-            {t('catalogue.save')}
+            {t('seedbed.record')}
           </Button>
         </div>
       </form>

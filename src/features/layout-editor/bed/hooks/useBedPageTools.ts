@@ -4,7 +4,7 @@
  * See docs/areas.md, "Editor".
  */
 
-import { useReducer } from 'react';
+import { useReducer, useState } from 'react';
 
 import type { AdviceView } from '@/features/advice/utils/adviceViews';
 import type { BedPlanActions, BedPlanView } from '@/features/layout-editor/bed/hooks/useBedEditor';
@@ -34,6 +34,10 @@ export type BedPageTools = BedPanelView & {
   readonly selectArea: (id: string | null, options?: { openDetails?: boolean }) => void;
   /** Selects an area from a panel, leaving the tool as it is. */
   readonly selectPanelArea: (id: string | null) => void;
+  /** Opens the fields of an area, on a phone too, and gives the focus to the first value to correct. */
+  readonly correctArea: (id: string) => void;
+  /** Goes up each time the focus goes to the first value to correct. */
+  readonly corrections: number;
   readonly backToBed: () => void;
   /** Closes the inspector; on a phone, an area's fields go back to the bed. */
   readonly closeInspector: () => void;
@@ -43,6 +47,7 @@ export type BedPageTools = BedPanelView & {
 export function useBedPageTools(options: BedPageToolOptions): BedPageTools {
   const { plan, act, wide, phoneLayout, openedForAdvice, historyOpen, onCloseHistory } = options;
   const [panel, send] = useReducer(bedPanelReducer, openedForAdvice, startBedPanel);
+  const [corrections, setCorrections] = useState(0);
   const screen = { wide, phoneLayout, historyOpen, selected: !!plan.selected };
   // Every deselection (Escape, Remove, Undo, Redo, removing all areas) leaves the area's fields,
   // as selectArea does, so the arrow keys to another area never bring them back.
@@ -71,10 +76,17 @@ export function useBedPageTools(options: BedPageToolOptions): BedPageTools {
     },
     addArea: () => {
       onCloseHistory?.();
-      if (act.addArea()) send({ type: 'areaAdded' });
+      if (act.addArea()) send({ type: 'fieldsOpened' });
     },
     selectArea,
     selectPanelArea: (id: string | null) => selectArea(id, { openDetails: false }),
+    correctArea: (id: string) => {
+      onCloseHistory?.();
+      act.selectArea(id);
+      send({ type: 'fieldsOpened' });
+      setCorrections((count) => count + 1);
+    },
+    corrections,
     backToBed,
     closeInspector: () => {
       if (phoneLayout && view.tool === 'area') act.setResizing(false);

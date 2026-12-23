@@ -24,11 +24,15 @@ export function CanvasControl({
   icon,
   label,
   pressed,
+  open,
   ...buttonProps
 }: ComponentPropsWithoutRef<'button'> & {
   icon: keyof typeof icons;
   label: string;
+  /** Whether what the control turns on is on. */
   pressed?: boolean;
+  /** Whether the panel the control opens is open: it says expanded and looks pressed. */
+  open?: boolean;
 }) {
   return (
     <div className="group relative h-11 min-h-0">
@@ -36,8 +40,10 @@ export function CanvasControl({
         type="button"
         aria-label={label}
         aria-pressed={pressed}
+        aria-expanded={open}
+        data-active={open || pressed || undefined}
         {...buttonProps}
-        className="peer flex h-full w-11 cursor-pointer items-center justify-center rounded-lg hover:bg-stone-100 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-green-600 disabled:cursor-default disabled:opacity-35 aria-pressed:bg-green-50 aria-pressed:text-green-900 aria-pressed:inset-ring-1 aria-pressed:inset-ring-green-700 dark:hover:bg-stone-800 dark:aria-pressed:bg-green-950 dark:aria-pressed:text-green-200 dark:aria-pressed:inset-ring-green-400"
+        className="peer flex h-full w-11 cursor-pointer items-center justify-center rounded-lg hover:bg-stone-100 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-green-600 disabled:cursor-default disabled:opacity-35 data-active:bg-green-50 data-active:text-green-900 data-active:inset-ring-1 data-active:inset-ring-green-700 dark:hover:bg-stone-800 dark:data-active:bg-green-950 dark:data-active:text-green-200 dark:data-active:inset-ring-green-400"
       >
         <svg
           aria-hidden="true"

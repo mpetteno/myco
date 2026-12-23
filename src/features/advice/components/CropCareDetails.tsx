@@ -29,7 +29,7 @@ export function CropCareDetails({ crop, guidance, reasons }: CareReference) {
     const value = guidance[key];
     if (key === minKey && hasRange)
       return min === max
-        ? t('planning.careDays', { days: number.format(min) })
+        ? t('planning.careDays', { days: min })
         : t('planning.careDayRange', { min: number.format(min), max: number.format(max) });
     if (typeof value === 'number') return number.format(value);
     if (typeof value === 'string' && key === 'watering_notes') {

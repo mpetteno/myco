@@ -62,7 +62,7 @@ test('valid bed edits autosave by default, while incomplete fields protect navig
   assert.ok(document.querySelector('section[aria-label="Unapplied area changes"]'));
   assert.equal(document.querySelector('dialog'), null);
   await click('Keep editing');
-  assert.match(document.body.textContent, /Check planting area dimensions and spacing/);
+  assert.match(document.body.textContent, /Enter a distance above 0 cm\./);
   await click('Back to garden');
   await click('Discard and return');
   assert.ok(button('Select fixture bed'));
@@ -260,7 +260,7 @@ test('switching palette preserves selected areas and incomplete edits without sa
   assert.equal(canvasProps().selection.selectedId, id);
   assert.equal(document.getElementById('planting-row-count').value, '3');
   assert.equal(document.getElementById('planting-plant-spacing').value, '');
-  assert.match(document.body.textContent, /Check planting area dimensions and spacing/);
+  assert.match(document.body.textContent, /Enter a distance above 0 cm\./);
 });
 
 test('a bed opens without a selected area and clicking an area replaces the active controls', async () => {
@@ -418,11 +418,11 @@ test('after a refused action, a plan that stops saving still says why', async ()
   await openBed();
   await click('Add area');
   await click('Add area');
-  const bar = () => document.querySelector('[role="alert"]')?.textContent ?? '';
+  const bar = () => document.querySelector('[data-testid="bed-notice"]').textContent;
   assert.match(bar(), /No free space/);
   await selectArea();
-  await type('planting-plant-spacing', '');
-  assert.match(bar(), /Check planting area dimensions and spacing/);
+  await type('planting-row-count', '60');
+  assert.match(bar(), /No free space.*does not fit/);
 });
 
 test('a plan the garden refuses stays unsaved with its reason, and Undo and Redo offer it again', async () => {
@@ -475,7 +475,7 @@ test('an edit back to the saved plan keeps the problem shown', async () => {
   await click('Add area');
   await type('planting-row-count', '0');
   await click('Add area');
-  const bar = () => document.querySelector('[role="alert"]')?.textContent ?? '';
+  const bar = () => document.querySelector('[data-testid="bed-notice"]').textContent;
   assert.match(bar(), /No free space/);
   await type('planting-row-count', '2');
   assert.match(bar(), /No free space/);

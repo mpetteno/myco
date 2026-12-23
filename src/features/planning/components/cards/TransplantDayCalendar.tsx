@@ -1,12 +1,12 @@
-import { isRecommendedDay } from '@/domain/advice/activityTiming';
+import { DayLegend } from '@/features/calendar/components/DayLegend';
 import { MonthDays } from '@/features/calendar/components/MonthDays';
 import { MonthGrid } from '@/features/calendar/components/MonthGrid';
 import { MonthSteps } from '@/features/calendar/components/MonthSteps';
 import { useShownMonth } from '@/features/planning/hooks/useShownMonth';
 import type { TransplantCalendar } from '@/features/planning/types/transplantDays';
-import { dayCount, dayMark, dayStatusLabel } from '@/features/planning/utils/transplantDayStatus';
+import { adviceLegend, dayAdvice, toneLabels } from '@/features/planning/utils/dayAdvice';
+import { dayCount, dayMark, dayStatusLabel, statusMarks } from '@/features/planning/utils/transplantDayStatus';
 import { useI18n } from '@/shared/i18n/I18nProvider';
-import { Hint } from '@/shared/ui/Hint';
 import { entriesByDate, formatDay, monthOf } from '@/shared/units/days';
 
 /** The month grid of a transplant card: each day shows its transplants' mark and plant count. */
@@ -16,7 +16,7 @@ export function TransplantDayCalendar({ calendar, disabled }: { calendar: Transp
   const { month, showMonth } = useShownMonth(day, timing?.suggestedDay || today);
   const byDate = entriesByDate(dates);
   return (
-    <MonthGrid compact month={month} disabled={disabled}>
+    <MonthGrid inSection compact month={month} disabled={disabled}>
       <MonthSteps
         onMonth={showMonth}
         onToday={() => {
@@ -29,12 +29,12 @@ export function TransplantDayCalendar({ calendar, disabled }: { calendar: Transp
         onDay={onDay}
         decorate={(date) => {
           const batches = byDate.get(date) ?? [];
-          const tone = timing && isRecommendedDay(timing, date) ? ('recommended' as const) : undefined;
+          const tone = dayAdvice(date, timing);
           return {
             tone,
             label: [
               formatDay(date, locale),
-              ...(tone ? [t('planning.possibleDays')] : []),
+              ...(tone ? [t(toneLabels[tone])] : []),
               ...batches.map((entry) => `${t(dayStatusLabel(entry.status))} · ${dayCount(entry)}`),
             ].join('. '),
           };
@@ -50,9 +50,12 @@ export function TransplantDayCalendar({ calendar, disabled }: { calendar: Transp
           );
         }}
       />
-      <Hint>
-        ○ {t('planning.calendarDraft')} · ● {t('planning.scheduled')} · ✓ {t('activity.status.completed')}
-      </Hint>
+      <DayLegend
+        entries={[
+          ...adviceLegend(timing, t),
+          ...statusMarks.map(([status, symbol]) => ({ symbol, label: t(dayStatusLabel(status)) })),
+        ]}
+      />
     </MonthGrid>
   );
 }

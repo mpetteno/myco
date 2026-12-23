@@ -135,16 +135,16 @@ test('a day shows the content, the mark and the harvest it is given, and says th
       harvestCounts: new Map([['2026-03-12', 1]]),
     }),
   );
-  const day = labelled('2026-03-12, 1 activities, First record, 1 entry in harvest season');
+  const day = labelled('Mar 12, 2026, 1 activity, First record, 1 entry in harvest season');
   assert.ok(day);
   assert.equal(day.querySelector('i').textContent, 'Sow');
   assert.match(day.textContent, /⚑/);
   assert.match(day.textContent, /◆/);
   assert.match(day.textContent, /●/);
   // Every day keeps room for content, also a day that has none.
-  const block = (button) => button.querySelector(':scope > span:not([aria-hidden])');
+  const block = (button) => button.querySelector(':scope > span.block');
   assert.equal(block(day).textContent, 'Sow');
-  const empty = block(document.querySelector('button[aria-label^="2026-03-13"]'));
+  const empty = block(document.querySelector('button[aria-label^="Mar 13, 2026"]'));
   assert.ok(empty, 'a day without content keeps its content block');
   assert.equal(empty.textContent, '');
   await act(async () => day.click());
@@ -174,4 +174,29 @@ test('the legend under the grid is what the screen places there', async () => {
 
   await render(grid(h(m.MonthLegend, { harvest: true })));
   assert.match(section().textContent, /Amber: planned.*In harvest season/);
+});
+
+test('today is bold and underlined, chosen or not', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: new Date(2026, 2, 10, 12, 0) });
+  const marks = () =>
+    [...document.querySelectorAll('.font-bold.underline')].map((item) => item.closest('button')?.textContent);
+  await render(grid());
+  assert.deepEqual(marks(), ['10']);
+  await render(grid({ day: '2026-03-10' }));
+  assert.deepEqual(marks(), ['10']);
+});
+
+test('the advised days are light blue, and the suggested one has the thick border', async () => {
+  const tones = { '2026-03-12': 'possible', '2026-03-13': 'suggested', '2026-03-14': 'regional' };
+  await render(
+    parts({}, h(m.MonthSteps, { onMonth() {} }), { decorate: (day) => ({ label: `Day ${day}`, tone: tones[day] }) }),
+  );
+  const look = (day) => labelled(`Day ${day}`).className;
+  assert.match(look('2026-03-12'), /bg-blue-100/);
+  assert.match(look('2026-03-12'), /(^| )ring-1 /);
+  assert.match(look('2026-03-13'), /bg-blue-100/);
+  assert.match(look('2026-03-13'), /(^| )ring-2 /);
+  assert.doesNotMatch(look('2026-03-14'), /bg-blue-100/);
+  assert.match(look('2026-03-14'), /ring-stone-400/);
+  for (const day of Object.keys(tones)) assert.doesNotMatch(look(day), /bg-(green|amber)-100/, day);
 });

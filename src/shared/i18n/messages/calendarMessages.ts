@@ -16,7 +16,7 @@ export const calendarMessages = {
   'calendar.previousMonth': 'Previous work month',
   'calendar.nextMonth': 'Next work month',
   'calendar.month': 'Month calendar',
-  'calendar.dayActivities': '{date}, {count} activities',
+  'calendar.dayActivities': '{date}, {count} {count:activity|activities}',
   'calendar.weekdays': 'Mon,Tue,Wed,Thu,Fri,Sat,Sun',
   'calendar.legend': 'Amber: planned · Red: overdue · Green: completed · Grey: cancelled',
   'calendar.setLocation': 'Set garden location',
@@ -33,7 +33,6 @@ export const calendarMessages = {
   'calendar.missingGarden': 'Unavailable garden',
   'calendar.selectionStale': 'A selected garden is no longer available. Refresh your garden selection.',
   'calendar.allBeds': 'All beds and garden work',
-  'calendar.recordedBed': 'Recorded bed',
   'calendar.status': 'Status',
   'calendar.activeStatuses': 'Planned and completed',
   'calendar.allActivities': 'All activities',
@@ -51,8 +50,7 @@ export const calendarMessages = {
   'calendar.openHistory': 'Open history',
   'calendar.openActivity': 'Open activity',
   'calendar.gardenNoAccess': 'A selected garden is no longer available. Refresh your gardens.',
-  'calendar.activityCount': '{count} activity',
-  'calendar.activitiesCount': '{count} activities',
+  'calendar.activityCount': '{count} {count:activity|activities}',
 } as const;
 
 export const italianCalendarMessages: Record<keyof typeof calendarMessages, string> = {
@@ -70,7 +68,7 @@ export const italianCalendarMessages: Record<keyof typeof calendarMessages, stri
   'calendar.month': 'Calendario del mese',
   'calendar.dayActivities': '{date}, {count} attività',
   'calendar.weekdays': 'Lun,Mar,Mer,Gio,Ven,Sab,Dom',
-  'calendar.legend': 'Ambra: pianificato · Rosso: in ritardo · Verde: eseguito · Grigio: annullato',
+  'calendar.legend': 'Ambra: in calendario · Rosso: in ritardo · Verde: eseguito · Grigio: annullato',
   'calendar.setLocation': 'Imposta la posizione dell’orto',
   'calendar.views': 'Viste del calendario',
   'calendar.seasonal': 'Indicazioni stagionali',
@@ -85,9 +83,8 @@ export const italianCalendarMessages: Record<keyof typeof calendarMessages, stri
   'calendar.missingGarden': 'Orto non disponibile',
   'calendar.selectionStale': 'Uno degli orti selezionati non è più disponibile. Aggiorna la selezione.',
   'calendar.allBeds': 'Tutte le prode e i lavori dell’orto',
-  'calendar.recordedBed': 'Proda registrata',
   'calendar.status': 'Stato',
-  'calendar.activeStatuses': 'Pianificate ed eseguite',
+  'calendar.activeStatuses': 'In calendario ed eseguite',
   'calendar.allActivities': 'Tutte le attività',
   'calendar.allDates': 'Tutte le date',
   'calendar.commands': 'Comandi del calendario',
@@ -104,5 +101,4 @@ export const italianCalendarMessages: Record<keyof typeof calendarMessages, stri
   'calendar.openActivity': 'Apri attività',
   'calendar.gardenNoAccess': 'Uno degli orti selezionati non è più disponibile. Aggiorna l’elenco degli orti.',
   'calendar.activityCount': '{count} attività',
-  'calendar.activitiesCount': '{count} attività',
 };

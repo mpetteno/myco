@@ -91,3 +91,36 @@ test('the check catches stray hex colours and a colour list written three times'
     ],
   );
 });
+
+// Marks beside a name, which need less contrast than text.
+const GREY_MARKS = ['src/shared/ui/Disclosure.tsx', 'src/features/planning/components/DraftActivityGroups.tsx'];
+
+/** Text in a grey too light to read: stone-500 in either theme, or stone-400 in the light one. */
+export function faintGreys(files, read) {
+  return files
+    .filter((path) => !notStyling(path) && !GREY_MARKS.includes(path))
+    .flatMap((path) =>
+      [...read(path).matchAll(/(?<![\w:-])text-stone-(?:400|500)\b|dark:text-stone-500\b/g)].map(
+        (match) => `${path}:${lineOf(read(path), match.index)} ${match[0]}`,
+      ),
+    );
+}
+
+test('no text is in a grey too light to read', () => {
+  assert.deepEqual(
+    faintGreys(sources(join(root, 'src')), (path) => readFileSync(join(root, path), 'utf8')),
+    [],
+  );
+});
+
+test('the check catches a grey too light in either theme', () => {
+  const files = {
+    'src/a.tsx': "'text-xs text-stone-500'",
+    'src/b.tsx': "'text-stone-600 dark:text-stone-400'",
+    'src/c.tsx': "'text-stone-600 dark:text-stone-500'",
+  };
+  assert.deepEqual(
+    faintGreys(Object.keys(files), (path) => files[path]),
+    ['src/a.tsx:1 text-stone-500', 'src/c.tsx:1 dark:text-stone-500'],
+  );
+});

@@ -86,18 +86,27 @@ test('kilograms use unrounded layer estimates and distinguish missing weights fr
   const measured = { ...layer, weightPerUnit: 120 };
   const single = estimateMulchLayer(smallArea, measured);
   assert.deepEqual(single, { unit: 'L', quantity: 6.25, weightKg: 0.75 });
-  assert.equal(formatMulchEstimate(single, 'en'), '6 L · 1 kg');
+  assert.equal(formatMulchEstimate(single, 'en'), '6 L · 0.75 kg');
   const [total] = totalMulchEstimates([{ ...smallArea, mulch: [measured, measured, layer] }]);
   assert.equal(total.layersWithoutWeight, 1);
   assert.equal(total.layersWithoutDepth, 0);
-  assert.equal(formatMulchEstimate(total, 'en'), '19 L · 2 kg');
+  assert.equal(formatMulchEstimate(total, 'en'), '19 L · 1.5 kg');
   const sheet = { material: { ...chips, estimateMode: 'sheet' }, weightPerUnit: 0.4 };
   const [sheetTotal] = totalMulchEstimates([mulchArea({ mulch: [sheet, sheet] })]);
-  assert.equal(formatMulchEstimate(sheetTotal, 'en'), '4 m² · 2 kg');
+  assert.equal(formatMulchEstimate(sheetTotal, 'en'), '4 m² · 1.6 kg');
 });
 
 test('leaves have their starter weight under the Italian name too', () => {
   const leaves = (name) => ({ id: name, name, notes: '', version: 1 });
   assert.equal(defaultMulchWeightPerUnit(leaves('Leaves'), 'bulk'), 135);
   assert.equal(defaultMulchWeightPerUnit(leaves('Foglie'), 'bulk'), 135);
+});
+
+test('a small weight keeps its decimals instead of reading 0 kg', () => {
+  assert.equal(formatMulchQuantity(0.42, 'kg', 'en'), '0.42 kg');
+  assert.equal(formatMulchQuantity(0.42, 'kg', 'it'), '0,42 kg');
+  assert.equal(formatMulchQuantity(3.46, 'kg', 'en'), '3.5 kg');
+  assert.equal(formatMulchQuantity(9.96, 'kg', 'en'), '10 kg');
+  assert.equal(formatMulchQuantity(12.5, 'kg', 'it'), '13 kg');
+  assert.equal(formatMulchQuantity(0, 'kg', 'en'), '0 kg');
 });

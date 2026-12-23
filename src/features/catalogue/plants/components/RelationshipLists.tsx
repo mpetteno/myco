@@ -3,6 +3,7 @@ import type { CropEditorActions } from '@/features/catalogue/plants/types/cropEd
 import type { RelationshipListContext } from '@/features/catalogue/plants/types/relationshipListContext';
 import type { CropDraft, EditorRow, RelationshipTable } from '@/features/catalogue/plants/utils/cropEditor';
 import { useI18n } from '@/shared/i18n/I18nProvider';
+import { Hint } from '@/shared/ui/Hint';
 
 import { RelationshipGroup } from './RelationshipGroup';
 
@@ -67,12 +68,8 @@ export function RelationshipLists({
           />
         ))}
       </div>
-      {rows.some((row) => row.inherited) && (
-        <p className="text-xs text-stone-500 dark:text-stone-400">{t('catalogue.relationshipInheritance')}</p>
-      )}
-      {automaticTarget && (
-        <p className="text-xs text-stone-500 dark:text-stone-400">{t('catalogue.automaticRotationHint')}</p>
-      )}
+      {rows.some((row) => row.inherited) && <Hint>{t('catalogue.relationshipInheritance')}</Hint>}
+      {automaticTarget && <Hint>{t('catalogue.automaticRotationHint')}</Hint>}
     </div>
   );
 }

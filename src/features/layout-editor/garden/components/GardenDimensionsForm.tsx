@@ -5,13 +5,17 @@ import { GRID_SIZE_CM, parseDimensionCm } from '@/domain/layout/garden';
 import type { SizeCm } from '@/domain/layout/garden';
 import { useChanged } from '@/shared/hooks/useChanged';
 import { messageText } from '@/shared/i18n/i18n';
-import type { Message, TranslationKey } from '@/shared/i18n/i18n';
+import type { Message } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { ErrorText } from '@/shared/ui/ErrorText';
 import { useScopedId } from '@/shared/ui/FieldScope';
+import { useInvalidFocus } from '@/shared/ui/focusFirstInvalid';
 import { Hint } from '@/shared/ui/Hint';
 import { NumberField } from '@/shared/ui/NumberField';
+import { roundedSizes, roundedText } from '@/shared/ui/savedSizes';
+import type { RoundedSizes } from '@/shared/ui/savedSizes';
+import { StatusText } from '@/shared/ui/StatusText';
 
 type GardenDimensionsFormProps = {
   onApply: (dimensions: SizeCm) => Message | null;
@@ -20,55 +24,52 @@ type GardenDimensionsFormProps = {
   onApplied?: () => void;
 };
 
+// Why the last press applied nothing: the sides to correct, or the reason of the whole size.
+type Refusal = { readonly width?: boolean; readonly length?: boolean; readonly whole?: Message };
+
 export function GardenDimensionsForm({ onApply, dimensions, onApplied }: GardenDimensionsFormProps) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const helpId = useScopedId('dimension-help'),
     errorId = useScopedId('dimension-error');
+  const { form, refuse } = useInvalidFocus();
   const [width, setWidth] = useState(String(dimensions.widthCm));
   const [length, setLength] = useState(String(dimensions.lengthCm));
-  // Why the last apply was refused, and what an apply said with the size it applied: both worded while the form draws.
-  const [refusal, setRefusal] = useState<Message | null>(null);
-  const [applied, setApplied] = useState<{ key: TranslationKey; size: string }>();
-  const size = `${dimensions.widthCm}×${dimensions.lengthCm}`;
+  const [refusal, setRefusal] = useState<Refusal>({});
+  // The size of the last press that applied one, and the sides it rounded.
+  const [applied, setApplied] = useState<{ size: string; rounded: RoundedSizes }>();
+  const size = sizeKey(dimensions);
   // Undo, Redo or another editor can change the size while the form is open: show the size now in
   // force, and drop the message of a size no longer in force.
   if (useChanged([dimensions.widthCm, dimensions.lengthCm])) {
     setWidth(String(dimensions.widthCm));
     setLength(String(dimensions.lengthCm));
-    setRefusal(null);
+    setRefusal({});
     if (applied && applied.size !== size) setApplied(undefined);
   }
-  const message = applied ? t(applied.key) : '';
-  const error = refusal ? messageText(t, refusal) : '';
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    setApplied(undefined);
     const widthCm = parseDimensionCm(width);
     const lengthCm = parseDimensionCm(length);
     if (widthCm === null || lengthCm === null) {
-      setRefusal({ key: 'editor.dimensionsInvalid' });
-      setApplied(undefined);
+      setRefusal({ width: widthCm === null, length: lengthCm === null });
+      refuse();
       return;
     }
-    const wasSnapped = widthCm !== Number(width) || lengthCm !== Number(length);
-    const problem = onApply({ widthCm, lengthCm });
-    if (problem) {
-      setRefusal(problem);
-      setApplied(undefined);
-      return;
-    }
+    const next = { widthCm, lengthCm };
+    const problem = onApply(next);
+    setRefusal(problem ? { whole: problem } : {});
+    if (problem) return;
+    const rounded = roundedSizes({ widthCm: width, lengthCm: length }, next);
     setWidth(String(widthCm));
     setLength(String(lengthCm));
-    setRefusal(null);
-    setApplied({
-      key: wasSnapped ? 'editor.dimensionsRounded' : 'editor.gardenApplied',
-      size: `${widthCm}×${lengthCm}`,
-    });
-    if (!wasSnapped) onApplied?.();
+    setApplied({ size: sizeKey(next), rounded });
+    if (!Object.keys(rounded).length) onApplied?.();
   }
 
   return (
-    <form noValidate onSubmit={handleSubmit} className="space-y-5">
+    <form ref={form} noValidate onSubmit={handleSubmit} className="space-y-5">
       <Hint size="sm" id={helpId}>
         {t('editor.dimensionsSnap')}
       </Hint>
@@ -79,9 +80,13 @@ export function GardenDimensionsForm({ onApply, dimensions, onApplied }: GardenD
         step={GRID_SIZE_CM}
         required
         value={width}
-        onChange={(event) => setWidth(event.target.value)}
+        error={refusal.width ? t('gardens.dimensionInvalid') : undefined}
+        onChange={(event) => {
+          setWidth(event.target.value);
+          setApplied(undefined);
+          setRefusal({ ...refusal, width: false });
+        }}
         aria-describedby={`${helpId} ${errorId}`}
-        aria-invalid={error ? true : undefined}
       />
       <NumberField
         id="garden-length"
@@ -90,17 +95,21 @@ export function GardenDimensionsForm({ onApply, dimensions, onApplied }: GardenD
         step={GRID_SIZE_CM}
         required
         value={length}
-        onChange={(event) => setLength(event.target.value)}
+        error={refusal.length ? t('gardens.dimensionInvalid') : undefined}
+        onChange={(event) => {
+          setLength(event.target.value);
+          setApplied(undefined);
+          setRefusal({ ...refusal, length: false });
+        }}
         aria-describedby={`${helpId} ${errorId}`}
-        aria-invalid={error ? true : undefined}
       />
       <ErrorText id={errorId} role="alert">
-        {error}
+        {refusal.whole && messageText(t, refusal.whole)}
       </ErrorText>
-      <Button type="submit">{dimensions ? t('editor.updateGarden') : t('editor.createGarden')}</Button>
-      <p role="status" className="text-sm text-stone-600 empty:hidden dark:text-stone-400">
-        {message}
-      </p>
+      <Button type="submit">{t('editor.updateGarden')}</Button>
+      <StatusText>{applied && (roundedText(applied.rounded, { t, locale }) || t('editor.gardenApplied'))}</StatusText>
     </form>
   );
 }
+
+const sizeKey = ({ widthCm, lengthCm }: SizeCm) => `${widthCm}×${lengthCm}`;

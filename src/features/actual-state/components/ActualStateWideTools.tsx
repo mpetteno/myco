@@ -19,8 +19,7 @@ export function ActualStateWideTools() {
       <Button
         id={calendarTriggerId}
         variant="secondary"
-        aria-pressed={shown.calendarOpen}
-        aria-expanded={shown.calendarOpen}
+        open={shown.calendarOpen}
         aria-controls={shown.calendarOpen ? calendarId : undefined}
         onClick={commands.toggleCalendar}
       >

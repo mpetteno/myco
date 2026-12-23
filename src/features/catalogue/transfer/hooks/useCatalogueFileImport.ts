@@ -57,7 +57,7 @@ type Said =
   | undefined;
 
 export function useCatalogueFileImport({ onChoose, onImported }: CatalogueFileImportOptions = {}): CatalogueFileImport {
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
   const [state, imported] = useCatalogueImport();
   const [checked, setChecked] = useState<Checked>();
   const [said, setSaid] = useState<Said>();
@@ -93,7 +93,7 @@ export function useCatalogueFileImport({ onChoose, onImported }: CatalogueFileIm
   return {
     state,
     summary: checked?.summary,
-    status: said && 'result' in said ? importedText(said.result, said.unread, { t, locale }) : '',
+    status: said && 'result' in said ? importedText(said.result, said.unread, t) : '',
     error: said && 'refusal' in said ? errorText(said.refusal, t) : '',
     choose,
     confirm,
@@ -103,11 +103,7 @@ export function useCatalogueFileImport({ onChoose, onImported }: CatalogueFileIm
 }
 
 // What an import wrote, what it left out, and why the catalogue was not read again after it.
-function importedText(
-  result: CatalogueImportResult,
-  unread: DataError | undefined,
-  { t, locale }: { t: Translator; locale: string },
-): string {
+function importedText(result: CatalogueImportResult, unread: DataError | undefined, t: Translator): string {
   const notes = [
     Object.keys(result.ignoredColumns).length > 0 &&
       t('catalogueTransfer.skippedColumns', {
@@ -118,11 +114,7 @@ function importedText(
     result.missingTables.length > 0 &&
       t('catalogueTransfer.missingTables', { tables: result.missingTables.join(', ') }),
   ];
-  return [
-    t('catalogueTransfer.imported', { rows: importedRows(result).toLocaleString(locale) }),
-    ...notes,
-    unread && errorText(unread, t),
-  ]
+  return [t('catalogueTransfer.imported', { rows: importedRows(result) }), ...notes, unread && errorText(unread, t)]
     .filter(Boolean)
     .join(' ');
 }

@@ -11,6 +11,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { patternArea, patternPlan } from '../../support/fixtures/patterns.mjs';
+import { readableDay } from '../../support/readable-day.mjs';
 import { refusal } from '../../support/stand-ins/fixture.ts';
 import {
   act,
@@ -70,13 +71,15 @@ function offlineOnce() {
   };
 }
 
-const dayButton = (date) => visible(`section[aria-label="Month calendar"] button[aria-label^="${date},"]`)[0];
+const dayButton = (date) =>
+  visible(`section[aria-label="Month calendar"] button[aria-label^="${readableDay(date)},"]`)[0];
 
 // The day the calendar beside Actual state shows as chosen.
 const inspectedDay = () =>
   visible('section[aria-label="Month calendar"] button[aria-pressed="true"]')[0]
     ?.getAttribute('aria-label')
-    .split(',')[0];
+    .split(', ', 2)
+    .join(', ');
 
 // The data read when the garden opened is now over a minute old.
 const laterThanFresh = (t) => t.mock.timers.setTime(Date.now() + MINUTE_MS + 1);
@@ -205,12 +208,12 @@ test('Refresh in the calendar keeps an earlier day on screen and reads its recor
   await openWithRecords(t);
   await calendar();
   await act(async () => dayButton(earlier).click());
-  assert.equal(inspectedDay(), earlier);
+  assert.equal(inspectedDay(), readableDay(earlier));
   const before = reads();
   // Another tab corrected the day's record: only a read of it again shows the bed moved.
   correctElsewhere('earlier', 80);
   await click('Refresh calendar');
-  assert.equal(inspectedDay(), earlier, 'the day stays');
+  assert.equal(inspectedDay(), readableDay(earlier), 'the day stays');
   assert.equal(reads().work, before.work + 1);
   assert.equal(canvasBeds()[0].xCm, 80, 'the record of the day is read again');
 });
@@ -229,7 +232,7 @@ function recordReadsById() {
 async function inspectEarlier() {
   await calendar();
   await act(async () => dayButton(earlier).click());
-  assert.equal(inspectedDay(), earlier);
+  assert.equal(inspectedDay(), readableDay(earlier));
 }
 
 test('Refresh in the calendar shows the day shown without a record removed elsewhere', async (t) => {
@@ -237,7 +240,7 @@ test('Refresh in the calendar shows the day shown without a record removed elsew
   await inspectEarlier();
   f().records = f().records.filter((item) => item.id !== 'earlier');
   await click('Refresh calendar');
-  assert.equal(inspectedDay(), earlier, 'the day stays');
+  assert.equal(inspectedDay(), readableDay(earlier), 'the day stays');
   assert.match(document.body.textContent, /No completed garden state/);
 });
 
@@ -255,7 +258,7 @@ test('a plan that only schedules work keeps the day shown without reading it aga
   // Before Actual state shows again, which reads its day.
   assert.equal(counts.earlier ?? 0, 0, 'the day is not read again');
   await switchPage('actualState');
-  assert.equal(inspectedDay(), earlier);
+  assert.equal(inspectedDay(), readableDay(earlier));
 });
 
 test('a plan that records work done reads the day shown again', async (t) => {
@@ -274,7 +277,7 @@ test('a plan that records work done reads the day shown again', async (t) => {
   // Before Actual state shows again, which reads its day.
   assert.equal(counts.earlier, 1, 'the day is read again');
   await switchPage('actualState');
-  assert.equal(inspectedDay(), earlier);
+  assert.equal(inspectedDay(), readableDay(earlier));
 });
 
 test('Reload plant positions after a refused outcome shows today’s garden as recorded now', async (t) => {
@@ -344,8 +347,8 @@ test('a record made elsewhere shows in the calendar after a focus, and an earlie
   f().records.push(madeElsewhere());
   laterThanFresh(t);
   await focusWindow();
-  assert.match(dayButton(today).getAttribute('aria-label'), /^2026-12-10, 2 activities/);
-  assert.equal(inspectedDay(), earlier);
+  assert.match(dayButton(today).getAttribute('aria-label'), /^Dec 10, 2026, 2 activities/);
+  assert.equal(inspectedDay(), readableDay(earlier));
 });
 
 test('today on screen follows a record made elsewhere after a focus, with its bed still selected', async (t) => {
@@ -394,7 +397,7 @@ test('a day chosen while a focus reads the day again stays on screen', async (t)
   assert.ok(reads().work > 1, 'the focus read the work');
   await act(async () => dayButton(earlier).click());
   await read.release();
-  assert.equal(inspectedDay(), earlier);
+  assert.equal(inspectedDay(), readableDay(earlier));
   assert.equal(canvasBeds()[0].xCm, 0);
 });
 
@@ -462,7 +465,7 @@ test('a record opened from the calendar stays on screen when a focus brings a ne
   f().records.push(madeElsewhere());
   laterThanFresh(t);
   await focusWindow();
-  assert.match(dayButton(today).getAttribute('aria-label'), /^2026-12-10, 2 activities/, 'the work follows');
+  assert.match(dayButton(today).getAttribute('aria-label'), /^Dec 10, 2026, 2 activities/, 'the work follows');
   assert.equal(canvasBeds()[0].xCm, 0, 'the record opened stays');
 });
 
@@ -536,7 +539,7 @@ test('today chosen while its read runs, as a focus brings a newer record, shows 
   await focusWindow();
   await read.release();
   for (let turn = 0; turn < 5; turn++) await act(async () => {});
-  assert.equal(inspectedDay(), today);
+  assert.equal(inspectedDay(), readableDay(today));
   assert.equal(canvasBeds()[0].xCm, 50, 'today shows the newer record');
   await click('Calendar');
   assert.ok(button('Add composter'), 'with its record controls');
@@ -556,7 +559,7 @@ test('today chosen while a focus follows newer work shows the newer record', asy
   await act(async () => dayButton(today).click());
   await read.release();
   for (let turn = 0; turn < 5; turn++) await act(async () => {});
-  assert.equal(inspectedDay(), today);
+  assert.equal(inspectedDay(), readableDay(today));
   assert.equal(canvasBeds()[0].xCm, 50, 'today shows the newer record');
   await click('Calendar');
   assert.ok(button('Add composter'), 'with its record controls');

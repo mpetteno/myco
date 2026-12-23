@@ -2,7 +2,9 @@ import { useMemo } from 'react';
 import { Group, Rect, Text } from 'react-konva';
 
 import type { Bed } from '@/domain/layout/bed';
+import { useI18n } from '@/shared/i18n/I18nProvider';
 import { canvasPalette } from '@/shared/theme/canvasPalette';
+import { formatSize } from '@/shared/units/length';
 
 type BedLabelProps = {
   bed: Bed;
@@ -12,8 +14,9 @@ type BedLabelProps = {
 };
 
 export function BedLabel({ bed, pixelsPerCm, dark, showSize }: BedLabelProps) {
+  const { locale } = useI18n();
   const colors = canvasPalette(dark);
-  const size = showSize ? `${bed.widthCm} × ${bed.lengthCm} cm` : '';
+  const size = showSize ? formatSize(bed, locale) : '';
   // Kept by hand: measuring the text draws on a canvas, once for each name and size.
   const measured = useMemo(() => {
     const context = document.createElement('canvas').getContext('2d');

@@ -11,6 +11,7 @@ import type { DraftSave } from '@/features/planning/hooks/useDraftSave';
 import type { ActivityRecording } from '@/features/planning/hooks/useRecording';
 import type { RowEdits } from '@/features/planning/hooks/useRowEdits';
 import type { ScopeEdits } from '@/features/planning/hooks/useScopeEdits';
+import type { SowingFailure, TypedSowing } from '@/features/seedbed/types/typedSowing';
 import type { FormLeave } from '@/shared/navigation/workspaceNavigationContext';
 
 import type { DraftPlanState, RecordDialogProps, PendingRefresh } from './draftPlan';
@@ -43,7 +44,7 @@ export type PlanStatusPart = Pick<
   Pick<DraftSave, 'savePlan'> &
   Pick<ActivityRecording, 'refreshAfterRecording'> & {
     readonly error: string;
-    /** Reads the plan again, shown when another tab or member saved its rows since it opened. */
+    /** Reads the plan again, keeping what was typed; shown when someone changed the plan or its garden since it opened. */
     readonly reload: (() => void) | undefined;
     readonly activityNotice: string;
     readonly refreshSavedPlan: (next: PendingRefresh) => Promise<boolean>;
@@ -68,14 +69,7 @@ export type PlanListPart = Pick<
 /** What DraftPlanActions offers under the plan. */
 export type PlanActionsPart = Pick<
   DraftPlanState,
-  | 'disabled'
-  | 'hasRemovals'
-  | 'needsDraftSave'
-  | 'onClose'
-  | 'activityFocus'
-  | 'scheduleRows'
-  | 'busy'
-  | 'seedbedEdited'
+  'disabled' | 'hasRemovals' | 'needsDraftSave' | 'activityFocus' | 'scheduleRows' | 'seedbedEdited'
 > &
   Pick<ScopeEdits, 'addActivity'> &
   Pick<DraftSave, 'savePlan'> &
@@ -96,7 +90,11 @@ export type PlanCalendarPart = {
 export type PlanSeedbedPart = {
   readonly garden: SavedGarden;
   readonly disabled: boolean;
-  readonly save: DraftSave['savePlan'];
+  readonly save: DraftSave['saveSeedbed'];
+  /** Why the plan's last change failed, for the dialog of the sowing that caused it. */
+  readonly failure: SowingFailure;
+  /** The sowing whose dialog reloaded the plan, as typed there. */
+  readonly typed: TypedSowing | undefined;
 };
 
 export type DraftPlanScreen = {

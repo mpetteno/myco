@@ -167,7 +167,7 @@ begin
           'seedbedLines', a.seedbed_lines, 'status', a.status, 'sourceVersion', a.source_draft_version,
           'completedDate', a.completed_date,
           'greenManureCut', a.green_manure_cut - 'material')
-        || jsonb_strip_nulls(jsonb_build_object('sowingBatchId', a.sowing_batch_id))
+        || jsonb_strip_nulls(jsonb_build_object('sowingBatchId', a.sowing_batch_id, 'bedName', a.bed_name))
         || case when a.activity_changes#>'{0,transplantBatch}' is null then '{}'::jsonb else
           jsonb_strip_nulls(jsonb_build_object('transplantBatch', a.activity_changes#>'{0,transplantBatch}',
             'completedTransplantPositions', a.completed_transplant_positions,
@@ -254,7 +254,8 @@ $$;
 -- Schedules the rows of a request and returns the new activity ids. Each row is
 -- { activityType, plannedDate, title, notes?, workRecap?, workItems?, bedId?,
 -- areaId? } plus what its type needs: seedbedLines, sowingBatchId,
--- transplantBatch, greenManureSowing, greenManureCut.
+-- transplantBatch, greenManureSowing, greenManureCut. A row that is refused is
+-- named in the error's detail by its place in the request, such as `activity 2`.
 create function private.schedule_activities(
   garden public.gardens, p_draft_id uuid, p_version bigint, p_today date, p_seen_record_id uuid, p_seen_record_version bigint,
   p_request_id uuid, p_activities jsonb
@@ -268,12 +269,13 @@ declare
   ids uuid[] := '{}'; new_id uuid;
   cut jsonb; sowing public.garden_activities; material jsonb; target_area jsonb; next_crop_date date;
   is_green_manure_sowing boolean;
+  item_position bigint; refusal text;
 begin
   target := private.draft_scene(garden,p_draft_id,p_version);
   select document into raw_draft from public.garden_drafts where id=p_draft_id;
   latest := private.seen_record(garden, p_seen_record_id, p_seen_record_version, p_today);
   base := coalesce(latest.scene,private.empty_scene(garden));
-  for item in select value from jsonb_array_elements(p_activities) loop
+  for item, item_position in select value, n from jsonb_array_elements(p_activities) with ordinality a(value, n) loop
     item_type := item->>'activityType'; item_bed := nullif(item->>'bedId',''); item_area := nullif(item->>'areaId','');
     planned := (item->>'plannedDate')::date;
     if item_type is null or item_type not in ('layout','planting','mulch','care','harvest','other','seedbed_sowing','transplant')
@@ -433,6 +435,10 @@ begin
     ids := array_append(ids,new_id);
   end loop;
   return ids;
+exception when others then
+  if item_position is null then raise; end if;
+  get stacked diagnostics refusal = message_text;
+  raise exception '%', refusal using errcode = sqlstate, detail = format('activity %s', item_position);
 end;
 $$;
 

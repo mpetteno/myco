@@ -21,6 +21,8 @@ import { validateAreaPlan } from '@/domain/layout/areaPlanValidation';
 import type { Bed, BedPlanSave } from '@/domain/layout/bed';
 import type { CropColorMap } from '@/domain/layout/cropColors';
 import type { SizeCm } from '@/domain/layout/garden';
+import { firstFieldProblem } from '@/domain/layout/planFieldProblems';
+import type { PlanFieldProblem } from '@/domain/layout/planFieldProblems';
 import { previewPlan } from '@/domain/layout/planPreview';
 import type { PlanPreview } from '@/domain/layout/planPreview';
 import type { SuggestionContext } from '@/features/advice/hooks/useBedSuggestions';
@@ -36,6 +38,7 @@ import type { BedPlanEvent, BedPlanState, HistoryDirection } from '@/features/la
 import { useGardenCropColors } from '@/features/layout-editor/planting/hooks/CropColorIndexContext';
 import { errorText, invalidError } from '@/shared/errors/dataError';
 import type { DataError } from '@/shared/errors/dataError';
+import { useChanged } from '@/shared/hooks/useChanged';
 import { messageText } from '@/shared/i18n/i18n';
 import type { Message } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
@@ -57,6 +60,8 @@ export type BedPlanView = {
   readonly preview: PlanPreview;
   readonly cropColors: CropColorMap;
   readonly advice: readonly CompanionPair[];
+  /** The first field with a value that cannot be saved, which says why under itself; null when there is none. */
+  readonly fieldProblem: PlanFieldProblem | null;
   /** Why the plan cannot be saved, or null. */
   readonly validationError: string | null;
   /** Why the last action was refused, or empty. */
@@ -202,6 +207,8 @@ export function useBedEditor({
   const sources = { catalogue, mixtures, bed };
   const changes = useAreaChanges({ plan, selected, send, sources, loading, suggestionComponentId });
   const layers = useMulchLayers({ selected, mulchCatalogue, updateArea: changes.updateArea });
+  // Corrected or undone meanwhile: nothing is left to ask about, nor later unless Back is pressed again.
+  if (useChanged([dirty]) && !dirty && leave.confirmLeave) leave.dismissPrompt();
   // An unsaved plan makes closing the tab ask first.
   useEffect(() => {
     if (!dirty) return;
@@ -238,6 +245,7 @@ export function useBedEditor({
       preview,
       cropColors,
       advice,
+      fieldProblem: validationError ? firstFieldProblem(plan) : null,
       validationError,
       error: error ? errorText(error, t) : '',
       dirty,

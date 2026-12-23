@@ -20,12 +20,25 @@ import {
   createElement as h,
   createRoot as createReactRoot,
   disclosureNote,
+  emulatePhone,
   root,
   setRoot,
   travel,
 } from './dom.mjs';
 
-export { act, announced, cameraMoves, canvasProps, disclosureNote, h, root, setRoot, travel, workspaceFixture };
+export {
+  act,
+  announced,
+  cameraMoves,
+  canvasProps,
+  disclosureNote,
+  emulatePhone,
+  h,
+  root,
+  setRoot,
+  travel,
+  workspaceFixture,
+};
 
 globalThis.ResizeObserver = class {
   observe() {}
@@ -304,7 +317,7 @@ export const rowButton = (row, label) =>
 export async function choosePlanDate(row, date) {
   const calendar = planCalendar(row);
   assert.ok(calendar, 'Missing activity calendar');
-  const shown = new Date(`1 ${calendar.querySelector('h2').textContent}`);
+  const shown = new Date(`1 ${calendar.querySelector('h2, h3').textContent}`);
   const [year, month] = date.split('-').map(Number);
   const months = (year - shown.getFullYear()) * 12 + month - 1 - shown.getMonth();
   const step = calendar.querySelector(`[aria-label="${months < 0 ? 'Previous' : 'Next'} work month"]`);
@@ -422,18 +435,6 @@ export async function manualPlan() {
 }
 
 export const agenda = () => visible('aside[aria-label="Calendar"] ol > li button');
-
-export function emulatePhone() {
-  const previous = window.matchMedia;
-  window.matchMedia = (query) => ({
-    matches: query.startsWith('(max-width: 639px)'),
-    addEventListener() {},
-    removeEventListener() {},
-  });
-  return () => {
-    window.matchMedia = previous;
-  };
-}
 
 export function adviceReferences() {
   return {

@@ -5,6 +5,7 @@ import type { GardenLocation } from '@/domain/gardens/gardenLocation';
 import { cropSelectionKey } from '@/domain/layout/cropSnapshot';
 import type { ManualSowing, SeedbedCrop } from '@/domain/seedbed/seedbed';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
+import type { SowingFailure, TypedSowing } from '@/features/seedbed/types/typedSowing';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { Hint } from '@/shared/ui/Hint';
@@ -18,14 +19,20 @@ type Props = {
   draft: GardenDocument;
   location?: GardenLocation;
   disabled: boolean;
+  /** Why the last save failed. A sowing's dialog shows it when the save was its own. */
+  failure: SowingFailure;
+  /** The sowing that was open when the plan was read again: its dialog opens with what was typed. */
+  typed?: TypedSowing;
   /** Answers whether the sowing was saved. */
   onSave: (crop: SeedbedCrop, seeds: number) => Promise<boolean>;
 };
 
-export function SeedbedPage({ draft, location, disabled, onSave }: Props) {
+export function SeedbedPage({ draft, location, disabled, failure, typed, onSave }: Props) {
   const { t, locale } = useI18n();
   const display = useCatalogueText();
-  const [editing, setEditing] = useState<{ group?: ManualSowing }>();
+  const [editing, setEditing] = useState<{ group?: ManualSowing; typed?: TypedSowing } | undefined>(
+    () => typed && { typed, group: sowingOf(draft, typed.crop) },
+  );
   const [adviceKey, setAdviceKey] = useState<string>();
   const manualSowings = [...(draft.seedbed?.manual ?? [])].sort((a, b) =>
     display.crop(a.crop).localeCompare(display.crop(b.crop), locale),
@@ -86,9 +93,10 @@ export function SeedbedPage({ draft, location, disabled, onSave }: Props) {
           full
         >
           <ManualSowingForm
-            group={editing.group}
+            opened={editing}
             groups={manualSowings}
             disabled={disabled}
+            failure={failure}
             onCancel={() => setEditing(undefined)}
             onSave={async (crop, count) => {
               const saved = await onSave(crop, count);
@@ -100,4 +108,8 @@ export function SeedbedPage({ draft, location, disabled, onSave }: Props) {
       )}
     </section>
   );
+}
+
+function sowingOf(draft: GardenDocument, crop: SeedbedCrop): ManualSowing | undefined {
+  return draft.seedbed?.manual.find((item) => cropSelectionKey(item.crop) === cropSelectionKey(crop));
 }

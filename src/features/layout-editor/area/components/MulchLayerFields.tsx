@@ -1,5 +1,4 @@
 import type { MulchType } from '@/domain/catalogue/mulchCatalogue';
-import { validMulchMeasurement } from '@/domain/catalogue/mulchCatalogue';
 import type { PlanArea } from '@/domain/layout/areaPlan';
 import {
   mulchEstimateSettings,
@@ -11,13 +10,13 @@ import type { MulchLayerEstimate } from '@/domain/layout/mulchEstimate';
 import { catalogueLayerUpdate } from '@/domain/layout/mulchPlan';
 import type { MulchLayer } from '@/domain/layout/mulchPlan';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
+import { useFieldReasons } from '@/features/layout-editor/area/hooks/useFieldReasons';
 import type { MulchLayerActions } from '@/features/layout-editor/bed/hooks/useMulchLayers';
-import type { Translator } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { fieldGroup } from '@/shared/ui/classNames';
 import { Hint } from '@/shared/ui/Hint';
-import { NumberField } from '@/shared/ui/NumberField';
+import { LiveNumberField } from '@/shared/ui/LiveNumberField';
 import { SelectField } from '@/shared/ui/SelectField';
 
 type Props = {
@@ -40,8 +39,8 @@ export function MulchLayerFields({ area, layer, index, available, materials, act
   const canAdoptSettings = !!catalogueLayerUpdate(layer, available.get(layer.material.id));
   const estimate = estimateMulchLayer(area, layer);
   const defaultWeight = settings && defaultMulchWeightPerUnit(layer.material, settings.estimateMode);
-  const invalidDepth = layer.depthCm !== undefined && !validMulchMeasurement(layer.depthCm);
-  const invalidWeight = layer.weightPerUnit !== undefined && !validMulchMeasurement(layer.weightPerUnit);
+  const error = useFieldReasons(area);
+  const invalid = !!(error('mulchDepth', layer.id) || error('mulchWeight', layer.id));
   return (
     <li className={fieldGroup}>
       <SelectField
@@ -63,16 +62,15 @@ export function MulchLayerFields({ area, layer, index, available, materials, act
       </SelectField>
       {settings?.estimateMode === 'bulk' && (
         <>
-          <NumberField
+          <LiveNumberField
             id={`mulch-depth-${layer.id}`}
             label={t('mulch.layerDepth')}
             step="any"
             value={layer.depthCm ?? ''}
-            aria-invalid={invalidDepth || undefined}
+            error={error('mulchDepth', layer.id)}
             onChange={(event) => {
               const input = event.currentTarget;
-              if (!input.validity.badInput)
-                actions.setLayerMeasurement(layer.id, 'depthCm', input.value === '' ? undefined : input.valueAsNumber);
+              actions.setLayerMeasurement(layer.id, 'depthCm', input.value === '' ? undefined : input.valueAsNumber);
             }}
           />
           {settings.defaultDepthCm !== undefined && (
@@ -81,22 +79,21 @@ export function MulchLayerFields({ area, layer, index, available, materials, act
         </>
       )}
       {settings && (
-        <NumberField
+        <LiveNumberField
           id={`mulch-weight-${layer.id}`}
           label={t(settings.estimateMode === 'bulk' ? 'mulch.bulkDensity' : 'mulch.sheetWeight')}
           unit={settings.estimateMode === 'bulk' ? 'kg/m³' : 'kg/m²'}
           step="any"
           value={layer.weightPerUnit ?? ''}
           placeholder={defaultWeight?.toLocaleString(locale, { maximumFractionDigits: 2 })}
-          aria-invalid={invalidWeight || undefined}
+          error={error('mulchWeight', layer.id)}
           onChange={(event) => {
             const input = event.currentTarget;
-            if (!input.validity.badInput)
-              actions.setLayerMeasurement(
-                layer.id,
-                'weightPerUnit',
-                input.value === '' ? undefined : input.valueAsNumber,
-              );
+            actions.setLayerMeasurement(
+              layer.id,
+              'weightPerUnit',
+              input.value === '' ? undefined : input.valueAsNumber,
+            );
           }}
         />
       )}
@@ -105,7 +102,7 @@ export function MulchLayerFields({ area, layer, index, available, materials, act
           {t('mulch.useCatalogueSettings')}
         </Button>
       )}
-      {estimate && <LayerEstimate estimate={estimate} invalidDepth={invalidDepth} invalidWeight={invalidWeight} />}
+      {estimate && !invalid && <LayerEstimate estimate={estimate} />}
       <div className="grid grid-cols-3 gap-2">
         <Button
           variant="secondary"
@@ -135,34 +132,17 @@ export function MulchLayerFields({ area, layer, index, available, materials, act
   );
 }
 
-// How much material a layer needs, or why that cannot be worked out yet.
-function LayerEstimate({
-  estimate,
-  invalidDepth,
-  invalidWeight,
-}: {
-  estimate: MulchLayerEstimate;
-  invalidDepth: boolean;
-  invalidWeight: boolean;
-}) {
+// How much material a layer needs, or what is missing to work it out.
+function LayerEstimate({ estimate }: { estimate: MulchLayerEstimate }) {
   const { t, locale } = useI18n();
   return (
     <div aria-live="polite" className="space-y-1 text-sm">
-      <p>{estimateLine(estimate, { invalidDepth, t, locale })}</p>
-      {invalidWeight ? (
-        <p>{t('mulch.invalidWeight')}</p>
-      ) : (
-        estimate.quantity !== null && estimate.weightKg === null && <Hint>{t('mulch.weightNeeded')}</Hint>
-      )}
+      <p>
+        {estimate.quantity === null
+          ? t('mulch.depthNeeded')
+          : t('mulch.estimate', { quantity: formatMulchEstimate(estimate, locale) })}
+      </p>
+      {estimate.quantity !== null && estimate.weightKg === null && <Hint>{t('mulch.weightNeeded')}</Hint>}
     </div>
   );
-}
-
-function estimateLine(
-  estimate: MulchLayerEstimate,
-  { invalidDepth, t, locale }: { invalidDepth: boolean; t: Translator; locale: string },
-): string {
-  if (invalidDepth) return t('mulch.invalidDepth');
-  if (estimate.quantity === null) return t('mulch.depthNeeded');
-  return t('mulch.estimate', { quantity: formatMulchEstimate(estimate, locale) });
 }

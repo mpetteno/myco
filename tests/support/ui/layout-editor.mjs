@@ -15,10 +15,29 @@ import { bed, snapshot } from '../fixtures/planting.mjs';
 import { account, signedIn } from '../session.mjs';
 import { shellRoot } from '../shell.mjs';
 import { layoutEditorFixture } from '../stand-ins/fixtureBuilders.ts';
-import { act, createElement, createRoot as createReactRoot, disclosureNote, queries, root, setRoot } from './dom.mjs';
+import {
+  act,
+  createElement,
+  createRoot as createReactRoot,
+  disclosureNote,
+  emulatePhone,
+  queries,
+  root,
+  setRoot,
+} from './dom.mjs';
 import { inWorkspace } from './navigation.mjs';
 
-export { act, cameraMoves, canvasProps, createElement, disclosureNote, layoutEditorFixture, root, setRoot };
+export {
+  act,
+  cameraMoves,
+  canvasProps,
+  createElement,
+  disclosureNote,
+  emulatePhone,
+  layoutEditorFixture,
+  root,
+  setRoot,
+};
 
 export const {
   DeleteGardenDialog,
@@ -84,6 +103,30 @@ export async function type(id, value) {
     input.dispatchEvent(new window.Event('input', { bubbles: true }));
   });
 }
+
+/** Types in a field that has the focus, as a person does. The value is not left yet. */
+export async function typeIn(id, value) {
+  await act(async () => document.getElementById(id).focus());
+  await type(id, value);
+}
+
+/** Moves the focus out of the field that has it; its reason shows just after, once a press would be over. */
+export async function leaveField() {
+  await act(async () => {
+    document.activeElement.blur();
+    await new Promise((done) => setTimeout(done));
+  });
+}
+
+/** What the field `id` is described by, one text for each note that has any. */
+export const fieldNotes = (id) =>
+  (document.getElementById(id).getAttribute('aria-describedby') ?? '')
+    .split(' ')
+    .map((note) => document.getElementById(note)?.textContent)
+    .filter(Boolean);
+
+/** Whether the field `id` is marked as wrong. */
+export const markedWrong = (id) => document.getElementById(id).getAttribute('aria-invalid') === 'true';
 
 export async function choose(id, value) {
   const input = document.getElementById(id);

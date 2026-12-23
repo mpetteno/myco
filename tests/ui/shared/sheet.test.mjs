@@ -81,6 +81,16 @@ test('a closed sheet gives the focus to the element it names, or back to the one
   assert.equal(document.activeElement.id, 'named');
 });
 
+test('Escape on a sheet opened over another closes that one only', async () => {
+  showOn('wide');
+  const closed = [];
+  const over = h(m.Sheet, { title: 'Question', onClose: () => closed.push('question') }, 'text');
+  await render(h(m.Sheet, { title: 'Form', onClose: () => closed.push('form') }, over));
+  assert.equal(dialogs().length, 2);
+  await act(async () => dialog().dispatchEvent(new window.Event('cancel', { cancelable: true })));
+  assert.deepEqual(closed, ['question']);
+});
+
 test('a sheet that fills a phone closes with a Back that carries its label, and a panel with Close', async () => {
   let closed = 0;
   const sheet = (options) => h(m.Sheet, { title: 'Settings', onClose: () => closed++, ...options }, 'text');

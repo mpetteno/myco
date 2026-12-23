@@ -1,7 +1,8 @@
 /*
  * Puts rows of a plan draft on the calendar, and opens the record dialog for a row or for
  * an activity already scheduled. Nothing goes to the calendar while a request runs or the
- * draft has changes to save first. Rows are checked, and sent, in the order they happen.
+ * draft has changes to save first. Rows are checked, and sent, in the order they happen; the row
+ * the server stops at is named and opened, as one refused here is opened.
  */
 
 import { orderDraftActivities, orderSeedbedBeforeTransplants } from '@/domain/activities/activityProposals';
@@ -11,7 +12,10 @@ import type { DraftActivity } from '@/domain/activities/draftActivities';
 import { transplantBatchLines } from '@/domain/activities/transplantPositions';
 import { loadOwnPlannedActivity } from '@/features/planning/api/plannedActivityRepository';
 import type { DraftPlanState } from '@/features/planning/types/draftPlan';
+import { refusedActivity } from '@/features/records/api/activityErrors';
 import { scheduleDraftActivities } from '@/features/records/api/activityRepository';
+import { dataError, toDataError } from '@/shared/errors/dataError';
+import type { DataError } from '@/shared/errors/dataError';
 
 import type { DraftPlanner } from './plannerContext';
 import type { CalendarRows } from './useActivityAdoption';
@@ -29,7 +33,7 @@ export function useScheduling(plan: DraftPlanState, calendar: CalendarRows): Sch
     for (const row of orderDraftActivities(selected, rowProposal)) {
       const problem = rowProblemKey(row, batchIds);
       if (problem) {
-        reportRowProblem(row, problem);
+        reportRowProblem(row, dataError(problem));
         return;
       }
     }
@@ -44,8 +48,17 @@ export function useScheduling(plan: DraftPlanState, calendar: CalendarRows): Sch
       payload,
     ]);
     await plan.run(async () => {
-      const scheduled = await plan.request(key, (id) => scheduleDraftActivities({ source, review }, payload, id));
-      await calendar.adoptActivities(ordered, scheduled, { close });
+      try {
+        const scheduled = await plan.request(key, (id) => scheduleDraftActivities({ source, review }, payload, id));
+        await calendar.adoptActivities(ordered, scheduled, { close });
+        return true;
+      } catch (problem) {
+        const failure = toDataError(problem);
+        const row = ordered[refusedActivity(failure)];
+        if (!row) throw failure;
+        reportRowProblem(row, refusal(row, failure));
+        return false;
+      }
     });
   }
 
@@ -53,7 +66,7 @@ export function useScheduling(plan: DraftPlanState, calendar: CalendarRows): Sch
     if (disabled || needsDraftSave) return;
     const problem = rowProblemKey({ ...row, plannedDate: today }, new Set(), { recordingDone: true });
     if (problem) {
-      reportRowProblem(row, problem);
+      reportRowProblem(row, dataError(problem));
       return;
     }
     plan.clearFailure();
@@ -92,4 +105,10 @@ export function useScheduling(plan: DraftPlanState, calendar: CalendarRows): Sch
   }
 
   return { schedule, openRecordDialog, openRecordDialogForActivity };
+}
+
+// Why the server refused one of the rows sent, with the row's name before it.
+function refusal(row: DraftActivity, { kind, messageKey = 'error.unknown', values }: DataError): DataError {
+  const problem = { key: messageKey, values };
+  return dataError('planning.activityRefused', { kind, values: { activity: row.title, problem } });
 }

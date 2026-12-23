@@ -87,11 +87,32 @@ test('garden size: a rounded size stays open and says so, and Undo with the form
   assert.equal(canvasProps('garden').dimensions.widthCm, 625);
   const panel = document.getElementById('garden-settings-panel');
   assert.ok(panel, 'the size form stays open after rounding');
-  assert.match(panel.querySelector('[role="status"]').textContent, /rounded to the nearest 5 cm/);
+  assert.match(panel.querySelector('[role="status"]').textContent, /Saved\. Width rounded to 625 cm\./);
   assert.equal(document.getElementById('garden-width').value, '625');
   await click('Undo');
   assert.equal(canvasProps('garden').dimensions.widthCm, 500);
   assert.equal(document.getElementById('garden-width').value, '500');
+});
+
+test('garden size: only the field that is wrong is marked, and the rounded one is named', async () => {
+  await open();
+  await editDraft();
+  await click('Select fixture bed');
+  await click('Garden settings');
+  await click('Garden size');
+  const marked = () =>
+    ['garden-width', 'garden-length'].map((id) => document.getElementById(id).getAttribute('aria-invalid') === 'true');
+  await change(document.getElementById('garden-length'), '2');
+  await click('Update garden');
+  assert.deepEqual(marked(), [false, true]);
+  assert.equal(document.activeElement, document.getElementById('garden-length'));
+  await change(document.getElementById('garden-length'), '623');
+  await click('Update garden');
+  assert.deepEqual(marked(), [false, false]);
+  assert.equal(
+    document.getElementById('garden-settings-panel').querySelector('[role="status"]').textContent,
+    'Saved. Length rounded to 625 cm.',
+  );
 });
 
 test('garden size: Undo with the form open clears the rounding message', async () => {
@@ -103,7 +124,7 @@ test('garden size: Undo with the form open clears the rounding message', async (
   await change(document.getElementById('garden-width'), '623');
   await click('Update garden');
   const status = () => document.getElementById('garden-settings-panel').querySelector('[role="status"]').textContent;
-  assert.match(status(), /rounded to the nearest 5 cm/);
+  assert.match(status(), /Saved\. Width rounded to 625 cm\./);
   await click('Undo');
   assert.equal(document.getElementById('garden-width').value, '500');
   assert.equal(status(), '');
@@ -120,7 +141,7 @@ test('garden toolbar panels replace each other and return focus the same way in 
     assert.equal(document.querySelector('dialog'), null);
     await click('Hide controls');
     assert.equal(document.activeElement, activityButton);
-    assert.equal(activityButton.getAttribute('aria-pressed'), 'false');
+    assert.equal(activityButton.getAttribute('aria-expanded'), 'false');
     await click(activityTool);
     await click('Garden settings');
     const settingsButton = button('Garden settings');
@@ -167,7 +188,7 @@ test('Garden and bed summaries open beside their drawings', async () => {
   const gardenTotals = document.getElementById(summary.getAttribute('aria-controls'));
   assert.equal(gardenTotals.getAttribute('aria-label'), 'Garden summary');
   assert.match(gardenTotals.querySelector('section[aria-label="Mulch estimates"]').textContent, /Straw50 L · 2 kg/);
-  assert.equal(summary.getAttribute('aria-pressed'), 'true');
+  assert.equal(summary.getAttribute('aria-expanded'), 'true');
   assert.equal(document.querySelector('dialog'), null);
   assert.ok(canvasProps('garden'));
   await click('Summary');
@@ -180,7 +201,7 @@ test('Garden and bed summaries open beside their drawings', async () => {
   let panel = document.getElementById(toggle.getAttribute('aria-controls'));
   assert.equal(panel.tagName, 'ASIDE');
   assert.match(panel.querySelector('section[aria-label="Mulch estimates"]').textContent, /Straw · 50 L · 2 kg/);
-  assert.equal(toggle.getAttribute('aria-pressed'), 'true');
+  assert.equal(toggle.getAttribute('aria-expanded'), 'true');
   assert.equal(document.querySelector('dialog'), null);
   assert.ok(canvasProps('garden'));
   await click('Bed summary');
@@ -190,7 +211,7 @@ test('Garden and bed summaries open beside their drawings', async () => {
   toggle = button('Summary');
   panel = document.getElementById(toggle.getAttribute('aria-controls'));
   assert.equal(panel.tagName, 'ASIDE');
-  assert.equal(toggle.getAttribute('aria-pressed'), 'true');
+  assert.equal(toggle.getAttribute('aria-expanded'), 'true');
   assert.equal(document.querySelector('dialog'), null);
   assert.ok(visible('[data-testid="bed-canvas"]')[0]);
   assert.equal(f().draftWrites, undefined);
@@ -275,13 +296,13 @@ test('Actual state uses the same summary sidebar and keeps the selected record',
   const summary = button('Summary');
   const panel = document.getElementById(summary.getAttribute('aria-controls'));
   assert.equal(panel.getAttribute('aria-label'), 'Garden summary');
-  assert.equal(summary.getAttribute('aria-pressed'), 'true');
+  assert.equal(summary.getAttribute('aria-expanded'), 'true');
   assert.equal(document.querySelector('dialog'), null);
   assert.match(panel.textContent, /400 × 500 cm/);
   assert.match(panel.querySelector('section[aria-label="Mulch estimates"]').textContent, /Straw25 L · 1 kg/);
   assert.equal(canvasProps('garden').mode.readOnly, true);
   assert.equal(canvasProps('garden').dimensions.widthCm, 400);
-  assert.equal(button('Calendar').getAttribute('aria-pressed'), 'false');
+  assert.equal(button('Calendar').getAttribute('aria-expanded'), 'false');
   await click('Hide controls');
   assert.equal(document.activeElement, summary);
   assert.equal(document.getElementById(panel.id), null);

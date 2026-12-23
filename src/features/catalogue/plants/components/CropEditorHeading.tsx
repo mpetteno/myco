@@ -37,7 +37,7 @@ export function CropEditorHeading({ view, name, headingRef, onBack }: Props) {
             formText(owner.name ?? name),
           )}
         </h3>
-        <p className="mt-1 text-sm text-stone-500 dark:text-stone-400">
+        <p className="mt-1 text-sm text-stone-600 dark:text-stone-400">
           {admin ? t('catalogue.editPageHint') : t('catalogue.readPageHint')}
         </p>
       </div>

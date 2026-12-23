@@ -31,10 +31,7 @@ export function WorkAgenda({ dates, entries, loading, failed, disabled, gardenNa
         <div className="mr-auto min-w-0">
           <h2 className="font-semibold">{t('calendar.activities')}</h2>
           <p className={faintText}>
-            {rangeLabel(dates, { t, locale })} ·{' '}
-            {t(entries.length === 1 ? 'calendar.activityCount' : 'calendar.activitiesCount', {
-              count: entries.length.toLocaleString(locale),
-            })}
+            {rangeLabel(dates, { t, locale })} · {t('calendar.activityCount', { count: entries.length })}
           </p>
         </div>
         <button

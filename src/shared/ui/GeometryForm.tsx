@@ -1,8 +1,9 @@
 import { useState } from 'react';
+import type { FormEvent } from 'react';
 
 import { useChanged } from '@/shared/hooks/useChanged';
 import { messageText } from '@/shared/i18n/i18n';
-import type { Message } from '@/shared/i18n/i18n';
+import type { Message, TranslationKey } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
 import { Button } from './Button';
@@ -10,11 +11,14 @@ import { dividedSection } from './classNames';
 import { Disclosure } from './Disclosure';
 import { ErrorText } from './ErrorText';
 import { useScopedId } from './FieldScope';
+import { useInvalidFocus } from './focusFirstInvalid';
 import { Hint } from './Hint';
 import { NumberField } from './NumberField';
+import { roundedSizes, roundedText, sizeKeys } from './savedSizes';
+import type { RoundedSizes, SizeKey } from './savedSizes';
 import { StatusText } from './StatusText';
 
-type Geometry = { xCm: number; yCm: number; widthCm: number; lengthCm: number };
+type Geometry = Readonly<Record<SizeKey, number>>;
 
 type Props = {
   id: string;
@@ -29,89 +33,122 @@ type Props = {
   onSave: (next: Geometry) => Message | null;
 };
 
+// Why the last press saved nothing: the measures to correct, or the reason of the whole.
+type Refusal = { readonly fields?: Partial<Record<SizeKey, TranslationKey>>; readonly whole?: Message };
+
+// What the last press saved, and the measures it rounded.
+type Saved = { readonly geometry: Geometry; readonly rounded: RoundedSizes };
+
+const positionKeys = ['xCm', 'yCm'] as const;
+
+/**
+ * The position, or the position and the size, of a bed in its garden or of an area in its bed. A
+ * measure off the grid is rounded to it, and the form says which; one that cannot be is marked, and
+ * the first takes the focus.
+ */
 export function GeometryForm({ id, value, container, gridCm, size = false, onSave }: Props) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const errorId = useScopedId(`${id}-error`);
-  const [fields, setFields] = useState(() =>
-    Object.fromEntries(Object.entries(value).map(([key, sizeCm]) => [key, String(sizeCm)])),
-  );
-  // Whether the last press saved the geometry, and why it was refused.
-  const [updated, setUpdated] = useState(false);
-  const [refusal, setRefusal] = useState<Message | null>(null);
+  const { form, refuse } = useInvalidFocus();
+  const [fields, setFields] = useState(() => asTyped(value));
+  const [saved, setSaved] = useState<Saved | null>(null);
+  const [refusal, setRefusal] = useState<Refusal>({});
   if (useChanged([value.xCm, value.yCm, value.widthCm, value.lengthCm])) {
-    setFields({
-      xCm: String(value.xCm),
-      yCm: String(value.yCm),
-      widthCm: String(value.widthCm),
-      lengthCm: String(value.lengthCm),
-    });
+    setFields(asTyped(value));
+    setRefusal({});
+    // Undo or the drawing moved it since: what the form said is no longer so.
+    if (saved && !sameGeometry(saved.geometry, value)) setSaved(null);
   }
-  const keys = size ? (['xCm', 'yCm', 'widthCm', 'lengthCm'] as const) : (['xCm', 'yCm'] as const);
+  const keys = size ? sizeKeys : positionKeys;
   const labels = {
     xCm: t(container === 'garden' ? 'editor.fromGardenLeft' : 'editor.fromBedLeft'),
     yCm: t(container === 'garden' ? 'editor.fromGardenTop' : 'editor.fromBedTop'),
     widthCm: t('editor.width'),
     lengthCm: t('editor.length'),
   };
+
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setSaved(null);
+    const entered = Object.fromEntries(keys.map((key) => [key, gridValue(fields[key], leastCm(key, gridCm), gridCm)]));
+    const wrong = keys.filter((key) => entered[key] === null);
+    if (wrong.length) {
+      setRefusal({ fields: Object.fromEntries(wrong.map((key) => [key, problemOf(key)])) });
+      refuse();
+      return;
+    }
+    const geometry: Geometry = { ...value, ...entered };
+    const problem = onSave(geometry);
+    setRefusal(problem ? { whole: problem } : {});
+    if (problem) return;
+    setFields(asTyped(geometry));
+    setSaved({ geometry, rounded: roundedSizes(fields, entered) });
+  }
+
+  const savedText =
+    saved && (roundedText(saved.rounded, { t, locale }) || t(size ? 'editor.boundsUpdated' : 'editor.positionUpdated'));
   return (
     <Disclosure inline className={dividedSection} title={size ? t('editor.areaBounds') : t('editor.gardenPosition')}>
-      <form
-        noValidate
-        className="space-y-3"
-        onSubmit={(event) => {
-          event.preventDefault();
-          setRefusal(null);
-          setUpdated(false);
-          const next = { ...value };
-          for (const key of keys) {
-            const entered = Number(fields[key]);
-            if (
-              !fields[key]?.trim() ||
-              !Number.isSafeInteger(entered) ||
-              entered % gridCm !== 0 ||
-              entered < (key === 'widthCm' || key === 'lengthCm' ? gridCm : 0)
-            ) {
-              setRefusal({ key: 'editor.geometryInvalid' });
-              return;
-            }
-            next[key] = entered;
-          }
-          const problem = onSave(next);
-          setRefusal(problem);
-          setUpdated(!problem);
-        }}
-      >
+      <form ref={form} noValidate className="space-y-3" onSubmit={submit}>
         <Hint size="sm">
           {t(size ? 'editor.geometryAreaHelp' : 'editor.geometryPositionHelp', {
             container: t(container === 'garden' ? 'editor.containerGarden' : 'editor.containerBed'),
           })}
         </Hint>
         <div className="grid grid-cols-2 gap-3">
-          {keys.map((key) => (
-            <NumberField
-              key={key}
-              id={`${id}-${key}`}
-              label={labels[key]}
-              min={key === 'widthCm' || key === 'lengthCm' ? gridCm : 0}
-              step={gridCm}
-              value={fields[key] ?? ''}
-              aria-describedby={errorId}
-              onChange={(event) => {
-                setFields({ ...fields, [key]: event.target.value });
-                setUpdated(false);
-                setRefusal(null);
-              }}
-            />
-          ))}
+          {keys.map((key) => {
+            const problem = refusal.fields?.[key];
+            return (
+              <NumberField
+                key={key}
+                id={`${id}-${key}`}
+                label={labels[key]}
+                min={leastCm(key, gridCm)}
+                step={gridCm}
+                value={fields[key]}
+                error={problem && t(problem)}
+                aria-describedby={errorId}
+                onChange={(event) => {
+                  setFields({ ...fields, [key]: event.target.value });
+                  setSaved(null);
+                  setRefusal((current) => ({ fields: { ...current.fields, [key]: undefined } }));
+                }}
+              />
+            );
+          })}
         </div>
         <ErrorText id={errorId} role="alert">
-          {refusal && messageText(t, refusal)}
+          {refusal.whole && messageText(t, refusal.whole)}
         </ErrorText>
         <Button variant="secondary" type="submit">
           {size ? t('editor.updateBounds') : t('editor.updatePosition')}
         </Button>
-        <StatusText>{updated && t('editor.positionUpdated')}</StatusText>
+        <StatusText>{savedText}</StatusText>
       </form>
     </Disclosure>
   );
+}
+
+const isSize = (key: SizeKey) => key === 'widthCm' || key === 'lengthCm';
+
+const leastCm = (key: SizeKey, gridCm: number) => (isSize(key) ? gridCm : 0);
+
+const problemOf = (key: SizeKey): TranslationKey =>
+  isSize(key) ? 'gardens.dimensionInvalid' : 'editor.positionInvalid';
+
+const asTyped = (value: Geometry): Record<SizeKey, string> => ({
+  xCm: String(value.xCm),
+  yCm: String(value.yCm),
+  widthCm: String(value.widthCm),
+  lengthCm: String(value.lengthCm),
+});
+
+const sameGeometry = (first: Geometry, second: Geometry) => sizeKeys.every((key) => first[key] === second[key]);
+
+// A typed measure brought to the grid, or null when it is not a number or is under the least.
+function gridValue(typed: string, leastAllowedCm: number, gridCm: number): number | null {
+  const enteredCm = Number(typed);
+  const valueCm = Math.round(enteredCm / gridCm) * gridCm;
+  if (!typed.trim() || !(enteredCm >= leastAllowedCm) || !Number.isSafeInteger(valueCm)) return null;
+  return valueCm;
 }

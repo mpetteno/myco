@@ -88,8 +88,8 @@ editor computes displayed quantities from those inputs and the current area
 dimensions. Scheduling mulch work saves the reviewed instructions and the
 layer change. Recording completion applies the change to Actual state.
 
-Quantities are displayed as whole litres, square metres, and kilograms. Totals
-are calculated before rounding. Enter a bulk density or sheet weight on a
+Quantities are displayed as whole litres and square metres, and as kilograms
+with a decimal under 10 kg. Totals are calculated before rounding. Enter a bulk density or sheet weight on a
 layer to use your own material data. The starter weights are approximate.
 Hay and straw use loose-material densities, leaves and grass clippings use
 yard-waste estimates, and bark uses a softwood bark reference. Compost uses

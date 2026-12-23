@@ -6,6 +6,7 @@
 
 import type { ActivityProposal } from '@/domain/activities/activityProposals';
 import { draftRowKey, savedRow } from '@/domain/activities/draftActivities';
+import { savedDraftSource } from '@/domain/activities/drafts';
 import { plannedEstablishment } from '@/domain/activities/planSeedbed';
 import { removeDraftPlanting } from '@/domain/activities/removeDraftPlanting';
 import { undoDraftActivityChanges } from '@/domain/activities/undoDraftActivityChanges';
@@ -26,20 +27,37 @@ export type DraftSave = {
    * of `focus` once the plan is rebuilt. Resolves to whether it was saved.
    */
   savePlan: (seedbedOverride?: DraftSeedbed, focus?: PendingRefresh['focus']) => Promise<boolean>;
+  /** Saves the draft with `seedbed`. Resolves to whether the draft has it, also when the plan's rows could not follow. */
+  saveSeedbed: (seedbed: DraftSeedbed) => Promise<boolean>;
   chooseEstablishment: (scope: ActivityProposal, method: 'direct' | 'transplant') => void;
+};
+
+// What one save sends besides the edits, and who hears that the draft was saved before the rows follow.
+type PlanSave = {
+  readonly seedbedOverride: DraftSeedbed | undefined;
+  readonly focus: PendingRefresh['focus'];
+  readonly onDraftSaved: (() => void) | undefined;
 };
 
 /** Saves the draft behind the plan, then rebuilds the plan from it. */
 export function useDraftSave(plan: DraftPlanState, { refreshSavedPlan }: DraftRefresh): DraftSave {
   const { source, garden, reviewed, stagedRemovals, projectedRows, seedbedEdited, edit } = plan;
 
-  function savePlan(seedbedOverride?: DraftSeedbed, focus?: PendingRefresh['focus']) {
+  function savePlan(seedbedOverride?: DraftSeedbed, focus?: PendingRefresh['focus'], onDraftSaved?: () => void) {
     const { draftId } = source;
     if (plan.pendingRefresh || plan.reviewRefreshNeeded || !draftId) return Promise.resolve(false);
-    return plan.run(() => sendPlan(draftId, seedbedOverride, focus));
+    return plan.run(() => sendPlan(draftId, { seedbedOverride, focus, onDraftSaved }));
   }
 
-  async function sendPlan(draftId: string, seedbedOverride: DraftSeedbed | undefined, focus: PendingRefresh['focus']) {
+  async function saveSeedbed(seedbed: DraftSeedbed) {
+    let kept = false;
+    const saved = await savePlan(seedbed, undefined, () => {
+      kept = true;
+    });
+    return saved || kept;
+  }
+
+  async function sendPlan(draftId: string, { seedbedOverride, focus, onDraftSaved }: PlanSave) {
     const { document, current, keepSowings } = plannedDocument(plan, seedbedOverride);
     const removedKeys = new Set([
       ...plan.removedStoredRowKeys,
@@ -57,15 +75,10 @@ export function useDraftSave(plan: DraftPlanState, { refreshSavedPlan }: DraftRe
     const key = JSON.stringify(['save-draft-plan', source.version, document]);
     const draft = { id: draftId, currentVersion: source.version, title: source.title, document };
     const saved = await plan.request(key, (id) => saveDraft(garden.id, draft, id));
-    const nextSource = {
-      draftId: saved.id,
-      title: saved.title,
-      version: saved.version,
-      garden: { ...garden, ...saved.document, version: saved.version },
-    };
+    onDraftSaved?.();
     plan.onDraftChanged(saved);
     const next = {
-      source: nextSource,
+      source: savedDraftSource(saved, garden),
       keepSowings,
       removedKeys,
       editedRows: seedbedEdited ? plan.plannedRows : projectedRows,
@@ -89,7 +102,7 @@ export function useDraftSave(plan: DraftPlanState, { refreshSavedPlan }: DraftRe
     );
   }
 
-  return { savePlan, chooseEstablishment };
+  return { savePlan: (seedbed, focus) => savePlan(seedbed, focus), saveSeedbed, chooseEstablishment };
 }
 
 // The document the plan saves: the draft without the plantings and changes of the staged

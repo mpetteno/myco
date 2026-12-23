@@ -101,8 +101,8 @@ test('area, bed and garden mulch estimates follow saved layers, overrides, resiz
   assert.equal(document.getElementById(weightField).value, '61');
   await click('Summary');
   assert.deepEqual(totals(), [
-    ['Cardboard', '1 m² · 1 kg'],
-    ['Straw', '75 L · 4 kg'],
+    ['Cardboard', '1 m² · 0.5 kg'],
+    ['Straw', '75 L · 3.5 kg'],
   ]);
 
   await click('Back to garden');
@@ -116,7 +116,7 @@ test('area, bed and garden mulch estimates follow saved layers, overrides, resiz
   await click('Summary');
   assert.deepEqual(totals(), [
     ['Cardboard', '2 m² · 1 kg'],
-    ['Straw', '150 L · 7 kg'],
+    ['Straw', '150 L · 7.1 kg'],
   ]);
   assert.equal(estimates().querySelector('ol'), null);
   assert.equal(writes.at(-1).beds[1].areaPlan.areas[0].mulch[1].depthCm, 2.5);
@@ -254,12 +254,12 @@ test('changing planting method keeps bounds, purpose and mulch while clearing th
 
 test('a failing mulch load says so, offers Retry beside it and keeps the plan message', async () => {
   await openBed(bed, { mulchLoadError: true });
-  const bar = () => document.querySelector('[role="alert"]');
+  const bar = () => document.querySelector('[data-testid="bed-notice"]');
   assert.match(bar().textContent, /Could not connect\. Check your connection and try again\./);
   assert.ok([...bar().querySelectorAll('button')].some((item) => item.textContent === 'Retry references'));
   await click('Add area');
   await selectArea();
-  await type('planting-plant-spacing', '');
+  await type('planting-row-count', '60');
   assert.match(bar().textContent, /Could not connect\. Check your connection and try again\./);
-  assert.match(bar().textContent, /Check planting area dimensions and spacing/);
+  assert.match(bar().textContent, /does not fit/);
 });

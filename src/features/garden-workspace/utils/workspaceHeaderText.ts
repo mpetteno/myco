@@ -8,7 +8,7 @@ import type { NoteTarget } from '@/domain/notes/notes';
 import type { HeaderControls, HeaderData, HeaderPage } from '@/features/garden-workspace/types/workspaceHeader';
 import type { EditorHeaderContext } from '@/features/layout-editor/garden/types/editorHeader';
 import type { Translator } from '@/shared/i18n/i18n';
-import { formatInstantDay } from '@/shared/units/days';
+import { formatDay, formatInstantDay } from '@/shared/units/days';
 
 type Language = { readonly t: Translator; readonly locale: string };
 
@@ -30,19 +30,15 @@ export function headerSubtitle(
 ): string | undefined {
   const { draft, correction, gardenName, shownState, draftListShown } = data;
   const activeDraft = data.page === 'drafts' && !correction && !draftListShown && !context.back ? draft : undefined;
-  if (activeDraft)
-    return t('draft.header', {
-      name: activeDraft.title,
-      date: formatInstantDay(activeDraft.createdAt, locale),
-    });
-  if (correction) return t('record.correcting', { date: correction.record.date });
+  if (activeDraft) return t('draft.header', { date: formatInstantDay(activeDraft.createdAt, locale) });
+  if (correction) return t('record.correcting', { date: formatDay(correction.record.date, locale) });
   if (data.page === 'drafts') {
     if (draftListShown) return data.phoneBedEdit?.name;
     return draft && context.title ? `${gardenName} · ${draft.title}` : gardenName;
   }
-  if (shownState.kind === 'planned')
-    return `${t('activity.plannedOn', { date: shownState.date })} · ${shownState.activity.title}`;
-  return t(shownState.date === data.today ? 'workspace.current' : 'workspace.past', { date: shownState.date });
+  const date = formatDay(shownState.date, locale);
+  if (shownState.kind === 'planned') return `${t('activity.plannedOn', { date })} · ${shownState.activity.title}`;
+  return t(shownState.date === data.today ? 'workspace.current' : 'workspace.past', { date });
 }
 
 /** On a phone's drafts page, the back button says where it returns: the draft, the bed's recap or the recap. */

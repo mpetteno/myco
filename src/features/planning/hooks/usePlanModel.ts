@@ -3,7 +3,8 @@
  * (utils/planReducer.ts), with what it is planned from: the reviewed draft, the seedbed changes
  * made in the planner, and the rows as last saved. A plan opens with one row per proposal of
  * the review, the details saved with the draft for it and the rows added by hand; a save of the
- * rows sends the whole list at the version it was read at.
+ * rows sends the whole list at the version it was read at. After a reload it opens with what was
+ * typed in it before (utils/keptEdits.ts).
  */
 
 import { useReducer } from 'react';
@@ -33,9 +34,9 @@ import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCat
 import type { PlanRunner } from '@/features/planning/hooks/usePlanRunner';
 import type { PlanModelState, ReviewedDraftPlan, OpeningProps } from '@/features/planning/types/draftPlan';
 import type { PlanOpening } from '@/features/planning/types/planModel';
+import { withTypedEdits } from '@/features/planning/utils/keptEdits';
 import { openedPlan, planReducer } from '@/features/planning/utils/planReducer';
-import { loadDraftActivities, saveDraftActivities } from '@/features/records/api/draftRepository';
-import { dataError, toDataError } from '@/shared/errors/dataError';
+import { saveDraftActivities } from '@/features/records/api/draftRepository';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
 type RowsToOpen = {
@@ -47,7 +48,10 @@ type RowsToOpen = {
   newRow: (proposal: ActivityProposal, options: { automatic: boolean }) => DraftActivity;
 } & Pick<OpeningProps, 'bedId' | 'manualTitle' | 'manualDate'>;
 
-type PlanToOpen = Pick<OpeningProps, 'source' | 'review' | 'stored' | 'bedId' | 'manualTitle' | 'manualDate'> &
+type PlanToOpen = Pick<
+  OpeningProps,
+  'source' | 'review' | 'stored' | 'typed' | 'bedId' | 'manualTitle' | 'manualDate'
+> &
   Pick<PlanRunner, 'request'> & {
     initialFocus?: string;
   };
@@ -88,26 +92,13 @@ export function usePlanModel({ initialFocus, request, ...opened }: PlanToOpen): 
       .map((proposal) => newRow(proposal, { automatic: true }, next));
   }
 
-  // The list and the draft refuse with the same conflict. Only a list another tab or member saved
-  // since it was read says so, to reload the plan; a draft saved elsewhere reads as any conflict.
   async function storeRows(nextSource: DraftSource, rows: readonly SavedDraftActivity[]) {
     const { draftId } = nextSource;
     if (!draftId) return;
     const draft = { gardenId: nextSource.garden.id, id: draftId, version: nextSource.version };
     const key = JSON.stringify(['save-plan-rows', draftId, nextSource.version, model.stored.version, rows]);
-    try {
-      const stored = await request(key, (id) => saveDraftActivities(draft, model.stored.version, rows, id));
-      edit({ type: 'rowsStored', stored });
-    } catch (problem) {
-      if (toDataError(problem).kind === 'conflict' && (await listChanged(draftId)))
-        throw dataError('planning.rowsChanged', { kind: 'conflict' });
-      throw problem;
-    }
-  }
-
-  async function listChanged(draftId: string) {
-    const current = await loadDraftActivities(draftId).catch(() => undefined);
-    return current !== undefined && current.version !== model.stored.version;
+    const stored = await request(key, (id) => saveDraftActivities(draft, model.stored.version, rows, id));
+    edit({ type: 'rowsStored', stored });
   }
 
   async function persistPlan(
@@ -147,7 +138,7 @@ export function usePlanModel({ initialFocus, request, ...opened }: PlanToOpen): 
 // The plan as it opens: the review's proposals, the rows kept for them, and with a focus the
 // generated row of every activity, which the hidden rows start from.
 function openingPlan(
-  { source, review, stored, initialFocus, ...added }: Omit<PlanToOpen, 'request'>,
+  { source, review, stored, typed, initialFocus, ...added }: Omit<PlanToOpen, 'request'>,
   language: PlanLanguage,
 ): PlanOpening {
   const reviewed = { source, review, proposals: draftProposals(source.garden, review) };
@@ -171,7 +162,8 @@ function openingPlan(
       ? reviewed.proposals.map((proposal) => [activityKey(proposal), newRow(proposal, { automatic: true })] as const)
       : [],
   );
-  return { reviewed, activityFocus: initialFocus, savedRows, hiddenDefaultRows, stored };
+  const editedRows = typed ? withTypedEdits(savedRows, typed, source) : savedRows;
+  return { reviewed, activityFocus: initialFocus, savedRows, editedRows, hiddenDefaultRows, stored };
 }
 
 function openingRows({ cached, source, garden, focusedProposals, activityFocus, newRow, ...added }: RowsToOpen) {
