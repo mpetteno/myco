@@ -50,26 +50,30 @@ for (const [name, layout] of Object.entries({
   'one plant in each row down the bed': { rows: 4, count: 1, plantCm: 30, rowCm: 20, down: true },
 }))
   test(`no spot covers another: ${name}`, () => {
-    assert.ok(leastDistance(rows(layout)) >= SPOT_PX - 0.01, `${leastDistance(rows(layout))} px`);
+    assert.ok(
+      leastDistance(rows(layout), layout.down ? 'length' : 'width') >= SPOT_PX - 0.01,
+      `${leastDistance(rows(layout), layout.down ? 'length' : 'width')} px`,
+    );
   });
 
 test('rows a little out of step do not stretch the drawing', () => {
   const points = [...rows({ rows: 1, count: 4, plantCm: 30, rowCm: 40 }), plant(1, 0, 101, 140), plant(1, 1, 131, 140)];
-  assert.ok(pickerDrawing(points).widthPx <= 3.1 * SPOT_PX);
+  assert.ok(pickerDrawing(points, 'width').widthPx <= 3.1 * SPOT_PX);
 });
 
 test('a single plant is in the middle', () => {
   const alone = plant(0, 0, 10, 10);
-  assert.deepEqual(placeInDrawing(alone, pickerDrawing([alone])), { left: 0.5, top: 0.5 });
+  assert.deepEqual(placeInDrawing(alone, pickerDrawing([alone], 'width')), { left: 0.5, top: 0.5 });
 });
 
 test('the arrows follow the rows, also when they run down the bed', () => {
   const across = rows({ rows: 2, count: 3, plantCm: 25, rowCm: 30, shift: 12 });
-  const go = (points, from, key) =>
+  const go = (points, from, key, rowDirection = 'width') =>
     plantAtKey(
       points,
       points.find((point) => point.positionId === from),
       key,
+      rowDirection,
     );
   assert.equal(go(across, '0:0:0', 'ArrowRight'), '0:0:1');
   assert.equal(go(across, '0:0:1', 'ArrowDown'), '1:0:1');
@@ -80,19 +84,19 @@ test('the arrows follow the rows, also when they run down the bed', () => {
   assert.equal(go(across, '1:0:1', 'End'), '1:0:2');
   assert.equal(go(across, '1:0:1', 'a'), undefined);
   const down = rows({ rows: 2, count: 3, plantCm: 25, rowCm: 30, down: true });
-  assert.equal(go(down, '0:0:0', 'ArrowDown'), '0:0:1');
-  assert.equal(go(down, '0:0:1', 'ArrowRight'), '1:0:1');
-  assert.equal(go(down, '1:0:1', 'ArrowLeft'), '0:0:1');
+  assert.equal(go(down, '0:0:0', 'ArrowDown', 'length'), '0:0:1');
+  assert.equal(go(down, '0:0:1', 'ArrowRight', 'length'), '1:0:1');
+  assert.equal(go(down, '1:0:1', 'ArrowLeft', 'length'), '0:0:1');
 });
 
 // One plant left in each row across the bed: the first, the last and the first again.
 const sparse = [plant(0, 0, 10, 20), plant(1, 3, 100, 50), plant(2, 0, 10, 80)];
 
-test('no spot covers another when a row has one plant left', { todo: 'red: rows 1 and 3 on one spot' }, () => {
+test('no spot covers another when a row has one plant left', () => {
   assert.ok(leastDistance(sparse, 'width') >= SPOT_PX - 0.01, `${leastDistance(sparse, 'width')} px`);
 });
 
-test('the arrows reach every plant when a row has one plant left', { todo: 'red: never the third' }, () => {
+test('the arrows reach every plant when a row has one plant left', () => {
   assert.equal(plantAtKey(sparse, sparse[0], 'ArrowDown', 'width'), '1:0:3');
   assert.equal(plantAtKey(sparse, sparse[1], 'ArrowDown', 'width'), '2:0:0');
   assert.equal(plantAtKey(sparse, sparse[2], 'ArrowUp', 'width'), '1:0:3');

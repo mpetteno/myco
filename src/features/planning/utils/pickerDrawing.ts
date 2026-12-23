@@ -5,6 +5,7 @@
  * the plants it shows, so a page of a long list has no empty ground before it.
  */
 
+import type { RowDirection } from '@/domain/layout/areaRows';
 import type { PatternPoint } from '@/domain/layout/planPreviewRows';
 
 /** One plant position as the picker draws it. */
@@ -28,8 +29,8 @@ const arrows: Partial<Record<string, { axis: Axis; step: 1 | -1 }>> = {
 };
 
 /** The drawing of the plants of one page. */
-export function pickerDrawing(points: readonly PickerPoint[]): PickerDrawing {
-  const { along, across } = rowAxes(points);
+export function pickerDrawing(points: readonly PickerPoint[], rowDirection: RowDirection): PickerDrawing {
+  const { along, across } = rowAxes(rowDirection);
   const rows = rowsOf(points);
   const plantGap = Math.min(...rows.map((row) => leastGap(row.map((point) => point[along]))));
   const rowGap = leastGap(rows.map(([first]) => first[across]));
@@ -52,8 +53,13 @@ export function placeInDrawing(point: PickerPoint, { bounds }: PickerDrawing): {
  * one of the next row; Home and End to the ends of the row. Undefined for any other key, and
  * when there is none that way.
  */
-export function plantAtKey(points: readonly PickerPoint[], from: PickerPoint, key: string): string | undefined {
-  const { along, across } = rowAxes(points);
+export function plantAtKey(
+  points: readonly PickerPoint[],
+  from: PickerPoint,
+  key: string,
+  rowDirection: RowDirection,
+): string | undefined {
+  const { along, across } = rowAxes(rowDirection);
   const row = points.filter((point) => point.rowIndex === from.rowIndex).sort((a, b) => a[along] - b[along]);
   if (key === 'Home') return row[0]?.positionId;
   if (key === 'End') return row.at(-1)?.positionId;
@@ -67,13 +73,9 @@ export function plantAtKey(points: readonly PickerPoint[], from: PickerPoint, ke
     .sort((a, b) => Math.abs(a[along] - from[along]) - Math.abs(b[along] - from[along]))[0]?.positionId;
 }
 
-// The axis the rows run along, and the one across them. A row is longer than it is deep; plants
-// that stand one to a row are spread across the rows instead.
-function rowAxes(points: readonly PickerPoint[]): { along: Axis; across: Axis } {
-  const row = rowsOf(points).find((plants) => plants.length > 1);
-  const measured = row ?? points;
-  const wide = span(measured, 'xCm').size >= span(measured, 'yCm').size;
-  return wide === !!row ? { along: 'xCm', across: 'yCm' } : { along: 'yCm', across: 'xCm' };
+// The axis the rows run along, and the one across them.
+function rowAxes(rowDirection: RowDirection): { along: Axis; across: Axis } {
+  return rowDirection === 'width' ? { along: 'xCm', across: 'yCm' } : { along: 'yCm', across: 'xCm' };
 }
 
 function rowsOf(points: readonly PickerPoint[]): PickerPoint[][] {

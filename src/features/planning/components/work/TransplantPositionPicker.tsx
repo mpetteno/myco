@@ -1,3 +1,4 @@
+import type { RowDirection } from '@/domain/layout/areaRows';
 import type { RectCm } from '@/domain/layout/geometry';
 import { usePositionPicking } from '@/features/planning/hooks/usePositionPicking';
 import type { RangeStep } from '@/features/planning/hooks/usePositionPicking';
@@ -26,7 +27,7 @@ export type TakenPositions = {
 };
 
 type Props = {
-  layout: { area: RectCm; points: readonly PickerPoint[] };
+  layout: { area: RectCm & { readonly rowDirection: RowDirection }; points: readonly PickerPoint[] };
   selected: readonly string[];
   selectable?: readonly string[];
   taken?: TakenPositions;
@@ -46,7 +47,8 @@ export function TransplantPositionPicker({
   heading,
 }: Props) {
   const { t } = useI18n();
-  const picking = usePositionPicking({ points: layout.points, selected, selectable, onChange });
+  const { rowDirection } = layout.area;
+  const picking = usePositionPicking({ rowDirection, points: layout.points, selected, selectable, onChange });
   const { shown, rangeStep, canPick } = picking;
   const { scheduled = [], assigned = [], planted = [] } = taken;
   const sets = {
@@ -55,7 +57,7 @@ export function TransplantPositionPicker({
     assigned: new Set(assigned),
     selected: new Set(selected),
   };
-  const drawing = pickerDrawing(shown);
+  const drawing = pickerDrawing(shown, rowDirection);
   const legend: PositionState[] = [
     'selected',
     ...(onChange ? (['available'] as const) : []),

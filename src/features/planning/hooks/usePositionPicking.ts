@@ -7,6 +7,7 @@
 import { useState } from 'react';
 import type { KeyboardEvent } from 'react';
 
+import type { RowDirection } from '@/domain/layout/areaRows';
 import { plantAtKey } from '@/features/planning/utils/pickerDrawing';
 import type { PickerPoint } from '@/features/planning/utils/pickerDrawing';
 import { rangeSelection } from '@/features/planning/utils/positionMarks';
@@ -17,6 +18,7 @@ const POSITIONS_PER_PAGE = 180;
 export type RangeStep = 'first' | 'last' | undefined;
 
 type Picking = {
+  readonly rowDirection: RowDirection;
   readonly points: readonly PickerPoint[];
   readonly selected: readonly string[];
   /** The positions that can be picked, in the order of the plan. */
@@ -46,7 +48,7 @@ export type PositionPicking = {
 };
 
 /** The state of one position picker. */
-export function usePositionPicking({ points, selected, selectable, onChange }: Picking): PositionPicking {
+export function usePositionPicking({ rowDirection, points, selected, selectable, onChange }: Picking): PositionPicking {
   const [page, setPage] = useState(0);
   const [focused, setFocused] = useState<string>();
   const [rangeStep, setRangeStep] = useState<RangeStep>();
@@ -85,7 +87,7 @@ export function usePositionPicking({ points, selected, selectable, onChange }: P
     onFocusPlant: (id) => setFocused(id),
     onKeyDown: (event) => {
       if (event.altKey || event.ctrlKey || event.metaKey || !stop) return;
-      const next = plantAtKey(reachable, stop, event.key);
+      const next = plantAtKey(reachable, stop, event.key, rowDirection);
       if (next === undefined) return;
       event.preventDefault();
       event.currentTarget.querySelector<HTMLElement>(`[data-position="${next}"]`)?.focus();
