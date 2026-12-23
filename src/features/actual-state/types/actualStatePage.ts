@@ -9,6 +9,7 @@ import type { ComponentProps, ReactNode } from 'react';
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
 import type { Composter } from '@/domain/layout/composter';
 import type { NoteTarget } from '@/domain/notes/notes';
+import type { ComposterChange } from '@/domain/records/composterChange';
 import type { PlantOutcomeInput } from '@/domain/records/plantOutcomes';
 import type { RecordVersion } from '@/domain/records/records';
 import type { SeedbedEvent } from '@/domain/seedbed/recordedSeedbed';
@@ -17,7 +18,6 @@ import type { ActualStateAccess } from '@/features/actual-state/utils/actualStat
 import type { ActualStateFocus } from '@/features/actual-state/utils/actualStateFocus';
 import type { BedTool, ActualStatePanels } from '@/features/actual-state/utils/actualStatePanels';
 import type { BedFocus, ShownState } from '@/features/actual-state/utils/shownState';
-import type { ComposterChange } from '@/features/composters/utils/composterActivity';
 import type { EditorHeaderRenderer } from '@/features/layout-editor/garden/types/editorHeader';
 import type { GardenSettingsOptions } from '@/features/layout-editor/garden/types/gardenSettings';
 import type { PhoneNoteActions } from '@/features/notes/components/PhoneNoteActions';
@@ -83,11 +83,12 @@ export type ActualStateRecords = {
 /**
  * Saves the composters and resolves to the failure, or null, for the form that asked.
  * A change with no form (a drag) passes `inBanner`, and its failure shows in the workspace banner.
+ * `savedId` is the composter a form saved: the page then says it was saved and selects it.
  */
 export type SaveComposters = (
   composters: readonly Composter[],
   change: ComposterChange,
-  options?: { readonly inBanner?: boolean },
+  options?: { readonly inBanner?: boolean; readonly savedId?: string },
 ) => Promise<DataError | null>;
 
 /** Composters: saving them, reading their fill, their notes, and one opened straight from the phone recap. */

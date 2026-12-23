@@ -53,7 +53,7 @@ export type ProductEntryForm = {
   readonly change: (values: Partial<ProductFields>) => void;
   readonly photo: PhotoDraft;
   /** Changes the photo and clears the last message. */
-  readonly changePhoto: (value: File | null) => void;
+  readonly changePhoto: (value?: File | null) => void;
   readonly pending: boolean;
   readonly error: string;
   readonly message: string;
@@ -118,7 +118,7 @@ export function useProductEntryForm({
     archiving.clear();
     form.change(values);
   }
-  function changePhoto(value: File | null) {
+  function changePhoto(value?: File | null) {
     change({});
     photo.change(value);
   }

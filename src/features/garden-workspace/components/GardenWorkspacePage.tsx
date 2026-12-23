@@ -26,14 +26,14 @@ type DiscardProps = {
 
 /** The workspace of one garden: Actual state, Drafts, the notes and the full calendar. */
 export function GardenWorkspacePage(props: WorkspaceProps) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const { page, screens, header } = useWorkspaceController(props);
   const viewport = useVisualViewport();
   const { model, shown, data, commands } = page;
   const { phoneLayout } = shown;
   const { action, discard } = model;
   const { draft, notes, garden } = data;
-  useTabTitle(screenTitle(page, t), garden.name);
+  useTabTitle(screenTitle(page, { t, locale }), garden.name);
   const form = action && <WorkspaceActionForm {...screens.actionForm} />;
 
   return (

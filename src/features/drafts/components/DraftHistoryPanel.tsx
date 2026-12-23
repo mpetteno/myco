@@ -63,7 +63,7 @@ export function DraftHistoryPanel({ scope, today, layouts, work, seedbed, refres
           <>
             <section className="space-y-3">
               <HistoryLoadStatus
-                waiting={!ground}
+                loading={ground ? undefined : t('workspace.readingVersion')}
                 retry={history.retry}
                 error={history.loadFailed ? t('draftHistory.loadLayoutError') : undefined}
               />

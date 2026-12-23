@@ -6,8 +6,9 @@ import type { Bed } from '@/domain/layout/bed';
 import { composterShapes, validComposterShape } from '@/domain/layout/composter';
 import type { Composter, ComposterDetails, ComposterShape } from '@/domain/layout/composter';
 import { GRID_SIZE_CM } from '@/domain/layout/garden';
-import { dataError, errorText } from '@/shared/errors/dataError';
+import { errorText } from '@/shared/errors/dataError';
 import type { DataError } from '@/shared/errors/dataError';
+import { useSave } from '@/shared/hooks/useSave';
 import type { TranslationKey } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { useFormLeave } from '@/shared/navigation/workspaceNavigationContext';
@@ -34,8 +35,6 @@ export function ComposterForm({
   onSave: (details: ComposterDetails) => DataError | null | Promise<DataError | null>;
   onRemove?: () => void;
 }) {
-  // The React Compiler cannot compile this: a `try` without `catch`.
-  'use no memo';
   const { t } = useI18n();
   const formId = useScopedId('composter-dimensions');
   const defaults = {
@@ -46,9 +45,16 @@ export function ComposterForm({
     height: composter?.shape === 'cylinder' ? String(composter.heightCm) : '',
   };
   const [fields, setFields] = useState(defaults);
-  // Why the last save was refused, worded while the form draws.
-  const [refusal, setRefusal] = useState<DataError | null>(null);
-  const [saving, setSaving] = useState(false);
+  // The first field that could not be saved, when the last save was not sent for it.
+  const [invalid, setInvalid] = useState<TranslationKey | null>(null);
+  const save = useSave<ComposterDetails, void>({
+    name: 'composter',
+    save: async (details) => {
+      const refused = await onSave(details);
+      if (refused) throw refused;
+    },
+  });
+  const saving = save.pending;
   const shape: ComposterShape =
     fields.shape === 'cube'
       ? { shape: 'cube', sideCm: Number(fields.side) }
@@ -63,28 +69,22 @@ export function ComposterForm({
 
   async function submit(event?: FormEvent<HTMLFormElement>) {
     event?.preventDefault();
-    if (disabled || saving) return false;
+    if (disabled) return false;
     if (composter && !dirty) return true;
     const name = fields.name.trim();
-    const problemKey = invalidField(name, shape, validShape);
-    setRefusal(problemKey && dataError(problemKey, { kind: 'invalid' }));
-    if (problemKey) return false;
-    setSaving(true);
-    try {
-      const problem = await onSave({ ...shape, name });
-      setRefusal(problem);
-      if (!problem)
-        setFields((current) => ({
-          ...current,
-          name,
-          ...(shape.shape === 'cube'
-            ? { side: String(shape.sideCm) }
-            : { radius: String(shape.radiusCm), height: String(shape.heightCm) }),
-        }));
-      return !problem;
-    } finally {
-      setSaving(false);
-    }
+    const problem = invalidField(name, shape, validShape);
+    setInvalid(problem);
+    if (problem) return false;
+    const { status } = await save.run({ ...shape, name });
+    if (status !== 'saved') return false;
+    setFields((current) => ({
+      ...current,
+      name,
+      ...(shape.shape === 'cube'
+        ? { side: String(shape.sideCm) }
+        : { radius: String(shape.radiusCm), height: String(shape.heightCm) }),
+    }));
+    return true;
   }
   const form = useFormLeave({
     dirty,
@@ -92,9 +92,11 @@ export function ComposterForm({
     submit,
     discard: () => {
       setFields(defaults);
-      setRefusal(null);
+      setInvalid(null);
+      save.clear();
     },
   });
+  const refusal = invalid ? t(invalid) : save.failure && errorText(save.failure, t);
 
   return (
     <>
@@ -152,17 +154,19 @@ export function ComposterForm({
         {validShape && <ComposterCapacity shape={shape} />}
       </form>
       <ComposterCoverage shape={validShape ? shape : undefined} beds={beds} />
-      {onRemove && (
-        <Button variant="danger" disabled={disabled || saving} onClick={onRemove}>
-          {t('composter.remove')}
-        </Button>
-      )}
       <div data-phone-form-actions className="space-y-2">
-        {refusal && <ErrorText role="alert">{errorText(refusal, t)}</ErrorText>}
+        {refusal && <ErrorText role="alert">{refusal}</ErrorText>}
         <Button type="submit" form={formId} disabled={disabled || saving || (!!composter && !dirty)}>
           {t(composter ? 'composter.save' : 'composter.add')}
         </Button>
       </div>
+      {onRemove && (
+        <div className="border-t border-stone-200 pt-4 dark:border-stone-800">
+          <Button variant="danger" disabled={disabled || saving} onClick={onRemove}>
+            {t('composter.remove')}
+          </Button>
+        </div>
+      )}
     </>
   );
 }

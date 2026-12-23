@@ -36,6 +36,7 @@ const record = {
   deleted_at: null,
   layout_only: false,
   plant_outcome: null,
+  composter_change: null,
 };
 
 test('work reads are permission-checked and paginated independently, retaining deleted and layout-only records', async () => {

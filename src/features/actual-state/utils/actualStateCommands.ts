@@ -18,6 +18,7 @@ import type { CameraHandle } from '@/features/canvas/utils/cameraHandle';
 import type { ComposterForm } from '@/features/composters/components/ComposterForm';
 import type { SettingsSave } from '@/features/layout-editor/garden/hooks/useSettingsSave';
 import { dataError, invalidError } from '@/shared/errors/dataError';
+import type { DataError } from '@/shared/errors/dataError';
 
 /** The page's commands. */
 export type ActualStateCommands = {
@@ -44,8 +45,8 @@ export type ActualStateCommands = {
   readonly startComposter: () => void;
   readonly saveComposter: ComponentProps<typeof ComposterForm>['onSave'];
   readonly moveComposter: (id: string, proposed: PointCm) => void;
-  /** Absent unless an existing composter is being edited and can be saved. */
-  readonly removeComposter?: () => void;
+  /** Resolves to why the removal was refused, or null. Absent unless an existing composter is being edited and can be saved. */
+  readonly removeComposter?: () => Promise<DataError | null>;
   readonly editComposter: () => void;
   /** Closes the composter's panel, or goes back to the phone recap it was opened from. */
   readonly closeComposter: () => void;
@@ -185,10 +186,11 @@ function composterCommands(shown: ActualStateShown, send: Send, leavePanel: Leav
         editingComposter
           ? { kind: 'edited', composter: details, previous: editingComposter }
           : { kind: 'added', composter: details },
+        { savedId: id },
       );
     },
     moveComposter: (id, proposed) => moveComposter(shown, id, proposed),
-    removeComposter: removeAction(shown, send),
+    removeComposter: removeAction(shown),
     editComposter: () => send({ type: 'composterEditStarted' }),
     closeComposter: () => {
       if (composters.directId) composters.onCloseDirect();
@@ -216,16 +218,15 @@ function moveComposter({ scene, saveComposters }: ActualStateShown, id: string, 
 }
 
 // Removes the composter being edited; offered only for an existing composter that can be saved.
-function removeAction(
-  { scene, editingComposter, saveComposters }: ActualStateShown,
-  send: Send,
-): (() => void) | undefined {
+function removeAction({
+  scene,
+  editingComposter,
+  saveComposters,
+}: ActualStateShown): ActualStateCommands['removeComposter'] {
   if (!editingComposter || !saveComposters) return undefined;
-  return () => {
-    send({ type: 'removeAnswered', error: null });
-    void saveComposters(
+  return () =>
+    saveComposters(
       (scene?.composters ?? []).filter((composter) => composter.id !== editingComposter.id),
       { kind: 'removed', composter: editingComposter },
-    ).then((error) => send({ type: 'removeAnswered', error }));
-  };
+    );
 }

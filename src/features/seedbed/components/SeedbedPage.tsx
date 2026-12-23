@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
 import type { GardenLocation } from '@/domain/gardens/gardenLocation';
@@ -8,6 +8,7 @@ import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCat
 import type { SowingFailure, TypedSowing } from '@/features/seedbed/types/typedSowing';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
+import { focusIfShown, nothingFocused } from '@/shared/ui/focusIfShown';
 import { Hint } from '@/shared/ui/Hint';
 import { Sheet } from '@/shared/ui/Sheet';
 
@@ -37,6 +38,19 @@ export function SeedbedPage({ draft, location, disabled, failure, typed, onSave 
   const manualSowings = [...(draft.seedbed?.manual ?? [])].sort((a, b) =>
     display.crop(a.crop).localeCompare(display.crop(b.crop), locale),
   );
+  const list = useRef<HTMLUListElement>(null);
+  const addButton = useRef<HTMLButtonElement>(null);
+  // Where a removed sowing was in the list, and how long the list was, until it is gone from it.
+  const removed = useRef<{ index: number; count: number }>(undefined);
+  const count = manualSowings.length;
+  // Its button went with it: the focus goes to the sowing that took its place, or to the button that adds one.
+  useEffect(() => {
+    const gone = removed.current;
+    if (!gone || count >= gone.count || disabled || editing) return;
+    removed.current = undefined;
+    if (nothingFocused())
+      focusIfShown(list.current?.children[gone.index]?.querySelector('button') ?? addButton.current);
+  }, [count, disabled, editing]);
   const seeds = manualSowings.reduce((total, group) => total + group.seeds, 0);
   return (
     <section aria-label={t('seedbed.title')} className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
@@ -44,13 +58,13 @@ export function SeedbedPage({ draft, location, disabled, failure, typed, onSave 
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="text-sm">{t('seedbed.total', { count: seeds })}</p>
           <div>
-            <Button disabled={disabled} onClick={() => setEditing({})}>
+            <Button ref={addButton} disabled={disabled} onClick={() => setEditing({})}>
               {t('seedbed.addManual')}
             </Button>
           </div>
         </div>
         {!manualSowings.length && <Hint size="sm">{t('seedbed.empty')}</Hint>}
-        <ul className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,19rem),1fr))] items-start gap-4">
+        <ul ref={list} className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,19rem),1fr))] items-start gap-4">
           {manualSowings.map((group) => {
             const key = cropSelectionKey(group.crop);
             return (
@@ -98,10 +112,13 @@ export function SeedbedPage({ draft, location, disabled, failure, typed, onSave 
             disabled={disabled}
             failure={failure}
             onCancel={() => setEditing(undefined)}
-            onSave={async (crop, count) => {
-              const saved = await onSave(crop, count);
-              if (saved) setEditing(undefined);
-              return saved;
+            onSave={async (crop, sown) => {
+              const index = manualSowings.findIndex((item) => cropSelectionKey(item.crop) === cropSelectionKey(crop));
+              const saved = await onSave(crop, sown);
+              if (!saved) return false;
+              if (sown === 0) removed.current = { index, count };
+              setEditing(undefined);
+              return true;
             }}
           />
         </Sheet>

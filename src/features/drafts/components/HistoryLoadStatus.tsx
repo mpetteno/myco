@@ -4,12 +4,13 @@ import { StatusText } from '@/shared/ui/StatusText';
 
 export function HistoryLoadStatus({
   error,
-  waiting,
+  loading,
   disabled,
   retry,
 }: {
   error?: string;
-  waiting: boolean;
+  /** What the list says while it is read; nothing once it was. */
+  loading?: string;
   disabled?: boolean;
   retry: () => void;
 }) {
@@ -23,5 +24,5 @@ export function HistoryLoadStatus({
         </Button>
       </div>
     );
-  return waiting ? <StatusText>{t('workspace.readingVersion')}</StatusText> : null;
+  return loading ? <StatusText>{loading}</StatusText> : null;
 }

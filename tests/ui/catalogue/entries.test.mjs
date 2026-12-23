@@ -929,7 +929,7 @@ test('a crop removed while its save reloads it leaves on Back without a prompt',
   assert.equal(button('Save and leave'), undefined);
 });
 
-test('a photo of the catalogue is described with its entry', { todo: 'red: as the photo of a note' }, async () => {
+test('a photo of the catalogue is described with its entry', async () => {
   const data = fixture();
   data.catalogue.cultivars[0].photoPath = 'catalogue/one';
   await open(CataloguePage, { onBack() {} }, data);

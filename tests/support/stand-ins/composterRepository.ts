@@ -5,6 +5,8 @@
  * as the database pages them, behind the gate `fillLoad`.
  */
 
+import type { Composter, ComposterDetails } from '@/domain/layout/composter';
+import type { ComposterChange } from '@/domain/records/composterChange';
 import { fillLoadTexts, fillSaveTexts } from '@/features/composters/api/composterErrors';
 import type * as Real from '@/features/composters/api/composterRepository';
 import { recordTexts } from '@/features/records/api/recordErrors';
@@ -51,8 +53,28 @@ export const saveComposters: typeof Real.saveComposters = async (
     recordedAt: date,
     actorId: null,
     scene: clone({ ...scene, composters }),
+    composterChange: changeBetween(scene.composters ?? [], composters),
   });
 };
+
+// The one change between two lists, as the database works it out.
+function changeBetween(before: readonly Composter[], after: readonly Composter[]): ComposterChange | undefined {
+  const added = after.find(({ id }) => !before.some((item) => item.id === id));
+  if (added) return { kind: 'added', composter: detailsOf(added) };
+  const removed = before.find(({ id }) => !after.some((item) => item.id === id));
+  if (removed) return { kind: 'removed', composter: detailsOf(removed) };
+  for (const composter of after) {
+    const previous = before.find(({ id }) => id === composter.id);
+    if (!previous || JSON.stringify(previous) === JSON.stringify(composter)) continue;
+    const details = { composter: detailsOf(composter), previous: detailsOf(previous) };
+    return JSON.stringify(details.composter) === JSON.stringify(details.previous)
+      ? { kind: 'moved', composter: details.composter }
+      : { kind: 'edited', ...details };
+  }
+  return undefined;
+}
+
+const detailsOf = ({ id: _id, xCm: _x, yCm: _y, ...details }: Composter): ComposterDetails => details;
 
 /**
  * A page of readings, newest first, as the database pages them: `fillPageSize` at a time (20

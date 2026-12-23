@@ -791,7 +791,7 @@ test('on a phone held sideways, the row of controls is in the title line', async
   }
 });
 
-test('on a phone, work that is gone says it is no longer here', { todo: 'red: it says no garden state' }, async () => {
+test('on a phone, work that is gone says it is no longer here', async () => {
   const restore = emulatePhone();
   const activity = {
     id: 'gone',

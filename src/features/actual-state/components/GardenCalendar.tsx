@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef } from 'react';
 import type { ReactNode } from 'react';
 
 import type { CalendarEntry } from '@/domain/calendar/calendarEntries';
+import { recordWords } from '@/domain/records/composterChange';
 import { compareRecords } from '@/domain/records/records';
 import { useCalendarFilters } from '@/features/actual-state/hooks/useCalendarFilters';
 import type { CalendarFilterValues } from '@/features/actual-state/hooks/useCalendarFilters';
@@ -88,7 +89,8 @@ export function GardenCalendar({ source, status, navigation, panel, selectionAct
   const selectedEntry = daily.find((entry) =>
     record ? entry.record?.id === record.id : activity && entry.activity?.id === activity.id,
   );
-  const selectionTitle = selectedEntry?.title ?? record?.title ?? activity?.title ?? '';
+  const recordTitle = record && recordWords(record, { t, locale }).title;
+  const selectionTitle = selectedEntry?.title ?? recordTitle ?? activity?.title ?? '';
   const layout = shownScene(shownState);
   const showActions =
     selectionActions && (record || (shownState.kind === 'planned' && (activity?.status === 'planned' || layout)));

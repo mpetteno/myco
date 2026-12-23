@@ -605,7 +605,7 @@ test("the bed editor's summary button has one word at every width", async () => 
   assert.equal(button('Summary').textContent, 'Summary');
 });
 
-test('Show more ideas puts the focus on the first new one', { todo: 'red: it falls to the page' }, async () => {
+test('Show more ideas puts the focus on the first new one', async () => {
   const options = suggestionOptions();
   const [first] = options.catalogue.crops;
   const ids = ['c', 'd', 'e', 'f', 'g', 'h'];

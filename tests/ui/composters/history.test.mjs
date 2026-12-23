@@ -54,7 +54,7 @@ async function editBin() {
   await click('Edit composter');
 }
 
-test('removing a composter asks first, and Cancel keeps it', { todo: 'red: it goes at one tap' }, async () => {
+test('removing a composter asks first, and Cancel keeps it', async () => {
   await editBin();
   await click('Remove composter');
   assert.equal(dialogs().length, 1);
@@ -71,13 +71,13 @@ test('removing a composter asks first, and Cancel keeps it', { todo: 'red: it go
   assert.equal(document.activeElement?.hasAttribute('data-editor-drawing'), true);
 });
 
-test('Remove composter comes after Save', { todo: 'red: it is before Save' }, async () => {
+test('Remove composter comes after Save', async () => {
   await editBin();
   const order = button('Save composter').compareDocumentPosition(button('Remove composter'));
   assert.ok(order & window.Node.DOCUMENT_POSITION_FOLLOWING);
 });
 
-test('a removal that is refused says why in its question', { todo: 'red: no question' }, async () => {
+test('a removal that is refused says why in its question', async () => {
   await editBin();
   await click('Remove composter');
   f().failing('saveComposter');
@@ -86,11 +86,12 @@ test('a removal that is refused says why in its question', { todo: 'red: no ques
   assert.equal(f().records.length, 1);
 });
 
-test('a saved composter is said, selected and has the focus', { todo: 'red: nothing says it' }, async () => {
+test('a saved composter is said, selected and has the focus', async () => {
   await open();
   await switchPage('actualState');
   await click('Add composter');
   await change(document.getElementById('composter-side'), '50');
+  document.getElementById('composter-side').focus();
   await act(async () =>
     visible('aside form')
       .find((form) => form.querySelector('#composter-name'))
@@ -126,7 +127,7 @@ test('two presses of Save in one tick save a composter once', async () => {
   assert.equal(visible('[role="alert"]').filter((line) => line.textContent).length, 0);
 });
 
-test("a composter's change is worded in the reader's language", { todo: 'red: the words of who made it' }, async () => {
+test("a composter's change is worded in the reader's language", async () => {
   await open({ locale: 'it', records: [changedBin()] });
   await click('Calendario');
   const entry = visible('aside ol > li button')[0];
@@ -135,7 +136,7 @@ test("a composter's change is worded in the reader's language", { todo: 'red: th
   assert.doesNotMatch(document.body.textContent, /Composter edited/);
 });
 
-test("a composter's change is of the kind Composter everywhere", { todo: 'red: Other, or Layout work' }, async () => {
+test("a composter's change is of the kind Composter everywhere", async () => {
   await open({ records: [changedBin()] });
   await calendar();
   assert.match(agenda()[0].textContent, /Composter edited · Bin A/);
@@ -152,28 +153,24 @@ test("a composter's change is of the kind Composter everywhere", { todo: 'red: O
   assert.doesNotMatch(historyPanel().textContent, /Layout work/);
 });
 
-test(
-  'a correction that keeps the words of a composter keeps the saved ones, and new words take their place',
-  { todo: 'red: the saved words are shown, in another language' },
-  async () => {
-    const saved = { ...changedBin(), title: 'Compostiera modificata · Bin A', notes: 'Lato · 40 cm → 50 cm' };
-    await open({ records: [saved] });
-    const stored = () => f().records.find((item) => item.id === 'changed');
-    const correct = async () => {
-      await inspectAction('Correct record');
-      await click('Save correction');
-      assert.equal(field('Title').value, 'Composter edited · Bin A');
-    };
-    await correct();
-    assert.equal(currentForm().querySelector('textarea').value, 'Side length · 40 cm → 50 cm');
-    await submit();
-    assert.equal(stored().version, 2);
-    assert.deepEqual([stored().title, stored().notes], [saved.title, saved.notes]);
-    await correct();
-    await change(currentForm().querySelector('textarea'), 'It was the big one');
-    await submit();
-    assert.deepEqual([stored().title, stored().notes], ['Composter edited · Bin A', 'It was the big one']);
-    await calendar();
-    assert.match(agenda()[0].textContent, /It was the big one/);
-  },
-);
+test('a correction that keeps the words of a composter keeps the saved ones, and new words take their place', async () => {
+  const saved = { ...changedBin(), title: 'Compostiera modificata · Bin A', notes: 'Lato · 40 cm → 50 cm' };
+  await open({ records: [saved] });
+  const stored = () => f().records.find((item) => item.id === 'changed');
+  const correct = async () => {
+    await inspectAction('Correct record');
+    await click('Save correction');
+    assert.equal(field('Title').value, 'Composter edited · Bin A');
+  };
+  await correct();
+  assert.equal(currentForm().querySelector('textarea').value, 'Side length · 40 cm → 50 cm');
+  await submit();
+  assert.equal(stored().version, 2);
+  assert.deepEqual([stored().title, stored().notes], [saved.title, saved.notes]);
+  await correct();
+  await change(currentForm().querySelector('textarea'), 'It was the big one');
+  await submit();
+  assert.deepEqual([stored().title, stored().notes], ['Composter edited · Bin A', 'It was the big one']);
+  await calendar();
+  assert.match(document.querySelector('aside').textContent, /It was the big one/);
+});

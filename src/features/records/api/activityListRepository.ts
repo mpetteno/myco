@@ -28,7 +28,7 @@ const activityColumns =
   'id,garden_id,activity_order,bed_id,bed_name,activity_type,planned_date,title,notes,status,version,completed_date,completed_notes,completion_record_id,work_recap,work_items,area_id,area_number,activity_changes,seedbed_lines,green_manure_sowing,green_manure_cut,source_draft_id,source_draft_version,completed_transplant_count';
 
 const recordColumns =
-  'id,garden_id,record_order,record_date,title,notes,recorded_at,actor_id,kind,bed_id,bed_name,activity_planned_date,version,updated_at,deleted_at,layout_only,plant_outcome';
+  'id,garden_id,record_order,record_date,title,notes,recorded_at,actor_id,kind,bed_id,bed_name,activity_planned_date,version,updated_at,deleted_at,layout_only,plant_outcome,composter_change';
 
 const isActivityType = oneOf(activityTypes);
 const isActivityStatus = oneOf(activityStatuses);

@@ -156,33 +156,23 @@ test('completed work of a bed that is gone names the bed as removed', async () =
   assert.doesNotMatch(shown.textContent, /Whole garden/);
 });
 
-test(
-  'a seedbed entry whose record is gone says so, not that its load failed',
-  { todo: 'red: it says the load failed' },
-  async () => {
-    globalThis.__fixture = workspaceFixture({});
-    await render(
-      h(m.I18nProvider, { locale: 'en' }, h(m.ShownStatePreview, { shownState: sowing, seedbedEvents: [] })),
-    );
-    const shown = document.querySelector('section[aria-label="Read-only preview"]');
-    assert.match(shown.textContent, /The seedbed record of this activity is no longer there\./);
-  },
-);
+test('a seedbed entry whose record is gone says so, not that its load failed', async () => {
+  globalThis.__fixture = workspaceFixture({});
+  await render(h(m.I18nProvider, { locale: 'en' }, h(m.ShownStatePreview, { shownState: sowing, seedbedEvents: [] })));
+  const shown = document.querySelector('section[aria-label="Read-only preview"]');
+  assert.match(shown.textContent, /The seedbed record of this activity is no longer there\./);
+});
 
-test(
-  'a seedbed entry of another garden says the seedbed is loading',
-  { todo: 'red: it says the garden arrangement' },
-  async () => {
-    let answer;
-    globalThis.__fixture = workspaceFixture({
-      seedbedLoad: () =>
-        new Promise((resolve) => {
-          answer = resolve;
-        }),
-    });
-    await render(h(m.I18nProvider, { locale: 'en' }, h(m.ShownStatePreview, { shownState: sowing })));
-    const shown = document.querySelector('section[aria-label="Read-only preview"]');
-    assert.match(shown.textContent, /Loading the seedbed…/);
-    await act(async () => answer());
-  },
-);
+test('a seedbed entry of another garden says the seedbed is loading', async () => {
+  let answer;
+  globalThis.__fixture = workspaceFixture({
+    seedbedLoad: () =>
+      new Promise((resolve) => {
+        answer = resolve;
+      }),
+  });
+  await render(h(m.I18nProvider, { locale: 'en' }, h(m.ShownStatePreview, { shownState: sowing })));
+  const shown = document.querySelector('section[aria-label="Read-only preview"]');
+  assert.match(shown.textContent, /Loading the seedbed…/);
+  await act(async () => answer());
+});

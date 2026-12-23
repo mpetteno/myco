@@ -474,7 +474,7 @@ test('History calls a bed that is gone a removed bed', async () => {
   assert.match(historyPanel().textContent, /Removed bed/);
 });
 
-test('the History panel says it is loading the work', { todo: 'red: it says the garden arrangement' }, async () => {
+test('the History panel says it is loading the work', async () => {
   let answer;
   await open({
     timelineLoad: () =>

@@ -116,32 +116,29 @@ test('a sowing that cannot be saved or removed says why in its own dialog', asyn
   assert.match(alerts(), /Check your connection/);
 });
 
-test(
-  'after a sowing is removed the focus goes to the next one, or to Add manual sowing',
-  { todo: 'red: it falls to the page' },
-  async () => {
-    const start = withManualSowing(transplantReadinessFixture());
-    const [first] = start.drafts[0].document.seedbed.manual;
-    start.drafts[0].document.seedbed.manual.push({
-      crop: { ...first.crop, id: 'zucchini', name: 'Zucchini' },
-      seeds: 3,
-    });
-    await open(start);
-    await editDraft();
-    await click('Plan draft');
-    await click('Seedbed planning');
-    const remove = async () => {
-      await click('Edit manual sowing');
-      await click('Remove manual sowing');
-      const question = [...document.querySelectorAll('dialog[open]')].at(-1);
-      await act(async () =>
-        [...question.querySelectorAll('button')].find((item) => item.textContent === 'Remove manual sowing').click(),
-      );
-    };
-    await remove();
-    assert.equal(f().drafts[0].document.seedbed.manual.length, 1);
-    assert.equal(document.activeElement, button('Edit manual sowing'));
-    await remove();
-    assert.equal(document.activeElement, button('Add manual sowing'));
-  },
-);
+test('after a sowing is removed the focus goes to the next one, or to Add manual sowing', async () => {
+  const start = withManualSowing(transplantReadinessFixture());
+  const [first] = start.drafts[0].document.seedbed.manual;
+  start.drafts[0].document.seedbed.manual.push({
+    crop: { ...first.crop, id: 'zucchini', name: 'Zucchini' },
+    seeds: 3,
+  });
+  await open(start);
+  await editDraft();
+  await click('Plan draft');
+  await click('Seedbed planning');
+  const remove = async () => {
+    button('Edit manual sowing').focus();
+    await click('Edit manual sowing');
+    await click('Remove manual sowing');
+    const question = [...document.querySelectorAll('dialog[open]')].at(-1);
+    await act(async () =>
+      [...question.querySelectorAll('button')].find((item) => item.textContent === 'Remove manual sowing').click(),
+    );
+  };
+  await remove();
+  assert.equal(f().drafts[0].document.seedbed.manual.length, 1);
+  assert.equal(document.activeElement, button('Edit manual sowing'));
+  await remove();
+  assert.equal(document.activeElement, button('Add manual sowing'));
+});

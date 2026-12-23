@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
+import { focusIfShown, nothingFocused } from '@/shared/ui/focusIfShown';
 import { StatusText } from '@/shared/ui/StatusText';
 
 export function PhotoCamera({
@@ -15,6 +16,7 @@ export function PhotoCamera({
 }) {
   const { t } = useI18n();
   const video = useRef<HTMLVideoElement>(null);
+  const captureButton = useRef<HTMLButtonElement>(null);
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
   const [capturing, setCapturing] = useState(false);
@@ -44,6 +46,11 @@ export function PhotoCamera({
       stream?.getTracks().forEach((track) => track.stop());
     };
   }, []);
+
+  // The button that opened the camera is gone, and this one could not take the focus until now.
+  useEffect(() => {
+    if (ready && nothingFocused()) focusIfShown(captureButton.current);
+  }, [ready]);
 
   function capture() {
     const frame = video.current;
@@ -89,7 +96,7 @@ export function PhotoCamera({
       )}
       <div className="grid gap-2 sm:grid-cols-2">
         {!failed && (
-          <Button type="button" onClick={capture} disabled={!ready || capturing}>
+          <Button ref={captureButton} type="button" onClick={capture} disabled={!ready || capturing}>
             {t('photo.capture')}
           </Button>
         )}

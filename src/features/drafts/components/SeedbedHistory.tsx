@@ -20,7 +20,7 @@ export function SeedbedHistory({ seedbed, today, refresh }: Props) {
   if (loadFailed || !seedbedEvents)
     return (
       <HistoryLoadStatus
-        waiting={!seedbedEvents}
+        loading={seedbedEvents ? undefined : t('seedbed.loadingRecorded')}
         disabled={refreshing}
         retry={onRefresh}
         error={loadFailed ? t('draftHistory.loadSeedbedError') : undefined}

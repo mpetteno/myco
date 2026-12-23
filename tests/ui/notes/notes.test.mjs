@@ -408,7 +408,7 @@ test('on a phone, a note history entry left over from before a reload does not k
   assert.ok(!noteShown(), 'one Back closes the note');
 });
 
-test('Edit and Delete of a note say which note', { todo: 'red: every button has the same name' }, async () => {
+test('Edit and Delete of a note say which note', async () => {
   await open();
   await click('Notes');
   await click('Add note');

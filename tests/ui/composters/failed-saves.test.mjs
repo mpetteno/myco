@@ -135,32 +135,28 @@ test('Load older readings adds the readings before the oldest one shown', async 
   assert.equal(button('Load older readings'), undefined);
 });
 
-test(
-  'a refresh after a conflict reads the latest readings again and drops the older ones shown',
-  { todo: 'red: the button says Refresh calendar' },
-  async () => {
-    await open({
-      records: [record('current', day(), { ...garden, composters: [composter] })],
-      fillReadings: structuredClone(readings),
-      fillPageSize: 2,
-    });
-    await act(async () => canvasProps('garden').selection.onSelect(composter.id, { openDetails: true }));
-    await click('Load older readings');
-    // Someone else records a level meanwhile.
-    f().fillReadings.unshift({
-      ...readings[0],
-      id: 'theirs',
-      percent: 100,
-      recordedAt: `${day()}T07:00:00.000Z`,
-      order: 4,
-    });
-    await change(document.getElementById('composter-fill-level'), '0');
-    await click('Save fill level');
-    assert.match(alerts(), /Someone changed this/);
-    const reads = f().fillReads;
-    await click('Try again');
-    assert.equal(f().fillReads, reads + 1, 'one page read');
-    assert.deepEqual(levels(), ['100%', '60%']);
-    assert.doesNotMatch(alerts(), /changed/);
-  },
-);
+test('a refresh after a conflict reads the latest readings again and drops the older ones shown', async () => {
+  await open({
+    records: [record('current', day(), { ...garden, composters: [composter] })],
+    fillReadings: structuredClone(readings),
+    fillPageSize: 2,
+  });
+  await act(async () => canvasProps('garden').selection.onSelect(composter.id, { openDetails: true }));
+  await click('Load older readings');
+  // Someone else records a level meanwhile.
+  f().fillReadings.unshift({
+    ...readings[0],
+    id: 'theirs',
+    percent: 100,
+    recordedAt: `${day()}T07:00:00.000Z`,
+    order: 4,
+  });
+  await change(document.getElementById('composter-fill-level'), '0');
+  await click('Save fill level');
+  assert.match(alerts(), /Someone changed this/);
+  const reads = f().fillReads;
+  await click('Try again');
+  assert.equal(f().fillReads, reads + 1, 'one page read');
+  assert.deepEqual(levels(), ['100%', '60%']);
+  assert.doesNotMatch(alerts(), /changed/);
+});

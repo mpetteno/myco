@@ -34,6 +34,8 @@ export const seedbedMessages = {
   'seedbed.recorded': 'Recorded seedbed',
   'seedbed.recordedQuantities': 'Recorded quantities',
   'seedbed.recordedLoadFailed': 'Could not load the recorded seedbed.',
+  'seedbed.loadingRecorded': 'Loading the seedbed…',
+  'seedbed.recordGone': 'The seedbed record of this activity is no longer there.',
   'seedbed.plannedQuantities': 'Planned quantities',
   'seedbed.noTransplantPlan': 'Mark a crop in this scope to start in the seedbed before scheduling its transplant.',
   'seedbed.plannedTransplants': '{count} planned {count:transplant|transplants}',
@@ -91,6 +93,8 @@ export const italianSeedbedMessages: Record<keyof typeof seedbedMessages, string
   'seedbed.recorded': 'Semenzaio registrato',
   'seedbed.recordedQuantities': 'Quantità registrate',
   'seedbed.recordedLoadFailed': 'Impossibile caricare il semenzaio registrato.',
+  'seedbed.loadingRecorded': 'Caricamento del semenzaio…',
+  'seedbed.recordGone': 'La registrazione del semenzaio di questa attività non c’è più.',
   'seedbed.plannedQuantities': 'Quantità pianificate',
   'seedbed.noTransplantPlan':
     'Seleziona una coltura di quest’area per la semina in semenzaio prima di mettere in calendario il trapianto.',

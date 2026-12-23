@@ -30,6 +30,7 @@ const everyType = [
   'other',
   'seedbed_sowing',
   'transplant',
+  'composter',
   'seedbed_loss',
   'seedbed_discard',
 ];

@@ -206,6 +206,10 @@ create table public.garden_records (
   layout_only boolean not null default false,
   -- Plants picked, harvested or lost, when the record is an outcome.
   plant_outcome jsonb,
+  -- What happened to the one composter the record changed, so that each reader's
+  -- language can word it: { kind, composter, previous?, reworded? }. `reworded`
+  -- is there once a correction gave the record words of its own.
+  composter_change jsonb,
   -- The planned date of the activity this record completes; null for any other record.
   activity_planned_date date,
   source_draft_id uuid references public.garden_drafts(id) on delete set null,
@@ -270,7 +274,7 @@ grant select (id, garden_id, composter_id, reading_order, percent, recorded_at)
 create view public.garden_record_summaries with (security_invoker = true) as
 select r.id, r.garden_id, r.record_order, r.record_date, r.kind, r.bed_id,
   r.bed_name,
-  r.title, r.notes, r.layout_only, r.activity_planned_date, r.version, r.actor_id, r.recorded_at, r.updated_at, r.deleted_at,
+  r.title, r.notes, r.layout_only, r.composter_change, r.activity_planned_date, r.version, r.actor_id, r.recorded_at, r.updated_at, r.deleted_at,
   (r.plant_outcome - array['groups', 'layoutId', 'layoutVersion']) || jsonb_build_object('groups', (
     select jsonb_agg(g - array['positions', 'cropKey'] order by n)
     from jsonb_array_elements(r.plant_outcome->'groups') with ordinality as groups(g, n))) as plant_outcome
@@ -481,7 +485,7 @@ $$;
 create function private.valid_calendar_activity_types(p_activity_types text[]) returns boolean
 language sql immutable set search_path = '' as $$
   select private.valid_calendar_filter(p_activity_types, array['layout', 'planting', 'mulch', 'care', 'harvest',
-    'other', 'seedbed_sowing', 'transplant', 'seedbed_loss', 'seedbed_discard'])
+    'other', 'seedbed_sowing', 'transplant', 'composter', 'seedbed_loss', 'seedbed_discard'])
 $$;
 
 create table public.garden_calendar_subscriptions (

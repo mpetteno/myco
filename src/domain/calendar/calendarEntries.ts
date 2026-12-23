@@ -139,8 +139,9 @@ function recordEntry(record: ListedRecord): CalendarEntry {
   };
 }
 
-// A harvest outcome counts as a harvest; other records by their kind.
+// A composter's change is of its own kind and a harvest outcome counts as a harvest; other records by their kind.
 function recordActivityType(record: ListedRecord): CalendarEntry['activityType'] {
+  if (record.composterChange) return 'composter';
   if (record.plantOutcome && record.plantOutcome.kind !== 'dead') return 'harvest';
   if (record.kind === 'mulch') return 'mulch';
   if (record.kind === 'planting') return 'planting';

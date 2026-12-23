@@ -2,6 +2,7 @@
 
 export const draftHistoryMessages = {
   'draftHistory.title': 'History',
+  'draftHistory.loadingWork': 'Loading the work…',
   'draftHistory.garden': 'Whole garden',
   'draftHistory.ground': 'Ground under this draft bed',
   'draftHistory.areaGround': 'Ground under this draft area',
@@ -32,6 +33,7 @@ export const draftHistoryMessages = {
 
 export const italianDraftHistoryMessages: Record<keyof typeof draftHistoryMessages, string> = {
   'draftHistory.title': 'Cronologia',
+  'draftHistory.loadingWork': 'Caricamento dei lavori…',
   'draftHistory.garden': 'Intero orto',
   'draftHistory.ground': 'Terreno sotto questa proda nella bozza',
   'draftHistory.areaGround': 'Terreno sotto quest’area nella bozza',

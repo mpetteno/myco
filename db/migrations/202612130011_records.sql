@@ -205,6 +205,9 @@ begin
     values (existing.id, existing.version, to_jsonb(existing), (select auth.uid()));
     update public.garden_records set record_date = p_record_date, title = btrim(p_title),
       notes = btrim(coalesce(p_notes, '')), scene = p_document, version = version + 1,
+      -- The app words a composter's change for each reader until someone writes other words.
+      composter_change = case when title = btrim(p_title) and notes = btrim(coalesce(p_notes, ''))
+        then composter_change else composter_change || '{"reworded": true}' end,
       updated_at = now(),
       last_request_id = p_request_id, last_request_actor = (select auth.uid()), last_request_hash = request_hash
     where id = existing.id returning * into result;
@@ -368,8 +371,37 @@ begin
 end;
 $$;
 
--- Records the garden's composters today, on top of the record the caller saw:
--- added, removed, renamed, resized or moved.
+-- What happened to the one composter that differs between two lists: it was
+-- added, removed, moved (only its place differs) or edited, with its name and
+-- sizes and, when edited, those before. Null when none or several differ.
+create function private.composter_change(p_before jsonb, p_after jsonb) returns jsonb
+language plpgsql immutable set search_path = '' as $$
+declare
+  before jsonb;
+  after jsonb;
+  differing integer;
+begin
+  select count(*), nullif(jsonb_agg(b.value)->0, 'null'), nullif(jsonb_agg(a.value)->0, 'null') into differing, before, after
+    from jsonb_array_elements(p_before) b
+    full join jsonb_array_elements(p_after) a on a.value->>'id' = b.value->>'id'
+    where a.value is distinct from b.value;
+  if differing <> 1 then return null; end if;
+  before := before - 'id' - 'xCm' - 'yCm';
+  after := after - 'id' - 'xCm' - 'yCm';
+  if before is null then
+    return jsonb_build_object('kind', 'added', 'composter', after);
+  end if;
+  if after is null then
+    return jsonb_build_object('kind', 'removed', 'composter', before);
+  end if;
+  if before = after then return jsonb_build_object('kind', 'moved', 'composter', after); end if;
+  return jsonb_build_object('kind', 'edited', 'composter', after, 'previous', before);
+end;
+$$;
+
+-- Records a change to one of the garden's composters today, on top of the
+-- record the caller saw: added, removed, renamed, resized or moved. The title
+-- and the notes are the words of who made it, for the calendar feed.
 create function public.save_garden_composters(
   p_garden_id uuid, p_seen_record_id uuid, p_seen_record_version bigint, p_record_id uuid, p_time_zone text,
   p_title text, p_composters jsonb, p_notes text default ''
@@ -382,6 +414,7 @@ declare
   request_hash text;
   today date;
   scene jsonb;
+  change jsonb;
 begin
   garden := private.lock_garden(p_garden_id);
   if p_record_id is null or p_time_zone is null
@@ -405,15 +438,16 @@ begin
   if not private.valid_scene(scene) then
     raise exception 'Check the composter change' using errcode = '22023';
   end if;
+  change := private.composter_change(coalesce(latest.scene->'composters', '[]'), p_composters);
+  if change is null then
+    raise exception 'Change one composter at a time' using errcode = '22023';
+  end if;
   insert into public.garden_records(id, garden_id, record_date, title, notes, scene, actor_id, last_request_id,
-    last_request_actor, last_request_hash, layout_only)
+    last_request_actor, last_request_hash, layout_only, composter_change)
   values (p_record_id, garden.id, today, btrim(p_title), btrim(coalesce(p_notes, '')), scene, (select auth.uid()),
     p_record_id, (select auth.uid()), request_hash,
-    -- A move changes nothing but positions.
-    (select jsonb_agg(bin - 'xCm' - 'yCm' order by bin->>'id')
-       from jsonb_array_elements(coalesce(latest.scene->'composters', '[]'::jsonb)) bin)
-    is not distinct from
-    (select jsonb_agg(bin - 'xCm' - 'yCm' order by bin->>'id') from jsonb_array_elements(p_composters) bin))
+    -- A move changes nothing but the position.
+    change->>'kind' = 'moved', change)
   returning * into saved;
   return saved;
 end;

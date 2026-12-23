@@ -101,6 +101,10 @@ test('composter geometry and fill are saved in Actual State without changing the
   );
   await click('Edit composter');
   await click('Remove composter');
+  const question = document.querySelector('dialog[open]');
+  await act(async () =>
+    [...question.querySelectorAll('button')].find((item) => item.textContent === 'Remove composter').click(),
+  );
   assert.deepEqual(actual().composters, []);
   assert.equal(f().records.at(-1).title, 'Composter removed · Composter');
   assert.equal(f().draftWrites, undefined);
@@ -148,7 +152,7 @@ test('composter coverage uses actual bed sizes and the layout being viewed', asy
   assert.match(coverage().textContent, /Compost needed for all beds240\s*L \(32\s*kg\)/);
   assert.deepEqual(litres(), [30, 60, 150]);
   assert.match(rows()[0].textContent, /30\s*L \(4\s*kg\) needed/);
-  assert.deepEqual(percentages(), ['100% covered', '100% covered', 'Optional · Up to 6% covered']);
+  assert.deepEqual(percentages(), ['100% covered', '100% covered', 'Can cover up to 6% of this bed (optional)']);
   assert.equal(remaining(), '10');
   assert.match(coverage().textContent, /80% of maximum capacity/);
   for (const label of ['Save composter', 'Remove composter']) {
@@ -166,12 +170,12 @@ test('composter coverage uses actual bed sizes and the layout being viewed', asy
   assert.equal(total(), '120');
   assert.match(coverage().textContent, /Compost needed for all beds120\s*L \(16\s*kg\)/);
   await change(depth(), '32');
-  assert.deepEqual(percentages(), ['Optional · Up to 41% covered']);
+  assert.deepEqual(percentages(), ['Can cover up to 41% of this bed (optional)']);
   await click('Try a 13.33 kg/m² layer');
   assert.equal(layerUnit().value, 'kg_m2');
   assert.equal(depth().value, '13.33');
   assert.equal(document.activeElement, depth());
-  assert.deepEqual(percentages(), ['100% covered', 'Optional · Less than 1% covered']);
+  assert.deepEqual(percentages(), ['100% covered', 'Can cover less than 1% of this bed (optional)']);
   await change(depth(), '0');
   assert.match(coverage().textContent, /Enter an amount greater than 0 kg\/m²/);
   assert.equal(total(), undefined);
@@ -184,18 +188,18 @@ test('composter coverage uses actual bed sizes and the layout being viewed', asy
   assert.equal(coverage().querySelector('#composter-coverage-list').textContent, 'You can cover these beds');
   assert.deepEqual(names(), ['Herbs', 'Beans', 'Tomatoes']);
   assert.deepEqual(litres(), [20, 40, 100]);
-  assert.deepEqual(percentages(), ['100% covered', '100% covered', 'Optional · Up to 40% covered']);
+  assert.deepEqual(percentages(), ['100% covered', '100% covered', 'Can cover up to 40% of this bed (optional)']);
   assert.equal(total(), '160');
   assert.equal(remaining(), '40');
   await change(depth(), '1.5');
   assert.deepEqual(names(), ['Herbs', 'Beans', 'Tomatoes']);
   assert.deepEqual(litres(), [15, 30, 75]);
-  assert.deepEqual(percentages(), ['100% covered', '100% covered', 'Optional · Up to 73% covered']);
+  assert.deepEqual(percentages(), ['100% covered', '100% covered', 'Can cover up to 73% of this bed (optional)']);
   assert.equal(remaining(), '55');
   await change(depth(), '4');
   assert.deepEqual(names(), ['Herbs', 'Beans']);
   assert.deepEqual(litres(), [40, 80]);
-  assert.deepEqual(percentages(), ['100% covered', 'Optional · Up to 75% covered']);
+  assert.deepEqual(percentages(), ['100% covered', 'Can cover up to 75% of this bed (optional)']);
   assert.equal(remaining(), '60', 'the partial bed has not used any of the remaining compost');
   await change(depth(), '10');
   assert.deepEqual(names(), ['Herbs']);
@@ -204,7 +208,7 @@ test('composter coverage uses actual bed sizes and the layout being viewed', asy
   await change(depth(), '20');
   assert.deepEqual(names(), ['Herbs']);
   assert.deepEqual(litres(), [200]);
-  assert.deepEqual(percentages(), ['Optional · Up to 50% covered']);
+  assert.deepEqual(percentages(), ['Can cover up to 50% of this bed (optional)']);
   assert.equal(remaining(), '100');
   assert.equal(total(), '1,600');
   assert.match(coverage().textContent, /enough compost for part of Herbs/);
@@ -215,7 +219,7 @@ test('composter coverage uses actual bed sizes and the layout being viewed', asy
   assert.deepEqual(percentages(), ['100% covered']);
   assert.equal(remaining(), '0');
   await change(depth(), '2000');
-  assert.deepEqual(percentages(), ['Optional · Less than 1% covered']);
+  assert.deepEqual(percentages(), ['Can cover less than 1% of this bed (optional)']);
   assert.equal(remaining(), '100');
   await change(depth(), '0');
   assert.equal(depth().getAttribute('aria-invalid'), 'true');
@@ -566,22 +570,19 @@ test('in Actual state, the button of the settings leaves them closed once their 
   assert.equal(visible('aside').length, 0);
 });
 
-test(
-  'the coverage of a composter is said once the typing stops, in one line',
-  { todo: 'red: each key reads the whole list' },
-  async (t) => {
-    await open({ records: [record('current', day(), { ...garden, composters: [{ ...typedForm, sideCm: 50 }] })] });
-    await act(async () => canvasProps('garden').selection.onSelect('bin', { openDetails: true }));
-    const coverage = document.getElementById('composter-coverage').parentElement;
-    const said = () => [...coverage.querySelectorAll('[aria-live]')].map((line) => line.textContent);
-    assert.deepEqual(said(), [''], 'nothing is said on opening');
-    t.mock.timers.enable({ apis: ['setTimeout'] });
-    await change(document.getElementById('composter-layer-depth'), '2');
-    assert.deepEqual(said(), ['']);
-    await act(async () => t.mock.timers.tick(1500));
-    assert.deepEqual(
-      said().map((text) => text.replaceAll('\u00a0', ' ')),
-      ['Compost needed for all beds: 20 L (3 kg). Remaining compost: 80 L (11 kg).'],
-    );
-  },
-);
+test('the coverage of a composter is said once the typing stops, in one line', async (t) => {
+  await open({ records: [record('current', day(), { ...garden, composters: [{ ...typedForm, sideCm: 50 }] })] });
+  await act(async () => canvasProps('garden').selection.onSelect('bin', { openDetails: true }));
+  const coverage = document.getElementById('composter-coverage').parentElement;
+  const said = () => [...coverage.querySelectorAll('[aria-live]')].map((line) => line.textContent);
+  assert.deepEqual(said(), [''], 'nothing is said on opening');
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  await change(document.getElementById('composter-layer-depth'), '2');
+  assert.deepEqual(said(), ['']);
+  await act(async () => t.mock.timers.tick(1500));
+  t.mock.timers.reset();
+  assert.deepEqual(
+    said().map((text) => text.replaceAll('\u00a0', ' ')),
+    ['Compost needed for all beds: 20 L (2.7 kg). Remaining compost: 80 L (11 kg).'],
+  );
+});

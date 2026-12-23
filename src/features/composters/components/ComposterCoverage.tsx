@@ -1,4 +1,4 @@
-import { useState, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import type { Bed } from '@/domain/layout/bed';
 import type { ComposterShape } from '@/domain/layout/composter';
@@ -18,6 +18,9 @@ import { FULL_PERCENT } from '@/shared/units/percent';
 
 // How the layer is given: as a depth, or as a weight on each square metre.
 const layerUnits = ['cm', 'kg_m2'] as const;
+
+// How long the typing stops before the new coverage is said.
+const ANNOUNCEMENT_PAUSE_MS = 1000;
 
 export function ComposterCoverage({ shape, beds }: { shape?: ComposterShape; beds: readonly Bed[] }) {
   const { t, locale } = useI18n();
@@ -85,8 +88,18 @@ export function ComposterCoverage({ shape, beds }: { shape?: ComposterShape; bed
               <option value="kg_m2">kg/m²</option>
             </SelectField>
           </div>
+          <CoverageAnnouncement
+            text={
+              estimate
+                ? t('composter.coverageSummary', {
+                    needed: formatQuantity(estimate.totalRequiredLitres),
+                    remaining: formatQuantity(estimate.remainingLitres),
+                  })
+                : ''
+            }
+          />
           {estimate ? (
-            <div className="space-y-2" aria-live="polite">
+            <div className="space-y-2">
               <p className="flex items-baseline justify-between gap-3 font-medium">
                 <span>{t('composter.coverageTotal')}</span>
                 <span className="shrink-0 text-right tabular-nums">{formatQuantity(estimate.totalRequiredLitres)}</span>
@@ -143,6 +156,24 @@ export function ComposterCoverage({ shape, beds }: { shape?: ComposterShape; bed
         </>
       )}
     </section>
+  );
+}
+
+// Says the coverage in one line once the typing stops, and nothing until it first changes.
+function CoverageAnnouncement({ text }: { text: string }) {
+  const [opening] = useState(text);
+  const [changed, setChanged] = useState(false);
+  const [said, setSaid] = useState('');
+  if (!changed && text !== opening) setChanged(true);
+  useEffect(() => {
+    if (!changed) return;
+    const timer = setTimeout(() => setSaid(text), ANNOUNCEMENT_PAUSE_MS);
+    return () => clearTimeout(timer);
+  }, [changed, text]);
+  return (
+    <p aria-live="polite" className="sr-only">
+      {said}
+    </p>
   );
 }
 

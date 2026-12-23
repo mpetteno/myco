@@ -40,35 +40,31 @@ async function newNote(options) {
 // The browser could not draw the photo shown.
 const undrawable = () => act(async () => currentForm().querySelector('img').dispatchEvent(new window.Event('error')));
 
-test(
-  'a file that is not a photo says so, and the picker opens from its button',
-  { todo: 'red: the help turns red' },
-  async () => {
-    await newNote();
-    await choose(new File(['pdf'], 'plan.pdf', { type: 'application/pdf' }));
-    assert.equal(alerts(), 'This file is not a photo. Choose an image.');
-    assert.match(currentForm().textContent, /A photo up to 50 MB\./);
-    assert.equal(button('Save note').disabled, true);
-    let opened = 0;
-    library().addEventListener('click', () => {
-      opened += 1;
-    });
-    await click('Choose another photo');
-    assert.equal(opened, 1);
-    await click('Continue without a photo');
-    assert.equal(alerts(), '');
-    assert.equal(button('Save note').disabled, false);
-    assert.ok(button('Choose photo'));
-  },
-);
+test('a file that is not a photo says so, and the picker opens from its button', async () => {
+  await newNote();
+  await choose(new File(['pdf'], 'plan.pdf', { type: 'application/pdf' }));
+  assert.equal(alerts(), 'This file is not a photo. Choose an image.');
+  assert.match(currentForm().textContent, /A photo up to 50 MB\./);
+  assert.equal(button('Save note').disabled, true);
+  let opened = 0;
+  library().addEventListener('click', () => {
+    opened += 1;
+  });
+  await click('Choose another photo');
+  assert.equal(opened, 1);
+  await click('Continue without a photo');
+  assert.equal(alerts(), '');
+  assert.equal(button('Save note').disabled, false);
+  assert.ok(button('Choose photo'));
+});
 
-test('a photo over 50 MB says how large it may be', { todo: 'red: the help turns red' }, async () => {
+test('a photo over 50 MB says how large it may be', async () => {
   await newNote();
   await choose(picture('huge', 60 * MIB));
   assert.equal(alerts(), 'This photo is larger than 50 MB. Choose a smaller one.');
 });
 
-test('a photo the browser cannot open says so, and is not kept', { todo: 'red: it says nothing' }, async () => {
+test('a photo the browser cannot open says so, and is not kept', async () => {
   await newNote();
   await choose(picture('broken'));
   await undrawable();
@@ -79,7 +75,7 @@ test('a photo the browser cannot open says so, and is not kept', { todo: 'red: i
   assert.equal(f().noteWrites[0].note.photoPath ?? null, null);
 });
 
-test('a refused file leaves the photo chosen before it', { todo: 'red: nothing says the photo stays' }, async () => {
+test('a refused file leaves the photo chosen before it', async () => {
   await newNote();
   await choose(picture('good'));
   await choose(picture('broken'));
@@ -90,7 +86,7 @@ test('a refused file leaves the photo chosen before it', { todo: 'red: nothing s
   assert.match(f().noteWrites[0].note.photoPath, /^garden-a\//);
 });
 
-test('the focus goes to Capture photo, and back to Take photo', { todo: 'red: it falls to the page' }, async () => {
+test('the focus goes to Capture photo, and back to Take photo', async () => {
   const devices = navigator.mediaDevices;
   Object.defineProperty(navigator, 'mediaDevices', {
     configurable: true,

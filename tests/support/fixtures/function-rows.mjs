@@ -75,6 +75,7 @@ export const functionRows = {
     scene: document,
     layout_only: false,
     plant_outcome: null,
+    composter_change: null,
     activity_planned_date: null,
     source_draft_id: null,
     source_draft_version: null,

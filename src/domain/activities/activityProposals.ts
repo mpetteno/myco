@@ -106,6 +106,7 @@ const activityPhase: Record<ActivityType, number> = {
   mulch: 4,
   care: 5,
   harvest: 6,
+  composter: 7,
   other: 7,
 };
 

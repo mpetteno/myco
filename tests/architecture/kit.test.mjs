@@ -2,8 +2,9 @@
  * The kit (src/shared/ui) and useSave are the one way to draw a button, a part that opens and
  * closes, a status or alert line and a field, and to run a save. Each check here holds the
  * files that still do one of these by hand: a list that may only get shorter, as each screen
- * is rebuilt on the parts. No field writes small text any more, so that check has no list. See docs/code-style.md, "React", and docs/follow-ups.md,
- * "Stage 6. Rebuild".
+ * is rebuilt on the parts. No field writes small text and no file its own
+ * save guard any more, so those checks have no list. See docs/code-style.md, "React", and
+ * docs/follow-ups.md, "Stage 6. Rebuild".
  */
 
 import assert from 'node:assert/strict';
@@ -74,11 +75,9 @@ const rawDisclosures = [
 
 // The files outside the kit with a status or alert role on an element of their own (`<p>`, `<div>`, `<span>`…).
 const rawStatusLines = [
-  'src/features/actual-state/components/ComposterEditor.tsx',
   'src/features/actual-state/components/MissingScene.tsx',
   'src/features/actual-state/components/OutcomePlantTools.tsx',
   'src/features/actual-state/components/PlantStatistics.tsx',
-  'src/features/actual-state/components/SeedbedRecordPreview.tsx',
   'src/features/actual-state/components/ShownBed.tsx',
   'src/features/advice/components/UpcomingWork.tsx',
   'src/features/calendar/components/CalendarSync.tsx',
@@ -92,7 +91,6 @@ const rawStatusLines = [
   'src/features/garden-workspace/components/WorkspaceError.tsx',
   'src/features/garden-workspace/components/phone/PhoneActivityDetail.tsx',
   'src/features/garden-workspace/components/phone/PhoneAgendaTab.tsx',
-  'src/features/garden-workspace/components/phone/PhoneDetailScreen.tsx',
   'src/features/garden-workspace/components/phone/PhoneNoteSaved.tsx',
   'src/features/garden-workspace/components/phone/PhoneRecapTab.tsx',
   'src/features/garden-workspace/components/phone/PhoneRetry.tsx',
@@ -115,9 +113,6 @@ const rawStatusLines = [
   'src/features/planning/components/work/GreenManureCutAdvice.tsx',
   'src/features/planning/components/work/TransplantPositionPicker.tsx',
 ];
-
-// The files with a save guard written by hand: a `finally`, or a promise's `.finally()`, that sets a pending flag back.
-const handGuards = ['src/features/composters/components/ComposterForm.tsx'];
 
 // What a `finally` of a save guard does, as a statement or a promise's `.finally()`: it calls a
 // state setter, clears a ref or reports the pending flag.
@@ -199,11 +194,12 @@ test('no input, select or textarea writes text of 14 px', () => {
   );
 });
 
-test('only the listed files write a save guard by hand', () => {
+test('no file writes a save guard by hand', () => {
+  // A `finally`, or a promise's `.finally()`, that sets a pending flag back.
   assert.deepEqual(
     found.handGuards,
-    handGuards,
-    `A save runs through useSave (src/shared/hooks/useSave.ts): one run at a time, the failure held. ${shorter}`,
+    [],
+    'A save runs through useSave (src/shared/hooks/useSave.ts): one run at a time, the failure held.',
   );
 });
 

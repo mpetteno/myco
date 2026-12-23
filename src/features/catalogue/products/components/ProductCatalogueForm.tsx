@@ -120,6 +120,7 @@ export function ProductCatalogueForm({
               value={photo.value}
               onChange={form.changePhoto}
               onBlocked={photo.setBlocked}
+              name={existingProduct ? title : name}
               disabled={pending}
               readOnly={readOnly}
             />

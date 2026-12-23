@@ -426,7 +426,7 @@ test('Italian work uses saved catalogue translations, quantities and scope witho
   assert.deepEqual(garden, original);
 });
 
-test("a composter's change is an entry of the kind Composter", { todo: 'red: other' }, () => {
+test("a composter's change is an entry of the kind Composter", () => {
   const composter = { name: 'Bin', shape: 'cube', sideCm: 50 };
   const [entry] = model.combineWork(
     [],

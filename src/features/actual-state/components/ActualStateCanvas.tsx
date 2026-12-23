@@ -3,6 +3,8 @@ import { useActualStateCommands, useActualStateShown } from '@/features/actual-s
 import type { ActualStateControls } from '@/features/actual-state/types/actualStatePage';
 import { CanvasNavigation } from '@/features/canvas/components/CanvasNavigation';
 import { GardenCanvas } from '@/features/layout-editor/garden/components/GardenCanvas';
+import { useI18n } from '@/shared/i18n/I18nProvider';
+import { StatusText } from '@/shared/ui/StatusText';
 
 type Props = { scene: GardenDocument; controls: ActualStateControls };
 
@@ -18,7 +20,10 @@ const readOnlyMode = {
 export function ActualStateCanvas({ scene, controls }: Props) {
   const shown = useActualStateShown();
   const commands = useActualStateCommands();
+  const { t } = useI18n();
   const { panels } = shown;
+  // Its own panel says it when that is open.
+  const composterSaved = panels.composterSaved && !shown.shownComposter;
   const busy = shown.props.screen.busy;
   const canMove = shown.saveComposters && !busy && !shown.settingsPending && !shown.composterFormOpen;
   const selection = { selectedId: panels.selected, onSelect: commands.selectGardenObject };
@@ -41,7 +46,7 @@ export function ActualStateCanvas({ scene, controls }: Props) {
         }
         composterSelected={!!shown.selectedComposter}
       />
-      <div className="min-w-0 flex-1">
+      <div className="relative min-w-0 flex-1">
         <GardenCanvas
           key={shown.key}
           dimensions={scene.dimensions}
@@ -52,6 +57,17 @@ export function ActualStateCanvas({ scene, controls }: Props) {
           handlers={handlers}
           mode={readOnlyMode}
         />
+        <div className="pointer-events-none absolute inset-x-0 bottom-3 flex justify-center px-4">
+          <div
+            className={
+              composterSaved
+                ? 'rounded-lg border border-stone-300 bg-white px-4 py-2 shadow-lg dark:border-stone-700 dark:bg-stone-900'
+                : ''
+            }
+          >
+            <StatusText>{composterSaved ? t('composter.composterSaved') : ''}</StatusText>
+          </div>
+        </div>
       </div>
     </div>
   );
