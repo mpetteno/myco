@@ -46,6 +46,8 @@ export function CalendarSync({
   }
 
   async function copyLink() {
+    // Written again by a second copy, so it is announced again.
+    setNotice(undefined);
     try {
       await navigator.clipboard.writeText(link);
       setNotice('calendarSync.copied');
@@ -96,7 +98,7 @@ export function CalendarSync({
                 // The sheet's own line says that a save failed.
                 onSave={() => void change('save').catch(() => undefined)}
               />
-              {notice && <StatusText>{t(notice)}</StatusText>}
+              <StatusText>{notice && t(notice)}</StatusText>
               {subscription && (
                 <CalendarSyncLink
                   link={link}

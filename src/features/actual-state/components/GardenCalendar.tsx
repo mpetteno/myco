@@ -17,6 +17,7 @@ import { shownScene } from '@/features/actual-state/utils/shownState';
 import { HarvestAgenda } from '@/features/calendar/components/HarvestAgenda';
 import { useHarvestCalendar } from '@/features/calendar/hooks/useHarvestCalendar';
 import { useSignedInUser } from '@/shared/account/SessionProvider';
+import { useFocusKept } from '@/shared/hooks/useFocusKept';
 import { useToday } from '@/shared/hooks/useToday';
 import type { Translator } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
@@ -50,6 +51,7 @@ export function GardenCalendar({ source, status, navigation, panel, selectionAct
   const userId = useSignedInUser().id;
   const { visible, busy, refreshing, historyReady } = status;
   const content = useRef<HTMLDivElement>(null);
+  useFocusKept(content, busy);
   const hasForm = !!form;
   const today = useToday();
   const day = shownState.date;

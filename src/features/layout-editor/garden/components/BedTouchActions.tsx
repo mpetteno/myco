@@ -56,7 +56,7 @@ export function BedTouchActions({
       </Button>
       <p
         role={clipboard.feedback.error ? 'alert' : 'status'}
-        className="text-sm break-words text-stone-600 empty:hidden dark:text-stone-400"
+        className="text-sm break-words text-stone-600 empty:sr-only dark:text-stone-400"
       >
         {clipboard.feedback.text}
       </p>

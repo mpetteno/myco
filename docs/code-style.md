@@ -406,8 +406,15 @@ not add them. [lint: `file-layout/blank-lines`, which fixes it]
   list that is pressed as a whole is `ListRow`: a `title` and a line of
   `detail`, with `aria-current` and a `mark` in words on what is open now. A line that says what is
   happening or what was done is `StatusText`; with `alert` it says what went
-  wrong. It stays in the page while it is empty, so its text is announced
-  when it arrives. [`buttons.test.mjs`, `buttons-types.tsx`]
+  wrong. It stays in the page while it is empty (`empty:sr-only`, never
+  `empty:hidden`), so its text is announced when it arrives: write
+  `<StatusText>{saved && t(…)}</StatusText>`, not the line only once there is
+  something to say. [`buttons.test.mjs`, `buttons-types.tsx`]
+- What opens or moves after an awaited answer checks first that the person is
+  still where they asked: `watchScreen()` (`shared/ui/screenInFront.ts`)
+  before the wait, the check it returns after it. A button switched off
+  during the wait loses the focus, in a browser: a `Sheet` gives it back by
+  itself, and a panel whose controls go off together uses `useFocusKept`.
 - A question asked before something that cannot be taken back is the kit's
   `ConfirmSheet`: an alert dialog whose title is the question and whose
   content says what the action does. The action comes first and the way

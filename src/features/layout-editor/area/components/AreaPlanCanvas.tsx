@@ -116,6 +116,7 @@ export function AreaPlanCanvas({
   const areaRectangles = rectangles(plan, t, display);
   const selectedRowId = selectedRow?.id ?? '';
   const keyboardEnabled = !readOnly || keyboardSelection;
+  const keysSelect = keyboardEnabled && !panning && !plantSelection?.areaId;
   const select = (id: string | null, openDetails = true) => {
     if (!plantSelection?.areaId && canInteract()) onSelect(id, { openDetails });
   };
@@ -208,12 +209,8 @@ export function AreaPlanCanvas({
         id={keyboardEnabled ? canvasId : undefined}
         role={keyboardEnabled ? 'region' : 'img'}
         tabIndex={keyboardEnabled ? 0 : undefined}
-        aria-label={`${t('editor.canvasArea', { name: bed.name, ...formatSides(bed, locale), areas: plan.areas.length, plants: preview.points.length })}${keyboardEnabled ? ` ${t(enterOpens ? 'editor.canvasAreaKeys' : 'editor.canvasAreaKeysSelect')}` : ''}`}
-        onKeyDown={
-          keyboardEnabled && !panning && !plantSelection?.areaId
-            ? (event) => selectAreaByKey(event, areaRectangles, selectedId, onSelect)
-            : undefined
-        }
+        aria-label={`${t('editor.canvasArea', { name: bed.name, ...formatSides(bed, locale), areas: plan.areas.length, plants: preview.points.length })}${keysSelect ? ` ${t(enterOpens ? 'editor.canvasAreaKeys' : 'editor.canvasAreaKeysSelect')}` : ''}`}
+        onKeyDown={keysSelect ? (event) => selectAreaByKey(event, areaRectangles, selectedId, onSelect) : undefined}
         className={`min-h-0 flex-1 touch-none overflow-hidden bg-stone-100 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-green-600 dark:bg-stone-950 ${panCursor(panning, gesturing)}`}
       >
         {camera && drawing && (

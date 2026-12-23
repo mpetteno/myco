@@ -27,14 +27,14 @@ export function BedPageNotices({ feedback, message, leave, catalogues, plan, rea
   return (
     <div className="pointer-events-none absolute inset-x-2 top-2 z-30 max-h-[70%] space-y-2 overflow-y-auto [&>*]:pointer-events-auto [&>*]:rounded-lg [&>*]:shadow-lg">
       {feedback}
-      {message.text && (
-        <p role="status" className="bg-white px-3 py-2 text-sm dark:bg-stone-900">
-          {message.text}
+      <div className={message.text ? 'bg-white px-3 py-2 text-sm dark:bg-stone-900' : 'sr-only'}>
+        <span role="status">{message.text}</span>
+        {message.text && (
           <button type="button" className="ml-2 min-h-11 cursor-pointer px-2 underline" onClick={message.dismiss}>
             {t('editor.dismiss')}
           </button>
-        </p>
-      )}
+        )}
+      </div>
       {leave.asking && (
         <section
           aria-label={t('editor.unappliedChanges')}
@@ -59,7 +59,7 @@ export function BedPageNotices({ feedback, message, leave, catalogues, plan, rea
       <div
         role="status"
         data-testid="bed-notice"
-        className="shrink-0 space-y-1 border-b border-red-200 bg-red-50 px-4 py-2 text-sm text-red-800 empty:hidden dark:border-red-900 dark:bg-red-950 dark:text-red-200"
+        className="shrink-0 space-y-1 border-b border-red-200 bg-red-50 px-4 py-2 text-sm text-red-800 empty:sr-only dark:border-red-900 dark:bg-red-950 dark:text-red-200"
       >
         {catalogues.error && (
           <p>

@@ -2,17 +2,14 @@ import { useCallback, useLayoutEffect, useRef, useState, useSyncExternalStore } 
 import type { ReactNode } from 'react';
 import { flushSync } from 'react-dom';
 
-import { dataError, errorText } from '@/shared/errors/dataError';
+import { dataError } from '@/shared/errors/dataError';
 import type { DataError } from '@/shared/errors/dataError';
 import { useSave } from '@/shared/hooks/useSave';
-import { useI18n } from '@/shared/i18n/I18nProvider';
-import { Button } from '@/shared/ui/Button';
-import { Sheet } from '@/shared/ui/Sheet';
-import { StatusText } from '@/shared/ui/StatusText';
+import { watchFocus } from '@/shared/ui/focusHolder';
 
 import { useLeaveCheck } from './AddressProvider';
 import { askedGuards, createLeaveGuards, nextGuard } from './leaveGuards';
-import type { LeaveGuard } from './leaveGuards';
+import { LeavePrompt } from './LeavePrompt';
 import { focusScreenHeading } from './screenHeading';
 import { WorkspaceHelp } from './WorkspaceHelp';
 import {
@@ -29,17 +26,6 @@ type Places =
   | { destination: null; onNavigate?: undefined };
 
 type Props = Places & { children: ReactNode; calendarAvailable?: boolean };
-
-type LeavePromptProps = {
-  /** The form asked about, while one is left. */
-  guard: LeaveGuard | null;
-  signingOut: boolean;
-  /** The answer runs. */
-  saving: boolean;
-  failure: DataError | undefined;
-  onLeave: (answer: { save: boolean }) => void;
-  onStay: () => void;
-};
 
 // What the person asked to do. The forms inside `within` are asked about first; without it, all of
 // them. `saved` once the prompt saved one. The prompt is gone before an action runs, and stays
@@ -121,6 +107,7 @@ export function WorkspaceNavigationProvider({ destination, onNavigate, children,
     });
     return false;
   });
+  useLayoutEffect(watchFocus, []);
   useLayoutEffect(() => {
     if (previous.current === destination) return;
     previous.current = destination;
@@ -202,36 +189,6 @@ export function WorkspaceNavigationProvider({ destination, onNavigate, children,
         />
       )}
     </WorkspaceNavigationContext>
-  );
-}
-
-// Asks to save, discard or stay. A sign-out refused once the forms were answered leaves its reason to read.
-function LeavePrompt({ guard, signingOut, saving, failure, onLeave, onStay }: LeavePromptProps) {
-  const { t } = useI18n();
-  const refused = signingOut && !guard && !!failure;
-  return (
-    <Sheet title={t(refused ? 'account.signOut' : 'leave.title')} dismissible={!saving} onClose={onStay}>
-      <div className="space-y-3">
-        {!refused && <p>{guard?.saveUnavailable ?? guard?.help ?? t('leave.help')}</p>}
-        {failure && <StatusText alert>{errorText(failure, t)}</StatusText>}
-        {!refused && (
-          <>
-            <Button
-              disabled={saving || guard?.pending || !!guard?.saveUnavailable}
-              onClick={() => onLeave({ save: true })}
-            >
-              {t('leave.save')}
-            </Button>
-            <Button variant="danger" disabled={saving || guard?.pending} onClick={() => onLeave({ save: false })}>
-              {t('leave.discard')}
-            </Button>
-          </>
-        )}
-        <Button variant="secondary" disabled={saving} onClick={onStay}>
-          {t('leave.stay')}
-        </Button>
-      </div>
-    </Sheet>
   );
 }
 

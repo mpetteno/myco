@@ -2,7 +2,7 @@ import { useState } from 'react';
 
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
-import { Sheet } from '@/shared/ui/Sheet';
+import { ConfirmSheet } from '@/shared/ui/ConfirmSheet';
 
 export function DeleteAllAreas({
   bedName,
@@ -22,24 +22,19 @@ export function DeleteAllAreas({
         {label}
       </Button>
       {confirm && (
-        <Sheet title={t('editor.deleteAllAreasTitle')} onClose={() => setConfirm(false)}>
-          <div className="space-y-4">
-            <p className="text-sm">{t('editor.deleteAllAreasHelp', { name: bedName })}</p>
-            <Button
-              variant="danger"
-              disabled={disabled}
-              onClick={() => {
-                onDelete();
-                setConfirm(false);
-              }}
-            >
-              {label}
-            </Button>
-            <Button variant="secondary" onClick={() => setConfirm(false)}>
-              {t('editor.keepAreas')}
-            </Button>
-          </div>
-        </Sheet>
+        <ConfirmSheet
+          title={t('editor.deleteAllAreasTitle')}
+          actionLabel={label}
+          cancelLabel={t('editor.keepAreas')}
+          onConfirm={async () => {
+            if (disabled) return;
+            onDelete();
+            setConfirm(false);
+          }}
+          onCancel={() => setConfirm(false)}
+        >
+          <p className="text-sm">{t('editor.deleteAllAreasHelp', { name: bedName })}</p>
+        </ConfirmSheet>
       )}
     </div>
   );

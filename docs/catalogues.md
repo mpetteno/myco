@@ -177,7 +177,7 @@ The hierarchy is **Family → Crop
 can carry an optional scientific name; botanical species are not another table.
 Select a crop without specifying a cultivar when it is unknown.
 
-The catalogue has visible **Plants** and **Mulch** groups. Plants contains crops,
+The catalogue has the groups **Plants**, **Mulch** and **Products**, and **Data** for administrators. Plants contains crops,
 families, cultivars, and seed mixtures. Mulch contains materials, with category
 configuration available to administrators. Editor **Calendar → Open full calendar → Seasonal guidance** opens the
 calendar; administrators manage profiles and coverage under its **Calendar settings**. One
@@ -342,8 +342,8 @@ and pre-harvest watering flags remain SQL `NULL`, rather than becoming `false`.
 ### Removing cultivars and mulch types
 
 Administrators see
-**Remove** on cultivar cards in **Your gardens → Catalogue → Cultivars**, and
-on material cards in **Mulch catalogue**. A confirmation names the selected entry.
+**Remove** on cultivar cards in **Menu → Catalogue → Cultivars**, and
+on material cards in the **Mulch** group. A confirmation names the selected entry.
 Cancel makes no request; pending requests prevent duplicate removal or dismissal.
 Failures keep the confirmation open, with stale entries requiring cancellation
 and refresh. Ordinary users have no removal controls.
@@ -367,7 +367,7 @@ categories or other reference sections.
 ## Seed mixtures
 
 Seed mixtures are stored in `seed_mixtures` and
-`seed_mixture_components`. Manage them in **Your gardens → Catalogue → Seed
+`seed_mixture_components`. Manage them in **Menu → Catalogue → Seed
 mixtures**. Each component references a crop and optionally its cultivar and
 specifies its percentage by seed weight. Components must be unique and total
 100%; one to fifty components are supported.

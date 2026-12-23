@@ -26,7 +26,8 @@ lists of beds and composters when available.
 ## Recorded state by date
 
 **Actual state** opens on **Today**, showing the latest completed record on or before today.
-Day arrows, a date input and month navigation browse time. Each date shows the
+The date field and the days of the month choose a day; the arrows step between recorded
+versions. Each date shows the
 latest completed state at that date; future plans never become actual state by
 reaching their scheduled date. With no earlier completed record, the page shows
 an explicit empty state rather than displaying an unimplemented draft.
@@ -34,8 +35,7 @@ an explicit empty state rather than displaying an unimplemented draft.
 One calendar combines planned and completed activities. Select an activity to
 inspect its exact snapshot; multiple same-day records remain individually
 selectable. A planned version is labelled with its date, title, status and scope.
-**Today** returns to actual state as of today. Month navigation clamps the day to
-the last day of the target month. Completed activities linked to history appear once;
+**Today** returns to actual state as of today. Completed activities linked to history appear once;
 a removed linked record is explained without making the activity incomplete.
 
 Choose **Inspect bed**

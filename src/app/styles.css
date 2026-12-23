@@ -71,6 +71,13 @@
 }
 
 @layer base {
+  /* On iOS the native date control adds its padding to its width and runs out of the form. */
+  @supports (-webkit-touch-callout: none) {
+    input[type='date'] {
+      appearance: none;
+    }
+  }
+
   html {
     background-color: var(--color-stone-50);
   }

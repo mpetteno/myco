@@ -6,8 +6,7 @@ import { useVisualViewport } from '@/shared/hooks/useVisualViewport';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { CalendarOpenerScope } from '@/shared/navigation/CalendarOpenerScope';
 import { useTabTitle } from '@/shared/navigation/useTabTitle';
-import { Button } from '@/shared/ui/Button';
-import { Sheet } from '@/shared/ui/Sheet';
+import { ConfirmSheet } from '@/shared/ui/ConfirmSheet';
 
 import { DraftActionsSheet } from './DraftActionsSheet';
 import { WorkspacePhoneRecap } from './phone/WorkspacePhoneRecap';
@@ -95,16 +94,14 @@ export function GardenWorkspacePage(props: WorkspaceProps) {
 function DiscardSheet({ onDiscard, onStay }: DiscardProps) {
   const { t } = useI18n();
   return (
-    <Sheet title={t('workspace.discardTitle')} onClose={onStay}>
-      <div className="space-y-3">
-        <p>{t('workspace.discardHelp')}</p>
-        <Button variant="danger" onClick={onDiscard}>
-          {t('workspace.discard')}
-        </Button>
-        <Button variant="secondary" onClick={onStay}>
-          {t('workspace.keepEditing')}
-        </Button>
-      </div>
-    </Sheet>
+    <ConfirmSheet
+      title={t('workspace.discardTitle')}
+      actionLabel={t('workspace.discard')}
+      cancelLabel={t('workspace.keepEditing')}
+      onConfirm={async () => onDiscard()}
+      onCancel={onStay}
+    >
+      <p>{t('workspace.discardHelp')}</p>
+    </ConfirmSheet>
   );
 }

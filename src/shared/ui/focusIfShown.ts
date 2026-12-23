@@ -9,9 +9,9 @@ export const isShown = (element: Element): boolean => element.isConnected && !el
 /** Whether no element of the page has the focus, as after the one that had it is gone. */
 export const nothingFocused = (): boolean => !document.activeElement || document.activeElement === document.body;
 
-/** Focuses `element` without scrolling when it is shown, and answers whether it did. */
+/** Focuses `element` without scrolling when it is shown, and answers whether it took the focus: one switched off does not. */
 export function focusIfShown(element: HTMLElement | null | undefined): boolean {
   if (!element || !isShown(element)) return false;
   element.focus({ preventScroll: true });
-  return true;
+  return document.activeElement === element;
 }

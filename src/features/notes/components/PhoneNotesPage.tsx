@@ -62,7 +62,7 @@ export function PhoneNotesPage({
             <Button type="button" onClick={() => notesScreen.openScreen({ kind: 'new' })}>
               {t('notes.add')}
             </Button>
-            {notesScreen.saved && <StatusText>{t('phone.noteSaved')}</StatusText>}
+            <StatusText>{notesScreen.saved && t('phone.noteSaved')}</StatusText>
             <div className="flex flex-wrap gap-2">
               <Button type="button" variant="secondary" width="auto" aria-haspopup="dialog" onClick={filters.openSheet}>
                 {filters.count ? t('filters.active', { count: filters.count }) : t('filters.title')}

@@ -58,11 +58,9 @@ export function ActivityDateAdvice({
           calendarSummary.current?.focus();
         }}
       />
-      {outside && (
-        <p role="status" className="text-sm text-amber-800 dark:text-amber-300">
-          {t('planning.transplantDateOutside')}
-        </p>
-      )}
+      <p role="status" className="text-sm text-amber-800 empty:sr-only dark:text-amber-300">
+        {outside && t('planning.transplantDateOutside')}
+      </p>
       {missingDate && <ErrorText role="alert">{t('planning.calendarDateRequired')}</ErrorText>}
       <p aria-live="polite" aria-atomic="true" className="text-sm empty:sr-only">
         {date &&

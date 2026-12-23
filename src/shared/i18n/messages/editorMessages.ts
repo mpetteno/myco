@@ -297,8 +297,9 @@ export const editorMessages = {
   'editor.canvasArea':
     'Area preview for {name}, {width} by {length}, with a 5 cm grid. {areas} {areas:area|areas}, {plants} individual {plants:plant|plants}.',
   'editor.canvasSelectedBed': 'Selected bed: {name}, {width} by {length}.',
+  'editor.canvasInspect': 'Choose Inspect bed to see its areas.',
   'editor.canvasGardenReadOnly':
-    'Recorded garden, {width} wide and {length} long, with a 5 cm grid and {count} {count:bed|beds}. {selected}Use arrow keys to select a bed and Escape to deselect. Choose Inspect bed to see its areas. Wheel or pinch to zoom; use Pan to move the view.',
+    'Recorded garden, {width} wide and {length} long, with a 5 cm grid and {count} {count:bed|beds}. {selected}Use arrow keys to select a bed and Escape to deselect. {inspect}Wheel or pinch to zoom; use Pan to move the view.',
   'editor.canvasGarden':
     'Garden, {width} wide and {length} long, with a 5 cm grid and {count} {count:bed|beds}. {selected}Use arrow keys to select a bed, Enter to edit, and Escape to deselect. Wheel or pinch to zoom; use Pan to move the view.',
   'editor.unknownCompanions':
@@ -628,8 +629,9 @@ export const italianEditorMessages: Record<keyof typeof editorMessages, string> 
   'editor.canvasArea':
     'Anteprima delle aree di {name}, {width} per {length}, con griglia di 5 cm. Aree: {areas}, piante: {plants}.',
   'editor.canvasSelectedBed': 'Proda selezionata: {name}, {width} per {length}.',
+  'editor.canvasInspect': 'Scegli Esamina proda per vederne le aree.',
   'editor.canvasGardenReadOnly':
-    'Orto registrato largo {width} e lungo {length}, con griglia di 5 cm e {count} {count:proda|prode}. {selected}Usa le frecce per selezionare una proda ed Esc per deselezionare. Scegli Esamina proda per vederne le aree. Rotella o pizzico per lo zoom; usa Sposta per muovere la vista.',
+    'Orto registrato largo {width} e lungo {length}, con griglia di 5 cm e {count} {count:proda|prode}. {selected}Usa le frecce per selezionare una proda ed Esc per deselezionare. {inspect}Rotella o pizzico per lo zoom; usa Sposta per muovere la vista.',
   'editor.canvasGarden':
     'Orto largo {width} e lungo {length}, con griglia di 5 cm e {count} {count:proda|prode}. {selected}Usa le frecce per selezionare una proda, Invio per modificarla ed Esc per deselezionare. Rotella o pizzico per lo zoom; usa Sposta per muovere la vista.',
   'editor.unknownCompanions':

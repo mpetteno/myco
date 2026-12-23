@@ -115,7 +115,7 @@ export function GardenCanvas({
   const canMoveComposter =
     !!onMoveComposter && !correctionBedId && !panning && !gesturing && (!readOnly || allowReadOnlyComposterMove);
   const composterText = composter ? t('composter.selected', { name: composter.name }) : '';
-  const description = canvasDescription({ t, locale }, { dimensions, beds, selected, readOnly });
+  const description = canvasDescription({ t, locale }, { dimensions, beds, selected, readOnly, onEditBed });
   const canOpen = (bed: Bed) => (!readOnly || allowReadOnlyOpen) && (!correctionBedId || correctionBedId === bed.id);
 
   return (
@@ -236,17 +236,20 @@ function canvasDescription(
     beds,
     selected,
     readOnly,
+    onEditBed,
   }: {
     dimensions: SizeCm;
     beds: readonly Bed[];
     selected: Bed | undefined;
     readOnly: boolean;
+    onEditBed: ((id: string) => void) | undefined;
   },
 ): string {
   return t(readOnly ? 'editor.canvasGardenReadOnly' : 'editor.canvasGarden', {
     ...formatSides(dimensions, locale),
     count: beds.length,
     selected: selected ? `${selectedBedText({ t, locale }, selected)} ` : '',
+    inspect: onEditBed ? `${t('editor.canvasInspect')} ` : '',
   });
 }
 

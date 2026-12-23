@@ -104,28 +104,24 @@ test('an activity added here is still there after Reload plan', async (t) => {
   assert.ok(planRows().some((row) => row.querySelector('input[maxlength="120"]').value === 'Mend the fence'));
 });
 
-test(
-  'an activity scheduled here is not a draft again when another member saved the plan',
-  { todo: 'red: after Reload plan it is beside the scheduled one' },
-  async (t) => {
-    await openPlan(t);
-    await saveFence();
-    fenceChangedElsewhere((row) => [{ ...row, notes: 'New note' }]);
-    const { id } = titled('Fence');
-    await choosePlanDate(document.getElementById(id), '2026-03-20');
-    await act(async () => rowButton(document.getElementById(id), 'Schedule').click());
-    assert.deepEqual(
-      f()
-        .activities.filter((item) => item.title === 'Fence')
-        .map((item) => item.status),
-      ['planned'],
-    );
-    await click('Reload plan');
-    assert.equal(titled('Fence'), undefined);
-    const [saved] = Object.values(f().draftActivities);
-    assert.ok(!saved.rows.some((row) => row.title === 'Fence'), 'nor in the list saved with the draft');
-  },
-);
+test('an activity scheduled here is not a draft again when another member saved the plan', async (t) => {
+  await openPlan(t);
+  await saveFence();
+  fenceChangedElsewhere((row) => [{ ...row, notes: 'New note' }]);
+  const { id } = titled('Fence');
+  await choosePlanDate(document.getElementById(id), '2026-03-20');
+  await act(async () => rowButton(document.getElementById(id), 'Schedule').click());
+  assert.deepEqual(
+    f()
+      .activities.filter((item) => item.title === 'Fence')
+      .map((item) => item.status),
+    ['planned'],
+  );
+  await click('Reload plan');
+  assert.equal(titled('Fence'), undefined);
+  const [saved] = Object.values(f().draftActivities);
+  assert.ok(!saved.rows.some((row) => row.title === 'Fence'), 'nor in the list saved with the draft');
+});
 
 test('a schedule refused for a draft saved elsewhere reloads it', async (t) => {
   await openPlan(t);

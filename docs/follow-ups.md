@@ -1451,9 +1451,23 @@ On the branch `stage/8i-ideas-and-last-words` (23 December). **Use suggested dat
 
 Two readers reviewed the part. Seven faults were confirmed and fixed, each from a failing test. In recording from a card: the focus was lost when the card left the days or the status shown, and when the work was of another garden; a read that answered late put the dialog over Help or in place of a plan opened meanwhile. In the planner: a refusal still named the crop as saved; a cancelled sowing kept its day from a new one; **Undo** left the date of an activity waiting for its removal; the calendar of a sowing stayed where it was when its date was given. And English still called a composter a bin. A look in the browser had found one more: the button pressed lost the focus while the work was read, as a browser takes it from a button switched off.
 
+### Part 8j, done: the review of the stage and the last checks
+
+On the branch `stage/8j-checks` (23 December). Two readers went over the whole stage, one the code across its parts, one the words, what a screen reader is told and the sizes on a phone; each fault was fixed from a failing test.
+
+- **An answer that comes late opens and moves nothing** once the person has gone elsewhere (`screenInFront.ts`): the dialogs on the open draft, **Record done** on scheduled work, and a move that waited for the draft's save. Reading scheduled work leaves nothing to save, so **Back to draft** asks nothing for it.
+- **The focus comes back after a wait.** A browser takes it from a button switched off while an answer is awaited. A sheet opened or closed after the wait finds the button again (`focusHolder.ts`), and the calendar of Actual state keeps the focus on the day, the activity or the button pressed (`useFocusKept.ts`). The page of the UI tests now takes the focus away as a browser does.
+- **Every question is read whole.** "Unsaved changes", "Discard these local changes?" and "Delete all areas" are alert dialogs described by what they say, as the kit's `ConfirmSheet`.
+- **A line that says what was done is in the page before its text**, so a screen reader hears it: copies, fill levels, notes, the planner, the notices over a drawing, and every line of the kit; a test refuses `empty:hidden`.
+- **Names say what is there.** The drawing of a preview no longer names **Inspect bed**, the arrow keys are named only while they select, a ticked item is read as ticked, and the field with the subscription link has its own name.
+- **An activity scheduled here is not a draft again** when another member saved the plan meanwhile: it leaves the newest list too.
+- **On an iPhone** a date field stays inside its form.
+
+The review also found words and small visible things to change. They wait for the owner's choice: see "Waiting for the owner's choice" below.
+
 ### Catalogue
 
-- **A form of the catalogue with an empty required field is stopped by the browser's own bubble** (part 8h's review; the same before it). The bubble is in the browser's language, not the app's, and [code style](code-style.md) asks for `noValidate` where a form checks its own fields, as the calendar's form does now for the code. Where: `src/features/catalogue/reference/components/ReferenceForm.tsx`, `src/features/catalogue/plants/components/PlantEntryForm.tsx`, `src/features/catalogue/products/components/ProductCatalogueForm.tsx`, `src/features/catalogue/mulch-materials/components/MulchTypeForm.tsx`, `src/features/catalogue/seed-mixtures/components/SeedMixtureForm.tsx`, `src/features/catalogue/plants/components/CropEditor.tsx`. Action: `noValidate` on each, with an error at every required field. Size: M.
+- **A form of the catalogue with an empty required field is stopped by the browser's own bubble** (part 8h's review; the same before it). The bubble is in the browser's language, not the app's, and [code style](code-style.md) asks for `noValidate` where a form checks its own fields, as the calendar's form does now for the code. Where: `src/features/catalogue/reference/components/ReferenceForm.tsx`, `src/features/catalogue/products/components/ProductCatalogueForm.tsx`, `src/features/catalogue/mulch-materials/components/MulchTypeForm.tsx`, `src/features/catalogue/seed-mixtures/components/SeedMixtureForm.tsx`, `src/features/catalogue/plants/components/CropEditor.tsx`. Action: `noValidate` on each, with an error at every required field. Size: M.
 
 ### Records and history
 
@@ -1465,7 +1479,6 @@ Two readers reviewed the part. Seven faults were confirmed and fixed, each from 
 
   | Where | Today | Action |
   | --- | --- | --- |
-  | `src/features/planning/hooks/useActivityAdoption.ts:89` | A saved activity added by hand is scheduled, then the plan's list is refused as out of date: after Reload plan it shows as a draft beside the scheduled one. | Leave out of the plan the rows whose activity was scheduled. |
   | `src/features/planning/hooks/useScheduling.ts` | Work that another member scheduled is refused as already in the calendar, with no Reload plan to show it. | Offer Reload plan there too. |
 
 ### Account, garden list and app frame
@@ -1496,7 +1509,6 @@ Two readers reviewed the part. Seven faults were confirmed and fixed, each from 
 
   | Where | Today | Action |
   | --- | --- | --- |
-  | `src/shared/ui/Sheet.tsx:108`, `src/shared/navigation/WorkspaceNavigationProvider.tsx:213` | The leave prompt ties only its title to the dialog, so its explanation is skipped; the kit's `ConfirmSheet` ties both since Stage 5. | Give the prompt's Sheet `role="alertdialog"` and `aria-describedby`, as `ConfirmSheet` does. Check with a screen reader. |
   | `src/features/canvas/components/CanvasControl.tsx:38`, `src/features/canvas/components/CanvasNavigation.tsx:27` | The canvas control rail shows icons only (labels on hover or focus, which touch never triggers). | Offer labels for touch. |
 
 ### Ideas
@@ -1519,21 +1531,36 @@ Not defects; each is a small product addition to weigh after the stages above.
   Action: each screen of this stage moves its own onto `Button`, `Disclosure`, `StatusText` or `ErrorText` and `useSave` as it changes what the person sees, and takes its files off the lists; a look the kit lacks becomes one of its looks first.
   Size: with each screen.
 
+### Waiting for the owner's choice
+
+Found by the review of the stage; each changes what a person reads or sees.
+
+- **Help names things that are not there**: "Open Maintenance to check irrigation advice", "Show month grid", "Clear area plan", "Use current catalogue spacing", and in Italian "Registra perdita o scarto" and "Precedente e Successivo". Where: `src/features/guide/utils/guideContent.en.ts`, `src/features/guide/utils/guideContent.it.ts`. The help of a bed in a correction asks to "Save history record explicitly" (`editor.bedHistoryHelp`), and the Italian button says "Conferma correzione" where Help says "Salva correzione".
+- **Italian dates after "il", "del" and "dal"** are wrong on days 8 and 11 ("il 8 dic"). Where: `calendarMessages.ts`, `workspaceMessages.ts`, `draftMessages.ts`, `planningMessages.ts`, `harvestMessages.ts`, `suggestionsMessages.ts`.
+- **An advice with no notes ends in a colon** ("Rotation caution after Tomato: "). Where: `src/features/advice/hooks/useAdviceText.ts`.
+- **Italian words**: "miscela" beside "miscuglio", one "aiuola" for "proda", "coltura da raccolto", "completati" for ticked items, and a missing "Nessuna data di semina suggerita".
+- **Two lines cut on a phone** (`editor.tightGaps`, and in Italian the hint over the drawing of a bed).
+- **Buttons that only go grey while they save**, where others say "Saving…": Record done, Save correction, Rename, the leave prompt, the seedbed, the composter, the fill level and the catalogue's forms.
+- **The composter's form says its error by the button**, not at the field (`src/features/composters/components/ComposterForm.tsx`), and **Change planting method** numbers the crops the editor letters (`src/features/layout-editor/area/components/AreaConversionSheet.tsx`).
+- **Small targets and one contrast**: the tick of a work item is 20 px (`src/features/planning/components/work/ActivityWorkFields.tsx`), "About this calendar" 32 px high, and the count on the chosen day of the draft calendar is 3.8:1 in the dark theme.
+
 ### Checks in a browser, on a phone and with a screen reader
 
-Run these once the items above are in, and before the fresh start checklist of Stage 9.
+Done in part 8j (23 December), on the local app:
 
-- **Any browser:** the validation bubbles in the record and plant-outcome forms; half-typed dates in advice and seedbed; how disabled catalogue fields look; rendered contrast and calendar colours in both themes.
-- **Phone:** validation errors behind the full-screen inspector; the system Back gesture (with the URL module of Stage 5).
-- **iPhone:** HEIC and very large photos in "Choose photo" and "Take photo"; that no field zooms the page when it gets focus (the record dialog's two 14 px fields are 16 px since part 6b).
-- **Screen reader (VoiceOver or NVDA):** keyboard selection on the canvases; confirmation sheets; the open garden in the picker; a heading inside a summary; composter coverage while typing; status lines drawn together with their text ("Link copied" in `CalendarSync.tsx`, "Note saved" in `PhoneNotesPage.tsx`, "Saved" in `ComposterFill.tsx`): `StatusText` stays in the page while empty so that its text is announced, and these draw it only once there is text. Keep the line mounted where it is not announced (Stage 5 review).
-- **Worth a look, not tied to an item:** the decimal comma in number fields with an Italian browser; long titles in small phone sheets, now cut with "…"; the status line in the stacked header on tablets between 640 and 1023 px.
+- **Any browser:** the text of the garden, the calendar, a draft, the planner, a bed, the catalogue and the garden list passes 4.5:1 in both themes, apart from the count named above and buttons that are off; "12,5" typed with a comma is taken in both languages; the headers at 640, 820 and 1000 px cut nothing; the record and plant-outcome forms show their own errors, not the browser's.
+- **iPhone 17 simulator (iOS 27.3), pressed by an Apple UI test:** signing in, a note with a HEIC photo and with one of 14000 × 9000 pixels, no zoom on a field, the save bar over the keyboard, a draft upright and sideways, a bed chosen by touch, the planner with **Use suggested dates**, the leave prompt, and Safari's Back. Every control on those screens has a name.
+
+What only a real phone shows, asked of the owner:
+
+- **Take photo** (a simulator has no camera), and the swipe from the edge that goes back.
+- **VoiceOver:** choosing a bed and an area on a drawing, which is one element to it, so a swipe does not reach the beds; the questions read whole; "Note saved" and "Subscription link copied" heard; the open garden in the picker; the coverage of a composter while its size is typed; the heading inside the planner's summaries.
 
 ## After Stage 8. A complete review on phones
 
 Asked for by the owner on 23 December: once Stage 8 is done and before Stage 9, go through the whole app on an iPhone and an Android simulator, as a person would: every screen, upright and sideways, in both languages and both themes. It takes in the phone lines of the checks above, and adds what a browser made narrow cannot show: the on-screen keyboard over a form, the camera and photo picker, the system Back gesture, pinch and drag on the drawings, the browser's own bars, larger text, and VoiceOver or TalkBack as far as a simulator has them. Faults are fixed as in Stage 8: a failing test first where a test can show it, and the owner's agreement for each visible change.
 
-A quick try on 23 December: the app opens and draws a garden in Safari on the iPhone 17 simulator (iOS 27.3), but Safari's driver did not find the simulator, so nothing could be pressed yet; the Android command-line tool is there without an emulator or a system image.
+Safari's driver does not find the iPhone simulator; an Apple UI test does the pressing instead (part 8j). The Android emulator runs with an image of its own.
 
 ## Stage 9. Around the code
 

@@ -67,7 +67,7 @@ export function PhoneGardenWorkspace({ display, place, status, work, actions }: 
   const retryWork = status.workError && (
     <PhoneRetry message="phone.loadWorkFailed" disabled={status.refreshing} onRetry={actions.onRefresh} />
   );
-  const savedNotice = navigation.noteSaved && <PhoneNoteSaved />;
+  const savedNotice = <PhoneNoteSaved saved={navigation.noteSaved} />;
   const recentWork = showsWork(status, entries) && (
     <PhoneRecentWork
       entries={entries}

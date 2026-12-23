@@ -105,19 +105,15 @@ test('phone notes remain usable after the activity feed fails to load', async ()
   }
 });
 
-test(
-  'the line that says a note was saved is there before it',
-  { todo: 'red: the line comes with its text' },
-  async (t) => {
-    t.after(emulatePhone());
-    await open();
-    const lines = [...document.querySelectorAll('[role="status"]')];
-    await click('Add note');
-    await change(field('Note'), 'New leaves after rain');
-    await submit();
-    assert.ok(lines.some((line) => line.isConnected && line.textContent === 'Note saved.'));
-  },
-);
+test('the line that says a note was saved is there before it', async (t) => {
+  t.after(emulatePhone());
+  await open();
+  const lines = [...document.querySelectorAll('[role="status"]')];
+  await click('Add note');
+  await change(field('Note'), 'New leaves after rain');
+  await submit();
+  assert.ok(lines.some((line) => line.isConnected && line.textContent === 'Note saved.'));
+});
 
 test('on a phone, a note added from the recap shows in the notes tab opened before', async () => {
   const restore = emulatePhone();

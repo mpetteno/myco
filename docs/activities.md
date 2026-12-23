@@ -117,7 +117,7 @@ Use **Move back to draft** on the cutting activity before removing its pending s
 New plans generate editable recaps and checklists from the reviewed draft.
 Planting uses saved counts, components and broadcast quantities. Mulch uses
 saved layers. Care and harvest instructions ask you to assess what is needed.
-Changing scope retains manual instructions. **Generate** regenerates the work
+Changing scope retains manual instructions. **Generate from saved plan** regenerates the work
 from the reviewed draft. Newly generated work uses the active interface
 language and available catalogue translations. Scheduling saves the reviewed
 text with the activity. Saved instructions can be edited with **Edit planned
@@ -153,8 +153,7 @@ bed’s activities and whole-garden work. **Open full calendar** provides Activi
 Seasonal guidance. In **Drafts**, open **History** for recorded crops, mulch,
 and completed work while keeping the draft drawing editable.
 
-**Show month grid** reveals the month picker. The calendar's
-activity list follows the selected date, and its filters apply to the list
+The calendar's activity list follows the selected date, and its filters apply to the list
 and month markers. Select a planned activity to see its frozen arrangement.
 **Today** returns to the current recorded state. Linked completions appear
 once and overdue status follows the local date.
@@ -182,7 +181,7 @@ the sheet alone, and closing it keeps the filters as they were.
 
 The canvases of Actual state allow bed/area selection, focus, pan/zoom, mulch and
 summaries. Today's bed map also lets you record plant outcomes. **Correct record** opens the Drafts editor in
-explicit correction mode. Save correction changes only that record; Cancel
+explicit correction mode. **Save correction** changes only that record; **Cancel correction**
 requires confirmation for local changes. Later records and drafts stay unchanged.
 
 On Drafts, select an area and **Focus area**, or double-click it on desktop, to

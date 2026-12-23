@@ -967,27 +967,23 @@ test('an area or a bed selected on a drawing is read aloud, with what it holds',
   assert.match(spoken(), new RegExp(`^Selected bed: ${bed.name}, `));
 });
 
-test(
-  'the name of a drawing offers only what can be done on it',
-  { todo: 'red: a preview names a button it has not, and the arrow keys are named while they are off' },
-  async () => {
-    globalThis.__focusSize = { widthPx: 1000, heightPx: 600 };
-    const root = createRoot(document.getElementById('root'));
-    const name = () => document.querySelector('[data-editor-drawing]').getAttribute('aria-label');
-    const selection = { selectedId: null, onSelect() {} };
-    const shown = { dimensions: { widthCm: 500, lengthCm: 500 }, beds: [bed], selection, mode: { readOnly: true } };
-    await act(async () => root.render(createElement(GardenCanvas, { ...shown, handlers: { onEditBed() {} } })));
-    assert.match(name(), /Inspect bed/);
-    await act(async () => root.render(createElement(GardenCanvas, shown)));
-    assert.doesNotMatch(name(), /Inspect bed/, 'a preview opens no bed');
+test('the name of a drawing offers only what can be done on it', async () => {
+  globalThis.__focusSize = { widthPx: 1000, heightPx: 600 };
+  const root = createRoot(document.getElementById('root'));
+  const name = () => document.querySelector('[data-editor-drawing]').getAttribute('aria-label');
+  const selection = { selectedId: null, onSelect() {} };
+  const shown = { dimensions: { widthCm: 500, lengthCm: 500 }, beds: [bed], selection, mode: { readOnly: true } };
+  await act(async () => root.render(createElement(GardenCanvas, { ...shown, handlers: { onEditBed() {} } })));
+  assert.match(name(), /Inspect bed/);
+  await act(async () => root.render(createElement(GardenCanvas, shown)));
+  assert.doesNotMatch(name(), /Inspect bed/, 'a preview opens no bed');
 
-    const plan = { bed, plan: areaPlan(rows({ id: 'area' })), selection, handlers: {} };
-    await act(async () => root.render(createElement(AreaPlanCanvas, { ...plan, camera: { panning: false } })));
-    assert.match(name(), /Arrow keys/);
-    await act(async () => root.render(createElement(AreaPlanCanvas, { ...plan, camera: { panning: true } })));
-    assert.doesNotMatch(name(), /Arrow keys/, 'the keys select nothing while the view is moved');
-  },
-);
+  const plan = { bed, plan: areaPlan(rows({ id: 'area' })), selection, handlers: {} };
+  await act(async () => root.render(createElement(AreaPlanCanvas, { ...plan, camera: { panning: false } })));
+  assert.match(name(), /Arrow keys/);
+  await act(async () => root.render(createElement(AreaPlanCanvas, { ...plan, camera: { panning: true } })));
+  assert.doesNotMatch(name(), /Arrow keys/, 'the keys select nothing while the view is moved');
+});
 
 test('an edit of the selected area or bed is not read aloud as a new selection', async () => {
   globalThis.__focusSize = { widthPx: 1000, heightPx: 600 };

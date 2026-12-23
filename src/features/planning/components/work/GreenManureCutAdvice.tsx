@@ -21,23 +21,23 @@ export function GreenManureCutAdvice({
   const { t, locale } = useI18n();
   const cutWindow = greenManureCutWindow(profile, sowingDate);
   return (
-    <div className="space-y-2 text-sm">
-      {cutWindow && (
-        <p>{t('greenManure.cutWindow', { range: formatDayRange(cutWindow.start, cutWindow.end, locale) })}</p>
-      )}
-      <p>{t(greenManureCutHelp[profile])}</p>
-      {cutWindow && onUseDate && (
-        <div className="inline-block">
-          <Button type="button" variant="secondary" onClick={() => onUseDate(cutWindow.start)}>
-            {t('planning.useSuggestedDate', { date: formatDay(cutWindow.start, locale) })}
-          </Button>
-        </div>
-      )}
-      {cutDate && nextCropDate && nextCropDate < cutDate && (
-        <p role="status" className={warningText}>
-          {t('greenManure.nextCropConflict')}
-        </p>
-      )}
+    <div className="text-sm">
+      <div className="space-y-2">
+        {cutWindow && (
+          <p>{t('greenManure.cutWindow', { range: formatDayRange(cutWindow.start, cutWindow.end, locale) })}</p>
+        )}
+        <p>{t(greenManureCutHelp[profile])}</p>
+        {cutWindow && onUseDate && (
+          <div className="inline-block">
+            <Button type="button" variant="secondary" onClick={() => onUseDate(cutWindow.start)}>
+              {t('planning.useSuggestedDate', { date: formatDay(cutWindow.start, locale) })}
+            </Button>
+          </div>
+        )}
+      </div>
+      <p role="status" className={`mt-2 empty:sr-only ${warningText}`}>
+        {cutDate && nextCropDate && nextCropDate < cutDate && t('greenManure.nextCropConflict')}
+      </p>
     </div>
   );
 }

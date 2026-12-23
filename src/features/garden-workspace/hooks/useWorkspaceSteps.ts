@@ -11,6 +11,7 @@ import type { WorkspaceState, WorkspaceSteps } from '@/features/garden-workspace
 import { leaveSteps } from '@/features/garden-workspace/utils/workspaceModel';
 import { DataError } from '@/shared/errors/dataError';
 import { useWorkspaceNavigation } from '@/shared/navigation/workspaceNavigationContext';
+import { watchScreen } from '@/shared/ui/screenInFront';
 
 // The parts of the workspace this hook reads.
 type Parts = Pick<
@@ -48,12 +49,13 @@ export function useWorkspaceSteps(workspace: Parts): WorkspaceSteps {
     navigation.requestLeave(operation);
   }
 
-  function saveDraftThen(operation: () => Promise<void>) {
+  function saveDraftThen(operation: (inFront: () => boolean) => Promise<void>) {
     whenLeaveAllowed(
       () =>
         void runExclusive(async () => {
+          const inFront = watchScreen();
           await flushDraft();
-          await operation();
+          await operation(inFront);
         }),
     );
   }
@@ -92,8 +94,10 @@ export function useWorkspaceSteps(workspace: Parts): WorkspaceSteps {
         return next();
       case 'saveDraft':
         return runExclusive(async () => {
+          const inFront = watchScreen();
           await flushDraft();
-          await next();
+          // The person went elsewhere while the draft was saved: they stay there.
+          if (inFront()) await next();
         });
       case 'move':
         return then();

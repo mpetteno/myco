@@ -1,6 +1,7 @@
 /*
  * Opens a sheet as a modal dialog with the focus on its title, and on close gives the focus back
- * to the element that asked for it or to the one that had it before. When what was done in the sheet
+ * to the element that asked for it or to the one that had it before, even if that one was switched
+ * off while the sheet was awaited. When what was done in the sheet
  * took that element away, the title of the card or list it was in gets the focus: the nearest place
  * marked `data-focus-place` that is still shown.
  */
@@ -8,6 +9,7 @@
 import { useLayoutEffect, useRef } from 'react';
 import type { RefObject } from 'react';
 
+import { focusHolder } from '@/shared/ui/focusHolder';
 import { focusIfShown, nothingFocused } from '@/shared/ui/focusIfShown';
 
 import { useLatest } from './useLatest';
@@ -30,7 +32,7 @@ export function useSheetDialog(page: string | undefined, returnFocusId: string |
   const content = useRef<HTMLDivElement>(null);
   const returnTarget = useLatest(returnFocusId);
   useLayoutEffect(() => {
-    const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const previous = focusHolder();
     const places = placesAround(previous);
     const element = dialog.current;
     if (!element) return;

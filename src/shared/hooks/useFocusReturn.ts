@@ -10,6 +10,7 @@
 import { useLayoutEffect } from 'react';
 import type { RefObject } from 'react';
 
+import { focusHolder } from '@/shared/ui/focusHolder';
 import { focusIfShown, isShown, nothingFocused } from '@/shared/ui/focusIfShown';
 
 import { useLatest } from './useLatest';
@@ -21,14 +22,8 @@ export function useFocusReturn(panel: RefObject<HTMLElement | null>, returnFocus
     const element = panel.current;
     // Read when the panel goes, so the focus goes where the last render asked.
     const returnId = () => target.current;
-    let last = document.activeElement;
-    const remember = () => {
-      last = document.activeElement;
-    };
-    document.addEventListener('focusin', remember);
     return () => {
-      document.removeEventListener('focusin', remember);
-      const held = nothingFocused() ? last : document.activeElement;
+      const held = focusHolder();
       const id = returnId();
       const over = held?.closest('dialog');
       // The panel is still on the page here: what takes its place may take the focus first.

@@ -76,118 +76,94 @@ async function openSavingDraft() {
   return release;
 }
 
-test(
-  'Record done of scheduled work gives the focus back to its button',
-  { todo: 'red: the button is off while the work is read, and the focus is lost' },
-  async (t) => {
-    await openPlanner(t);
-    const release = hold('activityLoad');
-    await press(recordDone());
-    await release();
-    assert.deepEqual(openDialogs(), ['Record done']);
-    await press('Cancel');
-    assert.equal(focused(), 'Record done');
-  },
-);
+test('Record done of scheduled work gives the focus back to its button', async (t) => {
+  await openPlanner(t);
+  const release = hold('activityLoad');
+  await press(recordDone());
+  await release();
+  assert.deepEqual(openDialogs(), ['Record done']);
+  await press('Cancel');
+  assert.equal(focused(), 'Record done');
+});
 
-test(
-  'Record done of scheduled work opens nothing over Help',
-  { todo: 'red: its dialog opens over Help' },
-  async (t) => {
-    await openPlanner(t);
-    const release = hold('activityLoad');
-    await press(recordDone());
-    await press('Menu');
-    await press('Help');
-    await release();
-    assert.deepEqual(openDialogs(), []);
-  },
-);
+test('Record done of scheduled work opens nothing over Help', async (t) => {
+  await openPlanner(t);
+  const release = hold('activityLoad');
+  await press(recordDone());
+  await press('Menu');
+  await press('Help');
+  await release();
+  assert.deepEqual(openDialogs(), []);
+});
 
-test(
-  'Back to draft while scheduled work is read asks nothing and opens nothing',
-  { todo: 'red: the read counts as work to save' },
-  async (t) => {
-    await openPlanner(t);
-    const release = hold('activityLoad');
-    await press(recordDone());
-    await press('Back to draft');
-    assert.deepEqual(openDialogs(), []);
-    await release();
-    assert.deepEqual(openDialogs(), []);
-  },
-);
+test('Back to draft while scheduled work is read asks nothing and opens nothing', async (t) => {
+  await openPlanner(t);
+  const release = hold('activityLoad');
+  await press(recordDone());
+  await press('Back to draft');
+  assert.deepEqual(openDialogs(), []);
+  await release();
+  assert.deepEqual(openDialogs(), []);
+});
 
-test(
-  'Rename draft after a slow save gives the focus back, and opens nothing over Help',
-  { todo: 'red: the focus is lost, and the dialog opens over Help' },
-  async () => {
-    let release = await openSavingDraft();
-    await press('Draft actions');
-    await press('Rename draft');
-    await release();
-    assert.deepEqual(openDialogs(), ['Rename draft']);
-    await press('Cancel');
-    assert.notEqual(focused(), 'nothing');
+test('Rename draft after a slow save gives the focus back, and opens nothing over Help', async () => {
+  let release = await openSavingDraft();
+  await press('Draft actions');
+  await press('Rename draft');
+  await release();
+  assert.deepEqual(openDialogs(), ['Rename draft']);
+  await press('Cancel');
+  assert.notEqual(focused(), 'nothing');
 
-    release = hold('draftSave');
-    await move(100);
-    await press('Draft actions');
-    await press('Rename draft');
-    await press('Menu');
-    await press('Help');
-    await release();
-    assert.deepEqual(openDialogs(), []);
-  },
-);
+  release = hold('draftSave');
+  await move(100);
+  await press('Draft actions');
+  await press('Rename draft');
+  await press('Menu');
+  await press('Help');
+  await release();
+  assert.deepEqual(openDialogs(), []);
+});
 
-test(
-  'Calendar chosen while the draft is saved moves nobody out of the catalogue',
-  { todo: 'red: the late answer goes to the calendar' },
-  async () => {
-    const release = await openSavingDraft();
-    await press('Menu');
-    await press('Calendar');
-    await press('Menu');
-    await press('Catalogue');
-    assert.equal(window.location.pathname, '/catalogue');
-    await release();
-    assert.equal(window.location.pathname, '/catalogue');
-  },
-);
+test('Calendar chosen while the draft is saved moves nobody out of the catalogue', async () => {
+  const release = await openSavingDraft();
+  await press('Menu');
+  await press('Calendar');
+  await press('Menu');
+  await press('Catalogue');
+  assert.equal(window.location.pathname, '/catalogue');
+  await release();
+  assert.equal(window.location.pathname, '/catalogue');
+});
 
-test(
-  'the calendar of Actual state keeps the focus where it was pressed',
-  { todo: 'red: a day, an activity and Today are off while the day is read, and the focus is lost' },
-  async (t) => {
-    t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-12-20T12:00:00Z') });
-    await open({
-      activities: [activity('water', garden.id, 'Water')],
-      records: [record('first', '2026-12-01'), record('second', '2026-12-05')],
-    });
-    await calendar();
-    const day = (label) =>
-      visible('button[data-month-day]').find((item) => item.getAttribute('aria-label').startsWith(label));
+test('the calendar of Actual state keeps the focus where it was pressed', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-12-20T12:00:00Z') });
+  await open({
+    activities: [activity('water', garden.id, 'Water')],
+    records: [record('first', '2026-12-01'), record('second', '2026-12-05')],
+  });
+  await calendar();
+  const day = (label) =>
+    visible('button[data-month-day]').find((item) => item.getAttribute('aria-label').startsWith(label));
 
-    let release = holdRecord();
-    await press(day('Dec 1,'));
-    await release();
-    assert.match(focused(), /^Dec 1,/);
+  let release = holdRecord();
+  await press(day('Dec 1,'));
+  await release();
+  assert.match(focused(), /^Dec 1,/);
 
-    await press(day('Dec 10'));
-    await press(visible('aside li button').find((item) => item.textContent.startsWith('Water')));
-    assert.match(focused(), /^Water/);
+  await press(day('Dec 10'));
+  await press(visible('aside li button').find((item) => item.textContent.startsWith('Water')));
+  assert.match(focused(), /^Water/);
 
-    release = holdRecord();
-    await press(day('Dec 5,'));
-    await release();
-    release = holdRecord();
-    await press('Previous record');
-    await release();
-    assert.notEqual(
-      focused(),
-      'nothing',
-      'the arrow is off at the first version: the title of the version has the focus',
-    );
-  },
-);
+  release = holdRecord();
+  await press(day('Dec 5,'));
+  await release();
+  release = holdRecord();
+  await press('Previous record');
+  await release();
+  assert.notEqual(
+    focused(),
+    'nothing',
+    'the arrow is off at the first version: the title of the version has the focus',
+  );
+});
