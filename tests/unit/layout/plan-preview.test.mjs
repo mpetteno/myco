@@ -126,7 +126,7 @@ test("plant totals count the plants and the areas of each crop, in the plan's or
   const preview = model.previewPlan(areaPlan(left, second, right), bed);
   const key = (crop) => model.cropSelectionKey(crop);
   assert.deepEqual(
-    model.plantTotalsByType(preview, (crop) => crop.name.toUpperCase()),
+    model.plantTotalsByCrop(preview, (crop) => crop.name.toUpperCase()),
     [
       { id: key(snapshot), name: 'TYPE A', plants: 12, areas: 2 },
       { id: key(component('a').crop), name: 'CROP A', plants: 4, areas: 1 },
@@ -145,7 +145,7 @@ test("plant totals count the plants and the areas of each crop, in the plan's or
     },
   });
   assert.deepEqual(
-    model.plantTotalsByType(model.previewPlan(areaPlan(twice), bed), (crop) => crop.name),
+    model.plantTotalsByCrop(model.previewPlan(areaPlan(twice), bed), (crop) => crop.name),
     [
       { id: key(component('a').crop), name: 'Crop a', plants: 7, areas: 1 },
       { id: key(component('b').crop), name: 'Crop b', plants: 3, areas: 1 },

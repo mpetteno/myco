@@ -8,7 +8,7 @@
 import type { Activity } from '@/domain/activities/activities';
 import type { SeedbedEvent } from '@/domain/seedbed/recordedSeedbed';
 
-import { plannedSowing, sceneKey } from './shownState';
+import { plannedSowing, keptStateKey } from './shownState';
 import type { BedFocus, ShownState } from './shownState';
 
 /** The work of a day shown, as the page and the preview draw it. */
@@ -45,7 +45,7 @@ export function actualStateFocus(
     today,
   }: { bedFocus?: BedFocus; calendarOpen: boolean; seedbedEvents?: readonly SeedbedEvent[]; today: string },
 ): ActualStateFocus {
-  const key = sceneKey(shownState);
+  const key = keptStateKey(shownState);
   const work = actualStateWork(shownState, seedbedEvents);
   const outcome =
     shownState.kind === 'recorded' && shownState.record.bedId === bedFocus?.id

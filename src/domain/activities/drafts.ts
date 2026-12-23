@@ -17,9 +17,9 @@ export type DraftListItem = {
   readonly createdBy?: string;
   /** The creator's account email, sent only with the list. */
   readonly creatorLabel?: string;
-  /** The creator labels could not be read with the list: the picker says so. */
+  /** The creator labels could not be read with the list: the list says so. */
   readonly creatorLabelMissing?: boolean;
-  /** The creator is no longer a member of the garden: the picker says "Former member". */
+  /** The creator is no longer a member of the garden: the list says "Former member". */
   readonly creatorLeft?: boolean;
 };
 

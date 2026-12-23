@@ -1,7 +1,7 @@
 /*
  * The plants of a plan's rows: every point, row guide, crop region and spacing warning,
  * built from the row layouts of rows that passed their checks. planPreview.ts is the one
- * component point that checks them and calls it. See docs/areas.md.
+ * entry point that checks them and calls it. See docs/areas.md.
  */
 
 import type { Mutable } from '@/shared/types/mutable';

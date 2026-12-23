@@ -172,7 +172,7 @@ export async function switchView(value) {
 
 /**
  * Opens draft `id` for editing: switches to Drafts if needed, then picks it unless it is already
- * open. `goTo` is the label of the picker's button in the page's language.
+ * open. `goTo` is the label of the draft list's button in the page's language.
  */
 export async function editDraft(id = 'draft-a', goTo = 'Go to draft') {
   if (selectedPage() !== 'drafts') await switchPage('drafts');
@@ -187,7 +187,7 @@ export async function calendar() {
   if (!visible('aside[aria-label="Calendar"]').length) await click('Calendar');
 }
 
-/** Shows the draft picker unless it is already showing. */
+/** Shows the list of drafts unless it is already showing. */
 export async function chooser() {
   if (!document.getElementById('garden-draft-choice')) await click('Choose draft');
 }

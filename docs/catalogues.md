@@ -239,7 +239,7 @@ inherit by planting method (`effectiveGuidance` and `effectiveDepths` in
 `domain/catalogue/cropGuidance.ts`). Rotation and companion rules inherit from the crop and family, with optional
 cultivar-specific relationships. Guidance changes advance the owning crop/cultivar revision. Saved planting
 references include optional cultivar ID, name and revision alongside the crop
-identity and resolved spacing. Recaps distinguish cultivars.
+identity and resolved spacing. Summaries distinguish cultivars.
 
 Care guidance records sunlight, shade tolerance, rotation interval, organic-feed
 level, feeding in planting holes, monthly feeding, watering changes before harvest
@@ -256,11 +256,11 @@ entries. Each activity/method entry owns zero or more month windows. Ranges may
 cross December and may be disjoint. A cultivar entry replaces its crop's matching
 activity/method entry; an explicitly empty entry means that activity does not
 apply. Missing entries mean unknown. The planting window, activity timing, the
-care references and the growing calendar's list of crops find a crop's entries
+care references and the Seasonal guidance screen's list of crops find a crop's entries
 and their months through one lookup, `cropCalendar` in
 `domain/catalogue/plantingCalendar.ts`. Two readers still look them up on their
 own: the crop editor's calendar rows (`calendarRows` in
-`features/catalogue/plants/utils/cropDraft.ts`) and the growing calendar's
+`features/catalogue/plants/utils/cropDraft.ts`) and the Seasonal guidance screen's
 entry item (`entryWindows` and `activeInMonth` in
 `features/catalogue/seasonal-guidance/utils/calendarOwners.ts`). Calendar entries are
 saved only through the crop editor's `save_crop` RPC, which checks each entry's
@@ -375,7 +375,7 @@ plant snapshots. They store their own density in g/m². Catalogue changes never
 rewrite saved area composition or history. See [Unified areas](areas.md).
 
 
-## Navigation and growing calendar
+## Navigation and seasonal guidance
 
 The top-right **Menu** contains **Gardens**, **Catalogue**, **Help** and
 **Account**, plus **Calendar** when a garden is open.

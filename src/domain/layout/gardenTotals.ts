@@ -13,7 +13,7 @@ import { validateAreaPlan } from './areaPlanValidation';
 import type { Bed } from './bed';
 import type { CropSnapshot } from './cropSnapshot';
 import { cropLabel } from './cropSnapshot';
-import { plantTotalsByType, previewPlan } from './planPreview';
+import { plantTotalsByCrop, previewPlan } from './planPreview';
 
 // How the summary names plants and seed.
 type TotalsLabels = {
@@ -63,7 +63,7 @@ export function gardenTotals(beds: readonly Bed[], labels: TotalsLabels = defaul
       continue;
     }
     totalPlants += preview.points.length;
-    for (const { id, name, plants } of plantTotalsByType(preview, labels.crop)) {
+    for (const { id, name, plants } of plantTotalsByCrop(preview, labels.crop)) {
       const known = byType.get(id);
       byType.set(id, { id, name: known?.name ?? name, plants: (known?.plants ?? 0) + plants });
     }

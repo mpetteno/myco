@@ -31,7 +31,7 @@ async function listening() {
   return { store, heard, stop };
 }
 
-// Back and Forward tell the page an activity later.
+// Back and Forward tell the page a task later.
 async function moved(move) {
   move();
   await tick();
@@ -112,7 +112,7 @@ test('a leave check that holds a Back puts the entry back and tells nobody, and 
     held = go;
     return false;
   });
-  // The move there and the store's return each reach the page an activity later.
+  // The move there and the store's return each reach the page a task later.
   await moved(() => window.history.back());
   await moved(() => {});
   assert.equal(window.location.pathname, '/catalogue', 'the person is where they were');
@@ -202,7 +202,7 @@ test('a held move let through before the person is back on the entry it left is 
   store.navigate(catalogue);
   t.after(
     store.guardLeave((go) => {
-      // Steps that end within the same activity, as a save with nothing to send.
+      // Steps that end within the same task, as a save with nothing to send.
       void Promise.resolve().then(go);
       return false;
     }),

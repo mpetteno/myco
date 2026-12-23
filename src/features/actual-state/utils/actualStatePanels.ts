@@ -2,7 +2,7 @@
  * The panels of the Actual state page, as one reducer: the side panel or sheet that is open,
  * the selected bed or composter, whether the garden's canvas pans, the seedbed crop, and the
  * tool and note area of the bed shown; the camera's moves go through the page's handle.
- * Each change is a named event. Another state shown starts the panels afresh (`sceneChanged`),
+ * Each change is a named event. Another state shown starts the panels afresh (`shownStateChanged`),
  * and another bed its tool (`bedChanged`); the page sends both while drawing.
  */
 
@@ -34,7 +34,7 @@ export type ActualStatePanels = {
 };
 
 export type ActualStatePanelsEvent =
-  | { readonly type: 'sceneChanged'; readonly directComposterId: string | undefined }
+  | { readonly type: 'shownStateChanged'; readonly directComposterId: string | undefined }
   | { readonly type: 'bedChanged' }
   | {
       readonly type: 'objectSelected';
@@ -75,7 +75,7 @@ export function actualStatePanelsStart(directComposterId: string | undefined): A
 
 export function actualStatePanelsReducer(state: ActualStatePanels, event: ActualStatePanelsEvent): ActualStatePanels {
   switch (event.type) {
-    case 'sceneChanged':
+    case 'shownStateChanged':
       return { ...state, ...freshScene(event.directComposterId) };
     case 'bedChanged':
       return { ...state, bedTool: undefined, noteArea: undefined };

@@ -285,7 +285,7 @@ the app explains with a specific message.
 | `57014` | refused | The statement ran past its time limit, as a catalogue import that is too large does |
 | `P4501`, `P4502` | refused | Seedbed balance exceeded; seedbed quantities invalid (a bad title, note or request id is `22023`) |
 | `P4503` | refused | A bed record conflicts with the recorded garden on that date |
-| `P4510`–`P4513` | refused | An activity's changes no longer fit the recorded garden, a newer layout is recorded, or the work is already planned (also a sowing batch id already used, even by a cancelled sowing; the timeline gives a `23505` the same message) |
+| `P4510`–`P4513` | refused | An activity's changes no longer fit the recorded garden, a newer layout is recorded, or the work is already planned (also a sowing batch id already used, even by a cancelled sowing; the app gives a `23505` the same message) |
 | `P4514` | refused | This draft version has already been recorded |
 | `P4515`–`P4519` | refused | Green manure: sowing not recorded, cut still linked, no room for the cuttings layer, sowing or material unavailable, cut before sowing |
 | `P4522` | refused | A date after today, in the time zone the request sends: every writer of a dated row checks it with `private.check_not_future` |

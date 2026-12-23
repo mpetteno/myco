@@ -262,8 +262,9 @@ test('an unplanned activity comes back beside the seedbed changes, in place of t
 test('the draft kept as it was keeps the rows as the baseline and says saved', () => {
   const kept = planReducer(plan({ stagedRemovals: [{ row: row('x') }], removedStoredRowKeys: new Set(['x']) }), {
     type: 'draftKept',
-    editedRows: [row('a')],
+    rows: [row('a')],
   });
+  assert.deepEqual(ids(kept.editedRows), ['a']);
   assert.equal(kept.editedRows, kept.savedRows);
   assert.equal(kept.saved, true);
   assert.deepEqual(kept.stagedRemovals, []);

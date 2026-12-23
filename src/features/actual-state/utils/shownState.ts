@@ -3,7 +3,7 @@
  * that left no record (seedbed work, or work that changed no layout). The key changes with the
  * version of the record or activity, so a view keyed by it starts afresh after a correction. A
  * record read as its day is the latest by then, and newer work read in the background shows the
- * day's latest record in its place, with the scene of the older one: its panels and selection
+ * day's latest record in its place, under the key of the older one: its panels and selection
  * stay until the record shown changes version.
  * See docs/history.md, "Recorded state by date".
  */
@@ -25,7 +25,7 @@ export type ShownState =
       activity?: Activity;
       /** Read as its day: the latest record by then, which a newer record of the day replaces. */
       latestOfDay?: true;
-      /** The scene this record took the place of in the background, which it keeps (see `sceneKey`). */
+      /** The key of the state this record took the place of in the background, which it keeps (see `keptStateKey`). */
       follows?: string;
     }
   | { kind: 'seedbed'; date: string; activity: Activity }
@@ -52,8 +52,8 @@ export function plannedSowing(shownState: ShownState): Activity | undefined {
     return shownState.activity;
 }
 
-/** What the page starts afresh on: the record or activity shown, or the scene a record took the place of. */
-export function sceneKey(shownState: ShownState): string {
+/** What the page starts afresh on: the record or activity shown, or the key of the state a record took the place of. */
+export function keptStateKey(shownState: ShownState): string {
   return shownState.kind === 'recorded' && shownState.follows ? shownState.follows : shownStateKey(shownState);
 }
 

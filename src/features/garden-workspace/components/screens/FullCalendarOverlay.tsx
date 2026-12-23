@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 
-import { RecordPreview } from '@/features/actual-state/components/RecordPreview';
+import { ShownStatePreview } from '@/features/actual-state/components/ShownStatePreview';
 import { VersionActions } from '@/features/actual-state/components/VersionActions';
 import { PhoneCalendarSelection } from '@/features/garden-workspace/components/phone/PhoneCalendarSelection';
 import type {
@@ -48,7 +48,7 @@ export function FullCalendarOverlay({ shown, data, commands, fullCalendarSelecti
       ) : (
         <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
           {selection && (
-            <RecordPreview
+            <ShownStatePreview
               shownState={selection.value}
               seedbedEvents={selection.garden.id === gardenId ? seedbedEvents : undefined}
             />

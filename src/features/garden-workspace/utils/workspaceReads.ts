@@ -9,7 +9,7 @@ import type { CalendarEntry } from '@/domain/calendar/calendarEntries';
 import type { ListedRecord } from '@/domain/records/records';
 import { latestRecorded } from '@/domain/records/records';
 import { isSeedbedOnlyActivity } from '@/domain/seedbed/recordedSeedbed';
-import { sceneKey } from '@/features/actual-state/utils/shownState';
+import { keptStateKey } from '@/features/actual-state/utils/shownState';
 import type { ShownState } from '@/features/actual-state/utils/shownState';
 import { loadActivity } from '@/features/records/api/activityRepository';
 import { loadRecord } from '@/features/records/api/recordRepository';
@@ -24,7 +24,7 @@ export async function readEntry(entry: CalendarEntry): Promise<ShownState> {
   return { kind: 'empty', date: entry.date };
 }
 
-/** What a phone shows for an activity: an activity always opens as the activity. */
+/** What a phone shows for an activity: the activity itself, never only its record. */
 export function readPhoneActivity(entry: CalendarEntry): Promise<ShownState> {
   return entry.activity ? readActivity(entry.activity) : readEntry(entry);
 }
@@ -40,8 +40,8 @@ export async function readDate(gardenId: string, date: string, records: readonly
  * The read that shows `selected` again once the records are `records`: a record read as its day shows
  * the day's latest one now; a record opened another way, while the work still has it, or an activity,
  * is read again as itself. Nothing for a day or a record gone: its day is read again. A record
- * that took the place of an older one keeps that scene while its version is the same; a newer
- * record of the day keeps the scene of the one it replaces.
+ * that took the place of an older one keeps that one's key while its version is the same; a newer
+ * record of the day keeps the key of the one it replaces.
  */
 export function readAgain(
   gardenId: string,
@@ -53,11 +53,11 @@ export function readAgain(
       const next = await readDate(gardenId, selected.date, records);
       if (next.kind !== 'recorded') return next;
       return next.record.id === selected.record.id
-        ? keptScene(selected, next)
-        : { ...next, follows: sceneKey(selected) };
+        ? keepFollowed(selected, next)
+        : { ...next, follows: keptStateKey(selected) };
     };
   if (selected.kind === 'recorded' && records.some((value) => value.id === selected.record.id && !value.deleted))
-    return async () => keptScene(selected, { ...selected, record: await loadRecord(gardenId, selected.record.id) });
+    return async () => keepFollowed(selected, { ...selected, record: await loadRecord(gardenId, selected.record.id) });
   if (selected.kind === 'planned' || selected.kind === 'seedbed' || selected.kind === 'work')
     return () => readActivity(selected.activity);
   return undefined;
@@ -65,7 +65,7 @@ export function readAgain(
 
 /**
  * The read that makes `selected` follow the work `after`, which the store read on its own: a
- * record read as its day shows the day's latest one now, and keeps its scene; anything else is
+ * record read as its day shows the day's latest one now, and keeps its key; anything else is
  * read as a refresh reads it again (`readAgain`), or as its day.
  */
 export function readFollowing(
@@ -77,7 +77,7 @@ export function readFollowing(
   if (selected.kind === 'recorded' && selected.latestOfDay)
     return async () => {
       const next = await day();
-      return next.kind === 'recorded' ? { ...next, follows: sceneKey(selected) } : next;
+      return next.kind === 'recorded' ? { ...next, follows: keptStateKey(selected) } : next;
     };
   return readAgain(gardenId, selected, after) ?? day;
 }
@@ -98,8 +98,8 @@ async function readActivity(activity: Activity): Promise<ShownState> {
   return { kind: 'planned', date: latest.plannedDate, activity: latest };
 }
 
-// A record read again: the scene it took the place of stays while its version is the same.
-function keptScene(selected: RecordedState, next: RecordedState): RecordedState {
+// A record read again: the key of the state it took the place of stays while its version is the same.
+function keepFollowed(selected: RecordedState, next: RecordedState): RecordedState {
   const { follows, ...shown } = next;
   return selected.follows && next.record.version === selected.record.version
     ? { ...shown, follows: selected.follows }

@@ -19,7 +19,7 @@ export type CropColorIdentity = Pick<CropSnapshot, 'id' | 'cultivarId'>;
 export type CropColorMap = ReadonlyMap<string, number>;
 
 /**
- * The key a crop's colour is worked out from: its plant and its cultivar. The colour is a sum
+ * The key a crop's colour is worked out from: the crop and its cultivar. The colour is a sum
  * over this text, so a change to it changes the colour of every crop on every canvas.
  */
 export const cropColorKey = (crop: CropColorIdentity): string => JSON.stringify([crop.id, crop.cultivarId ?? null]);

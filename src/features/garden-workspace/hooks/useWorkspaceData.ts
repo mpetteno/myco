@@ -93,7 +93,7 @@ export function useWorkspaceData(openedGarden: SavedGarden, today: string): Work
   // The ref holds the records they were last marked for; the first records shown mark nothing.
   const recordsFollow = useRef<string>(undefined);
   function followRecords() {
-    const shown = eventsShape(client.getQueryData<GardenWork>(workKey(gardenId))?.records);
+    const shown = recordsShape(client.getQueryData<GardenWork>(workKey(gardenId))?.records);
     const before = recordsFollow.current;
     recordsFollow.current = shown;
     if (before === undefined || before === shown) return;
@@ -199,7 +199,7 @@ export function useWorkspaceData(openedGarden: SavedGarden, today: string): Work
 }
 
 // Which records there are, at which version, and which are deleted.
-function eventsShape(records: readonly ListedRecord[] | undefined) {
+function recordsShape(records: readonly ListedRecord[] | undefined) {
   return JSON.stringify(records?.map((record) => [record.id, record.version, record.deleted]));
 }
 

@@ -1,5 +1,5 @@
 /*
- * Checks what the timeline dialog holds before it is saved, in the order the dialog reports
+ * Checks what the change dialog holds before it is saved, in the order the dialog reports
  * problems: the fields, the confirmation, a date in the future, the transplant positions and
  * sources, the seedbed quantities and the product amount. Recorded work cannot be dated ahead.
  */

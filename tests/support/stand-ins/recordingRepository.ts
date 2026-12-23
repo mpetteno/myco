@@ -2,7 +2,7 @@
  * The stand-in for recordingRepository in the UI tests: recording a draft or a plant outcome adds
  * a record to the fixture's `records`, as the database would, and a refusal is the app's
  * own activity error. Recording a whole draft also empties its planner rows in `draftActivities`.
- * `recordedLayout` is shared with the other timeline stand-ins.
+ * `recordedLayout` is shared with the other stand-ins of records and activities.
  */
 
 import type { DraftSource } from '@/domain/activities/drafts';

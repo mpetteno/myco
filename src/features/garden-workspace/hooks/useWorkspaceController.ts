@@ -1,6 +1,6 @@
 /*
  * Puts the hooks of the garden workspace together: its state, the steps its actions are
- * made of, the actions and what each screen shows. It hands WorkspacePage.tsx what the
+ * made of, the actions and what each screen shows. It hands GardenWorkspacePage.tsx what the
  * page draws itself, the values of its screens and the page the headers read, all built in
  * utils/workspaceScreens.ts.
  */

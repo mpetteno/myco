@@ -3,7 +3,7 @@ export * from '@/domain/layout/planPreviewRows';
 export * from '@/domain/layout/patternLayout';
 export * from '@/domain/layout/areaPlan';
 export { validateAreaPlan } from '@/domain/layout/areaPlanValidation';
-export { previewPlan, plantTotalsByType } from '@/domain/layout/planPreview';
+export { previewPlan, plantTotalsByCrop } from '@/domain/layout/planPreview';
 export { gardenTotals } from '@/domain/layout/gardenTotals';
 export { generateActivityWork } from '@/domain/activities/activityWork';
 export { groundHistory } from '@/domain/advice/groundHistory';

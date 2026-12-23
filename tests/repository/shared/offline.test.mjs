@@ -33,7 +33,16 @@ const draft = { id: 'draft-a', gardenId: 'garden-a', version: 1 };
 const layout = { id: 'record-a', gardenId: 'garden-a', version: 1 };
 const entry = { id: 'entry-a', version: 1 };
 const family = { name: 'Alliums', notes: '', plantSpacingCm: 10, rowSpacingCm: 20 };
-const note = { id: 'note-a', version: 1, target: { kind: 'garden' }, date: '2026-05-02', body: 'Seen', category: null };
+
+const note = {
+  id: 'note-a',
+  version: 1,
+  target: { kind: 'garden' },
+  observedOn: '2026-05-02',
+  body: 'Seen',
+  category: null,
+};
+
 const photo = () => new File(['photo'], 'photo.jpg', { type: 'image/jpeg' });
 
 const rows = {
@@ -81,8 +90,8 @@ const rows = {
   cropEditorRepository: {
     saveCropEditor: (m) =>
       m.saveCropEditor(
-        { cropId: 'crop-a', version: 1, cropVersion: 1 },
-        { draft: { details: {}, rows: [] }, initial: { details: {}, rows: [] } },
+        { cropId: 'crop-a', entryVersion: 1, cropVersion: 1 },
+        { draft: { details: {}, rows: [] }, initialDraft: { details: {}, rows: [] } },
       ),
   },
   productRepository: {

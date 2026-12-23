@@ -47,7 +47,7 @@ export function useActualStatePage(props: ActualStateProps): ActualStatePageStat
   // The record key has no date, and a refresh builds a new shown state for the same record: the
   // panels start afresh on what is shown, not on the object.
   if (useChanged([focus.key, shownState.kind, shownState.date, screen.view, composters.directId]))
-    send({ type: 'sceneChanged', directComposterId: composters.directId });
+    send({ type: 'shownStateChanged', directComposterId: composters.directId });
   if (useChanged([focus.bedKey])) send({ type: 'bedChanged' });
   const showingSeedbed = screen.view === 'seedbed';
   const bed = scene?.beds.find((value) => value.id === navigation.bedFocus?.id);

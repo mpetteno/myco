@@ -5,7 +5,7 @@ import type { CalendarEntry, WorkStatus } from '@/domain/calendar/calendarEntrie
 import { workStatusLabels } from '@/domain/calendar/calendarEntries';
 import type { SeedbedEvent } from '@/domain/seedbed/recordedSeedbed';
 import { PlantOutcomeDetails } from '@/features/actual-state/components/PlantOutcomeDetails';
-import { RecordPreview } from '@/features/actual-state/components/RecordPreview';
+import { ShownStatePreview } from '@/features/actual-state/components/ShownStatePreview';
 import type { ShownState } from '@/features/actual-state/utils/shownState';
 import { shownScene } from '@/features/actual-state/utils/shownState';
 import { ActivityWorkPreview } from '@/features/calendar/components/ActivityWorkPreview';
@@ -135,7 +135,7 @@ export function PhoneActivityDetail({
           </Button>
           {preview && (
             <div className="flex h-96 min-w-0 overflow-hidden rounded-xl border border-stone-200 dark:border-stone-700">
-              <RecordPreview shownState={shownState} bedId={entry.bedId} seedbedEvents={seedbedEvents} />
+              <ShownStatePreview shownState={shownState} bedId={entry.bedId} seedbedEvents={seedbedEvents} />
             </div>
           )}
         </>

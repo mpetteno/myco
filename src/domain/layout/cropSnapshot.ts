@@ -1,5 +1,5 @@
 /*
- * A crop as a plan holds it: a snapshot of the catalogue's plant, family and optional cultivar,
+ * A crop as a plan holds it: a snapshot of the catalogue's crop, family and optional cultivar,
  * with their versions and recommended distances in cm, so that a later catalogue edit does not
  * change a saved plan. See docs/planting.md, "Persistence and geometry".
  */
@@ -66,7 +66,7 @@ export function validCropSnapshot(value: unknown): value is CropSnapshot {
   );
 }
 
-/** Whether a value names a crop choice as a plant snapshot does. The database's valid_crop_identity checks the same. */
+/** Whether a value names a crop choice as a crop snapshot does. The database's valid_crop_identity checks the same. */
 export function validCropIdentity(value: unknown): value is CropIdentity {
   return (
     isObject(value) &&
@@ -79,7 +79,7 @@ export function validCropIdentity(value: unknown): value is CropIdentity {
 export const cropLabel = (crop: Pick<CropSnapshot, 'name' | 'cultivarName'>): string =>
   crop.cultivarName ? `${crop.name} · ${crop.cultivarName}` : crop.name;
 
-/** The key of a crop choice: its plant, with its cultivar if any. The database builds the same. */
+/** The key of a crop choice: the crop, with its cultivar if any. The database builds the same. */
 export const cropSelectionKey = (crop: Pick<CropSnapshot, 'id' | 'cultivarId'>): string =>
   crop.cultivarId ? `${crop.id}:${crop.cultivarId}` : crop.id;
 

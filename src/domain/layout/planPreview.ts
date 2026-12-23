@@ -50,7 +50,7 @@ export type PlanPreview = {
   readonly rowGuides: readonly PlantRowGuide[];
 };
 
-/** The plants of one crop and the areas holding it, as the recaps total them. */
+/** The plants of one crop and the areas holding it, as the summaries total them. */
 export type PlantTotal = {
   readonly id: string;
   readonly name: string;
@@ -87,7 +87,7 @@ export function previewPlan(
 }
 
 /** The plants and areas of each crop of a preview, in the plan's order; an area counts once for a crop it holds twice. */
-export function plantTotalsByType(preview: PlanPreview, label: (crop: CropSnapshot) => string): PlantTotal[] {
+export function plantTotalsByCrop(preview: PlanPreview, label: (crop: CropSnapshot) => string): PlantTotal[] {
   const totals = new Map<string, Mutable<PlantTotal>>();
   for (const area of preview.areas.values()) {
     const held = new Set<string>();

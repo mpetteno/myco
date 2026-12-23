@@ -13,7 +13,7 @@ import { cleanupModules, loadModule } from '../../support/loader.mjs';
 import { workspaceFixture } from '../../support/stand-ins/fixtureBuilders.ts';
 import { createElement as h, render } from '../../support/ui/dom.mjs';
 
-const m = await loadModule('tests/ui/actual-state/record-preview-modules.ts', 'record-preview', {
+const m = await loadModule('tests/ui/actual-state/shown-state-preview-modules.ts', 'shown-state-preview', {
   plugins: [editorFixturePlugin()],
   external: ['react', 'react-dom', 'react/jsx-runtime'],
 });
@@ -55,7 +55,7 @@ const record = (values = {}) => ({
 
 async function preview(shownState, props = {}) {
   globalThis.__fixture = workspaceFixture({});
-  await render(h(m.I18nProvider, { locale: 'en' }, h(m.RecordPreview, { shownState, ...props })));
+  await render(h(m.I18nProvider, { locale: 'en' }, h(m.ShownStatePreview, { shownState, ...props })));
   return document.querySelector('section[aria-label="Read-only preview"]');
 }
 
@@ -124,7 +124,7 @@ const sowing = {
 
 test("a seedbed entry of another garden is read from that garden's seedbed, once", async () => {
   globalThis.__fixture = workspaceFixture({ seedbedEvents: [{ ...sown, gardenId: 'other' }] });
-  await render(h(m.I18nProvider, { locale: 'en' }, h(m.RecordPreview, { shownState: sowing })));
+  await render(h(m.I18nProvider, { locale: 'en' }, h(m.ShownStatePreview, { shownState: sowing })));
   const shown = document.querySelector('section[aria-label="Read-only preview"]');
   assert.doesNotMatch(shown.textContent, /Could not load the recorded seedbed|Loading garden arrangement/);
   assert.match(shown.textContent, /Leek/);
@@ -133,7 +133,9 @@ test("a seedbed entry of another garden is read from that garden's seedbed, once
 
 test('a seedbed entry of the garden shown reads no seedbed of its own', async () => {
   globalThis.__fixture = workspaceFixture({});
-  await render(h(m.I18nProvider, { locale: 'en' }, h(m.RecordPreview, { shownState: sowing, seedbedEvents: [sown] })));
+  await render(
+    h(m.I18nProvider, { locale: 'en' }, h(m.ShownStatePreview, { shownState: sowing, seedbedEvents: [sown] })),
+  );
   const shown = document.querySelector('section[aria-label="Read-only preview"]');
   assert.match(shown.textContent, /Leek/);
   assert.equal(globalThis.__fixture.seedbedReads, undefined);

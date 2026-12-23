@@ -44,9 +44,9 @@ const wordedBy = (texts) => (problem) => m.toDataError(failure(problem), texts);
 // How each area words a failure: by its table of words, or, where the table is the repository's
 // own, by asking the repository while the request fails.
 const areas = {
-  timeline: wordedBy(m.activityTexts),
+  activity: wordedBy(m.activityTexts),
   draftSave: wordedBy(m.draftSaveTexts),
-  history: wordedBy(m.recordTexts),
+  record: wordedBy(m.recordTexts),
   activities: wordedBy(m.activityListTexts),
   calendarFeed: wordedBy(m.calendarSyncTexts),
   noteLoad: wordedBy(m.noteLoadTexts),
@@ -79,7 +79,7 @@ const accessRemoved = { 42501: 'error.accessRemoved', P0002: 'error.accessRemove
 
 // What each area says: the one text of the kind, and below it what the area's table says more.
 const expected = {
-  timeline: {
+  activity: {
     ...everywhere,
     ...accessRemoved,
     23505: 'activity.alreadyPlanned',
@@ -92,7 +92,7 @@ const expected = {
   },
   // What the person typed is still on screen.
   draftSave: { ...everywhere, ...accessRemoved, 'no answer': 'error.offlineEditsKept' },
-  history: {
+  record: {
     ...everywhere,
     ...accessRemoved,
     P4501: 'seedbed.balanceExceeded',
@@ -210,9 +210,9 @@ test('no answer is offline and a stale version is a conflict, in every area', as
 
 test('a failure the app raised itself keeps its key; any other error without a code reads as a lost connection', () => {
   const own = m.dataError('planning.plannedActivityChanged');
-  const timeline = (problem) => m.toDataError(problem, m.activityTexts);
-  assert.equal(timeline(own), own);
-  const fault = timeline(new TypeError("Cannot read properties of undefined (reading 'id')"));
+  const activityFailure = (problem) => m.toDataError(problem, m.activityTexts);
+  assert.equal(activityFailure(own), own);
+  const fault = activityFailure(new TypeError("Cannot read properties of undefined (reading 'id')"));
   assert.equal(fault.messageKey, 'error.offline');
-  assert.equal(timeline(new Error('Answer lost')).messageKey, 'error.offline');
+  assert.equal(activityFailure(new Error('Answer lost')).messageKey, 'error.offline');
 });

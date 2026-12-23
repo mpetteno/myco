@@ -25,7 +25,7 @@ type Props = {
 };
 
 /** A read-only preview of one day shown. */
-export function RecordPreview({ shownState, bedId, seedbedEvents }: Props) {
+export function ShownStatePreview({ shownState, bedId, seedbedEvents }: Props) {
   const { t } = useI18n();
   const scene = shownScene(shownState);
   // Any shown state's activity, a seedbed record's or a work's too; the focus's activity is only a planned or recorded one's.

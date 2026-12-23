@@ -1,7 +1,7 @@
 import { mulchedAreas, sowingQuantity } from '@/domain/layout/areaPlan';
 import type { PlanArea } from '@/domain/layout/areaPlan';
 import type { Bed } from '@/domain/layout/bed';
-import { plantTotalsByType } from '@/domain/layout/planPreview';
+import { plantTotalsByCrop } from '@/domain/layout/planPreview';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import type { BedPlanView } from '@/features/layout-editor/bed/hooks/useBedEditor';
 import { MulchEstimateSummary } from '@/features/layout-editor/mulch/components/MulchEstimateSummary';
@@ -36,7 +36,7 @@ export function BedSummary({ bed, plan, removeDisabled, onRemoveAll }: Props) {
   const { areaPlan, rows, preview, advice, validationError } = plan;
   const surface = bed.widthCm * bed.lengthCm,
     assigned = areaPlan.areas.reduce((total, area) => total + area.widthCm * area.lengthCm, 0);
-  const totals = plantTotalsByType(preview, display.crop);
+  const totals = plantTotalsByCrop(preview, display.crop);
   return (
     <div className="space-y-4 text-sm">
       <p className="font-medium">

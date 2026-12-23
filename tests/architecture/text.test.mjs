@@ -11,7 +11,7 @@ import { join, relative } from 'node:path';
 import { test } from 'node:test';
 
 const root = new URL('../../', import.meta.url).pathname;
-const catalogs = /^src\/(?:shared\/i18n\/(?:messages\/|en\.ts$)|features\/guide\/utils\/guideContent\.)/;
+const catalogs = /^src\/(?:shared\/i18n\/messages\/|features\/guide\/utils\/guideContent\.)/;
 const comment = /^\s*(?:\/\/|\/\*|\*)/;
 const literal = /'((?:[^'\\\n]|\\.)*)'|"((?:[^"\\\n]|\\.)*)"|`((?:[^`\\]|\\.)*)`/g;
 
@@ -121,6 +121,7 @@ test('the check catches sentences, literal text attributes and words between tag
       'src/features/x/Form.tsx:1 label="Email"',
       'src/features/x/Form.tsx:3 Saved',
       'src/features/x/Form.tsx:5 Changes are saved as you work.',
+      "src/shared/i18n/en.ts:1 'Name of the garden'",
     ],
   );
 });

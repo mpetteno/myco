@@ -3,7 +3,7 @@
  * record of a garden, so the screens that read the history share one copy and one read; one
  * holds the garden's planned and recorded work; one holds the garden as its latest record left
  * it, keyed by that record's id and version, so a newer record is a read of its own; one
- * holds the garden's drafts, as the picker lists them; one holds a draft's review, as of a day
+ * holds the garden's drafts, as their list shows them; one holds a draft's review, as of a day
  * and of the history it was read after. A save made from the full calendar marks the work of
  * the other gardens out of date by `otherGardensWork`. See docs/architecture.md, "Loaded data".
  */
@@ -64,7 +64,7 @@ export const latestRecordQuery = (gardenId: string, recordId: string, version: n
 /** The key of a garden's drafts. */
 export const draftsKey = (gardenId: string) => ['garden', gardenId, 'drafts'] as const;
 
-/** A garden's drafts, open and closed, as the picker lists them. */
+/** A garden's drafts, open and closed, as their list shows them. */
 export const draftsQuery = (gardenId: string): Query<readonly DraftListItem[]> => ({
   queryKey: draftsKey(gardenId),
   queryFn: () => listDrafts(gardenId),

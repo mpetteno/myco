@@ -45,13 +45,13 @@ test('another state shown starts the panels afresh and keeps the bed tool and th
     { type: 'panToggled' },
     { type: 'bedToolShown', key: 'bed-a', tool: 'area', open: true },
   );
-  const next = apply(busy, { type: 'sceneChanged', directComposterId: undefined });
+  const next = apply(busy, { type: 'shownStateChanged', directComposterId: undefined });
   assert.deepEqual(next, {
     ...start(),
     newComposterId: 'bin-new',
     bedTool: { key: 'bed-a', tool: 'area', open: true },
   });
-  assert.equal(apply(busy, { type: 'sceneChanged', directComposterId: 'bin-b' }).panel, 'composter');
+  assert.equal(apply(busy, { type: 'shownStateChanged', directComposterId: 'bin-b' }).panel, 'composter');
 });
 
 test('another bed starts its tool and its note area afresh', () => {

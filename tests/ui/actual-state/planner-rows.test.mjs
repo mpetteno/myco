@@ -70,7 +70,7 @@ test('a planner save for a draft that is gone, closed, changed or recorded is re
 test('the list keeps rows as the repository sends them, and recording the whole draft empties it', async () => {
   globalThis.__fixture = workspaceFixture({ drafts: [{ ...draft }], draftActivities: {} });
   const kept = { ...row, workItems: [row.workItems[0]] };
-  const saved = await m.saveDraftActivities(draft, undefined, [{ ...row, suggestion: { type: 'care' } }]);
+  const saved = await m.saveDraftActivities(draft, undefined, [{ ...row, proposal: { type: 'care' } }]);
   assert.deepEqual(saved, { version: 1, rows: [kept] });
   await m.recordDraft(source, details, { bedId: 'bed', recordId: 'bed-record', requestId: 'bed-request' });
   assert.deepEqual(await m.loadDraftActivities('draft'), { version: 1, rows: [kept] });
