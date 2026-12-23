@@ -24,7 +24,6 @@ export function WorkspaceDraftEditor({ shown, data, commands, header, draft }: P
           today={data.today}
           onClose={onClose}
           work={data.work}
-          seedbed={data.seedbed}
           refresh={{ refreshing: data.refreshing, onRefresh: commands.refreshWork }}
         />
       ),
@@ -39,7 +38,7 @@ export function WorkspaceDraftEditor({ shown, data, commands, header, draft }: P
     advice: {
       draftId: draft.id,
       title: draft.title,
-      seedbedEvents: data.seedbed.items,
+      seedbedEvents: data.seedbedEvents,
       reviewRevision: JSON.stringify(
         data.activities
           .filter((activity) => activity.sourceDraftId === draft.id)

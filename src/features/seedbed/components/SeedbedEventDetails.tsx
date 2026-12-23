@@ -5,13 +5,13 @@ import { useI18n } from '@/shared/i18n/I18nProvider';
 import { keyedByText } from '@/shared/ui/listKeys';
 import { formatDay } from '@/shared/units/days';
 
-export function SeedbedEventDetails({ event, heading }: { event: SeedbedEvent; heading?: string }) {
+export function SeedbedEventDetails({ event }: { event: SeedbedEvent }) {
   const { t, locale } = useI18n();
   const display = useCatalogueText();
   return (
     <section className="space-y-2 text-sm" aria-label={t('seedbed.recordedQuantities')}>
       <h3 className="font-semibold">
-        {heading ?? `${t('seedbed.recordedQuantities')} · ${formatDay(event.date, locale)}`}
+        {t('seedbed.recordedQuantities')} · {formatDay(event.date, locale)}
       </h3>
       <ul className="space-y-1">
         {keyedByText(event.changes, (change) =>

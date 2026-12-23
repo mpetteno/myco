@@ -50,7 +50,7 @@ export function draftEditorScreen(parts: WorkspaceParts, shown: ScreenShown): Dr
         markedAt: parts.recordsMarkedAt,
       },
       work: { items: workLoaded ? parts.entries : undefined, loadFailed: parts.workError },
-      seedbed: { items: parts.seedbedEvents, loadFailed: parts.seedbedError },
+      seedbedEvents: parts.seedbedEvents,
       activities: parts.activities,
       refreshing: parts.refreshing,
       busy: parts.busy,

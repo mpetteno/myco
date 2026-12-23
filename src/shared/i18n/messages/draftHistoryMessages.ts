@@ -21,14 +21,10 @@ export const draftHistoryMessages = {
   'draftHistory.noMulch': 'No mulch recorded here in the latest layout.',
   'draftHistory.work': 'Completed work',
   'draftHistory.noWork': 'No completed work recorded here.',
-  'draftHistory.seedbed': 'Seedbed',
-  'draftHistory.balance': 'Recorded balance',
   'draftHistory.seedbedWork': 'Recorded seedbed activity',
-  'draftHistory.noSeedbedWork': 'No seedbed activity recorded yet.',
   'draftHistory.more': 'Show more',
   'draftHistory.loadLayoutError': 'Could not load recorded layouts.',
   'draftHistory.loadWorkError': 'Could not load completed work.',
-  'draftHistory.loadSeedbedError': 'Could not load seedbed history.',
 } as const;
 
 export const italianDraftHistoryMessages: Record<keyof typeof draftHistoryMessages, string> = {
@@ -52,12 +48,8 @@ export const italianDraftHistoryMessages: Record<keyof typeof draftHistoryMessag
   'draftHistory.noMulch': 'Nessuna pacciamatura registrata qui nell’ultima disposizione.',
   'draftHistory.work': 'Lavori completati',
   'draftHistory.noWork': 'Nessun lavoro completato registrato qui.',
-  'draftHistory.seedbed': 'Semenzaio',
-  'draftHistory.balance': 'Disponibilità registrata',
   'draftHistory.seedbedWork': 'Attività registrate del semenzaio',
-  'draftHistory.noSeedbedWork': 'Non sono ancora state registrate attività del semenzaio.',
   'draftHistory.more': 'Mostra altre voci',
   'draftHistory.loadLayoutError': 'Impossibile caricare le disposizioni registrate.',
   'draftHistory.loadWorkError': 'Impossibile caricare i lavori completati.',
-  'draftHistory.loadSeedbedError': 'Impossibile caricare la cronologia del semenzaio.',
 };

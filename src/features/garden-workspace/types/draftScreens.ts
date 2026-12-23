@@ -64,7 +64,7 @@ export type DraftEditorData = {
   readonly layouts: LayoutsRead;
   /** The calendar's work, once it has loaded. */
   readonly work: LoadedRecords<CalendarEntry>;
-  readonly seedbed: LoadedRecords<SeedbedEvent>;
+  readonly seedbedEvents: readonly SeedbedEvent[] | undefined;
   readonly activities: readonly Activity[];
   /** A refresh is reading the work. */
   readonly refreshing: boolean;

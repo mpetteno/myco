@@ -1452,7 +1452,6 @@ On the branch `stage/8g-records-notes-photos` (23 December); each fault started 
 ### Records and history
 
 - **A correction that changes the composter itself leaves the record's words as they were** (found in part 8g; the same before it). "Composter added · Bin", 50 cm, stays so when the bin is made 60 cm, or taken away, in a correction whose title and notes are left alone. Where: `db/migrations/202612130011_records.sql` (`save_garden_record`, `composter_change`). Action: work the change out again from the corrected layout and the record before it, or say in the correction that the words are the person's to change. Size: S.
-- **Nothing opens the seedbed's part of the History panel** (found in part 8g). `SeedbedHistory` is drawn for a scope of the kind `seedbed`, which no button asks for. Where: `src/features/drafts/components/SeedbedHistory.tsx`, `src/features/drafts/components/DraftHistoryPanel.tsx`. Action: the owner decides whether Seedbed planning gets a History button, or the part is deleted. Size: S.
 
 ### Planner and calendars
 
