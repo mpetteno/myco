@@ -220,3 +220,15 @@ test('on a computer Back goes between addresses only: a window adds no entry', a
   await travel(() => window.history.back());
   assert.equal(path(), '/catalogue');
 });
+
+test('Forward opens again the catalogue that Back left', { todo: 'red: it stays on the garden' }, async (t) => {
+  await openPhone(t);
+  await click('Menu');
+  await settled();
+  await click('Catalogue');
+  await back();
+  assert.equal(path(), '/g/garden-a');
+  await travel(() => window.history.forward());
+  await settled();
+  assert.equal(path(), '/catalogue');
+});

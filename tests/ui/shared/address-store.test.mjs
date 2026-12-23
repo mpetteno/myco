@@ -114,7 +114,7 @@ test('a leave check that holds a Back puts the entry back and tells nobody, and 
   });
   // The move there and the store's return each reach the page a task later.
   await moved(() => window.history.back());
-  await moved(() => {});
+  await settled();
   assert.equal(window.location.pathname, '/catalogue', 'the person is where they were');
   assert.deepEqual(store.getSnapshot(), catalogue);
   assert.deepEqual(store.getPrevious(), garden);
@@ -184,11 +184,11 @@ test('a held move let through leaves from the entry it was held on: a place take
     }),
   );
   await moved(() => window.history.back());
-  await moved(() => {});
+  await settled();
   assert.equal(window.location.pathname, '/catalogue');
   held();
   store.navigate({ screen: 'calendar', gardenId: 'garden-a' }, 'replace');
-  await moved(() => {});
+  await settled();
   assert.equal(window.location.pathname, '/g/garden-a', 'the move arrives where it was going');
   assert.deepEqual(store.getSnapshot(), garden);
   await moved(() => window.history.forward());
@@ -208,8 +208,8 @@ test('a held move let through before the person is back on the entry it left is 
     }),
   );
   await moved(() => window.history.back());
-  await moved(() => {});
-  await moved(() => {});
+  await settled();
+  await settled();
   assert.equal(window.location.pathname, '/g/garden-a', 'the move is made');
   assert.deepEqual(store.getSnapshot(), garden);
   assert.equal(heard.count, 3, 'and heard once');
@@ -232,7 +232,7 @@ test('a place taken on the way back to the entry a held move left is put there, 
     }),
   );
   await moved(() => window.history.back());
-  await moved(() => {});
+  await settled();
   assert.equal(window.location.pathname, '/g/garden-a/calendar', 'the place is on the entry the person is back on');
   assert.deepEqual(store.getSnapshot(), calendar);
   await moved(() => held());
@@ -254,7 +254,7 @@ test('a held move let through after the person went to another place is dropped:
     }),
   );
   await moved(() => window.history.back());
-  await moved(() => {});
+  await settled();
   assert.equal(window.location.pathname, '/catalogue');
   // The person chooses another garden while the held move's steps run.
   const other = { screen: 'garden', gardenId: 'garden-c', page: 'actualState', view: 'layout' };
@@ -281,7 +281,7 @@ test('a place a check asks for as it holds the move goes on the entry the move l
     }),
   );
   await moved(() => window.history.back());
-  await moved(() => {});
+  await settled();
   assert.equal(window.location.pathname, '/g/garden-b', 'the place is on the entry the person is back on');
   assert.deepEqual(store.getSnapshot(), other);
   await moved(() => window.history.back());
@@ -476,6 +476,123 @@ test('a held move let through after the prompt got its own entry still leaves th
   await settled();
   assert.equal(window.location.pathname, '/');
 });
+
+test(
+  'Forward passes over the entries of closed steps to the page after them',
+  { todo: 'red: it goes back to the page it left' },
+  async (t) => {
+    window.history.replaceState(null, '', '/g/garden-a');
+    const { store, stop } = await listening();
+    t.after(stop);
+    let closeBed = store.addStep({ level: 1, onBack: () => {} });
+    await settled();
+    const close = store.addStep({ level: 8, onBack: () => {} });
+    await settled();
+    store.navigate(catalogue);
+    close();
+    // The screens left are hidden, and shown again on the way back.
+    closeBed();
+    await settled();
+    await moved(() => window.history.back());
+    closeBed = store.addStep({ level: 1, onBack: () => {} });
+    await settled();
+    assert.equal(window.location.pathname, '/g/garden-a');
+    assert.equal(window.history.state.mycoStep, 1, 'only the step still open keeps its entry');
+
+    await moved(() => window.history.forward());
+    closeBed();
+    await settled();
+    assert.equal(window.location.pathname, '/catalogue');
+    await moved(() => window.history.back());
+    await settled();
+    assert.equal(window.location.pathname, '/g/garden-a');
+  },
+);
+
+test('Forward onto the entry of a closed step returns when no page is after it', async (t) => {
+  window.history.replaceState(null, '', '/g/garden-a');
+  const { store, stop } = await listening();
+  t.after(stop);
+  const close = store.addStep({ level: 8, onBack: () => {} });
+  await settled();
+  close();
+  await settled();
+  assert.equal(window.history.state.mycoStep ?? 0, 0);
+  await moved(() => window.history.forward());
+  await settled();
+  assert.equal(window.history.state.mycoStep ?? 0, 0);
+  assert.equal(window.location.pathname, '/g/garden-a');
+});
+
+test(
+  'a Forward over closed steps asks the leave check, and stays when it is held',
+  { todo: 'red: it goes back before it asks' },
+  async (t) => {
+    window.history.replaceState(null, '', '/g/garden-a');
+    const { store, stop } = await listening();
+    t.after(stop);
+    const close = store.addStep({ level: 8, onBack: () => {} });
+    await settled();
+    store.navigate(catalogue);
+    close();
+    await moved(() => window.history.back());
+    await settled();
+    let go;
+    let asked;
+    const release = store.guardLeave((move, to) => {
+      go = move;
+      asked = to;
+      return false;
+    });
+    await moved(() => window.history.forward());
+    await settled();
+    await settled();
+    assert.deepEqual(asked, catalogue);
+    assert.equal(window.location.pathname, '/g/garden-a');
+    release();
+    await moved(go);
+    await settled();
+    assert.equal(window.location.pathname, '/catalogue');
+  },
+);
+
+test(
+  'a held Forward let through after the prompt got its own entry still goes to its page',
+  { todo: 'red: it reloads the page' },
+  async (t) => {
+    window.history.replaceState(null, '', '/g/garden-a');
+    const { store, stop } = await listening();
+    t.after(stop);
+    store.navigate(catalogue);
+    await moved(() => window.history.back());
+    let go;
+    let close;
+    const release = store.guardLeave((move) => {
+      go = move;
+      close = store.addStep({ level: 8, onBack: () => {} });
+      return false;
+    });
+    await moved(() => window.history.forward());
+    await settled();
+    window.dispatchEvent(new window.MouseEvent('click'));
+    await settled();
+    assert.equal(window.history.state.mycoStep, 1, 'the prompt has its entry, where the page ahead was');
+    release();
+    close();
+    go();
+    store.navigate({ ...garden, page: 'drafts' }, 'replace');
+    await settled();
+    await settled();
+    assert.equal(window.location.pathname, '/catalogue');
+    await moved(() => window.history.back());
+    await settled();
+    assert.equal(
+      window.location.pathname,
+      '/g/garden-a/drafts',
+      'a place taken on the way stays on the page it was for',
+    );
+  },
+);
 
 test('an entry made by someone else gets the next number, and the place stays the same', async (t) => {
   window.history.replaceState(null, '', '/g/garden-a#access_token=abc');
