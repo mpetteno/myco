@@ -96,7 +96,8 @@ Removing the activity for an existing bed move restores its recorded position.
 Removing the activity for a newly added bed deletes the bed. Changes to
 planting and mulch revert to the corresponding recorded values.
 
-Removing a manual sowing takes its seeds out of the draft seedbed. The crop can
+Removing a manual sowing takes its seeds out of the draft seedbed. In **Seedbed
+planning** it asks first, as it is saved at once. The crop can
 still be transplanted using available seedlings. Plan lists the crops and the
 seeds to remove. Undo the removal or choose **Save draft changes** to update the
 draft seedbed. Review the refreshed activities before scheduling.

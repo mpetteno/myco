@@ -93,32 +93,25 @@ test('removing a sowing added by hand asks first', async () => {
   assert.equal(button('Edit manual sowing'), undefined);
 });
 
-test(
-  'a sowing that cannot be saved or removed says why in its own dialog',
-  { todo: 'red: said behind it' },
-  async () => {
-    await open(withManualSowing(transplantReadinessFixture()));
-    await editDraft();
-    await click('Plan draft');
-    await click('Seedbed planning');
-    await click('Edit manual sowing');
-    const sheets = () => [...document.querySelectorAll('dialog[open]')];
-    const alerts = () =>
-      [...sheets().at(-1).querySelectorAll('[role="alert"]')].map((item) => item.textContent).join('');
-    await change(document.getElementById('seedbed-manual-quantity'), '9');
-    assert.equal(alerts(), '');
-    f().failing('saveDraft', Error('Save refused'));
-    await submit();
-    assert.match(alerts(), /Check your connection/);
-    assert.equal(document.getElementById('seedbed-manual-quantity').value, '9');
-    f().failing('saveDraft', Error('Save refused'));
-    await click('Remove manual sowing');
-    await act(async () =>
-      [...sheets().at(-1).querySelectorAll('button')]
-        .find((item) => item.textContent === 'Remove manual sowing')
-        .click(),
-    );
-    assert.equal(sheets().length, 1, 'the question closes and the form stays');
-    assert.match(alerts(), /Check your connection/);
-  },
-);
+test('a sowing that cannot be saved or removed says why in its own dialog', async () => {
+  await open(withManualSowing(transplantReadinessFixture()));
+  await editDraft();
+  await click('Plan draft');
+  await click('Seedbed planning');
+  await click('Edit manual sowing');
+  const sheets = () => [...document.querySelectorAll('dialog[open]')];
+  const alerts = () => [...sheets().at(-1).querySelectorAll('[role="alert"]')].map((item) => item.textContent).join('');
+  await change(document.getElementById('seedbed-manual-quantity'), '9');
+  assert.equal(alerts(), '');
+  f().failing('saveDraft', Error('Save refused'));
+  await submit();
+  assert.match(alerts(), /Check your connection/);
+  assert.equal(document.getElementById('seedbed-manual-quantity').value, '9');
+  f().failing('saveDraft', Error('Save refused'));
+  await click('Remove manual sowing');
+  await act(async () =>
+    [...sheets().at(-1).querySelectorAll('button')].find((item) => item.textContent === 'Remove manual sowing').click(),
+  );
+  assert.equal(sheets().length, 1, 'the question closes and the form stays');
+  assert.match(alerts(), /Check your connection/);
+});

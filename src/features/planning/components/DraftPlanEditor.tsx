@@ -58,6 +58,7 @@ export function DraftPlanEditor(props: DraftPlanEditorProps) {
             draft={seedbed.garden}
             location={seedbed.garden.location}
             disabled={seedbed.disabled}
+            saveError={seedbed.error}
             onSave={(crop, count) => seedbed.save(setManualSowing(seedbed.garden.seedbed ?? emptySeedbed, crop, count))}
           />
         </details>

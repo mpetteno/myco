@@ -77,7 +77,9 @@ One colour means one thing on every calendar, and each calendar has its legend:
 - Today is bold and underlined.
 
 The moon is drawn with its pictures (🌑 🌓 🌕 🌗): the plain circles ○ and ●
-mean draft and scheduled. A new calendar takes the looks of `toneLook` in
+mean other things. In a transplant card a sign means one thing in the calendar and
+among the plants (`positionMarks.ts`): ○ free, ✓ selected, ◐ in the draft, ◷
+scheduled, ● planted. A new calendar takes the looks of `toneLook` in
 `src/features/calendar/utils/monthDays.ts` and explains them with `DayLegend`.
 
 Automated checks cover system preference, switching, persistence across app

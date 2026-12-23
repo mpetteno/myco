@@ -98,7 +98,7 @@ export function useDraftPlanController({ draft, opened, reload, today }: DraftPl
       ),
       open: (id) => screen.revealActivity(id),
     },
-    seedbed: { garden, disabled: plan.disabled, save: draftSave.saveSeedbed },
+    seedbed: { garden, disabled: plan.disabled, save: draftSave.saveSeedbed, error },
     listError: error && !plan.hasRemovals && !plan.pendingRefresh ? error : '',
     record: recording && {
       garden,

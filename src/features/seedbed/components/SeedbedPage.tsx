@@ -18,11 +18,13 @@ type Props = {
   draft: GardenDocument;
   location?: GardenLocation;
   disabled: boolean;
+  /** Why the last save failed. A sowing's dialog shows it when the save was its own. */
+  saveError: string;
   /** Answers whether the sowing was saved. */
   onSave: (crop: SeedbedCrop, seeds: number) => Promise<boolean>;
 };
 
-export function SeedbedPage({ draft, location, disabled, onSave }: Props) {
+export function SeedbedPage({ draft, location, disabled, saveError, onSave }: Props) {
   const { t, locale } = useI18n();
   const display = useCatalogueText();
   const [editing, setEditing] = useState<{ group?: ManualSowing }>();
@@ -89,6 +91,7 @@ export function SeedbedPage({ draft, location, disabled, onSave }: Props) {
             group={editing.group}
             groups={manualSowings}
             disabled={disabled}
+            saveError={saveError}
             onCancel={() => setEditing(undefined)}
             onSave={async (crop, count) => {
               const saved = await onSave(crop, count);

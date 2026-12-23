@@ -1424,7 +1424,6 @@ Removals follow one rule: layout edits, where Undo already exists, remove at onc
 
   | Where | Today | Action |
   | --- | --- | --- |
-  | `src/features/seedbed/components/ManualSowingForm.tsx:96`, `src/features/planning/components/DraftPlanEditor.tsx:61` | Seedbed "Remove buffer" and "Remove manual sowing" save the draft at once; getting them back means retyping the count. | Ask first: they write the draft to the server. (Default: the review's recommendation.) |
   | `src/features/catalogue/plants/components/CropEditorFooter.tsx:31`, `src/features/catalogue/plants/components/CropEditor.tsx:81` | The crop editor's "Discard changes" is a small link beside Save and resets the whole page in one tap. | Ask first, with the confirmation dialog. (Default: the review's recommendation.) |
 
 ### Fields and photos
@@ -1447,13 +1446,16 @@ On the branch `stage/8b-planner-calendars` (23 December); each fault started fro
 
 Two readers reviewed the part. Six faults were confirmed and fixed, each from a failing test: after a seedbed save the reload put the old version of an untouched activity over the other member's; a saved activity that someone else scheduled or removed came back as a second one; the activity the plan was opened to add was lost; so was text typed in an activity marked for removal; an answer that came after the page was left replaced the draft open by then; and a legend listed the regional window when no day was drawn with it.
 
+### Part 8c, done: planting work
+
+On the branch `stage/8c-planting-work` (23 December); each fault started from a failing test. The position picker draws each plant in a spot of 44 px that no other covers: it keeps the rows and the order of the plants, not the distances (`src/features/planning/utils/pickerDrawing.ts`), and each page starts at its first plant. The plants are one Tab stop with the arrows between them, **Select a range** does what Shift-click did, and a plant that cannot be picked says its name and state. The calendar of a transplant uses the picker’s signs. The planting method is two buttons. Removing a sowing added by hand asks first, and a sowing that cannot be saved says why in its own dialog, not behind it. Work of a bed that is gone says "Removed bed" in every calendar and in Actual state. The headings of the plan go down one level at a time. The heading inside a bed’s summary stays: Chromium gives it to a screen reader as a heading, and VoiceOver is on the list of checks below.
+
 ### Planner and calendars
 
 - **Smaller planner and calendar problems.**
 
   | Where | Today | Action |
   | --- | --- | --- |
-  | `src/features/planning/utils/transplantDayStatus.ts:9`, `src/features/planning/utils/positionMarks.ts:10` | ● and ✓ mean one thing in the day calendar and another in the position picker below. | One symbol per meaning across the planner, with the position picker's drawing. |
   | `src/features/planning/hooks/useActivityAdoption.ts:89` | A saved activity added by hand is scheduled, then the plan's list is refused as out of date: after Reload plan it shows as a draft beside the scheduled one. | Leave out of the plan the rows whose activity was scheduled. |
   | `src/features/planning/hooks/useScheduling.ts` | Work that another member scheduled is refused as already in the calendar, with no Reload plan to show it. | Offer Reload plan there too. |
 
@@ -1533,10 +1535,7 @@ Two readers reviewed the part. Six faults were confirmed and fixed, each from a 
   | `src/features/account/components/CardScreen.tsx:30`, `src/features/account/components/CardScreen.tsx:38` | Sign-in screens on phones show a disabled Back that never works; desktop sign-in has no Help menu. | Pass a Back only when there is one; show Help on desktop sign-in too. |
   | `index.html:21` | The browser tab always says "Myco · Garden planner", in English. | Set the page title from the screen and garden, in the active language (with the URL navigation module of Stage 5). |
   | `src/shared/photos/PhotoPreview.tsx:11`, `src/features/catalogue/plants/components/CropDetailsSection.tsx:79` | Catalogue photos are described as "Photo attached to note". | An alt text prop on the photo field and preview ("Photo of {entry}"). |
-  | `src/features/planning/components/rows/EstablishmentSelect.tsx:24`, `src/features/planning/hooks/useDraftSave.ts:91`, `src/features/planning/components/work/PositionPoint.tsx:41`, `src/features/planning/components/DraftActivityGroups.tsx:111` | The planting-method select saves and moves focus on every change, so arrowing through it saves (WCAG 3.2.2); a read-only position picker hides every mark and announces only a count; a heading sits inside a summary. | Buttons or a confirm step for the method; labelled text for read-only marks; the heading out of the summary. Check the heading case with a screen reader. |
-  | `src/features/planning/components/work/PositionPoint.tsx:38`, `src/features/planning/components/work/PositionPoint.tsx:53`, `src/features/planning/components/work/TransplantPositionPicker.tsx:11`, `src/features/planning/components/work/TransplantPositionPicker.tsx:131` | The transplant position picker has 32 px targets, up to 180 tab stops a page, and ranges need Shift-click, which phones cannot do (the Shift-click help shows on phones too). | Arrow keys inside the picker with one tab stop, and a "Select range" toggle for touch. Check first whether targets overlap on dense plantings. Size M. |
   | `src/features/composters/components/ComposterCoverage.tsx:86`, `src/shared/i18n/messages/composterMessages.ts:40` | Composter coverage re-reads its whole list on every keystroke; "Optional · Up to 40% covered" is unclear. | Announce a short total after typing pauses; reword "Can cover up to 40% of this bed (optional)". Check with a screen reader. |
-  | `src/features/calendar/components/MonthHeader.tsx:33`, `src/features/planning/components/DraftPlanEditor.tsx:34`, `src/features/seedbed/components/SeedbedPage.tsx:56` | Heading levels jump inside the plan: an h2 month and an h2 per crop inside an h3 section. | Pass a heading level to the month header and the seedbed page. |
   | `src/features/canvas/components/CanvasControl.tsx:38`, `src/features/canvas/components/CanvasNavigation.tsx:27` | The canvas control rail shows icons only (labels on hover or focus, which touch never triggers), and its 8 controls of 44 px may shrink in a short column. | Let the rail scroll instead of shrinking; offer labels for touch. Check first: a landscape phone (844×390) with a bed selected. |
 
 ### Ideas
@@ -1570,7 +1569,7 @@ Not defects; each is a small product addition to weigh after the stages above.
 Run these once the items above are in, and before the fresh start checklist of Stage 9.
 
 - **Any browser:** the validation bubbles in the record and plant-outcome forms; half-typed dates in advice and seedbed; focus after moving a mulch layer or pattern entry; how disabled catalogue fields look; rendered contrast and calendar colours in both themes.
-- **Phone:** validation errors behind the full-screen inspector; the system Back gesture (with the URL module of Stage 5); overlap of 32 px position targets on dense plantings; the canvas rail on a landscape phone (844×390).
+- **Phone:** validation errors behind the full-screen inspector; the system Back gesture (with the URL module of Stage 5); the canvas rail on a landscape phone (844×390).
 - **iPhone:** HEIC and very large photos in "Choose photo" and "Take photo"; that no field zooms the page when it gets focus (the record dialog's two 14 px fields are 16 px since part 6b).
 - **Screen reader (VoiceOver or NVDA):** keyboard selection on the canvases; confirmation sheets; the open garden in the picker; a heading inside a summary; composter coverage while typing; status lines drawn together with their text ("Link copied" in `CalendarSync.tsx`, "Note saved" in `PhoneNotesPage.tsx`, "Saved" in `ComposterFill.tsx`): `StatusText` stays in the page while empty so that its text is announced, and these draw it only once there is text. Keep the line mounted where it is not announced (Stage 5 review).
 - **Worth a look, not tied to an item:** the decimal comma in number fields with an Italian browser; long titles in small phone sheets, now cut with "…"; the status line in the stacked header on tablets between 640 and 1023 px.

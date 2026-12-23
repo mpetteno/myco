@@ -133,7 +133,7 @@ export const italianGuide = {
       summary:
         'In Pianifica bozza, usa Pianificazione del semenzaio per programmare le semine. In Stato attuale → Semenzaio puoi vedere quante piantine restano dopo i lavori registrati.',
       details: [
-        'In Pianifica bozza, scegli Trapianto per l’area in file. Scegli ogni data nella stessa scheda, seleziona le posizioni e indica quante piantine vengono dal semenzaio.',
+        'In Pianifica bozza, scegli Trapianto per l’area in file. Scegli ogni data nella stessa scheda, seleziona le posizioni e indica quante piantine vengono dal semenzaio. Per scegliere molte piante insieme, usa Seleziona un intervallo, poi premi la prima pianta e l’ultima.',
         'Usa Pianifica la semina se devi ancora seminare. In Pianificazione del semenzaio puoi aggiungere semine senza destinazione o semi di riserva.',
         'Scegli una semina esistente per collegare più trapianti allo stesso lotto. Se il catalogo riporta una stima di sopravvivenza, controlla quanti semi in più vengono suggeriti prima di mettere in calendario una nuova semina.',
         'In Registra esecuzione, conferma le posizioni trapiantate e quante piantine sono venute dal semenzaio. Per altre rettifiche, usa Registra perdita o scarto in Stato attuale → Semenzaio.',
@@ -249,7 +249,7 @@ export const italianGuide = {
         'Accedi con email e password, oppure scegli Crea un account e segui le istruzioni per la conferma dell’indirizzo, se richiesta. Apri Account per vedere quale indirizzo stai usando o per uscire.',
         'In Lingua dell’interfaccia, scegli English, Italiano o Usa la lingua del browser. La scelta vale per il tuo account. Il tema chiaro o scuro segue il dispositivo finché non ne scegli uno.',
         'Usa Ctrl/Cmd+Z per annullare e Ctrl/Cmd+Maiusc+Z o Ctrl+Y per ripetere. Gli editor dell’orto e della proda conservano fino a 20 modifiche ciascuno finché rimangono aperti. Una nuova modifica azzera le azioni da ripetere.',
-        'Con il disegno attivo, usa le frecce per selezionare, Invio per aprire ed Esc per deselezionare. Usa Ctrl/Cmd+C e Ctrl/Cmd+V per copiare e incollare prode o aree. Puoi incollare un’area in un’altra proda dello stesso orto se c’è spazio. Canc o Backspace elimina la proda selezionata nell’editor dell’orto.',
+        'Con il disegno attivo, usa le frecce per selezionare, Invio per aprire ed Esc per deselezionare. Usa Ctrl/Cmd+C e Ctrl/Cmd+V per copiare e incollare prode o aree. Puoi incollare un’area in un’altra proda dello stesso orto se c’è spazio. Canc o Backspace elimina la proda selezionata nell’editor dell’orto. Tra le piante di un trapianto, le frecce passano dall’una all’altra.',
       ],
       keywords:
         'accesso registrazione login logout preferenze interfaccia inglese italiano tema chiaro scuro tastiera annulla ripeti copia incolla',

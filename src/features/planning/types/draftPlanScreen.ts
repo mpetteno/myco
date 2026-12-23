@@ -90,6 +90,8 @@ export type PlanSeedbedPart = {
   readonly garden: SavedGarden;
   readonly disabled: boolean;
   readonly save: DraftSave['saveSeedbed'];
+  /** Why the plan's last change failed, for the dialog of the sowing that caused it. */
+  readonly error: string;
 };
 
 export type DraftPlanScreen = {

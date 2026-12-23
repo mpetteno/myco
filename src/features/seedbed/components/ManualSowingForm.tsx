@@ -18,12 +18,14 @@ type Props = {
   group?: ManualSowing;
   groups: readonly ManualSowing[];
   disabled: boolean;
+  /** Why the last save failed; shown once a save of this form has. */
+  saveError: string;
   onCancel: () => void;
   /** Answers whether the sowing was saved. */
   onSave: (crop: SeedbedCrop, count: number) => Promise<boolean>;
 };
 
-export function ManualSowingForm({ group, groups, disabled, onCancel, onSave }: Props) {
+export function ManualSowingForm({ group, groups, disabled, saveError, onCancel, onSave }: Props) {
   const { t } = useI18n();
   const { catalogue, retry } = useSowingCatalogue(group);
   const [crop, setCrop] = useState(group?.crop);
@@ -31,6 +33,7 @@ export function ManualSowingForm({ group, groups, disabled, onCancel, onSave }: 
   const [dirty, setDirty] = useState(false);
   const [invalidCount, setInvalidCount] = useState(false);
   const [removing, setRemoving] = useState(false);
+  const [refused, setRefused] = useState(false);
   const selected = crop && groups.find((item) => cropSelectionKey(item.crop) === cropSelectionKey(crop));
   const form = useFormLeave({ dirty, submit, discard: onCancel });
 
@@ -50,7 +53,14 @@ export function ManualSowingForm({ group, groups, disabled, onCancel, onSave }: 
       setInvalidCount(true);
       return false;
     }
-    return onSave(crop, number);
+    return save(crop, number);
+  }
+
+  async function save(sown: SeedbedCrop, seeds: number) {
+    setRefused(false);
+    const saved = await onSave(sown, seeds);
+    setRefused(!saved);
+    return saved;
   }
 
   return (
@@ -83,6 +93,7 @@ export function ManualSowingForm({ group, groups, disabled, onCancel, onSave }: 
             />
             <div data-phone-form-actions className="space-y-2">
               {invalidCount && <StatusText alert>{t('seedbed.countInvalid')}</StatusText>}
+              {refused && <StatusText alert>{saveError}</StatusText>}
               <Button type="submit" disabled={disabled}>
                 {t('catalogue.save')}
               </Button>
@@ -102,7 +113,7 @@ export function ManualSowingForm({ group, groups, disabled, onCancel, onSave }: 
           onCancel={() => setRemoving(false)}
           onConfirm={async () => {
             // A saved removal closes the form too; after a refused one the form is still there.
-            await onSave(crop, 0);
+            await save(crop, 0);
             setRemoving(false);
           }}
         >
