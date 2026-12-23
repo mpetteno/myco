@@ -32,6 +32,7 @@ import {
   addDays,
   switchPage,
   switchView,
+  settled,
   travel,
   visible,
 } from '../../support/ui/workspace.mjs';
@@ -241,14 +242,16 @@ test('on a phone, a second Back while the leave prompt saves leaves the prompt a
   await click('Garden settings');
   await click('Rename garden');
   await change(document.querySelector('dialog[open] input[id$="garden-identity-name"]'), 'Orchard');
+  await settled();
   await travel(() => window.history.back());
-  await travel();
+  await settled();
   assert.deepEqual(openDialogs(), ['Rename garden', prompt]);
   let refuse;
   f().gardenRename = () => new Promise((_, reject) => (refuse = reject));
   await click('Save and leave');
+  await settled();
   await travel(() => window.history.back());
-  await travel();
+  await settled();
   assert.equal(button('Stay').disabled, true, 'the prompt is still saving');
   await act(async () => refuse(Object.assign(new Error('refused'), { code: 'P0001' })));
   for (let turn = 0; turn < 10; turn++) await act(async () => {});

@@ -22,6 +22,7 @@ import {
   selectedPage,
   submit,
   switchPage,
+  settled,
   travel,
   visible,
 } from '../../support/ui/workspace.mjs';
@@ -129,7 +130,7 @@ test("the browser's Forward to the calendar asks before giving up a changed corr
   await move(125);
   const correcting = window.location.pathname;
   await travel(() => window.history.forward());
-  await travel();
+  await settled();
   assert.match(document.querySelector('dialog[open]')?.textContent ?? '', /Discard/);
   await click('Keep editing');
   assert.equal(visible('[data-workspace-screen="calendar"]').length, 0);
@@ -137,7 +138,7 @@ test("the browser's Forward to the calendar asks before giving up a changed corr
   assert.equal(canvasProps('garden').beds[0].xCm, 125);
   assert.equal(window.location.pathname, correcting);
   await travel(() => window.history.forward());
-  await travel();
+  await settled();
   await travel(() => button('Discard changes').click());
   assert.equal(visible('[data-workspace-screen="calendar"]').length, 1);
   await clickBack('Back to garden');
@@ -198,7 +199,7 @@ test("the browser's Forward to the calendar closes the correction's Save dialog 
   await click('Save correction');
   assert.match(document.querySelector('dialog[open]')?.textContent ?? '', /This corrects only this record/);
   await travel(() => window.history.forward());
-  await travel();
+  await settled();
   await travel(() => button('Discard changes').click());
   assert.equal(visible('[data-workspace-screen="calendar"]').length, 1);
   assert.equal(document.querySelector('dialog[open]'), null, 'no dialog of the correction is left over the calendar');

@@ -21,6 +21,7 @@ import {
   garden,
   open,
   openDialogs,
+  settled,
   startAt,
   travel,
   visible,
@@ -44,9 +45,6 @@ const activity = {
   order: 1,
   plannedSnapshot: documentOf(garden),
 };
-
-// Lets the history follow what is open.
-const settled = () => act(() => new Promise((resolve) => setTimeout(resolve, 40)));
 
 // Presses the phone's Back and waits until the app has answered it.
 async function back() {

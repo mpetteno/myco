@@ -34,6 +34,7 @@ import {
   startAt,
   switchPage,
   switchView,
+  settled,
   travel,
   visible,
 } from '../../support/ui/workspace.mjs';
@@ -315,7 +316,7 @@ test("the browser's Back asks before it leaves a form with changes, and Stay kee
   await change(name(), 'Orchard');
 
   await travel(() => window.history.back());
-  await travel();
+  await settled();
   assert.deepEqual(openDialogs(), ['Unsaved changes']);
   assert.equal(path(), '/g/garden-a');
   assert.equal(screen(), 'gardens');
@@ -325,7 +326,7 @@ test("the browser's Back asks before it leaves a form with changes, and Stay kee
   assert.equal(path(), '/g/garden-a');
 
   await travel(() => window.history.back());
-  await travel();
+  await settled();
   await travel(() => button('Discard and leave').click());
   assert.equal(path(), '/catalogue');
   assert.equal(screen(), 'catalogue');
@@ -349,7 +350,7 @@ test("Discard and leave on the browser's Back closes the sheet of the form it le
   await click('Create another garden');
   await change(document.querySelector('dialog[open] input[id$="new-garden-name"]'), 'Orchard');
   await travel(() => window.history.back());
-  await travel();
+  await settled();
   await travel(() => button('Discard and leave').click());
   assert.equal(screen(), 'catalogue');
   assert.deepEqual(openDialogs(), []);

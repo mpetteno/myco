@@ -22,6 +22,7 @@ import {
   submit,
   switchView,
   visible,
+  settled,
   travel,
 } from '../../support/ui/workspace.mjs';
 
@@ -385,8 +386,9 @@ test("on a phone, the browser's Back from a half-written note asks first, and St
   await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
   await change(currentForm().querySelector('textarea'), 'Aphids on the beans');
   const address = window.location.pathname;
+  await settled();
   await travel(() => window.history.back());
-  await travel();
+  await settled();
   assert.ok(button('Discard and leave'), 'the leave prompt shows');
   await click('Stay');
   assert.equal(currentForm().querySelector('textarea').value, 'Aphids on the beans');

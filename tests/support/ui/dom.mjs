@@ -128,9 +128,9 @@ const stopWaiting = globalThis.clearTimeout;
  * Runs `move`, which sends the browser Back or Forward, and waits until it has arrived: the
  * page hears of it a task later. For the browser's own buttons call it with nothing else,
  * `travel(() => window.history.back())`; for a Back on the screen, with the click. A move the
- * app holds for the leave prompt is undone by a second one: wait for that with `travel()`.
+ * app holds for the leave prompt is undone by a second one: wait for that with `settled()`.
  */
-export async function travel(move = () => {}) {
+export async function travel(move) {
   await act(async () => {
     const arrived = new Promise((resolve, reject) => {
       const late = waitFor(() => reject(new Error('The browser went neither Back nor Forward')), 1000);
@@ -147,6 +147,12 @@ export async function travel(move = () => {}) {
     await arrived;
   });
 }
+
+/**
+ * Waits until the history has followed what is open: the app's own moves come a moment after. On a
+ * phone wait before a Back too, or it is pressed before what just opened has its entry.
+ */
+export const settled = () => act(() => new Promise((resolve) => waitFor(resolve, 40)));
 
 // The app's own factory, so a test reads under the app's policy.
 const { createQueryClient } = await loadModule('src/app/queryClient.ts', 'dom-query-client');
