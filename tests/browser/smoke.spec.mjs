@@ -1,4 +1,3 @@
-import { readableDay } from '../support/readable-day.mjs';
 import {
   addBed,
   createGarden,
@@ -64,7 +63,7 @@ test("a draft's layout work is scheduled on the chosen day", async ({ page, acco
     page
       .getByRole('region', { name: 'Month calendar' })
       .first()
-      .getByRole('button', { name: new RegExp(`^${readableDay(today())}, 1 activity`) }),
+      .getByRole('button', { name: new RegExp(`^${today()}, 1 activity`) }),
   ).toBeVisible();
 });
 

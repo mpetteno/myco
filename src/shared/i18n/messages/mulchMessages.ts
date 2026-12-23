@@ -25,7 +25,7 @@ export const mulchMessages = {
   'mulch.partialEstimate': '{quantity} estimated so far',
   'mulch.missingDepth': '{count} {count:layer needs|layers need} a depth',
   'mulch.quantities': 'Mulch estimates',
-  'mulch.basis': 'Estimates use the full area of each layer. Displayed amounts are rounded to whole units.',
+  'mulch.basis': 'Estimates use the full area of each layer. Displayed amounts are rounded.',
   'mulch.duplicateMaterial': 'A mulch type with this name already exists. Edit the existing entry instead.',
   'mulch.invalidMaterial': 'Check the mulch name and notes.',
 } as const;
@@ -52,8 +52,7 @@ export const italianMulchMessages: Record<keyof typeof mulchMessages, string> = 
   'mulch.partialEstimate': 'Stima parziale di {quantity}',
   'mulch.missingDepth': 'Manca lo spessore di {count} {count:strato|strati}',
   'mulch.quantities': 'Stima della pacciamatura',
-  'mulch.basis':
-    'Le stime si basano sull’intera superficie di ogni strato. Le quantità visualizzate sono arrotondate all’unità.',
+  'mulch.basis': 'Le stime si basano sull’intera superficie di ogni strato. Le quantità visualizzate sono arrotondate.',
   'mulch.duplicateMaterial': 'Esiste già un tipo di pacciamatura con questo nome. Modifica la voce esistente.',
   'mulch.invalidMaterial': 'Controlla il nome e le note della pacciamatura.',
 };

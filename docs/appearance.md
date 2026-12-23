@@ -66,7 +66,7 @@ history remains moss green, preserving their distinction.
 
 Automated checks cover system preference, switching, persistence across app
 initialization, cross-tab updates, unavailable storage, pre-React startup, text
-contrast and preserving in-progress bed edits. Main text and primary/destructive
-button colour pairs pass 4.5:1 contrast; the outline of a field, plain and
+contrast and preserving in-progress bed edits. Main and small grey text and the
+primary/destructive button colour pairs, hovered too, pass 4.5:1 contrast; the outline of a field, plain and
 invalid, passes 3:1 against the page and the panel in both modes. Browser pixel and native device review
 remain manual.
