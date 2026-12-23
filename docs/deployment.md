@@ -208,24 +208,8 @@ is rebuilt. There the section offers export only.
 - A file from an older database version imports with the missing tables
   reported as empty; columns the database no longer has are skipped and listed.
   A file from a newer version can fail with a data error. Migrate first.
-- A file of the older format versions 2 and 3 is refused as it is. Convert it
-  first, then import the output, which is in today's format version 1:
-
-  ```sh
-  node scripts/data/convert-catalogue.mjs myco-catalogue-<date>.json myco-catalogue-<date>-converted.json
-  ```
-
-  The script renames the crop tables of a format 2 file, and names the crop
-  first in a companion rule about a crop and something else. It also gives the
-  Fertilizer, Manure, Compost and Soil amendment
-  categories their amendment kind, and the compost and green manure cuttings
-  materials their role, going by their English names, unless an entry already
-  has that kind or role. It prints what it marked. It then lists any pair where
-  one value is filled and the other is empty (a rate without its unit, a
-  transplant window with one end), which the database refuses, and exits with 1:
-  fix those rows in the output by hand before importing it.
-- A file of the very first format, also numbered 1, is refused for the tables it
-  names. Export again from production.
+- Only a file of today's format, version 1, imports. An older one is refused:
+  export again from production.
 
 ## Continuous deployment
 

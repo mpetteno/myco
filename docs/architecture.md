@@ -751,7 +751,7 @@ this is the work, in the order it would be done:
 ## Verify changes
 
 Run `npm test`, `npm run typecheck`, `npm run lint`, `npm run format:check` and `npm run build` from the repository root.
-`npm run format` applies the one code format; the pre-commit hook and format on save do the same.
+`npm run format` applies the one code format; the pre-commit hook does the same.
 `npm run typecheck` also checks the TypeScript files under `tests/` (the `*-modules.ts` entries and the
 stand-ins) through `config/typescript/tsconfig.tests.json`; the `.mjs` tests themselves are not type-checked.
 `npm run test:random` runs the suite in a random order and prints the seed, as CI does: each test
@@ -919,5 +919,4 @@ Use `.env.example` to recreate browser configuration for the appropriate
 project, and `npm run db:status` with that project's `MYCO_DATABASE_URL` to confirm its
 migration state.
 
-See [local development](deployment.md#local-development) for isolated testing and the [UI/UX archive](ui-ux-review.md) for earlier
-design and browser checks.
+See [local development](deployment.md#local-development) for isolated testing.
