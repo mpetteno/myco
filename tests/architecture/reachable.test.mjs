@@ -2,7 +2,7 @@
  * Every file under src is reachable from src/main.tsx through its imports. A
  * file nothing reaches is code the app never runs: delete it, or import it
  * from the part that shows it. Declaration files are not imported, so they do
- * not count. See docs/follow-ups.md, "Stage 3. Delete unreachable code".
+ * not count.
  *
  * The same holds one level down: a value a file exports is imported by another
  * file of src. One that only its own file uses loses the keyword. Types are not
@@ -119,7 +119,7 @@ const testSeams = [
 ];
 
 // Values written ahead of the code that will use them. A value added in one change and used in the
-// next goes here for that time; the planner-row reads and saves of Stage 4 left it in part 6p.
+// next goes here for that time.
 const builtAhead = [];
 
 test('every file under src is reachable from src/main.tsx', () => {

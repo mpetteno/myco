@@ -1,1761 +1,214 @@
 # Follow-ups
 
-What remains before Myco starts fresh with a new repository, database and
-deployment: every known bug, loose end and planned rework, in the order to do
-it. Working from the top ends in a codebase with no known bug, built from deep
-modules (a small interface that hides a lot of logic), and ready for the
-switch. Remove an item when it is done or decided.
+What is still open in Myco, and the steps of the fresh start in a new
+repository, database and deployment. Remove an item when it is done or decided.
 
-The list comes from the review of 14 December 2026, which checked the whole
-codebase on the branch `refactor/17b-docs-refresh` (commit `018924f`), and
-from the earlier items of this file, each checked again and placed in its
-stage. Each item says what is wrong, where to look (`path:line` from the
-repository root, true at that commit), what to do, for a bug the test that
-should fail first, and its size: **S** under an hour, **M** up to a day, **L**
-several days. An item that ends with "(Default: the review's
-recommendation.)" takes a choice nobody has confirmed yet; say so if you want
-the other one.
+The rework that began with the review of 14 December 2026 ended with Stage 9 on
+23 December. Its log, with every finding, choice and measurement, was this file
+until commit `c9afd0a5` of the repository Myco was built in, which becomes
+private with the fresh start. What still holds is in the guides.
 
-## Decisions taken
+## Decisions that stand
 
-These were settled on 14 and 15 December 2026, and the stages below follow
-them.
+- **Invite-only.** Sign-up is off, the owner makes and resets the accounts, and
+  the app sends no email. No paid service.
+- **The app is served at the free workers.dev address**, with no domain of its
+  own.
+- **The new production starts empty**, from the catalogue export of 14 December.
+  Nothing is carried over from the old one.
+- **The new repository is public and starts from one commit.** The old one
+  becomes private, and the authors of its commits are not rewritten.
+- **The baseline files of the database are edited in place** until the new
+  production applies them, and never after.
+- **Advice is read and worked out only while it is on the screen**, and photos
+  are kept only while the app is open.
+- **An area keeps its saved name**, and a first composter reading of 0 % can be
+  saved.
+- **A bed may lose its plan:** Undo of its first plan and copies of older
+  layouts need it, so no database rule refuses it.
 
-- The five screens that hand one wide value to all their parts are rebuilt
-  before the fresh start: the garden workspace, the plan of a draft, Actual
-  state, the garden editor and the bed editor. Each gets a reducer with named
-  actions, and each part takes only what it reads.
-- Data from the database is read through TanStack Query. The autosave of the
-  open garden keeps its own queue (`GardenSaveQueue`). On window focus only
-  garden data reloads, and only when it is out of date; catalogue data never
-  does. Old data stays on screen while it reloads, and a hidden screen does
-  not reload.
-- A save conflict locks the editor until the person reloads; the camera still
-  works.
-- Code the app cannot reach is deleted, in the client and in SQL.
-- The new deployment is invite-only: sign-up is off, the owner makes and resets
-  the accounts, and people can change their password and leave a shared garden. What open sign-up
-  would need is listed for later.
-- The style rules that pushed the code toward shallow modules change: a part
-  takes only what it reads, a context offers narrow readers, no hook hands
-  out its setters, and a test finds files nothing imports. The type folders
-  and the size limits stay. How state is shared is in
-  [Code style](code-style.md#state).
-- The garden, the page and the draft go into the URL through one small
-  navigation module, with no router package.
-- The unscheduled rows of a plan move from the browser into the database,
-  with the draft.
-- The record, draft and activity data code moves to a new feature area,
-  `records`; no new layer.
-- The React Compiler is turned on before the fresh start, together with the
-  test loader.
-- Database changes are edits of the 16 baseline files in place, because no
-  production database runs on them; every database is created again from
-  them.
-- The GitHub repository is public.
-- A first composter reading of 0 % can be saved. An area keeps its saved
-  name. The four catalogue tables still on the shared reference editor stay
-  there.
-- A bug fix is two commits: the failing test, marked `todo`, then the fix.
-- Running only the tests a change affects is not worth it now: a typical
-  change still needs about 38% of the suite. Look again when the suite takes
-  more than about 30 s locally or 3 to 5 minutes in CI.
+## Open points in the app
 
-## Stage 1. The safety net
+Each is small enough to agree on alone. A change that people see needs the
+owner's agreement, with the English and the Italian text.
 
-Done on the branch `stage/1-safety-net`: each test checks what its name says, the rules that protect other people's data turn red when broken, every known bug found so far is in the suite as a failing `todo` test (a `test.fail` in the browser smoke tests), each database test runs alone and in any order, and the database tests copy one prepared database. What is left:
-
-- **Seven test-only attributes are left in production markup.** The class checks and the seven attributes the review named are gone; these were outside that list and each needs more than a label: `data-notes-page` (20 uses), `data-garden-page` (the `selectedPage` helper in `tests/support/ui/workspace.mjs`), `data-canvas-sidebar`, `data-canvas-side`, `data-timeline-form`, `data-editor-mode`, `data-dialog-header`. Two class lookups stay on purpose: the `hidden` checks of the bed and inspection panels, and `.phone-page-scroll` in `tests/ui/garden-workspace/phone.test.mjs`, since no role names a scroll container. Action: replace each attribute with a labelled region when its screen is next changed. Size: S.
-- **Optional: a CI step that shows a fix's test failed first.** Run a pull request's changed tests against the base branch and expect at least one failure when `src/` or `db/` changed (about half a day, 1-2 CI minutes a run). Size: S.
-
-### Speed of the suite
-
-- **Each UI test file builds the app code for itself: leave it for now.** Twenty-nine files share the three harnesses in `tests/support/ui/`, and each builds its bundle through `tests/support/loader.mjs`. Measured on 14 December: the Vite build costs about 0.35 to 0.39 s of processor time for an editor-harness file (0.13 s for the catalogue page), and the whole set-up before the first test about 0.7 s. A shared build would save about 9 to 10 processor-seconds a run (about 7%). One was tried and dropped, because it reused a build that was out of date: after a file changed while it was being built, after a reinstall that left `package-lock.json` as it was, and after a change to `package.json`; its clean-up could also delete a folder another test file was using. A shared build would have to be rebuilt when the code Vite read, the installed packages (`node_modules/.package-lock.json`) or `package.json` change, and written and cleaned up safely between test files. Action: none now; look again with the selection question below. Size: M if ever done.
-- **Running only the tests a change affects: not now.** It was measured: the median source file is loaded by 33% of the test files (38% of processor time), because 28 UI test files build the whole garden workspace (725 of 820 source files). A typical change still selects about 38% (a planner domain file 39%, a component 38%, a hook 38%, a core layout file 59%, a message file 63%), which saves 4 to 6 s of 11.4 s locally. A map built from imports, whether from Vite's graph, Vitest's related mode or a record kept by the loader, cannot see `readFileSync`, `readdir`, template-built paths or folder walks: it would skip the contrast test on a `styles.css` change and select nothing for `index.html`. Where: `tests/support/editor-modules.ts:26`, `tests/support/catalogue-page-modules.ts:2`, `package.json:22` and `:24`, `tests/ui/shared/theme.test.mjs:139`, `tests/support/plan-corpus/plan-corpus-records.mjs:11`, `tests/architecture/layers.test.mjs:96`. Action: run the full suite before pushing; while editing, run a category (`npm run test:<category>`), a single file, or an area glob such as `node --test "tests/*/planning/*.test.mjs"`. Look at selection again only when the full suite (1,150 tests in about 15 s on 15 December) takes more than about 30 s locally or the CI test step more than 3 to 5 minutes. A selection is only worth it when a typical change selects under about 25% of the suite, which needs UI tests that each load only part of the app; at today's growth (about 130-140 tests a week) the time limit is roughly 10 weeks away. If one is ever built, it must always run `tests/architecture`, treat `tests/support/**` and any html, css, json or sql file as "run everything", and run the full suite on `main`. Size: none now.
-
-## Stage 2. Bugs
-
-Done on the branch `stage/2-bugs`: every bug this section listed on 15 December was fixed from a failing test, in two commits (the test marked `{ todo: 'red: …' }`, then the fix that removes the mark). The thirteen problems the review of the stage found were fixed the same way on `stage/2-review-fixes`. Choices made on the way, which stay:
-
-- A row area that records planted positions keeps its size when the bed is resized, as the database requires; only a row area with no plants in its layout no longer blocks a resize.
-- The rule that occupied positions and waiting marks belong to the row's pattern was left to Stage 4, so both sides gained it together, which they did there.
-- Repositories check their input with `validationError` (`src/shared/errors/dataError.ts`), which runs the domain check with a recording translator and throws a keyed error; the validators still return text.
-- A failure that reaches a screen without being a `DataError` reads as the lost-connection message.
-- The pre-commit hook checks the formatting of a partly staged file's staged copy; lint still reads that file from disk, as type-aware rules need the project around it.
-- A Create garden pressed again after a failed press, with fields changed since, first says the earlier press may have made a garden; the next press sends under the same id, so it opens that garden if it was made, or makes one with the new fields.
-- Removing a crop from a mixed row keeps each planted position of the other crops when the new pattern has the same crop at the same place, under the position's new id.
-
-## Stage 3. Delete unreachable code
-
-Done on the branch `stage/3-unreachable-code`: every item this section listed was deleted, on both sides where the database still accepted what the app never sends (a failing database test first, then the deletion). Every file under `src` is reachable from `src/main.tsx`, and `tests/architecture/reachable.test.mjs` keeps it so. Choices made on the way, which stay:
-
-- `save_calendar_entry` moved to the private schema: only `save_crop` calls it. Calendar notes are now kept as written (the rule that dropped a note repeating the windows went with the dead write policies); no test covers either behaviour.
-- `transplantCropKey` stays on the client, where it still names a crop of a row.
-- The domain `referenceSections` entries for sowing depths and rotation rules stay, because the record is keyed by every reference table.
-- The product catalogue's `refresh` parameter stays: `GroundCataloguePanel` now passes it, to reload when the screen is shown again.
-- The fresh start checklist keeps the two living-mulch counts: the code that handled such rows is gone, so production must hold none before the export.
-
-What is left:
-
-- **An unread branch in the garden recap, not identified.** The review listed an unreachable branch at `src/domain/layout/gardenTotals.ts:65`; the stage could not confirm which one (the plan check before it does not preview the planting, so `preview.error` may still be reachable). Action: check with a test before deleting. Size: S.
-
-## Stage 4. The new database baseline
-
-Done on the branch `stage/4-database-baseline`: every item this section listed on 16 December, each new behaviour from a failing test (the test marked `{ todo: 'red: …' }`, then the fix that removes the mark). The baseline is now 16 files that replay on a clean database, with no reference to anything defined later; `docs/database.md` maps them. They are edited in place until the new production applies them, and frozen after (`docs/deployment.md`, "Migrations"). Choices made on the way, which stay:
-
-- **A bed may lose its plan.** No database rule refuses it: the app sends a bed without a plan on Undo of the bed's first plan and on copies of older layouts ("New draft from this version", "Duplicate draft", an old draft after a later record), and review treats a bed without a plan as emptied. The reason is a comment on `private.valid_area_plans`. This closes the item "Plan removal: the database allows it, the app never sends it".
-- **A transplant batch need not name an existing sowing.** "Plan sowing" on a transplant links it to a new, unscheduled sowing (on a scheduled transplant too, through `revise_garden_transplant`), and the app already shows "The linked sowing is unavailable" when the sowing is missing. A used batch id answers P4513, and 23505 shows the same message. This closes the rest of the item "A dated sowing's batch id stays reserved after a cancel".
-- An id that belongs to another garden answers 42501 ("not yours"), as `docs/database.md` says; a missing row answers P0002, and deleting a row that is gone succeeds quietly.
-- "Today" is the day in the browser's time zone, which the app sends with every write that needs it; a zone further than 14 hours from UTC is refused.
-- The catalogue file is format 1 again since Stage 7. Today's production exports format 2, which `scripts/data/convert-catalogue.mjs` converts; it also gives the four amendment categories their kind and the compost material its role by their English names, and lists pairs with one value filled (`docs/deployment.md`, "Catalogue transfer"). The 14 December export converts and imports with nothing to fix.
-- The planner's unscheduled rows have their table, `save_garden_draft_activities` and the repository functions `loadDraftActivities` and `saveDraftActivities`; recording a whole draft empties its list. The planner starts using them in Stage 6 ("Planner: the client switch of the unscheduled rows").
-- Watering notes stay nullable: empty means "use the crop's notes", and the editor sends null for an empty field.
-- The columns that point to `auth.users` have no index, on purpose (`docs/database.md`).
-- The SQL names follow the Stage 7 vocabulary (`crops`, the saved `crop` key, `delete_*`, `version`, `seedbed_loss`); the client's `PlantType` and the other type names follow in Stage 7.
-
-The review of the stage (16 December) found seven problems, each confirmed by a second reader. They are fixed on the branch `stage/4-review-fixes`, each code fix from a failing test:
-
-- Recording a whole draft makes the record the planner list's last request, so a late retry of an earlier save is refused as recorded (P4514).
-- A deleted note keeps its id and garden in `garden_note_deletions`, so a retried create or a later edit answers that the note is gone (P0002).
-- The writers of plant outcomes, composters, composter readings and notes look an id up alone, and answer 42501 for another garden's instead of a raw 23505.
-- A time zone further than 14 hours from UTC is refused with 22023. A check against PostgreSQL's list of zone names was not chosen: a browser zone missing from that list would block every write of that person.
-- The runner's transaction check skips `begin atomic … end` bodies and `E''` strings with an escaped quote.
-- The planner-row stand-ins refuse a save for a draft that is gone, closed, changed or recorded, keep the rows as the repository sends them, and empty the list on a whole-draft record.
-- The guides and comments the review found wrong say what the code does.
-
-What is left:
-
-
-## Stage 5. Foundations for deep modules
-
-Done on the branch `stage/5-foundations`: every item this section listed on 16 December, each new behaviour and each new check from a failing test (the test marked `{ todo: 'red: … (Stage 5)' }`, then the change that removes the mark). New code has one way to load, save, report a failure, navigate and draw a field, and a check fails when code goes back to the old shape. What the stage built, and the guide that describes it:
-
-| Built | Described in |
-| --- | --- |
-| The checks: a props budget that reads grouped, rest and imported props; 50 lines for a function inside a component; a reason on every cast and `!`; no hook that hands out a setter; no exported value without an importer; no borrowed return type; one place each for reading again on focus, the address and browser storage; the kit as the one way to draw a button, a disclosure, a status line and a field | [Code style](code-style.md#the-checks), and the tag on each rule |
-| The React Compiler, in the app and in the tests through one plugin list (`config/vite/react.ts`) | [Code style](code-style.md#react), [Verify changes](architecture.md#verify-changes) |
-| One error, `DataError`, with a kind and one text for each kind; the helpers a repository asks the database through (`readOne`, `readAll`, `readPage`, `saveRow`, `call`, the checked column readers) | [Backend boundary](architecture.md#backend-boundary), [Error codes](database.md#error-codes) |
-| TanStack Query with one reload policy; the garden's history and the catalogue read through queries; `useSave` | [Loaded data](architecture.md#loaded-data), [State](code-style.md#state) |
-| The `records` area; one session (`useSession`, `useSignedInUser`); the navigation module and the addresses | [Follow the code](architecture.md#follow-the-code), [Addresses](architecture.md#addresses) |
-| Kit parts: fields with their hint and error, `DateField`, `CheckboxField`, `CountField`, `IconButton`, a busy `Button`, `StatusText`, `ConfirmSheet`, the Undo message, and a `Sheet` that asks before it closes a form with changes | [React](code-style.md#react) |
-
-A check that found places breaking its rule started with a count, or a list of files, that may only go down. What each still finds:
-
-| Check | Still finds |
-| --- | --- |
-| Lint, counted in `lint-baseline.json` | 23 components over eight props, 143 props packed into an object written in the JSX, 9 functions inside a component over 50 lines, 57 casts and 48 `!` with no reason |
-| `tests/architecture/setters.test.mjs` | 59 setter members in 17 files; 38 hooks that hand out a setter |
-| `tests/architecture/server-reads.test.mjs` | 24 component files that import a repository |
-| `tests/architecture/compiler-opt-outs.test.mjs` | 40 functions the compiler leaves out (`'use no memo'`, under the compiler's reason) |
-| `tests/architecture/kit.test.mjs` | 33 files with a raw button (and two that keep their own, each with its reason), 18 with a `<details>`, 55 with a status or alert of their own, 29 with a save guard written by hand (no field writes 14 px text any more: that check has no list) |
-| `tests/architecture/reachable.test.mjs` | 14 values only tests import; 2 built ahead for Stage 6 (`loadDraftActivities`, `saveDraftActivities`) |
-| `tests/architecture/layers.test.mjs` | 8 areas in the circle, 20 pairs on it |
-
-Stage 6 brings these to zero with its rebuilds, apart from the test seams, which may stay; the lint baseline keeps two rules for the five screens' rebuilds (part 6zm), and the kit lists end with the screens of Stage 8.
-
-Choices made on the way, which stay:
-
-- **Checks.** The 50-line rule is `react-budgets/max-function-lines`; it also holds a plain function beside a component to 50. The reason of a cast or a `!` that stays is the lint switch-off comment on its line, and a switch-off with no reason fails. `react/no-deriving-state-in-effects` found nothing and is an error; it reads only an effect written with a block body. The export check does not count types, and names the values only tests import as seams. In CI a count above the baseline is reported with the rule and the two counts, not a line.
-- **The React Compiler.** The build and the tests stop on a function the compiler cannot compile; the ones it could not compile on the first day carry `'use no memo'` under the reason. It has made no measured render faster yet (8,914 React commits over the UI tests before, 8,912 after): the gain waits for the narrow values of Stage 6. It added about 390 kB to the download (157 kB compressed), and `vite build` takes about 5 s. The tests keep each compiled file in `node_modules/.cache`.
-- **Failures.** The kinds are offline, denied, gone, conflict, invalid, refused and unknown. A lost connection, a change someone else made and an unknown answer have one text each, and a repository's table of words holds only what its operation says differently; 30 message keys left each language. A missing row is "gone". An answer with a code the app does not name says "Something went wrong. Try again."; an answer with no code and no status (a gateway error passed on by the database service) still reads as a lost connection. A 502 to 504 from the account service says "We could not complete that request". A column the app cannot read fails with the column's name in the error; nothing prints it, since the code has no console output. The `*Errors.ts` files stay, as tables only, because the test stand-ins word their failures with them.
-- **Reads.** The database client's own read retries are off: a read is tried once more after a second, and only when no answer came. Nothing waits for the network, so nothing is sent later without the person knowing. Each signed-in person has their own store of loaded data, dropped on sign-out. A query is a plain `{ queryKey, queryFn }` with a named type (`shared/types/query.ts`). The administrator flag is read once per person and its read names nobody; `isAdmin` stayed in the catalogue's data types until part 6zk (below) read the flag beside the data. A hidden screen reads nothing.
-- **Catalogue saves.** Every catalogue save, removal and import marks the whole catalogue out of date and keeps its form busy until the parts on screen were read again; when that read fails the form says "Saved successfully, but refresh failed". An open bed editor follows a catalogue edit by itself, so "Refresh area references" is gone. The Stage 2 choice that the administrator check runs each time the catalogue opens ended here.
-- **`useSave`.** It answers "saved", "failed" or "busy" and never rejects; a press made while a save runs gets "busy". It has no conflict flag: a screen asks the failure's kind. It keeps a save's request ids with the person's store, under the save's name and its key (the arguments unless the caller names one), until that save succeeds or the server refuses it, so a form closed after a lost answer and filled in again sends the same request (part 6f).
-- **The `records` area.** `taskRepository.ts` moved but was not merged into `activityRepository.ts`: the merged file would pass 300 lines. The files and functions took their Stage 7 names with the move.
-- **The session.** The menu offers Account to a signed-in person who is past the forced password change. The workspace and the garden editor keep the person's id (`userId`) in place of the user they carried.
-- **Kit.** A field is a `div` around its label, so the hint and the error stay out of the control's name; every field is 48 px high and a bare `Select` 44. A busy button says its label through a hidden live region, and the Undo message is a polite live region, because a page has one status. `Button` has a fourth look, `quiet`. `DateField` trusts the browser to say when the text is a full day. The Sheet asks about the forms inside its dialog and not about a form under it; a form's own Cancel closes without asking.
-- **Confirmations.** The action comes first and the way back last. Delete garden and Leave garden are pop-ups over the settings, on a phone too; after a conflict, Reload takes the place of the Delete button. Deleting a note asks in a pop-up over the list. Resetting or disabling the calendar feed asks in a pop-up over its sheet. The catalogue import stays open and busy until the catalogue was read again.
-- **Garden settings on a phone.** Rename garden and Garden location ask before their sheet closes with changes. Garden size does not (it changes the draft, which Undo restores), and neither does the email typed in Share garden.
-- **Addresses.** `/`, `/g/<garden>` (with `/seedbed`), `/g/<garden>/drafts`, `/g/<garden>/drafts/<draft>`, `/g/<garden>/calendar`, `/catalogue`, and `/password`, kept for Stage 9. The garden list has no address, and neither have the open bed, the selection, a dialog, the day shown in Actual state, the catalogue's section or a draft's seedbed. The host answers every app path with `index.html`.
-- **Back.** Going to the catalogue or a calendar adds a history entry; inside a garden a change of page or draft replaces the address, so Back does not step through a garden's pages. Back and Forward never change the open garden, and choosing or creating a garden replaces the address: leaving a garden needs the checks its list runs first (the owner accepted this on 17 December, until Stage 6). When Back would leave a form with changes the leave prompt opens; Stay keeps the text, the address and the Forward entries. An address that names a garden the person cannot open, or a page that does not exist, says so and offers the garden list; "Discard changes and reload gardens" after access was removed now ends there too. A draft that is closed or gone opens the list of drafts with a line saying which.
-- **What the tab remembers.** Session storage keeps one key, the garden the tab had open, and a sign-out removes it and puts the address back to `/`. On a phone, a reload on the garden map returns to the recap, which has no address.
-
-The review of the stage (17 December) found 26 problems, each confirmed by a second reader; the first was also seen in a real browser. None lost saved data. Three wrong statements in the guides were corrected with this section. The other problems were fixed on the branch `stage/5-review-fixes`, each from a failing test, apart from one that needs a screen reader (Stage 8, "Checks in a browser, on a phone and with a screen reader"). Choices made on the way, which stay:
-
-- **A sheet closes with its screen.** A screen that is left (by Back, or after "Discard and leave") closes the sheets open on it, so a modal dialog never stays open inside a hidden screen; the catalogue now says when it is shown, as the gardens screen did. Back with a clean sheet open is still a Back: the sheet does not take it for itself.
-- **The address store finishes its own moves.** A move asked for while the store's own Back is on its way is made once that Back has arrived. A move from an entry without an address of its own (a phone note) takes that entry's place, so one Back leads past both.
-- **Planning from the calendar goes on in the garden.** Planning, copying or correcting from the calendar shows the garden's pages: Back when they are the entry before the calendar, otherwise they take the calendar's entry, so Back from them leads where Back from the calendar did.
-- **Refresh catalogue** says "Refreshing catalogue…" while it reads and, when a read fails, why, under the button; the section keeps its list. The catalogue's reload reads the administrator flag first, so a Refresh or a save asks for it once; since part 6zk (below) it reads the flag beside the data, and a failed check fails no reload.
-- **The garden's history** was read again by the store, not by each reader, when its revision changed; since part 6g there is no revision: the workspace marks it when the events it shows change, and the store keeps the mark.
-- **A refused form** focuses the first field the app marked, whose error is told; only without one, the first field the browser would refuse. `step` stays on the garden's size, whose hint says it snaps to 5 cm.
-- **The checks** now see the database helpers outside the repositories, a reload setting on a query written as a plain object, a key handed to `marks` or to the store, `document.location` before a browser member and `document.URL` (a garden document's `location` stays the app's own word), a status or alert on any element, a guard set back in `.finally()`, an opt-out with a comment after it, `React.Dispatch` and a function of the setter's shape, a setter handed out through a variable or a private hook, and a component in `memo`, `forwardRef` or `FC<Props>`. A test through `App` shows that each person gets a store of loaded data of their own. The kit lists took today's files: 55 with a status or alert of their own, 29 with a guard written by hand. Nothing new reached the lint baseline.
-
-What is left:
-
-- **Back and the open garden.** Part 6k (below) made Back and Forward switch gardens: choosing a garden while one is open adds an entry, and an entry of another garden opens that garden after the open garden's checks. What is left: Back on a garden's first page leaves Myco even when the person came from the garden list; Back does not step through the pages of a garden (they replace, the rule of this stage); the garden list stays open over the garden a Back opens; from the catalogue, Back to another garden's entry shows the open garden again in the catalogue's entry, so that garden then holds two entries; and the list is reopened by one remembered value, which misses one path (catalogue, menu Gardens, Back, Back leaves the list closed). Where: `src/app/shell/useWorkspaceDestination.ts`, `src/features/garden-workspace/hooks/useWorkspaceDisplay.ts`. Action: with the workspace model of Stage 6 (step 14), put the garden list in the address, so Back closes it and Back from a garden's first page returns to it. First test: Back from a garden opened from the list shows the list. Size: S.
-- **`userId` still travels through hook inputs.** The session made the user readable anywhere; since part 6h no component takes it as a prop, but the id still travels through hook inputs and state (the planner's hooks, the workspace's state, the gardens store): 24 files name it (79 before the stage). Action: each Stage 6 rebuild drops its own. Size: with the rebuilds.
-- **A disabled text field looks like an enabled one.** Dimming it would dim what a catalogue reader must read. Action: decide with the read-only catalogue items of Stage 8. Size: S.
-- **Not measured.** The time of the first test run after a clean install on the 4-core CI runner (25 s here, 20 to 22 s with the cache); the planner and the canvas in a real browser before and after the compiler. Action: read the CI log of the first pull request; profile after the Stage 6 rebuilds. Size: S.
-
-## Stage 6. Rebuild
-
-With the checks, the error type, the queries, the `records` area and the kit in place, the screens can change shape. Five screens (the workspace, the planner, Actual state, the garden editor and the bed editor) hand one wide value to every part, and hooks that own no state set the state of other hooks; most confirmed bugs in them come from a move that forgets one setter. This stage rebuilds them around reducers with named actions, one screen at a time behind the existing UI tests, then builds the domain cores and the smaller deep modules, removes the repeated code and finishes the moves that untie the nine-area circle. When it is done, no screen value carries setters, the `knot` list in `tests/architecture/layers.test.mjs` is empty, every count of the Stage 5 checks is zero and the lint baseline is gone.
-
-The Stage 2 fixes in these screens stay, and their tests guard the rebuild.
-
-### Order of the work
-
-| # | Step | Size | Why at this point |
+| Point | Today | What to do | Size |
 | --- | --- | --- | --- |
-| 1 | Done (part 6a, below): the kit's link-style button and list row, then the small shared helpers: `formatDay` and `addDays`, area names and keys, crop and picker keys, `useMediaQuery`, `useToday` | S each | Every rebuild below uses them. |
-| 2 | Done (part 6c, below): one typed catalogue model, with one calendar lookup | L | Right after the catalogue queries of Stage 5; advice, planning and the crop editor read it. |
-| 3 | Done (part 6d, below): move M2, the garden settings panel and the editor header types out of the workspace | M | The workspace and the garden editor are then rebuilt in the right areas. |
-| 4 | Workspace: navigation model (part 6d, below), data queries (part 6e, below), saves (part 6f, below), drafts (part 6g, below), the Actual state and phone screens (part 6h, below), the other screens (part 6i, below) the header (part 6j, below) and Back between gardens (part 6k, below) done | S | The widest value (185 members, 40 of them setters, on 16 December) and the most bugs. |
-| 5 | Done (part 6l, below): move M3, the timeline dialog handed to the planner | S | The workspace now passes it down; the planner no longer imports Actual state. |
-| 6 | Done: planner: request runner (part 6l, below), `planView` (part 6m, below), the plan reducer (part 6n, below), the screen's values (part 6o, below) and the rows saved with the draft (part 6p, below) | M + L (2 to 3 days) + L (3 to 4 days) | The second widest value; needs the Stage 4 planner rows table. |
-| 7 | Done (part 6p, below): move M4, the draft history button into the layout editor | S | Takes `drafts` and `actual-state` out of the circle. |
-| 8 | Done: Actual state: one page hook with a panel reducer (part 6q, below), then one read-only inspection body (part 6r, below) | M | Uses the camera only through its current hook until step 9. |
-| 9 | Done: move M6 (part 6r, below) and the camera handle (part 6s, below): a leaf area `canvas` | M | The garden and bed editors are rebuilt on it next. |
-| 10 | Done: garden editor: the document session (part 6t, below, which took over the Stage 2 "can edit" value), then the view reducer (part 6u, below) | M + M (about 2 days) | The bed editor saves through the session. |
-| 11 | Done: one geometry module (part 6v, below), no mulch plan format (part 6w, below), then the plan preview `previewPlan` (part 6x, below) | L + M + M | The bed editor's new hook reads one preview. |
-| 12 | Done: bed editor: the advice parts' narrow value (move M5) and crops picked as crops (part 6y, below), then the side panel and the editing core as reducers (part 6z, below), one page hook that saves in its handlers (part 6za, below) and each part its slice (part 6zb, below) | L (2 to 3 days) | Last of the five. |
-| 13 | Done (part 6zc, below): moves M7, M8, M9; the `knot` list gone and every allowed pair with its reason | S each | Small moves pay off only now. |
-| 14 | Done: data modules: the small ones (part 6zd, below): gardens, notes, the composters' types and the calendar feed; the records and work modules (part 6ze, below); the other loads onto queries (part 6zf, below); the catalogue forms (part 6zg, below); the crop save, with the crop editor (part 6zh, below) | L | The screens above already read through queries; this merges the repositories behind them. |
-| 15 | Done: other deep modules: crop editor (part 6zh below), catalogue form (part 6zg below), the shared reference editor and the growing calendar (part 6zi below), work calendar and crop ideas (part 6zj below), one filter sheet's draft (part 6zl below) | L, L, M, M, M | Independent of each other; each behind its own UI tests. |
-| 16 | Done: the catalogue lists (part 6zk, below); the screen rows (part 6zl, below); the messages, small files, account rows and workspace values (part 6zl-2, below); the planner and domain logic rows (part 6zl-3, below); the status tables wait for Stage 7's names | S to M each | Many fall inside a step above; the rest are local. |
-| 17 | Done (part 6zm, below): hand-written memos, and the lint baseline down to the two budget rules the five screens' rebuilds take ("The two lint budgets", below) | M | Last: the compiler has been on since Stage 5. |
+| The words of a refused password | Someone who signs in with a temporary password and leaves the page open for more than 24 hours is told "Something went wrong. Try again." Signing out and in again works. | Say to sign in again. The refusal comes from `changePassword` in `src/features/account/api/authRepository.ts`. | S |
+| A composter's record after a correction | "Composter added · Bin", 50 cm, stays so when a correction of the record makes the bin 60 cm or takes it away, if its title and notes are left alone. | Work the change out again from the corrected layout, unless someone wrote words of their own: `save_garden_record` and `composter_change` in `db/migrations/202612130011_records.sql`. Before the new production exists this is an edit of the baseline, afterwards a migration. | S |
+| A new bed or garden that was rounded | The form says beforehand that sizes snap to 5 cm, and closes without saying which it rounded. | Say it where the new bed or garden is shown, with the words the size forms have: `BedForm.tsx`, `GardenCreateForm.tsx`. | S |
+| Back to the garden list | On a computer, Back from the first page of a garden leaves Myco even when the person came from the list. The list stays open over a garden that Back opens, and one path leaves it closed. | Give the list an address: `src/app/shell/useWorkspaceDestination.ts`. First test: Back from a garden opened from the list shows the list. | S to M |
+| Icon buttons on touch | The buttons beside a drawing show their name on hover or focus, which touch never does. | Show the name while a button is held: `src/features/canvas/components/CanvasControl.tsx`. | S |
 
-### Part 6a, done: the kit's two parts and the small shared helpers
+What only a real phone can show, and nobody has looked at yet: **Take photo**,
+the swipe from the edge that goes back, and VoiceOver on a drawing (one element
+to it, so a swipe does not reach the beds), on the questions, on "Note saved"
+and on the inside of the planner's summaries.
 
-Step 1 of the table, on the branch `stage/6a-kit-and-helpers` (17 December), each new behaviour and each new check from a failing test. What it built, and where it is described:
+## Ideas
 
-| Built | Described in |
-| --- | --- |
-| `Button` with its looks in one table and a fifth look, `link`; `ListRow`; the garden rows, the catalogue's section links, the guide's topics and "Select all activity types" drawn with them; the menu button and the theme chip named as the two buttons that keep their own | [React](code-style.md#react) |
-| Every day helper in `shared/units/days.ts`: one `formatDay` and `formatDayRange` for the eleven formatters, one `addDays` for three ways to add days, `FIRST_DAY` | [Values](code-style.md#values) |
-| One clock, `useToday()`, for the planner, the calendars, the suggestions and the month grid; `useMediaQuery` behind the phone and wide layout hooks | [State](code-style.md#state) |
-| An unplanted area called by its saved name in one place; `areaNoteTarget`; one function for each key that names a thing by text (`plantSelectionKey`, `pickerKey` and `parsePickerKey`, `targetKey` and `parseTargetKey`, `areaKey`) and one `AreaScope` | [Values](code-style.md#values), [Areas](areas.md) |
+Small additions to the product, not faults.
 
-Choices made on the way, which stay:
-
-- **The link look.** Underlined, in the colour of the text around it, 14 px, 44 px tall, as wide as its text; its focus outline is drawn inside, so a link at the edge of a scrolling list keeps it. The open page is filled and bold through `aria-current="page"`. The guide's topics keep their tighter lines and fill their column. "Select all activity types" dims while the feed is being saved, as every kit button does.
-- **Days.** The helpers are in `shared`, not in `domain/calendar` as this file said: the shared clock reads them, and `shared` imports no domain file. `shiftDay` is `addDays`, which answers `null` outside the years 1 to 9999 for every caller. `shiftYears` moves 29 February to 1 March in a year without one. Text that is not a day is written as it is, everywhere. No day changed its look: each place asks the style it had.
-- **The clock** keeps no day of its own: it tells its readers to ask again at midnight, once a minute, on window focus and when the page is shown. The minute is for a computer that slept through midnight and woke without telling the page; the calendars and the workspace asked every 30 seconds before. The month grid's today mark now moves at midnight (it stayed on yesterday before).
-- **An unplanted area's name** shows on every screen, the bed editor included. The app saves an empty name, so only older or imported data has one. A note's area keeps its name in memory beside the label; the saved note still holds the label only.
-- **The target kind stayed `plant`** until Stage 7, which renamed it with the stored keys. The database orders companion rules by the word, so a pair with a crop now names it first.
-- **Keys.** The crop colour key keeps its text, so no crop changed colour. `positionScopeKey` is gone for `areaKey`.
-
-The review of the part (17 December; five readers, each finding checked by a second reader) found ten problems. None changes saved data, and none is a wrong result on a screen that the part caused. Five were wrong statements in the guides, corrected with this section (who still reads today while rendering, what the keys rule covers, where an unplanted area's name shows, what the media-query store shares, who reads the day helpers); the two forms and the drawn lists they brought up are rows of "Smaller repeated code" below. The other five were fixed on the branch `stage/6a-review-fixes`, the two that change what the app does each from a failing test: the crop colour key is built once again; a comment is back on its function; the link's look is measured in a browser (`tests/browser/smoke.spec.mjs`) in place of a test of class names, and the day formatter's test runs in a time zone behind UTC and in one ahead of it; the parts that ask one media query share one listener; and the clock looks again once a minute. Two forms the review named beside these read the clock too: the seedbed's loss form kept the latest day of the moment its sheet opened, so a form open through midnight refused the new day (fixed from a failing test); the note form was already drawn again with the workspace, and now does not depend on it.
-
-### Part 6b, done: the kit's parts take plain values
-
-On the branch `stage/6b-kit-props` (17 December), each new behaviour from a failing test. It brought the counts of the table in "What each check still finds" down: props packed into an object 220 to 143, components over eight props 24 to 23, casts 98 to 74, `!` 51 to 49, 14 px fields 2 to none, functions the compiler leaves out 43 to 41, hooks that hand out a setter 45 to 44. What it built, and where it is described:
-
-| Built | Described in |
-| --- | --- |
-| `PageHeader` as a frame that takes a `BackButton` and the actions, with a `PageTitle` inside; `Sheet` with eight plain values, its tools as a `SheetTools` inside it, and the menu's entry named by the screen in `SheetPanelScope`; `EditorSidebar` with plain values and one `header` slot (`SidebarSubtitle` or controls), `SidebarPanel` for the panel that stays a panel on a phone; `WorkMonthGrid` as a frame with `MonthSteps` or `RecordSteps`, `MonthDays` and the legend inside | [React](code-style.md#react), [State](code-style.md#state), [Layers](architecture.md) |
-| `Select` and `SelectField` hand out a value of their list (`values`, `onChoose`); `isOneOf`; 17 selects and 5 value-list casts moved; a style object sets a CSS variable without a cast | [React](code-style.md#react) |
-| `scrollPanelTop(element)`, in place of the ref the sheet and the sidebar handed out | [React](code-style.md#react) |
-| The two 14 px fields (the date of Actual state's calendar, the work note of a record) take the kit's look; the guide search hands out no refs and no setter; three providers build their value before the JSX | [React](code-style.md#react) |
-
-Choices made on the way, which stay:
-
-- **Nothing a person sees moved**, except the two fields, which are 16 px now. The markup of the header, the sheet and the month grid, recorded in 24 shapes on a phone and on a wide window, is the same as before but for two marks that cannot be seen (one on a sidebar's scrolling part, one wrapper around the garden settings' forms). The sidebar, whose markup changed, was drawn in a browser in 16 shapes before and after, at three wide and two phone widths: 78 of the 80 pictures are the same to the pixel, and the other two are a settings sidebar on a phone, which the app never draws.
-- **Three options went.** The header's switch that turned it off had no caller; the sheet's "call this in place of `onClose` when left" had one caller, which passed `onClose`; the month grid's "hide Today" is now a header without an action for Today.
-- **A sidebar is there while it is drawn**, and is always a page on a phone. The bed inspector hides itself on a wide window with a wrapper that adds no box; a composter read by someone who may not edit it uses the panel part.
-- **The sidebar's header** is a row that wraps: a subtitle takes the line under the title, controls stay beside it. On a phone the one slot sits in the sheet's row of tools, so the subtitle is above the panel's content, not first inside it.
-- **The month grid's frame shares four values** (the month, the first day allowed, off, compact) with the parts inside it through a context only they read. A day's extra content stays a value of its own on the days: with it every day keeps room for content, also a day that has none.
-- **The menu's entry is not reset inside a sheet.** A sheet opened from inside Help or Account would still mark that entry; there is none today.
-- **The value lists** the selects read (`areaKinds`, `areaPurposes`, `rowDirections`, `rowPatternKinds`, `mulchEstimateModes`, `weightUnits`, `catalogueSectionIds`) hold the same values the database checks. Nothing saved was renamed.
-
-The review of the part (17 December; four readers, each finding checked by a second reader) found twelve problems. None changes saved data, and none can be seen by a person today. Five were statements in the guides or in this file that the part made wrong, corrected with this section: the counts of the table above; what `scrollPanelTop` finds (not a sheet drawn as a panel); that the bed inspector stays drawn while closed; three items of this file that named the sheet's old options and the 14 px fields; and the places of ten items whose code moved to `SidebarPanel.tsx` and `MonthDays.tsx`. The other seven were fixed on the branch `stage/6b-review-fixes` (17 December), each new check from a failing test:
-
-- **A select takes its values and their handler, both or neither** (`src/shared/ui/choice.ts`), and two refused lines in `tests/ui/shared/fields-types.tsx` say so. The props budget now reads props written as alternatives with `|`, counting each name once (`scripts/lint/props-type.mjs`); without that, the three selects were reported as not countable.
-- **The lists of row pattern kinds and composter shapes hold every value and only those.** `everyValue<T>()([…])` (`src/shared/types/everyValue.ts`) is refused by the type checker with a value left out, which its error names, or with one too many; `tests/unit/shared/every-value-types.ts` says so.
-- **A subtitle looks like where it stands**: a panel's header and a sheet's row of tools say where the slot is (`src/shared/ui/headerPlace.ts`), not the width of the window.
-- **Three more selects hand out a value of their list**: the composter's shape, the unit of a compost layer and the green manure profile. The calendar's work filters stay for "Values of a fixed set are typed as plain text" below, whose Stage 6 work types them.
-- **The month grid's day test** checks that a day without content keeps its content block and that the badge is on the decorated day only.
-- **The five behaviours are checked on their screens**: the Help entry on a phone, the legend of the work calendar and of Actual state's, a read-only composter staying a panel on a phone, the calendar panel starting at its top for a form, and Today in the planner's date calendar. Each check fails when the line it guards is removed.
-- **The header of `monthDays.ts`** names the month a step of the grid leads to.
-
-### Part 6c, done: one catalogue model
-
-On the branch `stage/6c-catalogue-model` (17 December), each new behaviour and each new check from a failing test. It brought the counts of the table in "What each check still finds" down: casts 74 to 57, `!` 49 to 48, values only tests import 15 to 14. What it built, and where it is described:
-
-| Built | Described in |
-| --- | --- |
-| Both catalogue reads checked where they are read: one column list per table, each column through the readers of `shared/supabase/rows.ts` (which gain `number`, `boolean` and `nullable`), so a row in a wrong shape fails the read with its column's name; the reference rows typed exactly, under their column names | [Plant catalogues](catalogues.md#database-and-administrators) |
-| Crops, families and varieties read only by the plant catalogue: the reference data is read with it (`plants`, through `useWithPlants`, as the mulch materials are), the two editors whose forms are keyed by column take them from `catalogueColumns.ts`, and a variety carries its photo. A crop's first open asks the server 13 times, not 16 | [Plant catalogues](catalogues.md#database-and-administrators), [Loaded data](architecture.md#loaded-data) |
-| One rule for what a variety inherits: `effectiveCrop` (spacing, border distance, living mulch, moon preference), `effectiveGuidance` typed as `CareValues`, `effectiveDepths`; the care, the calendar and the seedbed figures in `domain/catalogue/cropGuidance.ts` | [Plant catalogues](catalogues.md#crops-cultivars-and-reference-guidance) |
-| One calendar lookup, `cropCalendar`, for the planting window, activity timing, the care references and the growing calendar, whose profile comes from `regionalCalendar` | [Plant catalogues](catalogues.md#calendar-and-location) |
-| An amendment known by its kind and organic cover by its role, never by an English name | [Plant catalogues](catalogues.md#products-and-preparation) |
-
-Choices made on the way, which stay:
-
-- **The reference rows keep the database's names** (question 6c-1): the two editors, the translations and the saves name each field by its column, as the products catalogue does. Crops, families and varieties keep the app's names.
-- **A product category without a kind is never suggested**, whatever its name, and a mulch is organic cover by its role, `compost` or `green_manure_cuttings` (question 6c-2). The catalogue seed of the database tests stays an old export, named in English only, which the conversion test reads as such.
-- **The shared editor lists crops by name** (question 6c-3), as the plant list does, not in the order they were added. The crop editor's companion and rotation lists show a crop's varieties together, by crop and then variety name.
-- **The crop editor opens a crop from the Crops list's own copy of the plants**, not from a read of its own. A crop another administrator removed after the list loaded used to show "no longer available" on the first open of the session, which read the crops again; it now opens, as every later open already did, and its save is refused as changed. The catalogue is trusted for an hour; once a screen reads the plants again, the editor says the crop is gone.
-- **The care guidance's `irrigation_l_m2_per_watering` is not read**: nothing in the app uses it, and a save sends only the form's fields.
-- **A yes-or-no care value is still compared with `true`**, which tells yes from unknown.
-
-The review of the part (17 December; four readers, each finding checked by a second reader) found seven problems, all confirmed. None changes saved data. Four were statements in the guides or in this file that the part made wrong, corrected with this section: which reads are checked column by column (not yet the products and the translations); which readers find a crop's months through `cropCalendar` (not the crop editor's calendar rows, nor the growing calendar's entry item); that crops, families and varieties are asked for once also after a save; and that the crop editor opens a crop from the list's own read. The other three were fixed on the same branch (18 December, the owner's choice), each code fix from a failing test:
-
-- **No query keeps a copy of the plants.** The reference data took the plant catalogue from the plants query and kept it for an hour, so after the plants were read again the crop editor could call a crop the list shows gone, the growing calendar's Refresh did not read the crops and varieties, and a save could ask for the plants twice. The mulch materials had done the same since before the part. Both now keep their own rows only, and a screen puts them together with the plants query's copy as it reads them (`useWithPlants`; `fetchWithPlants` for the harvest calendar). Four tests say so: the editor opens a crop read since, the Refresh shows a new variety, the mulch materials offer a living crop read since, and a save reads the plants once whatever came first.
-- **The crop editor's companion and rotation lists show a crop's varieties together**, by their label, which starts with the crop's name; question 6c-3 named only the order of crops.
-- **Two comments** say what the code does: the header of `catalogueColumns.ts` and the catalogue reads test.
-
-### Part 6d, done: the workspace's navigation in one model
-
-On the branch `stage/6d-workspace-navigation` (18 December), each new behaviour and each new check from a failing test. It brought the counts down: the `knot` list 9 to 8 areas and the allowed pairs 29 to 20 (move M2); raw setters on `workspaceTypes.ts` 40 to 26 and on `gardenEditor.ts` 2 to 1; four entries and one name off the setter hooks list; component imports 25 to 24. What it built, and where it is described:
-
-| Built | Described in |
-| --- | --- |
-| Move M2: the garden settings (`GardenSettingsPanel`, its menu, section and name form, their types) in `layout-editor/garden`, with the editor header types in `layout-editor/garden/types/editorHeader.ts`; `garden-workspace` is off the `knot` list | [Follow the code](architecture.md#follow-the-code) |
-| The settings save held by the screen that draws the panel: Actual state, the garden editor of a draft and the phone recap each call `useSettingsSave` and hand it to the panel, so a rename or a delete holds that screen back; the panel reads the signed-in person | [Follow the code](architecture.md#follow-the-code) |
-| Where the workspace stands as one model: a reducer of 37 named events (`utils/workspaceModel.ts`) in place of three hooks of setters and a ref, with what each screen shows (`shown`), the address (`addressOf`) and the starting view from an address (`startingView`); unit tests in `tests/unit/garden-workspace/` | [Follow the code](architecture.md#follow-the-code), [Addresses](architecture.md#addresses), [Verify changes](architecture.md#verify-changes) |
-| One table of what a move does before it goes (`leaveSteps`: the forms' prompt, the dialog, the correction, the open draft's save) and one runner (`leave`) for the page change, Back to the phone recap, the garden list, the menu's Calendar, a new draft or correction, the correction editor's Cancel and the browser's move to the calendar | [Follow the code](architecture.md#follow-the-code), [Addresses](architecture.md#addresses) |
-| The browser's Back and Forward tell the leave check where they go, and a screen can add its own check (`useWorkspaceLeaveCheck`); until a held move let through arrives, an address that replaces the current one goes on the entry it leaves | [Addresses](architecture.md#addresses) |
-
-Choices made on the way, which stay:
-
-- **A feature's pure module is tested in `tests/unit/<feature>/`** (question 6d-1), as the domain's are.
-- **Every way from the garden to its calendar asks first during a changed correction** (question 6d-2): the menu's Calendar did; the browser's Forward to a calendar entry now does too, and Keep editing stays on the correction and its address. From the catalogue neither asks (see the review's fixes below).
-- **The screens read the same names as before**, from the model; they move to `{ model, shown, commands }` with the workspace's later steps.
-- **Choosing a draft always clears a stale missing-bed message**, and the moves that wait for an answer read the model when the answer comes, not as it was at the click.
-
-The review of the part (18 December; four readers, each finding checked by a second reader) found four problems, all confirmed, and stale lines in this file, corrected with this section. One was a sentence of the part's guide that said the opposite of the code: an address replaced while a held move is on its way goes on the entry the move leaves. The other three were fixed on the same branch (18 December, the owner's choice), each from a failing test:
-
-- **The browser's move to the calendar closes the correction's dialog with the correction.** With "Save correction" open, the browser's Forward to the calendar gave up the correction but left its dialog over the calendar, and that dialog's Save then saved nothing. The `browserCalendar` row of `leaveSteps` now closes the dialog, as the menu's row does.
-- **A screen kept mounted behind another adds no leave check.** Under the catalogue the workspace stays mounted, and its correction check held a Back or Forward to the garden's calendar while the question it opened was in the hidden screen and closed at once, so the move never came. From the catalogue the browser's move now opens the calendar over the correction, as the menu's Calendar does there; neither asks, as before the part, since the question would first have to show the garden.
-- **A settings failure that comes after its panel closed is not kept.** Actual state closes its panels when the inspection changes, also while a rename saves; the failure that came after showed on the next opening of Garden settings.
-
-### Part 6e, done: the workspace's data through queries
-
-On the branch `stage/6e-workspace-queries` (18 December), each new behaviour and each new check from a failing test. It brought the counts down: raw setters on `workspaceTypes.ts` 26 to 14 (setter members 71 to 59); two entries and one name off the setter hooks list (40 to 38); functions the compiler leaves out 41 to 40. What it built, and where it is described:
-
-| Built | Described in |
-| --- | --- |
-| The workspace's work, seedbed and garden as last recorded as three queries of the store (`workQuery` and `latestRecordQuery` in `records/api/queries.ts`, `seedbedQuery` in `seedbed/api/queries.ts`), read by `useWorkspaceData` while the workspace is shown; the saves put what they answered in the work's copy through five named updates (`tasksSaved`, `taskChanged`, `taskRemoved`, `eventSaved`, `eventRemoved`), and the settings dialog through `settingsSaved` | [Loaded data](architecture.md#loaded-data), [Follow the code](architecture.md#follow-the-code) |
-| `refresh(mode)` with `keepDay`, `readDayAgain` and `todaysGarden` at the 13 call sites, and the first load; `refreshing` belongs to the refresh hook, which the compiler now compiles | [Loaded data](architecture.md#loaded-data) |
-| A read on window focus, or when the workspace is shown again, once the data is a minute old; the inspected day follows it quietly, and the work shows with it; a record shown in place of an older one keeps its scene (`keptStateKey`) | [Loaded data](architecture.md#loaded-data) |
-| A garden chosen again, from the list or by Reload after a conflict, drops what the store kept of it (`gardenKey`) | [Loaded data](architecture.md#loaded-data) |
-
-Choices made on the way, which stay:
-
-- **The day follows a read on focus quietly** (question 6e-1): no loading message, the record buttons stay, Refresh stays clickable, a click or a save meanwhile wins, and a failure shows nothing; the next focus, or a Refresh, reads again. A read the store makes on its own reaches the screen only once the day has been read for it, so the calendar, the recap and the day move in one step. A click, a save or a refresh meanwhile shows what it reads, and the work held follows once it ends; after a failure the work stays as it was, and the next read of the work tries again.
-- **The full calendar keeps its own read** (question 6e-2) until part 6zj rebuilds it with its view of several gardens.
-- **A record read as its day follows a newer one** (`latestOfDay`) and keeps its selection and panels while that record keeps its version; the plant picks and an open outcome form start afresh on it, as on any new record. A record opened from the calendar, or a task, is read again as itself, and completed work as its task.
-- **A failure the workspace asked for shows until a read answers**, also with data on screen, and follows the language; one the store made on its own shows only when there is nothing to show.
-- **Fewer reads of the recorded garden**: a settings save and a switch between phone and desktop no longer read it again. Each mount of the workspace still reads every copy, joining a read the store has started.
-- **A Refresh reads a record shown as its day again as itself**, as before the part, also when its day has a newer record by then; only the error banner's Refresh on the current layout, Reload plant positions, the composters' Refresh and a quiet follow show today's newer one (`todaysGarden`).
-- **The draft list** is still read with each refresh, not on focus (done in part 6g); **the inspected day's read** is one runner since part 6h (`useDayRead`).
-
-The review of the part (18 December; four readers, each finding checked by a second reader) found twelve problems, ten in the code and two in its tests, all confirmed, and stale lines in this file, corrected with this section. One sentence of the part's guide was wrong: no refresh follows an unplan (`taskRemoved`); it is corrected, as are two comments that named options gone. The twelve were fixed on the same branch (18 December, the owner's choice), each code fix from a failing test in `tests/ui/garden-workspace/workspace-reads.test.mjs`:
-
-- **A garden opening shows its loading message until its day is drawn.** The work reaches the screen with the read of the day, the first time too; before the fix, "No completed garden state" showed between the work's answer and the seedbed's.
-- **Each mount reads the garden's copies again**, joining a read the store has started, so "Discard changes and reload gardens" reads the work, the seedbed and the recorded garden, as before the part.
-- **A failure keeps the moment it failed**, so a read that answered after it hides it, also while the other read is still out.
-- **After a failed first load, a read on focus draws the day**: a refresh that read no work leaves the newer work to follow.
-- **Only a record read as its day follows a newer one.** A record opened from the calendar stays itself, so Delete history record deletes the record opened.
-- **Newer work stays held until its day has followed it.** A failed follow leaves the day and the work as they were, with the record buttons, and tries again on the next read of the work; a click on a day, a refresh or another inspection meanwhile is followed once it ends, so the day does not stay one record behind. The follow reads the newer record and fails with it, so its quiet failure shows nothing.
-- **A followed record keeps the scene, not the picks.** The plant picks and the outcome form start afresh on the newer record, which they are saved on; the scene's key goes with a new version of the record shown, so a correction made elsewhere and a Refresh start the scene afresh.
-- **Two guards check what their names say**: the calendar's Refresh by a correction made elsewhere, which only a read of the day's record again shows; the quiet follow by the calendar's version card, which says when a read of the day runs. Each fails when the line it guards is changed.
-
-### Part 6f, done: the workspace's saves through `useSave`
-
-On the branch `stage/6f-workspace-saves` (18 December), each new behaviour and each new check from a failing test. It brought the counts down: save guards written by hand 29 to 26; functions the compiler leaves out 40 to 36; raw setters on `workspaceTypes.ts` 14 to 13, and one setter name fewer on the setter hooks list; lint `no-non-null-assertion` 48 to 47. What it built, and where it is described:
-
-| Built | Described in |
-| --- | --- |
-| `useSave` keeps a save's request ids with the person's store, under the save's name and its key, while the save may have been written (until it succeeds, or the server refuses it); every save names itself, and a save can ask for a number of ids that depends on what it sends | [State](code-style.md#state), [Loaded data](architecture.md#loaded-data) |
-| The workspace's changes (the dialogs on drafts and records, a plant outcome, the composters, a seedbed loss and the steps) go one at a time through one `useSave` (`useWorkspaceRequests.ts`), each keyed by what it sends; its shared failure is a `DataError`, worded where it shows; the draft save has a `useSave` of its own, as the editor's queue already serialises it | [State](code-style.md#state), [Follow the code](architecture.md#follow-the-code) |
-| A seedbed loss, a note and a fill level keep their ids through `useSave`: a form closed after a lost answer and filled in again sends the same request, a note's photo under the same path, so the row is written once | [State](code-style.md#state) |
-
-Choices made on the way, which stay:
-
-- **The dialogs' saves join the one change at a time** (question 6f-1): while a dialog saves, the record buttons behind it grey, and a dialog sent while a composter drag saves says "Another change is still being saved".
-- **A note keeps its id across its own form's edits** (question 6f-2): written again in a new form with the same words, it is the same note; edited in the same form after a lost answer, it is sent as a new request for the same note, which the database refuses as changed rather than writing a second one. Once the form has saved, the words it sent before are a new note's again.
-- **The fill level** (question 6f-3): only its save moved; its readings stay loaded by the hook until Actual state's rebuild, so `useFillReadings` stays on the hand guards and the opt-outs. Stage 5's claim that it could write twice was half right: a form opened again reads the readings again, so the person sees the first one before saving another; the save now keeps its id while the form shows the same reading.
-- **A save reads again with `refresh(mode)`** (question 6f-4), as before, not with marks, which would read the same queries twice.
-- **The history's `revision` text and the records workaround** go to part 6g (question 6f-5), where the draft history joins the records query (done there; the revision stays for the upcoming work's own read).
-- **A key names what the save sends**: the target's id and version and the details, and the document where one is sent (a copy, a rename, a correction, the draft save), because the database refuses an id sent again with other content. Before the part a dialog's key was the JSON of the whole action, whose work items the dialog makes afresh each time it opens, so a correction whose answer was lost, sent again after its dialog was closed and opened again, took a new id and was refused as changed. A guard found it; it is fixed, as are a copy, a rename and a draft recorded.
-- **The stand-ins** of the UI tests learned the lost answer (`losing(request)`) and the replay of a known request id, as the database does, for six saves; the note's and the correction's ask what the database asks (`replayed`: the row's last request, with the same content).
-- **A note's photo keeps its path** (F6 changed by the review): the photo is staged under an id kept with the note's, so the same file written again after a lost answer is the same request; an edit after a lost answer stages it again under a new id, so at most one file goes unused.
-
-The review of the part (18 December; four readers, each finding checked by a second reader) found seven problems, all confirmed, which came to five fixes, made on the same branch, each code fix from a failing test:
-
-- **A refusal drops its ids.** Kept until a success, a request's ids outlived a refusal, which wrote nothing and can never be replayed: a copy whose answer was lost, its draft edited since, was refused as changed on every later copy with the same name until a reload. Now only a save that may have been written keeps them (`mayHaveWritten`: no answer, or a gateway's answer with no code).
-- **A note with a photo is replayed.** The key named the chosen file, but each form staged it at a new random path, which the database hashes, so a note written again after a lost answer was refused as a request already used, in that form for good.
-- **A note form frees words it no longer owns.** It pinned its note id on every send, so words whose first send never arrived, followed by an edit that saved, kept the saved note's id: a new note with those words was refused as changed. It now pins only after a lost answer and forgets what it sent before once it saves (`forget(input)` on `useSave`).
-- **Two stand-ins were kinder than the database**: the correction's replayed a refused attempt as a success, the note's replayed by id whatever it carried; and the transplant revision spent a lost answer meant for work done.
-- **A line reference** of the workspace item named a line that had moved.
-
-### Part 6g, done: the workspace's drafts through a query
-
-On the branch `stage/6g-workspace-drafts` (18 December), each new behaviour and each new check from a failing test. It brought the counts down: raw setters on `workspaceTypes.ts` 13 to 6, and two hooks fewer on the setter hooks list (`useDraftList`, `useDraftSelection`); components over the props budget 23 to 22 (lint 279 warnings to 278). What it built, and where it is described:
-
-| Built | Described in |
-| --- | --- |
-| The garden's drafts are a query (`draftsQuery`), read while the workspace is shown, on focus once a minute old and with each refresh; a save, a rename, a copy, a close and a removal put what they answered in its copy (`draftListed`, `draftUnlisted`); its failure is a `DataError`, worded where it shows; the draft the tab or the address names opens on the list's first answer, whoever read it | [Loaded data](architecture.md#loaded-data) |
-| The open draft is held once, as opened and as last saved, with `draftOpened`, `openDraftSaved`, `openDraftGone` (the removal, the close in the list, the reload that finds it closed) and `bedOpened`; a ref only for the reads after an `await` | [Loaded data](architecture.md#loaded-data) |
-| The garden's history is marked by the workspace when the events it shows change, and the draft editor's History panel reads it with the advice and the amendments, itself, while it is open and its editor shows; `useGardenRecords` takes no revision, only when the reader's records were last marked | [Loaded data](architecture.md#loaded-data) |
-| One picker: `DraftPicker` calls its view hook and shows the choices, and `GardenDraftPage` takes whether the picker or a correction shows, and the picker as children | [Follow the code](architecture.md#follow-the-code) |
-
-Choices made on the way, which stay:
-
-- **A read of the list the store makes on its own** (question 6g-1) is as the work's: quiet, the list stays, and a failure shows only with nothing to show.
-- **A draft closed or removed in another tab** (question 6g-2) shows so in the list after a focus; the editor stays open until its next save, which is refused as closed, as before, so a read on focus never takes the editor away mid-edit.
-- **The history is marked by the events shown** (question 6g-3, changed twice): `eventSaved`, `eventRemoved`, and any read whose work shows other events (ids, versions and deletions compared with those last marked for), a refresh or the store's own read on a focus once the day has followed it (`showStoredWork`). The upcoming work of the Advice panel reads its review through `draftReviewQuery`, keyed by the events (`historyRevision`) since part 6zf.
-- **The History panel reads the shared records** (question 6g-4); its own counter and effect went, and so did the workspace's request for them: the panel reads them while it is open and its editor shows. It says a read failed when its layouts were marked out of date since they were read, as the old panel did after a correction or a deletion; a read the store makes on its own fails quietly.
-- **One picker** (question 6g-5): `DraftPickerChoices` folded into `DraftPicker`, so the user, the busy flag and the actions pass down two components, not three.
-- **The list's named updates live in its own hook**, `useDraftList`, with the asked-read helpers shared with the work's in `utils/askedReads.ts` (G4 changed); `draftSaved` already named the editor's update, so the list's are `draftListed` and `draftUnlisted`.
-
-The browser check of the part found that a draft's address, reloaded while the list could not be read, stayed on the list once Try again answered: a failed read ended the restore, as before the part, though the plan said the restore waits for the first answer. Fixed on the branch from two failing tests: the restore follows the list's first answer, whoever read it, so Try again and the store's own read on a focus both open the draft. It also found a planner bug that predates Stage 6 (Back from the planner asked about unsaved edits while a record's review was read), fixed in part 6l.
-
-The review of the part (7 readers and checkers) confirmed 12 problems: 5 that changed what the person sees, and 7 small ones in comments and the guides. Each code fix came from a failing test, on the branch:
-
-- **A copy made while the list's first read runs** was lost: the copy was not put in a list with no answer yet, and the refresh after it joined the first read, since the store replaces a read in flight only once there is data. A later read now stops a read in flight first (`readNow`).
-- **Try again on the list** kept the alert and the button while it read. The asked failure goes while it reads again, and with no list to show the picker says Loading drafts…, as before the part.
-- **The address while a draft waits to open** stayed on the last other page once the person came back to Drafts. It keeps naming the waiting draft only until the person opens the picker or another page; coming back to Drafts opens the picker, behind which the draft opens on the list's first answer, so the address now says Drafts, as before the part. The red test first asked for the waiting draft's address; tracing it showed the picker, so the test asks for the picker's.
-- **The History panel's layouts** were not read again when the store's own read on a focus brought a record made elsewhere, a failed read after a correction or a deletion said nothing, and once History had been opened the layouts were read on every focus a minute apart, the panel closed or its page hidden. The marks, the failure and the panel's own read are the choices above.
-- **Small ones:** a comment left from the removed `readDraftList`, four stale lines here, and no test for a draft closed in another tab (question 6g-2), whose first test had been swapped for a rename; two tests now check it.
-
-### Part 6h, done: Actual state and the phone screens read values of their own
-
-On the branch `stage/6h-workspace-screens-1` (18 December), each new behaviour and each new check from a failing test. It brought the counts down: raw setters on `workspaceTypes.ts` 6 to 3, two hooks fewer on the setter hooks list (`useWorkspaceRequests`, `useWorkspaceNotes`), one file fewer writing a save guard by hand (`useInspectionMoves`), inline object props 143 to 138 (lint 278 warnings to 273), and files that name `userId` 28 to 24, none of them a component's props. What it built, and where it is described:
-
-| Built | Described in |
-| --- | --- |
-| Hidden screens are kept in one place, `shared/ui/KeptScreen.tsx` (hidden, inert, the ids of their fields prefixed); React's `<Activity>` was tried and not taken | [Hidden screens](architecture.md#hidden-screens) |
-| One today: every value drawn takes the shared clock's day (`useToday`), `latestRecorded(events, today)` has no default; a request works its day out when it starts | [Follow the code](architecture.md#follow-the-code) |
-| `sameRecord(a, b)`, id and version, wherever "is this the latest record" is asked | [Follow the code](architecture.md#follow-the-code) |
-| The day Actual state shows is read through one runner the inspection moves own (`useDayRead`): only the newest read's answer shows, and the refresh, the follow and the saves ask it whether the day moved on | [Follow the code](architecture.md#follow-the-code) |
-| Actual state with its calendar, the phone recap and a phone's selection in the full calendar read values of their own (`types/workspaceScreens.ts`, built in `utils/workspaceScreens.ts`): the model's raw events and the refresh modes become commands named for what they do, the notes offer `closeNotes` and `noteChanged`, and `renderPlantStatistics` takes `{ value, loaded, incomplete }` | [Follow the code](architecture.md#follow-the-code) |
-| The signed-in person is read where it is used: the draft picker, the planner's controller, the calendar beside Actual state, the gardens picker and the work calendar | [Follow the code](architecture.md#follow-the-code) |
-
-Choices made on the way, which stay:
-
-- **`<Activity>`** (question 6h-1) stops a hidden screen's effects; with Drafts and Actual state in it, four workspace tests failed, two of them because a hidden draft editor's checks stopped. The workspace needs that editor's bridge and its unload, sign-out and leave checks, so screens stay mounted, hidden by `KeptScreen`; the catalogue's sections still hide themselves by hand, each a labelled section.
-- **One today** (question 6h-2): no visible disagreement was found before the change, since the clock's redraw already reached every part; the change is a clean-up, guarded by three midnight tests. A request still works the day out when it starts, and a form opened before midnight keeps its own date.
-- **The latest record** (question 6h-3) is compared by id and version; a record replaced or selected by id stays by id. A correction now puts the record it saved into the work on screen at once (see the review below).
-- **The day's read** (question 6h-4) is a runner, not a query per day: the day's reads are of four kinds.
-- **The phone merge** (question 6h-5): only the recap's recent work joined `PhoneGardenWorkspace.tsx`. `PhoneRetry` has two users; `PhoneNoteSaved` there would put the workspace's file on the kit's list of status lines written by hand, and `StatusText` would change its colour.
-- **The screens' values are built in `utils/workspaceScreens.ts`** from the controller's parts, not in `useWorkspaceScreens` (smaller choice H3): their commands come from hooks the controller calls after it.
-
-The review of the part (18 December; four readers, each finding checked by a second reader; the reader of the day's read found nothing) confirmed 7 problems: 1 that changed what the person sees, and 6 small ones. All were fixed on the branch, each code fix from a failing test:
-
-- **Right after Correct record on today's record**, Actual state took away its note and composter actions until the work was read again: the record shown had its new version, the work on screen the old one. The correction now puts its record into the work at once, as the plant outcome and composter saves do (`tests/ui/actual-state/corrections.test.mjs`); the plant outcome is offered on it at once too, which before the part waited for the read.
-- **The midnight tests** read the actions with the calendar open, where the day's actions never show, and took a completed day's mark, already there before midnight, for the calendar's today. They now read the day the calendar marks as today and the actions with the calendar closed, and the garden opened after midnight must offer what the garden left open does.
-- **Small ones:** the planner's `ReviewSchedule` still took the user as a prop (its controller reads it now); three guide sentences (which screens `KeptScreen` hides, when `ScreenShownScope` is false, which parts each screen's value has) and `KeptScreen`'s comment on what reads a screen's name.
-
-### Part 6i, done: every workspace screen reads a value of its own
-
-On the branch `stage/6i-workspace-screens-2` (18 December), each new check from a failing test; the moves are guarded by the tests that were there. It brought the counts down: raw setters on `workspaceTypes.ts` 3 to 0 (the file left the list), two hooks fewer on the setter hooks list (`useCorrection`, `useFullCalendar`), two files fewer drawing a button by hand (`PlanDraftPrompt` and `TimelineFeedback`, merged into the page), inline object props 138 to 134 (lint 273 warnings to 269), screens that take the whole workspace 8 to 0, and hooks that take it 11 to 0. What it built, and where it is described:
-
-| Built | Described in |
-| --- | --- |
-| The correction and the full calendar offer named updates: `correctionOpened(event)`, which makes the editor's key, `fullWorkChanged()`, `fullSelectionShows(value)` and `fullSelectionClosed()` | [Follow the code](architecture.md#follow-the-code) |
-| `pickerOpen` is gone: `active` alone says another page covers the garden, which it always mirrored | [Follow the code](architecture.md#follow-the-code) |
-| The drafts screens (`types/draftScreens.ts`, built in `utils/draftScreens.ts`), the full calendar with its overlay, the planner alone, the open dialog and the page read values of their own; `WorkspaceScreen` is gone, and the controller returns what the page draws itself, the screens' values and the page the headers read (`{ page, screens, header }`) | [Follow the code](architecture.md#follow-the-code) |
-| `GardenTimelinePage.tsx` holds the error banner, the prompt to choose a draft to plan in and the discard sheet; the banner's and the prompt's buttons are the kit's links | [Follow the code](architecture.md#follow-the-code) |
-| `Workspace` is gone: the steps, each action hook and `useWorkspaceScreens` take a `Parts` type of their own, so each file says what it reads | [Follow the code](architecture.md#follow-the-code) |
-
-Choices made on the way, which stay:
-
-- **What takes `Workspace`'s place** (question 6i-1): a `Parts` type per hook, picked from the state's and the steps' types; the controller still builds one value, so nothing in behaviour or in the hooks' order changed. The state-only hooks were not folded into the owners of their rules (the item below).
-- **The page** (question 6i-2) draws `{ page, screens, header }`; the headers still read `header` through a page context, with the banner and the prompt the page adds (part 6j replaced it with a value).
-- **`pickerOpen`** (question 6i-3) was removed, not renamed `covered`: every screen already read `active`.
-- **The full selection** (question 6i-4): `fullSelectionShows(value)` changes the selected activity only while one is selected, as the update it replaces did.
-- **Named parts.** The props budget counts the members of a part typed in place, so a larger screen's data and commands are named types (as 6h's `InspectionData`). The planner's heading is a part of its own: the React Compiler takes an object a ref is read from for a ref, and refused the planner with the heading among its commands.
-- **The kit's links** in the banner and the prompt look a little different from the buttons they replace: the kit's underline offset, rounded corners, a minimum width, half opacity and a not-allowed cursor while Refresh is disabled, and the kit's green focus outline. The banner's alert is still written by hand, since a test reads its button inside the alert, so `GardenTimelinePage.tsx` took `TimelineFeedback.tsx`'s place on the list of status lines.
-
-The review of the part (18 December; four readers, each finding checked by a second reader; the readers of the named updates and of the full calendar and page found no behaviour change) confirmed 3 small problems, all sentences: the drafts types' header claimed four parts for every screen, the planner's Back comment said it closes only once saved, and the guide said every hook of the controller takes a `Parts`. All were fixed. The browser check (drafts opened, renamed, copied, closed and reopened; a correction through the discard sheet; a record from the full calendar; the catalogue and back; a phone's sheet of draft actions and its planner) found one gap that predates the part: the item "A record made in the full calendar does not reach Actual state" below.
-
-### Part 6j, done: the workspace header, one hook and two layouts
-
-On the branch `stage/6j-workspace-header` (18 December); the moves are guarded by the tests that were there, and no list grew. It brought the counts down: components over the props budget 22 to 20 (`PhoneWorkspaceHeader`, `DesktopWorkspaceHeader`), non-null assertions 47 to 46 (the phone inspection header's `context.back!`), inline object props 134 to 125 (lint 269 warnings to 257), the files that write the theme chip and the menu side by side 11 to 2 (besides `HeaderMenu` itself), and the places that hand the menu the workspace's calendar 7 to 0. What it built, and where it is described:
-
-| Built | Described in |
-| --- | --- |
-| `hooks/useWorkspaceHeader.ts` works out the header's view (title, the line under it, the way back, the controls) from the workspace's page and what the screen asks; `PhoneWorkspaceHeader.tsx` and `WideWorkspaceHeader.tsx` place it, and a bed opened from a phone's recap is the phone layout without controls. `WorkspaceHeader.tsx` and `DesktopWorkspaceHeader.tsx` are gone | [Follow the code](architecture.md#follow-the-code) |
-| The page context is gone: the workspace builds `HeaderPage` (data, commands, notices; `types/workspaceHeader.ts`), and the four screens that draw a header hand it on; `WorkspaceError.tsx` and `PlanDraftPrompt.tsx` draw the notices wherever they show | [Follow the code](architecture.md#follow-the-code) |
-| `shared/navigation/HeaderMenu.tsx`: the theme chip and the menu, at the end of the page headers that have both (three place them themselves, named in the guide) | [Code style](code-style.md) |
-| The menu finds the garden's way to the calendar in `shared/navigation/CalendarOpenerScope.ts`, which the garden's page provides; `onOpenCalendar` left the menu's options, the headers, the planner and the phone screens | [Follow the code](architecture.md#follow-the-code) |
-
-Choices made on the way, which stay:
-
-- **Where the menu finds the calendar** (question 6j-1): a scope the garden's page provides. Every menu inside a garden now opens the calendar through the workspace's steps (save the open draft, close the dialog, end a correction); the notes screen's menu, which went to the calendar at once, is the one that changed, and nothing a person sees did.
-- **How the header reaches the page** (question 6j-2): a value, handed by the screens; `renderHeader` is a closure each screen makes on each render, as its other values are.
-- **The phone's recap-bed header** (question 6j-3): the phone layout without controls, with the line under its title and no focus key, as before; it still leaves the menu's Calendar on while the workspace is busy, as it always did.
-- **The wide header's compact actions** keep the theme chip inside the menu on a narrow window, so that header does not use `HeaderMenu`; the authentication shell, which draws its own actions or the menu, does not either.
-- **The shell's `onOpenCalendar`** still reaches the workspace; part 6k named it among the shell's actions (`ShellActions`).
-
-The review of the part (18 December; four readers, each finding checked by a second reader; the readers of the header's view, of the two layouts and of the page and the calendar's scope found no behaviour change) confirmed 6 small problems, all sentences: the hook's header and the `plain` type said the recap's header goes back to a bed (it goes back to the recap or to the garden), the Tools-sheet comment said every control closes the sheet (the screen's own actions leave it open), the wide header's comment left out the correction over a bed, the guide still said the page's own value holds the banner and the prompt, and the style guide's `HeaderMenu` rule named no exception. All were fixed. The browser check (Actual state, a draft, a bed in a draft and a correction, each header with its Back and the menu's Calendar; on a phone the recap's bed, the drafts list, a draft's Tools sheet, the notes screen's menu) found one gap that predates the part: the item "On a phone, Calendar from the notes screen leaves the notes open" below.
-
-### Part 6k, done: gardens and Back
-
-On the branch `stage/6k-gardens-and-back` (19 December); each new behaviour started from a failing test, the moves are guarded by the tests that were there, and no list grew. It brought the counts down: components over the props budget 20 to 18 (`GardenTimelinePage`, from 14 props to 4; `GardensPicker`, from 9 to 8), non-null assertions 46 to 45 (the shell's `store.active!`), inline object props 125 to 123 (lint 257 warnings to 252), files left out of the compiler 36 to 34 (`useGardens`, `WorkspaceNavigation`), hooks that hand out a setter 32 to 31 (`useWorkspaceDestination`'s `setPicking`) and save guards written by hand 25 to 22 (the picker, `useGardens`, `WorkspaceNavigation`). What it built, and where it is described:
-
-| Built | Described in |
-| --- | --- |
-| The garden picker draws its own Sheet (title, full height on the form, not closable while busy) and owns both saves, choosing and creating; `GardenCreateForm` takes the creation's `Save`. Its list read is one value, read through an effect event; its failure is kept as a `DataError` and worded while rendering | [Follow the code](architecture.md#follow-the-code) |
-| The shell's list is one value (`closed`, `gardens`, `newGarden`) with `openList` and `closeList`; the workspace takes `{ garden, active, shell, fullCalendar }`, with `ShellActions` and `FullCalendarFrame` named in `workspaceTypes.ts` | [Follow the code](architecture.md#follow-the-code) |
-| The leave prompt answers through `useSave`, its pending and failure one value; `useGardens` loads without `finally` | [Follow the code](architecture.md#follow-the-code) |
-| `DeleteGardenDialog` keeps one value, the offer (`delete` or `reload`), with its words in a table | [Saved gardens](saved-gardens.md) |
-| Back between gardens: choosing or creating a garden while one is open adds an entry; a Back or Forward to another garden's entry takes the open garden's steps first (the `browserGarden` row: the prompt for the forms, the draft save, the correction) and then opens that garden as on a reload, on its calendar for a calendar entry. `useGardens` hears the move from the store (`useAddressChange`), not from an effect | [Addresses](architecture.md#addresses), [Saved gardens](saved-gardens.md) |
-| The address store keeps a move let through while it undoes a held one, drops one let through after the person went on to a new entry, and puts a place asked for while it asks or on the way back on the entry the held move left | [Addresses](architecture.md#addresses) |
-| From the catalogue kept over the open garden, a Back or Forward to another garden's entry, and the catalogue's own Back when the entry before it is another garden's, show the open garden again in the catalogue's entry: its steps could not ask behind the catalogue | [Addresses](architecture.md#addresses), [Saved gardens](saved-gardens.md) |
-
-Choices made on the way, which stay:
-
-- **Back between gardens** (question 6k-1): choosing or creating adds an entry; Back and Forward switch gardens after the open garden's checks; pages inside a garden keep replacing; another garden's calendar entry shows that garden's calendar.
-- **How the other garden opens on Back** (question 6k-2): as on a reload of its address, with a moment of "Loading your gardens"; a garden gone or not shared says so, and a failed read offers Retry.
-- **Where the creation's pending lives** (question 6k-3): the picker owns the creation's save and hands it to the form.
-- **Choosing with no garden open** (after a delete, or a missing garden) takes the entry's place, as before: there is nothing behind it to return to.
-- **The steps of a Back to another garden** are the list's row without the forms (the prompt asked first): the draft save, then the correction.
-- **A garden opened again by Back** reads its data afresh, as one chosen again from the list does.
-- **The reference tests of the create form** render it through a small owner of the save in their modules file.
-- **The delete dialog still reports its pending** to the settings section: that is the settings flag of part 6d (item "Children copy their state up" below).
-- **Back reopens the list as it was left**: the list or the new garden's form, through the one remembered value.
-- **From the catalogue, Back to another garden's entry shows the open garden again** (from the review): the garden then holds the catalogue's entry and its own, so one more Back stays in it before the other garden opens.
-- **A step the workspace refuses while another change is saved says so** (from the review): "Another change is still being saved. Try again in a moment.", with the Refresh every workspace error offers.
-
-The review of the part (19 December; four readers, each finding checked by a second reader, 8 agents) confirmed 11 problems, each fixed from a failing test. From the catalogue kept over the open garden, a Back or Forward to another garden's entry, and the catalogue's own Back when the entry before it was another garden's, switched gardens without the open garden's steps, so a changed correction or an unsaved draft was lost, and the guides said the steps always ran. A garden chosen from the list while a Back's read ran was replaced when that read answered; while it ran, the garden left still counted as open, so the menu's Gardens opened it again; after it failed, a garden chosen from the list opened nothing. A held move let through after the person had chosen another garden went from the new entry. A Back refused while another change was saved was dropped without a word. A second Back while the leave prompt saved reset its save: Stay came back on, and a refused save said nothing. In the garden list, a failed choice outlived Refresh and hid a newer failure, an old failure stayed when a choice or a new garden started (a failed creation said it twice), and the list turned into the form by itself when a read found no garden. And the test of a Back after a failed draft save did not check that the Back saved.
-
-The browser check (two gardens: choose, Back, Forward and a jump to the other garden's calendar; a changed form, Stay and Discard; a correction; the catalogue over a correction; the list open on a typed new garden; a draft save failing offline; on a phone, Back from the catalogue to the list) found two bugs the tests had missed, each fixed from a failing test of the store. Back from a correction to another garden left the person on the second garden, because the correction's own address change was written into the first garden's entry while the store was undoing the held move; and, after the review's fixes, the address the open garden asks for as it holds a move from the catalogue went on the other garden's entry, not the catalogue's. The store now makes both on the entry the move left. It also showed that the garden list stays open over the garden a Back opens; that stays, and is in Stage 5, "Back and the open garden".
-
-### Part 6l, done: the planner's requests through one runner
-
-On the branch `stage/6l-planner-runner` (19 December); each new behaviour started from a failing test, the moves are guarded by the tests that were there, and no list grew. It brought the counts down: area pairs on a circle 20 to 19 (move M3), files left out of the compiler 34 to 29 (`useDraftSave`, `useRecording`, `useScheduledEdits`, `useScheduling`, `useUnplan`), save guards written by hand 22 to 16 (those five and `PlanDraftStatus`), raw setters in `plannerContext.ts` 4 to 0 and in `planDraftTypes.ts` 17 to 15, and hooks that hand out a setter 31 to 30 (`usePlanCards`). What it built, and where it is described:
-
-| Built | Described in |
-| --- | --- |
-| Move M3: `ReviewSchedule` draws the record dialog of Record done through `recordDialog`, which `WorkspaceActionForm` fills with `TimelineDialog`; planning imports nothing of Actual state, and the layers test says so | [Follow the code](architecture.md#follow-the-code) |
-| `usePlanRunner`: the planner's requests one at a time on one `useSave`, each save's id kept with the person's store until it succeeds or is refused (`sendWithKeptIds`, shared with `useSave`), the failure kept as a `DataError` and worded while rendering; the eight request blocks and the two Refresh buttons go through it | [Follow the code](architecture.md#follow-the-code), [State](code-style.md#state) |
-| The review read after Record done is a read: the plan waits for it, Back to draft asks nothing for it, and with other rows changed the leave prompt's Save waits for it | [Follow the code](architecture.md#follow-the-code) |
-| `loadOwnPlannedTask` and `loadOwnPlannedTransplant` (`planning/api/plannedTaskRepository.ts`) read a planned activity again before the plan changes it, in place of four copies of the check | [Follow the code](architecture.md#follow-the-code) |
-| The planner's statuses ("was scheduled", "was recorded") are a key and a title, worded while rendering, as its failures are | |
-| The cards change what they show through named actions (`showSowing`, `showTransplantDay`, `changeScheduledBatch`, `clearScheduledEdit`, `fail`) in place of four setters | [Follow the code](architecture.md#follow-the-code) |
-
-Choices made on the way, which stay:
-
-- **The record dialog** (question 6l-1): handed down as a function from the workspace, not moved into planning.
-- **The planner's request ids** (question 6l-2): kept with the person's store, as `useSave` keeps them, and dropped after a refusal; a planner closed after a lost answer and opened again sends the same request for the same key.
-- **The review read after Record done** (question 6l-3): the planner stays disabled while it runs, but it leaves nothing to save.
-- **The planner's statuses** (question 6l-4) follow a language switch, as its errors do.
-- **A press while a request runs** is still ignored without a message (the buttons are disabled once the screen draws); the runner answers it as busy.
-- **The planned-task read** is a repository of the planning area, beside the records it reads through, as each feature keeps its reads in `api`.
-- **One baseline helper**, the last piece of the runner's follow-up, goes with the plan reducer below (part 6n), where save, refresh, Unplan and adopt become commands.
-
-The review of the part (19 December; four readers, each finding checked by a second reader, 8 agents) confirmed two problems, both in the read after Record done, each fixed from a failing test: with other rows changed, the leave prompt opened during that read offered Save, which could not start and said "Unable to leave"; and the read cleared the failure the record had just left, so "This browser could not save your Plan edits" no longer showed. It also corrected two sentences of the code style guide (where the planner's request ids come from, and an example of a ref written through a returned function that no longer exists). A finding that Record done could open while a schedule ran was refuted: the store tells the screen of a running request in a microtask, before a second press can land.
-
-The browser check (a double click on Schedule, a schedule whose answer was lost sent again, an error then a switch to Italian, Back to draft at once after Record done) found nothing more.
-
-### Part 6m, done: the planner view in one call
-
-On the branch `stage/6m-planner-view` (19 December); each new behaviour started from a failing test, the moves are guarded by the tests that were there, and no list grew. It brought the counts down: non-null assertions 45 to 43 (`planPositions.ts`, `planReview.ts`), and the planner's two view hooks to one. What it built, and where it is described:
-
-| Built | Described in |
-| --- | --- |
-| `planView(input)` in `domain/activities/planView.ts`: the rows with the seedbed changes on them, the hidden rows under a focus, the position plans, the list and its groups, the calendar, the sowings and transplants they supply, and the timings, in one call; `usePlanView` calls it once, then loads the amendment data its scopes ask for, and the list and the calendar read what it returns | [Follow the code](architecture.md#follow-the-code), [Layers](architecture.md#layers) |
-| `tests/architecture/deep-modules.test.mjs`: the 19 functions of eight files that only `planView.ts` calls, and a failure when another file under `src` imports one, by name, by namespace, by a star export or by a dynamic import | [Layers](architecture.md#layers) |
-| The rows this browser keeps are read as they stand on each draw (`useSavedDraftPlan`, on `useSyncExternalStore`), and a write draws the planner again; part 6p took the rows out of the browser, and this hook with them | [Follow the code](architecture.md#follow-the-code) |
-| Unit tests of `planView` for the hidden rows under a focus, the counts and a green manure cut in the list and on the calendar | |
-
-Choices made on the way, which stay:
-
-- **The parts' unit tests** (question 6m-1) stay on their parts, where a small input pins each edge case, and the new tests call `planView`; the check above, not the exports, keeps the app on the one entry. The row helpers of `plannerRows.ts` and the keys stay shared with the hooks.
-- **The groups and the calendar** (question 6m-2) come from `planView`; the list and the calendar only draw them.
-- **The rows kept in the browser** (question 6m-3) are read by the hook and passed in, until part 6p; the domain stays without storage.
-- **The seedbed's transplant options** (question 6m-4) are worked out by the hook from the beds, once per change of the beds, and passed in.
-- **One hook**: `usePlanRowsView` and `usePlanTransplantView` are one `usePlanView`, and their two view types one `PlanViewState`. The amendment scopes come out of `planView`, so the two loads they decide follow the call.
-- **The two `!`** became guards that return nothing for a row with no place or no crop, which the rows never reach.
-
-The review of the part (19 December; four readers, each finding checked by a second reader, 7 agents) confirmed one bug, fixed from a failing test: under a focus, the hidden rows read the browser's saved rows inside the call the React Compiler caches, so an Unplan that wrote storage and then failed left them with their old days until another input changed. It also confirmed that the deep-module check missed namespace, star, dynamic and suffixed imports and names after a comment, that `planView.ts`'s header and the guide claimed more than the check covers, and that a test named for the list did not check it; each is fixed. Findings that the hidden-row and schedule assertions miss mutations were refuted as coverage already missing before the part.
-
-The browser check (a plan opened from an advice article, focused on one crop; its planting method switched to Transplant; the whole draft) gave the same rows, options and timings as part 6l.
-
-### Part 6n, done: the plan's model and its reducer
-
-On the branch `stage/6n-planner-reducer` (19 December); each new behaviour started from a failing test, the moves are guarded by the tests that were there, and no list grew. It brought the counts down: setter members 15 fewer (`planDraftTypes.ts` leaves the list), hooks that hand out a setter 3 fewer (`usePlanRows`, `usePlanStatus`, `usePlanProgress`), functions inside a component over 50 lines 9 to 5, non-null assertions 43 to 41, and one compiler opt-out fewer. What it built, and where it is described:
-
-| Built | Described in |
-| --- | --- |
-| `planReducer(model, event)` in `planning/utils/planReducer.ts`, over one `PlanModel` (`types/planModel.ts`), with unit tests for every event; `usePlanModel` holds it, and the three state hooks are gone | [Follow the code](architecture.md#follow-the-code) |
-| Save, refresh, unplan and adopt as commands: each works out the rebuilt plan and sends one event with it; the refresh's rebuild is a pure function, `refreshedPlan` in `planning/utils`; the two `!` are guards | [Follow the code](architecture.md#follow-the-code) |
-| `activityKey` names a proposal's type, place and crops, and for each change the bed and area it touches, whether it adds or removes them, and the crops or mulch materials it puts in place, never their values; a refreshed row still compares the values and takes the new ones | |
-| The planting-method select: a round trip through "Direct sowing" keeps a crop's sowing managed in the planner when the plan sows it by hand for that area (`plannedEstablishment`) | |
-
-Choices made on the way, which stay:
-
-- **The reducer** (question 6n-1) lives in `planning/utils`: it holds screen state (the notices, the record dialog), so it is not domain.
-- **The cards' state** (question 6n-2) stays a hook of its own, `usePlanCards`: what a card shows is not the plan.
-- **Rows kept under the old key** (question 6n-3) are dropped, not read once and written again: part 6p moves the rows to the database and does not carry browser rows over, so what is lost is the day and notes of an unscheduled row, in one browser.
-- **The planting-method select** (question 6n-4) still saves on change; the mark follows from the plan's sowings made by hand.
-- **Three changes from before**, each where the code said it meant them: adding a row clears "saved"; the draft kept as it was clears the refused rows; and after a record, the position rows that no row plans go into the rows and the baseline as the same rows, so Record done leaves nothing to save (on 6m the baseline took copies with new ids, and Save showed).
-
-The review of the part (19 December; four readers, each finding checked by a second reader, 8 agents) confirmed that the stable key went too far: a basil planting, a green manure and a clearing of one area shared a key, and so did mulch laid and removed and the beds of a whole-garden layout, so a row kept in the browser for one could open on another; and a refreshed sowing kept its old seed count, which the database refuses on Schedule. It also confirmed that the planting-method fix marked an area's link for a sowing made by hand for another area, and a stale comment. Each is fixed, from a failing test where it is behaviour. The shared position rows after a record were confirmed as a change from 6m and are the third change above. Findings that the hook's call of `plannedEstablishment` has no UI test and that a fixture had the wrong shape were refuted as gaps, not faults; the fixture is corrected.
-
-The browser check (a plan opened from an advice article, focused on one crop; its planting method switched to Transplant; the whole draft) gave the same plan as part 6m, and Transplant, Direct sowing and Transplant again gives the plan of one switch. The order of the list after the switch follows the areas' random ids, on 6m as well.
-
-### Part 6o, done: the planner screen's values
-
-On the branch `stage/6o-planner-screen` (19 December); each new behaviour started from a failing test, the moves are guarded by the tests that were there, and no list grew. It brought the counts down: components over the props budget 18 to 15 (`ReviewSchedule`, `DraftActivityPlanner`, `DraftActivityGroups`), object literals passed as props 123 to 121, non-null assertions 41 to 40, files left out of the compiler 2 fewer (`ReviewSchedule`, `usePlannerFocus`) and files with raw buttons 1 fewer (`DraftCalendar`). What it built, and where it is described:
-
-| Built | Described in |
-| --- | --- |
-| `usePlanDraftController` returns the planner the cards read and one part for each component of `ReviewSchedule` (`types/planScreen.ts`): the status, the list, the actions, the calendar, the seedbed and the record dialog; the planner's props are what it is opened for and what it tells (`PlanOpenedFor`, `PlanDraftEvents`) | [Follow the code](architecture.md#follow-the-code) |
-| Two contexts, what the planner shows and what it does (`PlannerView`, `PlannerActions`), read with `usePlannerView` and `usePlannerActions`; the two cards that only act read only the actions | [Follow the code](architecture.md#follow-the-code) |
-| The card a moved or first activity opens is worked out where the change is made (`utils/cardOpening.ts`) and turns in the same update; the focus follows in that commit's layout effect, and the two effects are gone | [Follow the code](architecture.md#follow-the-code) |
-| `entriesByDate` (`shared/units/days.ts`) groups the entries of every planner calendar, and `useShownMonth` keeps the month of the date advice and of a transplant card | [Follow the code](architecture.md#follow-the-code) |
-
-Choices made on the way, which stay:
-
-- **Object props:** the screen's parts took them only 123 to 121; 7 are left in planning, and the rest are in the layout editor (54), the workspace (32) and Actual state (21), which their own steps rebuild.
-- **The two contexts change together for now:** both are built in the render that builds the scope edits, which are new on each render, so a card renders as often as before; the split pays off once those edits are stable (the plan reducer's commands, step 16).
-- **One change from before, on purpose:** a transplant card stays on its month when its day is cleared; before, it went back to the month of its suggested day, or of today.
-- **The Unplan test** compares the whole seed plan again, seed counts included, as Stage 2's fix allows.
-
-The review of the part (19 December; four readers, each finding checked by a second reader, 8 agents) confirmed that the list's bed groups and the calendar's place names read the review the planner opened with, so after Record done they kept a bed the new record no longer has until the plan opened again; and that the agenda's activity link, now the kit's link, did not shrink, so a long title ran out of its day. Both are fixed from failing tests, the second with a browser smoke test. It also confirmed that this document still named one context value and `usePlanner`; the rename rows below are corrected. A finding that the effects item below still listed the focus was refuted as early, since this section is where it is corrected.
-
-The browser check (a new activity focused, and still focused when moved to another bed; the calendar's month kept through notes and a new day; typing in a row's notes) gave the same as part 6n: typing costs 6.5 ms a key on both, and choosing another type takes the calendar to the month of the activity's date on both.
-
-### Part 6p, done: the plan's rows saved with the draft
-
-On the branch `stage/6p-planner-rows` (19 December); each new behaviour started from a failing test, the moves are guarded by the tests that were there, and no list grew. It brought the counts down: browser storage modules 3 to 2 (`draftPlanStorage.ts` is gone, with `useSavedDraftPlan`), values built ahead 2 to 0, components that import data 1 fewer (`DraftActivityPlanner`), casts 57 to 55, and the circle of areas 8 to 6, with 19 pairs on a cycle to 10. What it built, and where it is described:
-
-| Built | Described in |
-| --- | --- |
-| `useDraftPlanReading` reads the draft's review and the rows saved with it together, with one retry for both, and keeps the draft it read for; the planner draws what it returns | [Follow the code](architecture.md#follow-the-code) |
-| The rows as last saved (`stored: { version, rows }`) are part of the plan's model, set at the opening and by each save's answer; the opening, the refresh, Unplan, adoption and the hidden rows of a focus read them there, so nothing reads storage while drawing | [Follow the code](architecture.md#follow-the-code) |
-| Each of the four writes saves the whole list with `saveDraftActivities`, through the plan's runner, at the list's version; a list another tab or member saved since says "Someone changed this plan" and offers **Reload plan**, which reads the review and the rows again for the draft the plan shows now and opens it anew | [Schedule a draft](activities.md#schedule-a-draft), [The workflow guide](data-lifecycle.md) |
-| Recording the whole draft empties the list and removing the draft removes it, in the database; the two clears of the workspace are gone | [History](history.md) |
-| Move M4: `DraftHistoryButton` and `DraftHistoryScope` in `layout-editor/garden`; `drafts` and `actual-state` left the `knot` list | [Layers](architecture.md#layers) |
-
-Choices made on the way, which stay:
-
-- **The stored list** (question 6p-1) lives in the plan's model, not in a query: the commands already rebuild the model, and the follow-up asked that nothing read storage while drawing.
-- **The read at the opening** (question 6p-2) is one hook for the review and the list, so the two belong to the same moment; a query could read the list again while the plan is open.
-- **A rows save that fails after the draft saved** (question 6p-3) leaves the draft saved and shows the failure; the next save sends the rows again with the same request id.
-- **A stale list** (question 6p-4) offers Reload plan, which loses the unsaved row edits, as a stale draft does; the two lists are not merged.
-- **Old browser rows** (question 6p-5) are dropped, and their key is left in the browsers that had it.
-- **The two conflicts apart:** the database refuses a stale list and a draft saved elsewhere with the same code; the plan reads the list's version to tell them apart, and only a moved list offers Reload plan.
-
-The review of the part (19 December; four readers, each finding checked by a second reader, 8 agents) confirmed two bugs, each fixed from a failing test: Reload plan read the draft the plan opened with, so after the plan had saved the draft it was refused, or opened an old version whose every save was refused; and a draft saved elsewhere since the plan opened was reported as a changed plan, with a Reload plan that could not help. It also confirmed that the Reload test passed with a broken reload (the other member's list was empty and nothing was saved after it), and that four docs, nine comments, the storage check's header and this document still said the rows stay in the browser; each is corrected. A finding that the stand-in for the rows save does not replay a request id was refuted as older than the part: the stand-in did not replay before it either.
-
-The browser check (the rows after a reload and for a second member, with no plan keys in the browser; two tabs, the conflict and Reload plan; the whole draft recorded; and after the review, a seedbed sowing saved from the plan while another tab saved the rows, then Reload plan, and a draft saved elsewhere) passed on the branch. On 6o the second member sees no rows, and on the branch before the review's fixes Reload plan ended in "Someone changed this. Reload and try again." It found the sowing dialog above, under "Planner and calendars".
-
-### Part 6q, done: Actual state's panels in one reducer
-
-On the branch `stage/6q-actual-state` (19 December); each new behaviour started from a failing test, the moves are guarded by the tests that were there, and no list grew. It brought the counts down: object literals passed as props 121 to 116, files left out of the compiler 2 fewer and hand-written save guards 2 fewer (`PlantOutcomeForm`, `useDialogSave`), files typing a raw setter 1 fewer and hooks handing out setters 2 fewer (`useInspectionPanels`, `useDialogSave`). What it built, and where it is described:
-
-| Built | Described in |
-| --- | --- |
-| `useInspectionPage` holds the page's panels in one reducer of named events (`utils/inspectionPanels.ts`, unit tested in `tests/unit/actual-state`) and builds, in each render, what the page shows (`InspectionShown`) and what it does (`InspectionCommands`, `utils/inspectionCommands.ts`); `useInspectionScene`, `useInspectionPanels`, `useBedTool` and `inspectionActions.ts` are gone, and so is the new composter's ref | [Follow the code](architecture.md#follow-the-code) |
-| Two contexts, what the page shows and what it does, read with `useInspectionShown` and `useInspectionCommands`, which throw without a page above; the 11 parts that took the page's whole value read what they draw | [Follow the code](architecture.md#follow-the-code) |
-| The timeline dialog and the plant outcome form save through `useSave`, the failure a value worded while drawing; a second press while one saves is answered busy; `DialogButtons` and `DoneConfirmation` are private parts of `TimelineDialog.tsx`, and `useDialogSave` is gone | [Follow the code](architecture.md#follow-the-code) |
-| `OpenItemNotes` and `SavePlantOutcome` left the domain for `actual-state/types/inspectionPage.ts` | [Layers](architecture.md#layers) |
-
-Choices made on the way, which stay:
-
-- **The reducer's tests** (question 6q-1) are in `tests/unit/actual-state`, as the plan reducer's are in `tests/unit/planning`.
-- **The reset on another inspection** (question 6q-2) stays during drawing, on the record or activity, its kind, the day, the view and a composter opened from the phone's recap, through one `shownStateChanged` event; keying the page on them would draw the canvas afresh. The bed's tool and its note area start afresh with another bed, area or record (`bedChanged`), so A, B and A again starts afresh.
-- **The parts read two contexts** (question 6q-3), as the planner's do; both change together for now, because the page builds its commands again when its props change.
-- **`TimelineSelectionActions`' `variant` prop, the planned sowing and the outcome hook** (questions 6q-4 and 6q-5) go with the read-only body of part 6r, which changes their callers.
-
-The review of the part (19 December; four readers, each finding checked by a second reader, 8 agents) confirmed that the architecture guide's new row said every panel starts afresh on another day or view, and that each command is one event or one call, neither of which is so; that two rows below still named the dialog's deleted save hook and its merged parts; and that one assertion of the reducer's tests could not fail. Each is corrected; the assertion now runs on the refusal, and fails on a reducer that keeps a refusal through a retry. It also found a refusal kept from before the part: after a removal was refused, Add composter showed it; it is fixed from a failing test. Findings that a reducer test does not see a panel left open, that the double-press test counts the workspace's guard, and that `InspectionCommands` is a new doubled name were refuted: a UI test sees the panel, the test fails on the dialog's own guard, and the name is the plan's, while a doubled name of the same list went with `inspectionActions.ts` (the table below is corrected).
-
-The browser check (a bed selected and its summary; Garden settings, More and Escape; the day's calendar, refresh and a note; a record deleted with two presses; a composter added, opened, edited, moved and removed; the phone's recap opening a composter; planned work rescheduled, moved back and recorded done with two presses) gave the same page, step by step, as part 6p, and the work was recorded once.
-
-### Part 6r, done: one read-only inspection body
-
-On the branch `stage/6r-inspection-body` (19 December); each new behaviour started from a failing test, the moves are guarded by the tests that were there, and no list grew. It brought the counts down: object literals passed as props 116 to 108, hooks handing out setters 2 fewer (`useOutcomeMode`, `usePlantPicking`, both gone), areas in the import circle 6 to 5 (`composters` left it) and area pairs on a cycle 10 to 8. What it built, and where it is described:
-
-| Built | Described in |
-| --- | --- |
-| `InspectionBody` draws one day read-only for the page and the calendar's preview: completed work, a planned sowing's seedbed lines (the preview's), what a transplant placed, a planned transplant's positions, then the bed, the garden or why neither can be drawn, as three slots the page and the preview fill with their own; the rules come from `inspectionWork` (`utils/inspectionFocus.ts`), `plannedSowing` and `missingMessage` (`utils/gardenInspection.ts`) | [Follow the code](architecture.md#follow-the-code) |
-| A recorded bed is one core, `useRecordedBed` (camera, plan, the area picked and its counts), and two shells: the page's `InspectedBed` with its panel, `InspectedBedPanel`, and the preview's `ReadOnlyBed` with its aside | [Follow the code](architecture.md#follow-the-code) |
-| The plant outcome is one hook, `usePlantOutcome`, over `outcomeReducer` (`utils/plantOutcome.ts`, unit tested in `tests/unit/actual-state`), with named actions; the outcome parts take it whole | [Follow the code](architecture.md#follow-the-code) |
-| `TimelineSelectionActions` takes one `variant` (`calendar`, `panel`, `phone`, `sheet`) and `canEditLayout` | [Follow the code](architecture.md#follow-the-code) |
-| Move M6: the camera and the garden viewport are the area `canvas`, which imports no other area | [Layers](architecture.md#layers) |
-| The area canvas is one file again: its overlays and prop groups are in `AreaPlanCanvas.tsx`, its edit handlers optional, so read-only callers pass none; `BedInspectorPanel` is `InspectorPanel` | [Follow the code](architecture.md#follow-the-code) |
-
-Choices made on the way, which stay:
-
-- **The planned sowing is one rule** (question 6r-1): `plannedSowing`, read in the four places; the union stays, since a `sowing` kind would join 23 checks of `planned` in 14 files, and a missed one would drop Done or Reschedule from a sowing.
-- **The preview says what the page says** (question 6r-2): a recorded transplant says its positions are the planned arrangement in both.
-- **The body takes slots, not options** (question 6r-3): the bed, the garden and the page's frame for the missing message, since the page's bed and garden carry notes, outcomes and composters the preview has not; the body holds only what both draw.
-- **The outcome is a reducer behind one hook** (question 6r-4): `outcomeReducer` in `utils`, unit tested, as in parts 6n and 6q. Its mode lives in the page's shell only: the preview never records, so `useRecordedBed` has no outcome and `useInspectedBed` adds it.
-- **The camera is the area `canvas`** (question 6r-5): `features/canvas`, which imports no other area.
-- Besides the questions: the flag is `canEditLayout`, the name the renames table below gives, not the plan's `ownGarden`; and the page and the preview say the same of a day with nothing to draw, the preview's wording (a bed read on a day before any record no longer says the bed is not in the layout).
-
-The review of the part (19 December; four readers, each finding checked by a second reader, 7 agents) confirmed that the page drew a planned sowing's seedbed lines in the garden view, where it had said the day was being read and, after a failed read, offered the drafts; and that the React Compiler no longer kept a bed's planting while the camera or the area picked changed, nor the outcome's picked area while the form was typed in, though the comments said it did (drawing a bed's plants takes about 18 ms for 20,000). Each is fixed from a failing test; the compiler's tests compile each hook with the app's settings and read the cache check in front of the call. A finding that the architecture guide's row ended in a bare file name was refuted: the fragment was older than the part.
-
-The browser check (the full calendar's preview of a record, its garden and its bed, of a planned seedbed sowing and of a planned transplant; the phone's activity detail and its preview; each canvas's zoom, Fit, Focus and pan, in Actual state, the preview and the garden and bed editors) gave the same page and the same camera, step by step, as part 6q. It could not reach a picking: a transplant of twelve plants recorded today leaves the bed unplanted in Actual state, on part 6q too (see "A transplant recorded today leaves the bed unplanted" below).
-
-### Part 6s, done: one camera handle
-
-On the branch `stage/6s-camera-handle` (19 December); each new behaviour started from a failing test, the moves are guarded by the tests that were there, and no list grew. It brought the counts down: object literals passed as props 108 to 104, and hooks handing out setters 1 fewer (`useBedCamera`, gone). What it built, and where it is described:
-
-| Built | Described in |
-| --- | --- |
-| A camera handle (`features/canvas/utils/cameraHandle.ts`): `fit()`, `focus(id)`, `zoomIn()`, `zoomOut()`, and `attach`, which the canvas drawn calls; a move goes to the canvas attached at that moment, so a canvas drawn again starts fitted and nothing replays | [Follow the code](architecture.md#follow-the-code) |
-| The five owners (Actual state's garden, the recorded bed of the page and of the preview, the preview's garden, the garden editor and the bed editor) each make one handle (`useCameraHandle`, or `useCanvasCamera` with a plain pan flag) and hand `CanvasNavigation` the camera and the id Focus centres on; the command with its revision, `useBedCamera` and the Actual state reducer's `command` and `cameraMoved` are gone | [Follow the code](architecture.md#follow-the-code) |
-| `usePlanCamera` returns `PlanCameraState`, whose `canInteract()` and `canCommit()` replace two refs and the rule for reading them; the click window is `CLICK_WINDOW_MS`, written once | [Follow the code](architecture.md#follow-the-code) |
-| The stand-in canvases attach to the handle they are given, and `cameraMoves()` lists the moves the drawing on screen took since it was drawn | [Verify changes](architecture.md#verify-changes) |
-
-Choices made on the way, which stay:
-
-- **The screen makes the handle and the canvas attaches** (question 6s-1): the camera buttons and a double tap are calls on the handle, so nothing is kept for a canvas drawn later.
-- **The pan flag stays with the owners** (question 6s-2), bundled with the handle as `CanvasCamera`: their rules differ (Add area and Resize stop the bed editor's pan, Pan stops resizing, picking plants stops the recorded bed's, another inspection resets Actual state's). The owners with no rule of their own use `useCanvasCamera`.
-- **The camera hook answers two questions** (question 6s-3): `canInteract()` before a click, `canCommit()` before a drag is saved.
-- **The stand-ins attach a recorder** (question 6s-4), and the tests read the moves; the tests of the real canvases drive a handle.
-- **The garden editor keeps `setPanning`** (question 6s-5) until its view reducer (part 6u).
-- Besides the questions: a move pressed before the canvas has a size, or with no canvas attached, is dropped, since every move is a press; Actual state's handle is carried in its commands; the garden editor's Focus centres on the bed shown or the composter, as before.
-
-The review of the part (19 December; four readers, each finding checked by a second reader, 8 agents) found nothing the app does differently. It confirmed that the stand-in canvases of the tests kept every move in one list, never cleared and shared with hidden drawings, so a check could pass on another test's move (the suite runs in random order), on a hidden drawing's, or after the owner was drawn again; and that no test said where Actual state's Focus centres, once the reducer's camera went. Each is fixed from a failing test: a stand-in keeps the moves since it was drawn on its own element, and the checks compare the whole list; a guard test presses Focus on a bed and on a composter. Refuted: that the code-style rule names a check the wrong way (other rules name their model's test too), that a tap after a mouse pan needs a guard (a mouse pan needs Pan on, which already refuses a click), and two comments.
-
-The browser check (the preview of a record's garden and of a transplant's bed, Actual state's garden and bed, and the garden and bed editors, each with zoom, Fit, Focus, the wheel, a pan with a click during it, a double tap after Fit, leaving and coming back; a composter dragged on Actual state's garden) gave the same page and the same camera, step by step, on part 6r and on this part: 624 lines and 90 camera readings. A canvas left and opened again starts fitted on both. Desktop Chromium cannot pinch; the UI tests cover the pinch and the click after it.
-
-### Part 6t, done: one garden document session
-
-On the branch `stage/6t-garden-document` (19 December); each new behaviour started from a failing test, the moves are guarded by the tests that were there, and no list grew. It brought the counts down: non-null assertions 40 to 38, unchecked casts 55 to 54 (both in the Undo history). What it built, and where it is described:
-
-| Built | Described in |
-| --- | --- |
-| `editGarden(document, change, { t, newId })` (`domain/gardens/gardenEdits.ts`): the 13 edits of the layout as one `GardenChange` union, each checked against the document it is made on; it gives the new document, with the id of a bed or composter it added, or the reason it is refused, worded with the translator until the domain's errors become keys (question S11). The rules of `useGardenLayout.ts` and `gardenLayoutEdits.ts`, both gone, are here, with unit tests | [Follow the code](architecture.md#follow-the-code) |
-| One Undo history as plain data (`shared/undo/undoHistory.ts`), read by `useUndoState` and by the session: the two `!` and the cast go | [Follow the code](architecture.md#follow-the-code) |
-| `GardenDocumentSession` (`gardens/utils`): the document, its history and the save queue in one place, read with `useSyncExternalStore`; every change it takes is saved, Undo and Redo too. `useGardenDocument` gives the editor its `layout` and `persistence`, reads the callbacks through `useLatest` and keeps the unload warning; `useGardenPersistence.ts` is gone | [Follow the code](architecture.md#follow-the-code) |
-| The save status is `{ state: 'saved' } \| { state: 'saving' } \| { state: 'error'; error }`, and `conflicted(status)` reads the conflict from the error | [State](code-style.md#state) |
-| The save banner is drawn only while the save is in error: the failure from the status, Retry the session's, Reload through `useSave` with its own failure; its own error state and `useChanged` are gone | [Autosave and access](saved-gardens.md#autosave-and-access) |
-| "Can edit" comes from the document (`!conflict && !busy`); the garden editor adds its pending settings, the bed page its leaving | [Autosave and access](saved-gardens.md#autosave-and-access) |
-
-Choices made on the way, which stay:
-
-- **One edit function with a change union** (question 6t-1), in `domain/gardens`, worded with the translator until the domain's errors become keys.
-- **The session is a class read through `useSyncExternalStore`** (question 6t-2), as the save queue already was; the model keeps `layout` and `persistence`, so the parts read what they read before.
-- **The status is a union** (question 6t-3): no flag can disagree with the error.
-- **The banner is drawn only in error** (question 6t-4): it goes with the failure it showed, so it keeps nothing to reset.
-- **"Can edit" comes from the document** (question 6t-5), and each screen adds its own hold.
-- **One pure history for both Undo lists** (question 6t-6); the garden's and the bed's lists stay two, as `docs/planting.md` says.
-- Besides the questions: the history lives in `shared/undo`, as `shared` holds no `utils` folder; a paste that finds no room is refused with the same text as a new bed's, which the clipboard words as before; the session takes its callbacks once and `useGardenDocument` forwards them to the latest render; the bed plan's autosave effect stays for the bed editor (the item "Bed editor: one page hook" below), and the view state for part 6u.
-
-The review of the part (19 December; four readers, each finding checked by a second reader, 8 agents) found nothing the app does differently. It confirmed that `editGarden` gave a new document for a bed drag that went nowhere, against its header (the session compares the text, so nothing was saved), and that four tests did not check what their names said: a drag "stopping beside" a neighbour that no drag makes, a paste whose place was not checked and whose refusal had no test, and a conflict whose Retry was never pressed. Each is fixed: a red test and a fix for the drag, guard tests for the rest, and a guard that a bed may not grow onto a composter, which no test checked before this part either. It also found a header on the banner, which the style guide keeps off components; it is gone.
-
-The browser check (a draft's bed dragged, resized with its handle and given a size in the bed's settings, each undone and redone with the buttons and the keys, and the page reloaded; a bed deleted and brought back from the message, then deleted with the Delete key; a drag offline, Retry offline, a second drag while failed, Retry online and a reload; a garden changed in another tab, Undo and Add bed read while it is locked, and Reload; the tab closed while a save had failed) gave the same page and the same beds, step by step, on part 6s and on this part: 1013 lines and 60 readings, with no step failing on either.
-
-### Part 6u, done: the garden editor's view in one reducer
-
-On the branch `stage/6u-garden-view` (19 December); each new behaviour started from a failing test, the moves are guarded by the tests that were there, and no list grew. The setter lists lost seven entries (four files, three hooks), and the props written in place went from 104 to 103. What it built, and where it is described:
-
-| Built | Described in |
-| --- | --- |
-| `gardenViewReducer` (`layout-editor/garden/utils/gardenView.ts`): the selection, the bed being resized, the bed open with the advice it was opened for, the advice panel's selection, the open panel, the history, the pan and the refused resize's message, changed by 17 named events; a change of the selection or of the bed being resized drops the message, and an event that changes nothing gives the same state back. `useGardenView.ts` and `useGardenCanvasState.ts` are gone, and no part gets a setter | [Follow the code](architecture.md#follow-the-code), [State](code-style.md#state) |
-| `gardenViewActions.ts` keeps only the six actions that change the layout too or read it to name the event (`select`, `editBed`, `undo`, `redo`, `removeBed`, `restoreBed`); every other control sends its event | [Follow the code](architecture.md#follow-the-code) |
-| `GardenSession` is a draft (settings, history, advice, the bed to open, the save's failure) or a correction (the bed in scope, its two actions, Reload, validity, local changes); one input type, and `renderHeader` arrives once | [Follow the code](architecture.md#follow-the-code) |
-| The document session tells its owner each status of the save as it changes (`onStatus`), and `useGardenDocument` tells it the garden is saved once the editor goes; the workspace keeps a draft's failure as a `DataError` and words it where it is shown, so the effect that copied translated text goes | [Follow the code](architecture.md#follow-the-code) |
-| The saved garden with its place, the advice planning value and the selected bed are built once, in `useGardenEditor` and the scene; the More sheet takes the selected bed and a close | [Follow the code](architecture.md#follow-the-code) |
-
-Choices made on the way, which stay:
-
-- **One reducer with named events, the layout's changes kept as handlers beside `send`** (question 6u-1): an event cannot change the document.
-- **The advice selection is in the reducer** (question 6u-2): a bed opened with advice sets it, opening Advice clears it, closing the bed keeps it.
-- **The session is a union** (question 6u-3), the draft's fields optional where the test page leaves them out.
-- **The session reports the status and the workspace words the failure** (question 6u-4): no effect, and no translated text kept for it.
-- **The editor context and the bed's validity go with the bed page, the fill readings with the other loads (done in part 6zf), the shell's calendar opener with the small rows** (question 6u-5): the bed editor's item below, "Move every other load onto queries" and a row of "Logic and smaller structure".
-- Besides the questions: taking a removal back selects the bed and leaves the panels as they are, Undo and Redo drop the selection as a click on nothing does, and the refused resize's message stays a sentence until the domain returns keys (part 6w).
-
-The review of the part (19 December; four readers, each finding checked by a second reader, 7 agents) found nothing the app does differently. It confirmed that five of the reducer's tests and the session's new test did not check what their names said: a resize ended, or a panel closed, by an earlier event of the test, so taking the rule out of opening a bed, a panel or the history, out of Resize, or out of a removal left every test green, and the session's "nothing while it stays" was never reached. Each has a guard now, checked by taking its rule out. It also found the architecture row naming four of the six actions; it names all six. Refuted: that the reducer keeps translated text against the style guide (the refused resize's sentence comes from the domain, as before, until part 6w).
-
-The browser check (a draft's summary, bed summary, settings and advice, a bed opened from crop ideas and closed again, the history open and closed, a second bed added; Resize, Pan and Resize again, a resize past a neighbour refused and its message gone at the next selection; a drag offline, the planner and Notes while the save failed, Retry online; a correction limited to one bed, its garden, summary and More) gave the same page and the same shapes, step by step, on part 6t and on this part: 1125 lines and 35 snapshots. A composter cannot be added in a correction of one bed, and the record a draft's layout makes is one; the UI tests cover the composters.
-
-### Part 6v, done: one geometry module, and the row maths split from the plants
-
-On the branch `stage/6v-layout-geometry` (19 December); each new behaviour started from a failing test, the moves are guarded by the tests that were there and by the plan corpus, whose records did not change, and no list grew. One non-null assertion went with the advice's copy of the rectangle maths. What it built, and where it is described:
-
-| Built | Described in |
-| --- | --- |
-| `domain/layout/geometry.ts`: `PointCm`, `RectCm`, `overlaps`, `intersect`, `subtract`, `contains(size, rect)`, `areaCm2`, `facing(rect, other, side)`, `rowFrame(area)` and `framePoint(frame, along, across)`. Beds, areas, mulch, composters, the gaps between beds and between areas, the measurements, the drawing of the rows, the advice, the preparation amendments and the draft history use it; `bedsOverlap`, `isInsideGarden`, the mulch plan's `overlap`, the advice's `intersection`, `subtract` and `groundArea`, `areaFrame`, both `coords` and the private point and rectangle types are gone. `BedBounds` and `LayoutFootprint` are names of `RectCm` until Stage 7 | [Layers](architecture.md#layers) |
-| `rowPositions(area)` (where the rows lie and the planted stretch of a row, with no crop, the clearances worked out once), `spread(spacing, stretch)` and `rowFitError` in `balancedAreaLayout.ts`; `balancedAreaLayout` is one crop spread over the rows, with the same value | [Areas](areas.md) |
-| `layoutPatternRows` spreads each crop over the same rows, with no made-up crop; `PatternRowLayout` carries only `frame`, `rows`, `rowPosition`, `bands`, `inRowBand`, `candidates` and `error`, and the check that could not be true went | [Areas](areas.md) |
-
-Choices made on the way, which stay:
-
-- **Stage 7's names now** (question 6v-1): `PointCm` and `RectCm`, with `BedBounds` and `LayoutFootprint` kept as their names until the rename.
-- **The fit test subtracts** (question 6v-2): `x <= width - w`, as two of the three did; the corpus gave the same records for `areasFit`, which added.
-- **No made-up crop for the mixed-row fit** (question 6v-3): one crop reads its own plants; a mixed row fits when one grid position does, as the made-up crop counted. The first crop's spread, the answer first taken, differs only when its spacing rounds to 0 (the review).
-- **The row maths stay in `balancedAreaLayout.ts`** (question 6v-4), beside the single-crop layout built from them; the bands stay in `patternLayout.ts`.
-- Besides the questions: `rowFitError` takes the row count, the clearances and the crop's name only, so a mixed pattern names its first crop as before; the planted stretch is a start and a length, measured as the single-crop layout always did.
-
-The review of the part (19 December; four readers, each finding checked by a second reader, 8 agents) confirmed two inputs where the layout no longer gave what it gave before, both outside what a saved plan can hold. A draft's clearances off the grid, while they are typed (15.3 and 84.7 on a 100 cm row), measured from the far end of the row came out just below nothing and refused the row. And a first crop spacing so small it rounds to 0 (5e-324 cm) gave the fit message in place of the component message. Each has a test written first: the planted stretch is the row's length less its clearances again, and a mixed row fits when one grid position fits along it (`maxColumns`, the twin of `maxRows`), which is what the made-up crop counted. It also confirmed that the test meant to pin the subtracting fit could not tell the two forms apart, that the top edge of `contains` and rectangles touching top to bottom in `intersect` had no test, and that the single-crop test compared the layout with its own parts; each has a guard now, checked by taking its rule out, and the single-crop test compares values recorded before the split. The architecture said every folder uses `geometry.ts`; it names the four, and the draft history. Found likely, and done: two new private lists named in capitals, and part 6u's `viewKeys`, are in camelCase as the code style asks. Refuted: that the row test needs an area without a crop's fields (the type has none, and 14 tests fail if the rows read one), and that a single row's step, left untested, shows anywhere (the warning needs two rows).
-
-The browser check (a row of one crop with fixed and automatic rows both ways, alternating rows and plants within rows the same way, 60 rows refused, a plant spacing too wide refused, the summary; an area split, its clearances, moved onto its neighbour and past the bed's edge and refused, shortened to leave a gap, its handles dragged past the edge and into its neighbour, dragged onto its neighbour; two beds and the gaps between them) gave the same page and the same shapes, step by step, on part 6u and on this part: 35 steps, each with every shape the canvas draws.
-
-### Part 6w, done: the layout's checks say why with a message, and no mulch plan format
-
-On the branch `stage/6w-layout-messages` (19 to 22 December); each new behaviour started from a failing test, the plan corpus kept its records but the one question 17 changes, and no list grew. One unsafe cast went, and seven messages only the removed code used. What it built, and where it is described:
-
-| Built | Described in |
-| --- | --- |
-| `Message` (`{ key, values }`, a value being a string, a number or another message), `messageText(t, message)` and `sameMessage` in `shared/i18n/i18n.ts`; `invalidError(message)` in `shared/errors/dataError.ts`, and `errorText` words a nested value in the reader's language | [Text stays in the message files](localization.md#text-stays-in-the-message-files) |
-| Every check and edit of `domain/layout` and `domain/gardens` that took a translator only to word its failure returns a `Message` and takes none; the screens word it where they show it, the repositories return it with `invalidError`. `getResizedBed` returns the bed or the error, and the garden view keeps a refused resize as a message | [Text stays in the message files](localization.md#text-stays-in-the-message-files), [State](code-style.md#state) |
-| No mulch plan format: `validateMulchLayers(layers, taken)` checks an area's layers with today's messages, and `mulchedAreas(plan)` gives the canvas, the estimates, the recaps, the work, the harvest and the draft history the areas that have layers; the estimate names each with the catalogue's label. `BedMulchPlan`, `MulchArea`, `validateMulchPlan`, `areaMulchPlan`, `savedMulchPlan` and `areaLabel` are gone | [Mulch](mulch.md#layers-attached-to-an-area) |
-
-Choices made on the way, which stay:
-
-- **One message type, nested** (question 6w-1): no new keys; the fit holds its rows, a refused resize or split holds why it failed, and every part is worded in the reader's language.
-- **The layout and the garden only** (question 6w-2): `copyName` and `seedLabel` are labels and keep their translator; the catalogue's, the activities' and the records' checks are a row of "Logic and smaller structure" (part 6zl).
-- **Today's layer messages** (question 6w-3): a layer's own problem first, a duplicate inside the area says "choose a mulch", one an earlier area took "layer ids".
-- **`getResizedBed` returns its error** (question 6w-4); the handles report it to the view, which gives the same state back for the same refusal.
-- **Mulch outside the bed is refused as an area outside the bed** (round 3, question 17), at the place the mulch's own fit check had: after its layers, before the rest of the plan.
-- Besides the questions: a pasted bed's copy is still named in the reader's language, through an optional translator in the edit context; the work text's "mulch area" location, which no saved plan could reach, went with its message.
-
-The review of the part (22 December; four readers, each finding checked by a second reader, 7 agents) compared the refusals of part 6v and of this part over the plan corpus, two million pairs of its plans, a million resizes and a hundred thousand garden edits, in English and in Italian. It confirmed one change besides question 17: without the mulch plan's own fit check, mulch past the bed's edge was refused only at the end of the plan, so a plan with a second problem told that one (1,430 of the pairs). The test written first gives the old place back, and the comparisons now differ only in question 17's message. It also confirmed a line of the localization guide that still said the layout checks use the translator, and that no test read the garden's resize banner as a person does; the banner's test, written to pass, words a refused resize with the failure it holds in English, and again in Italian after a switch, and fails when the banner words it in English or by its key alone. Refuted: that the mulch guide's sentence needs a condition (it holds since the fix), and that `sameMessage` needs more tests than the reducer's (the function is correct, and the gap is a preference).
-
-The browser check (in English and in Italian: a mulch layer on an area, drawn and in the bed's summary; 60 rows refused; 20 rows along the width and a split refused; a bed resized at its handle past what its rows can hold, and refused; the garden's bed summary with the mulch's label; a composter beside the garden) gave the same page and the same shapes, step by step, on part 6v and on this part, before and after the fix: 27 steps. The screens already worded the nested part in the reader's language; only a repository's refusal, which the editor does not reach, read it in English before. A composter is not refused there: one too big for the garden stands beside it.
-
-### Part 6x, done: one plan preview, crop colours and plant totals
-
-On the branch `stage/6x-plan-preview` (22 December); each new behaviour started from a failing test, the plan corpus kept its records (only its adapter changed, to rebuild the old flat points), and no list grew. Seven non-null assertions, two unsafe casts and one long function went. What it built, and where it is described:
-
-| Built | Described in |
-| --- | --- |
-| `previewPlan(plan, bed, { planned })` in `domain/layout/planPreview.ts`: the rows alone, checked and drawn, each row area's points, guides, regions, warnings and counts under its id, and every point and guide in one list; kept for its plan object and bed size. `drawPatternRows` (`patternGeometry.ts`) draws checked rows. `plantingGeometry.ts`, `previewPlanting`, `previewAreaPlan`, `areaPlantCounts`, `PlantPoint` and the `areaIndex`, `colorKey` and `cropColorIndex` of points and guides are gone; guides carry their crop. Every caller reads areas by id, with no guard for a plan without rows | [Areas](areas.md) |
-| The measurements take an area and a preview: `getAreaMeasurements`, `areaClearances` (of the planned preview), `getEditorAreaMeasurements` (with the obstacles) and `plantExtents` | [Areas](areas.md) |
-| `useCropColor(beds)` in `planting/hooks/CropColorContext.tsx`: a crop's colour from the garden's, extended by the beds drawn, for the theme, or none for a crop not chosen yet; the summary, the pattern fields and both marks drawings use it. `patternComponentColors` and `plantingPlanColors` are gone; `createCropColorMap` takes the sorted keys (`cropColorKeys`), and the memo key is the keys joined, with no JSON round trip | [Mixed-crop planting](mixed-crop-planting.md) |
-| `plantTotalsByCrop(preview, label)`: plants and areas by crop, in the plan's order; the bed recap and the garden recap use it, and `addPlantCounts` is gone | [Areas](areas.md) |
-
-Choices made on the way, which stay:
-
-- **Lenient everywhere** (question 6x-1): every caller reads the rows alone, so the advice of a mixed area and its crop swap work while a broadcast area or the plan's own fields are invalid; whether a plan can be saved stays `validateAreaPlan`'s question, and the editor still shows that error and does not save.
-- **Measurements are functions of an area and a preview** (question 6x-2), not fields of the preview.
-- **Previews are kept per plan object and bed size** (question 6x-3), the shown one and the planned one: the app never changes a plan in place, and the tests that did now build a new one.
-- **Every colour stays** (question 6x-4): `useCropColor(beds)` extends the garden's colours by the beds a screen draws.
-- Besides the questions: the transplant positions and a removed planting's positions read the planned preview of their one area, where they took its planted positions out by hand.
-
-The review of the part (22 December; four readers, each finding checked by a second reader, 6 agents) compared the previews caller by caller, the measurements, totals and advice, the colours and the drawing, and the tests and guides. It confirmed one problem, found by two readers: an advice test changed its plan in place after previewing it, so with previews kept it checked the old three-row strips, and passed only because its history covered the whole bed. The test now builds the five-row plan anew and reads history over half the bed (50%, where the kept preview gave 100%); it fails with the plan changed in place, and with the advice reading only one strip of a crop. A copy of `previewPlan` that flags a plan changed after its preview was kept, run over the unit, UI and database tests, found no other.
-
-The browser check (a bed with an area of one crop, one of alternating rows and one alternating within rows, a plant spacing too wide refused, its clearances; the planting summary, the garden, the bed and garden summaries, the planner and its planting cards, the layout work recorded, Actual state's recorded bed, and the phone recap; every shape with its fill and stroke, and every coloured swatch) gave the same lines, step by step, on part 6w and on this part: 30 steps, and the planting cards in a third run. The order of the three areas once the draft is saved, in the planner's lists and on the recorded canvas, changes from run to run on both parts alike. A bed partly planted and the seedbed's counts are left to the unit tests and the plan corpus.
-
-### Part 6y, done: advice takes a narrow value, its notices come grouped, and crops are picked as crops
-
-On the branch `stage/6y-advice-and-picking` (22 December); each new behaviour started from a failing test, the plan corpus kept its records, and no list grew. One non-null assertion went, and one pair of areas left the circle (8 to 7). What it built, and where it is described:
-
-| Built | Described in |
-| --- | --- |
-| Move M5: `BedAdvice` in `features/advice/types/bedAdvice.ts`, the one value the advice parts take (`{ suggestions, location, componentId, selectComponent, selected, areas, busy, apply, applyToArea, addArea }`), which `useBedEditor` returns as `bedAdvice` in place of six members; advice imports only `catalogue`, `planning` and `records` | [Architecture](architecture.md) |
-| The suggestion reasons take what they read: a season check (calendar, month, activities), a rotation check (references, target, date, history, preceding crops) and a fit check (area, mixed, bed size), each built once in `evaluatePlants` | [Suggestions](suggestions.md) |
-| `suggest()` returns its notices grouped, `{ location, ground: { observations, rotation }, other }` (`AdviceNotices`); each of the four screens reads its groups, and no component compares message codes | [Suggestions](suggestions.md) |
-| The pickers hand back the crop itself: the area draft's `chooseCrop(snapshot)` and `chooseMixture(id)`, built by `cropChoice` and `mixtureChoice` in `areaChanges.ts` with one `areaBase` and one `mixtureEdit`; `snapshotSeedMixture` returns `{ mixture }` or `{ error }`, `splitPlanArea` returns `{ plan, selectedId }`, `{ error }` or null, and the re-spread is gone | [Code style](code-style.md) |
-| `rowSpacingFor(plant, area)` in `plantingPlan.ts`: the crop's row spacing, else the area's own when it has one, else 5 cm, for the three builders | [Planting](planting.md) |
-
-Choices made on the way, which stay:
-
-- **`useBedEditor` returns `bedAdvice`** (question 6y-1), the one value the advice parts take.
-- **Three groups of notes** (question 6y-2): the garden's location, the ground (the crops recorded on it and the rotation notes) and the rest.
-- **The pickers hand back the crop** (question 6y-3), found by `snapshotFromPickerKey`; a picker key is only a select's value.
-- **A mixture that can no longer be built is a result** (question 6y-4): `snapshotSeedMixture` returns `{ error: Message }`, worded where it is shown; the suggestions leave such a mixture out, as before.
-- **A chosen crop with no row spacing keeps the area's** (question 16), else 5 cm: in automatic rows it used to get 0, and the plan stopped saving until a spacing was typed. A suggestion applied to rows whose spacing is 0 now gives 5 cm. A missing plant spacing still has to be typed.
-
-The review of the part (22 December; four readers, each finding checked by a second reader, 7 agents) compared the advice and its notes before and after, the area builders over about 21,500 inputs, the move's rules, and the tests and guides. It confirmed three problems. The architecture guide still gave 8 pairs on a circle. The planting guide said a crop with no row spacing never leaves the plan unsaved, when a missing plant spacing still does. And the rewired screens had no tests: a lost group of notes, Apply left enabled while the catalogue is read again, or a mixture error gone silent all passed. Four guard tests now cover them (the bed's Suggestions with the region and pattern notes; Apply disabled while the catalogue is read again; the garden's crop ideas with all three groups; a mixture naming a removed crop refused with its reason), each failing on the change it guards, and both guides are corrected.
-
-The browser check (one area and its crop ideas, their second page and an idea used; a crop from the list and one from the search; automatic rows; alternating rows, their mixed advice and a crop replaced in the pattern; a split; the bed's advice and an idea for the second area; green manure and its advice) gave the same 19 steps on part 6x and on this part. The local catalogue has no varieties, one seed mixture and a row spacing for every crop, so a variety, a second mixture and the new row-spacing rule are left to the UI tests.
-
-### Part 6z, done: the bed editor's side panel and editing core, each one reducer
-
-On the branch `stage/6z-bed-reducers` (22 December); each new behaviour started from a failing test, and no list grew. Three hooks left the list of hooks that hand out a setter, and three raw setter types went. What it built, and where it is described:
-
-| Built | Described in |
-| --- | --- |
-| The side panel in `layout-editor/bed/utils/bedPanel.ts`: `{ tool, shown: open, closed or width, adviceView }` with named events (`toolPressed`, `areaSelected`, `deselected`, `areaAdded`, `backToBed`, `closed`, `adviceViewChosen`) and `bedPanelView(panel, screen)`, which gives the tool shown, the inspector's open state, advice, the phone's area fields, the settings, the Edit area button, the pressed tool and the advice view. `useBedPageTools` runs on `useReducer`, with `showAdviceView` for the setter it handed out; the page and the toolbar read the view; `BedEditorTool` left the toolbar's file for the panel's, and the names rows for `controlsOpen`, `[selectedTool, setTool]` and that type went | [Areas](areas.md) |
-| The editing core in `layout-editor/bed/utils/bedPlanState.ts`: the plan's Undo history, the selected area, the area with handles, the action's problem and the bed size on each side of a resize, one event per operation. `useBedEditor` runs on `useReducer`; `useAreaSelection` and `useUndoState` (whose only user it was) are gone; the draft offers `selectArea` and `pasteArea`, not `setPlan`, `setError` or `setSelectedId` (its names row went); the autosave and the leave take `showError` | [Areas](areas.md), [Architecture](architecture.md) |
-
-Choices made on the way, which stay:
-
-- **The editing core is used at once** (question 6z-1), not built ahead for the page hook: the reachability check refuses a file no screen imports, and the resets each operation repeated went with it.
-- **A deselection reaches the panel as an event sent while rendering** (question 6z-2), as the Stage 2 fix did, until the page hook sends it with each action.
-- **The bed sizes sit in the reducer's state** (question 6z-3), a map kept to the plans Undo and Redo can reach.
-- **`useUndoState` is deleted** (question 6z-4); the reducer's tests hold its two cases (a reset forgets the history; 20 steps).
-
-The review of the part (22 December; four readers, each finding checked by a second reader, 7 agents) compared the panel and the editing core with the old hooks event by event, the types and lists, and the tests and guides. It found no change in behaviour. It confirmed five problems: removing with nothing selected, or removing all from an empty plan, gave a new state where the project's rule asks for the same one; the Undo test checked the handles and the problem only where they could not show; the test of replacing the plan from the bed could not fail on the Redo steps or the sizes; the guide and the panel's header said every value comes from `bedPanelView`, which lacked the advice view, and the guide left the draft history out of when selecting opens an area's fields; and the build's commit did not list the tests it deleted. A red test and the fix for the first two code points, guard tests checked against each change the review made, the two sentences, and a commit recording the deleted tests followed.
-
-The browser check (two areas; Summary, Settings and Advice each pressed twice; an area chosen by the arrow keys with Advice open, Edit area over it, Escape and the arrows again, a click on the canvas, Delete with the fields open; Undo and Redo across a delete, a split and a bed resize; copy and paste; at a phone's width the area's fields, Back to bed, Summary and Advice) gave the same 39 steps on part 6y and on this part.
-
-### Part 6za, done: the bed page in one hook, its plan saved in the handlers
-
-On the branch `stage/6za-bed-page` (22 December); each new behaviour started from a failing test, and no list grew. `useBedLeave` left the compiler opt-outs, the hand-written save guards and the hooks that hand out a setter, and two raw setter types went (`useBedEditor`, `useBedLeave`). What it built, and where it is described:
-
-| Built | Described in |
-| --- | --- |
-| The editing core keeps the plan the garden last took (`saved`): a `saved` event marks it, replacing from the bed and a resize take theirs, and a plan with its text is that plan itself, so `planUnsaved` is an identity check with no text made in render. `useBedEditor` saves the plan an action makes, at once, when it fits the bed (at its own size across a resize), each change starting from the one before in the same action; `usePlanAutoSave`, its counter, its ref and `forgetAttempt` are gone (with their names row), and the test Stage 1 could not write, of a plan the garden refuses, is in the suite | [Areas](areas.md), [Architecture](architecture.md) |
-| `useBedPage` puts the page together (the editor, the side panel, the shortcuts, when the bed may change, the way back, the details save), stops a resize while rendering once the editor is hidden, covered or left, and answers whether the plan is unsaved through a handle (`BedPageHandle`); `useBedWorkspaceSync` is gone. Leaving runs through `useSave`, with named actions for its question in place of the setter | [Areas](areas.md) |
-| The garden editor, signing out and a correction ask the bed page's handle: `bedDraftValid`, `onBedValidityChange`, `onValidityChange` (with its names row) and `setCorrectionValid` are gone. The garden editor alone names the bed or the garden as the editor context. The copied area is state, and `hasCopy` a value | [Architecture](architecture.md) |
-
-Choices made on the way, which stay:
-
-- **The saved plan sits in the reducer** (question 6za-1), as the plan object the garden took, not its JSON text beside it.
-- **A new plan is saved once, by the action that makes it** (question 6za-2); a refused one waits for the next change, or Undo and Redo. Remove all on a refused plan with no areas no longer tries it again.
-- **A refused save at a plan's own size** (Undo across a resize, question 6za-3) shows why and saves nothing else; no screen reaches it, since the plan fitted that size when it was made.
-- **The garden asks the bed page** (question 6za-4) whether its plan is unsaved, when it needs to know: every reader is a handler.
-- **The editor context's last hops wait** (question 6za-5) for "Effects that set state, or lift it to a parent": the bed page stopped reporting it, and the garden editor's effect names the bed or the garden.
-- **A deselection still reaches the side panel while rendering** (question 6z-2), until the slices give each action one handler.
-
-The review of the part (22 December; four readers, each finding checked by a second reader, 7 agents) compared the saves with the old effect operation by operation, the page's wiring, the types and lists, and the tests and guides. It confirmed two problems: an edit back to the saved content counted as unsaved, so the plan was sent again (the garden dropped it) and its "saved" cleared the problem shown; and the plan a second change in one action sent was worked out without the first (no handler makes two today). Each is fixed from a failing test: a plan with the saved plan's text is the saved plan, and each event of one action starts from the state the one before left. It found four paths no test held: a draft move refused while a bed's plan is unsaved, the resize stop when Actual state hides the editor, the bed held while leaving, and Discard when leaving then fails; each now has a guard test. It found nothing wrong in the page's wiring.
-
-The browser check (an area added and changed, each saved and read again after a reload; an unfinished field, where closing the tab and Back ask, then Keep editing and Discard and return; Undo and Redo across a bed resize; Copy area then Paste area at once, then a paste into a second bed with the keys, Undo and Redo; a second tab's save locking the bed's tools) gave the same 24 steps on part 6z and on this part.
-
-### Part 6zb, done: each part of the bed editor its slice
-
-On the branch `stage/6zb-bed-slices` (22 December); each new behaviour started from a failing test, and no list grew. It brought the lint baseline down from 202 to 163: object literals as props 103 to 71, parts over eight props 15 to 11, functions over the line budget 4 to 3, non-null assertions 29 to 27. What it built, and where it is described:
-
-| Built | Described in |
-| --- | --- |
-| `useBedEditor` returns six slices (the plan as shown, the catalogues, the advice, Undo and Redo, leaving, the changes), and `useBedPage` adds the side panel, the message a copy or paste left, and named groups for the canvas, the inspector, the bed settings and the area tools; `BedEditor` and `AreaPlanDraft` are gone. Every part takes the slices it reads, none builds a group in its JSX, and the leave prompt is drawn inside `BedPageNotices` (`BedLeavePrompt.tsx` is gone, with its row of the shallow parts) | [Areas](areas.md) |
-| The spacing rules in `rowPattern.ts`: `widestRowSpacingCm` (Reset row spacing and a chosen crop) and `inRowGapCm` (the in-row hint); the mulch rules in `mulchPlan.ts`: `availableMaterials` and `catalogueLayerUpdate`, with one layer's fields in `MulchLayerFields`; the limits written as `MAX_MULCH_LAYERS` and `MAX_ROW_COMPONENTS` (with the two rows of "Smaller repeated code") | [Mixed-crop planting](mixed-crop-planting.md), [Mulch](mulch.md) |
-| The canvas scene applies a move or resize in progress once, for the drawing, the plants and the measurements: the drawing takes the resized areas (`BedEdits.resized`), `canResize` asks `resizePlanAreas` alone, and the bed editor's canvas draws the page's preview while nothing is in progress (with the live resize row of "Smaller repeated code") | [Areas](areas.md) |
-
-Choices made on the way, which stay:
-
-- **The core's slices come from `useBedEditor`** (question 6zb-1), the page's from `useBedPage`: the tests that drive the core keep one hook.
-- **Reset row spacing takes the widest spacing only when every entry has a crop that names one** (question 6zb-2), and otherwise leaves the field for a value, as choosing a crop does. **Visible**: an entry with no crop yet no longer lends Reset the first crop's spacing, copied when the entry was added.
-- **The live resize is applied once, in the scene** (question 6zb-3), and the drawing draws the areas it is given.
-- **The notices read the slices the page returns** (question 6zb-4), with no list of messages.
-- **Parts over eight values take named groups the page hook builds** (question 6zb-5), not a frame with a part per tool.
-
-The review of the part (22 December; four readers, each finding checked by a second reader, 5 agents) compared every value the parts read with the old one, the spacing and mulch rules over their inputs, the live resize and the canvas's other callers, and the types, lists, tests and guides. It found no change in behaviour beyond question 6zb-2. It confirmed one problem: three comments and the guide said the scene's resized areas were empty outside a resize, while a move drag fills them too, and only the drawing's own resize preview kept a move from being drawn as a resize, a line no test held. The comments and the guide now say so, and a guard test, checked against removing that line, holds it.
-
-The browser check (every area field: the three row patterns with an entry's crop, spacing, order and removal, a clearance, broadcast sowing with a mixture; two mulch layers with their material, depth, weight, order and removal; the notices of a copy, a refused area and the leave prompt; Summary, Settings and Advice; a resize drag read while the handle was held, then dropped and undone) gave the same 50 steps on part 6za and on this part but one: Reset row spacing with an entry that has no crop leaves the field empty, as question 6zb-2 chose.
-
-### Part 6zc, done: the circle untied
-
-On the branch `stage/6zc-untie-circle` (22 December); each new check started from a failing test, and no list grew. It brought the counts down: area pairs 46 to 43; the `knot` list 5 areas to none; pairs on a circle 7 to 0. What it built, and where it is described:
-
-| Built | Described in |
-| --- | --- |
-| Move M7: `CropCultivarFields` and `CropSearchField` in `catalogue/plants/components`; the seedbed no longer imports the layout editor | [Layers](architecture.md#layers) |
-| Move M8: `TaskWorkPreview` in `calendar/components`; the calendar no longer imports the planner | [Layers](architecture.md#layers) |
-| Move M9: `usePlanningReferences` in `planning/hooks`; the planner no longer imports advice | [Layers](architecture.md#layers) |
-| The layers test without the `knot` list and its count: one test fails on any import cycle and names its pairs, and every allowed pair carries its reason, which the test asks for | [Layers](architecture.md#layers) |
-
-Choices made on the way, which stay:
-
-- **The crop fields sit with the crop parts** (question 6zc-1), in `catalogue/plants/components`: they read the plant catalogue only.
-- **A task's work preview is the calendar's** (question 6zc-2): its other users import the calendar already, and `shared` may not import its domain type.
-- **Each pair's reason is a sentence beside it in the test** (question 6zc-3), so a pair cannot join without one.
-- **One test that no area lies on a circle** (question 6zc-4) in place of the `knot` list and the count, its message naming the pairs.
-
-The review of the part (22 December; four readers, each finding checked by a second reader, 7 agents) compared the moved files with the old ones and every importer, the layers test with the old one by mutation, each of the 43 reasons with what the area imports, and the guide with the import graph. It found no change in behaviour and no broken import. It confirmed four reasons wrong about the code (composters to records is the day's record of a change, not the fills; the workspace saves the composters, and reads a garden only for an entry of another garden in the full calendar; Actual state's note actions are not in a header), the guide's rule for a part several areas draw, which its first example broke, a comment that drew the list's shrinking from the check, and a test whose name said it checked where the files live. Each is corrected, with three reasons found incomplete.
-
-The browser check (an area's crop search, family filter, crop and cultivar; the seedbed's manual sowing with its family filter, crop and seeds, saved; the planner; the full calendar's sowing and transplant; Actual state's transplant done today; a phone's record and planned transplant) gave the same 32 steps on part 6zb and on this part. The planner's soil amendments were not reached: the plan has no preparation row.
-
-### Part 6zd, done: the small data modules
-
-On the branch `stage/6zd-data-modules-small` (22 December); each new behaviour started from a failing test, and no list grew. It brought the counts down: component files that import a data module 23 to 20 (`FillHistory`, `CalendarSync`, `CalendarSyncFilters`); casts 51 to 50; compiler opt-outs, hand-written save guards and hooks that hand out a setter each one fewer (the feed). What it built, and where it is described:
-
-| Built | Described in |
-| --- | --- |
-| A garden is created without its owner, which the database sets; a stored location that fails its check is left out | [Saved gardens](saved-gardens.md) |
-| The notes' photo downloads through the photo module; `downloadNoteImage` is gone | |
-| The composters' fill readings and layouts in `composters/types/fillReadings.ts`; the feed's types in `calendar/types/calendarFeed.ts` | |
-| The calendar feed read as a query (`calendar/api/queries.ts`), its three changes through `useSave`, its filters a draft held with the feed they were edited from, named filter actions in place of a setter | [Loaded data](architecture.md#loaded-data) |
-| The feed's refusals in true words: a feed changed after it was loaded, read again before the sheet says so; a garden gone reads as no longer available | [Calendar sync](activities.md#calendar-sync), [Error codes](database.md#error-codes) |
-
-Choices made on the way, which stay:
-
-- **The feed's refusals say what happened** (question 6zd-1), in the words the review made true: the sheet opens for the owner only, so a refusal is a garden gone, and a conflict also follows an earlier press whose answer was lost, so it says the feed changed, not who changed it.
-- **The feed's load is a query** (question 6zd-2), read again on a focus by the garden policy; that read fails quietly once the sheet has loaded, and a change's answer stands over a read that started before it.
-- **The photo's upload key stays `notes.uploadFailed`** (question 6zd-3, answer b): all four photo keys are the notes', so renaming one would split them; they move together with the message renames of Stage 7.
-- **`calendarFeedUrl` stays in the repository**, so the UI tests' stand-in still gives the fixture's address; the hook hands the sheet the link.
-
-The review of the part (22 December; four readers, each finding checked by a second reader, 8 agents) found the feed's new query reading on its own where the old sheet did not: a failed focus read showed the full alert over a feed on screen, a late read could put the old feed back over a save's answer, Reload no longer held the sheet, and a conflict said the feed showed as it is when the read again had failed. It also found the refusal's words wrong (no one but the owner opens the sheet, and a conflict follows a lost answer too) and the database guide's list of error tables without the feed. Each is fixed, from a failing test where it is behaviour.
-
-The browser check (a garden created, renamed and moved; a note with a photo, shown and deleted; a composter's fill level and its history; the calendar feed turned on, filters saved, the link copied, reset and turned off; a save after another tab reset the link) gave the same 39 steps on part 6zc and on this part but for the change it makes: after the reset elsewhere, part 6zc says "Could not load or update this subscription" and keeps the ticked box, this part says the feed changed after it was loaded and shows it as it is. A cultivar photo was not tried: it needs an administrator. The local functions' runtime had stopped six days before; it was served again for the check with a key of its own.
-
-### Part 6ze, done: the records and work modules
-
-On the branch `stage/6ze-data-modules-records` (22 December); each new behaviour started from a failing test, and no list grew. It brought the counts down: casts 50 to 35; one read of the record fewer after each completion from the calendar, and one pass fewer over the activities on each read of the work. What it built, and where it is described:
-
-| Built | Described in |
-| --- | --- |
-| Completing and recording answer `{ task, record }` from their one call; the workspace shows the record it was given, and a retry answered after the record was deleted shows the work done | [Architecture](architecture.md) (the Records row), [Functions the app calls](database.md#functions-the-app-calls) |
-| A record's version and kind are required, and the defaults that stood in for them are gone; a correction starts from the record itself, and `HistoryDraft` is gone | |
-| The work of gardens read in one pass in `taskRepository.ts` (`loadGardensWork`), each task with its draft and the plants its transplant set | [Architecture](architecture.md) (the Records row) |
-| Activity, draft and record rows read by column: statuses and types by their lists; work lists, changes, cuts, transplant batches, seedbed plans and plan rows by their shape; a draft's document and a snapshot by the shape of a garden document; a record's scene validated whole | [Architecture](architecture.md) (the Records row) |
-
-Choices made on the way, which stay:
-
-- **A stored list or document is checked as far as its shape is cheap to check** (question 6ze-1): the fields the app reads and their types. A draft or a plan snapshot is checked by its shape only, so a draft saved under older rules still opens.
-- **The draft review keeps its one cast** (question 6ze-2), switched off with its reason: the database composes it and the planner reads it whole, so a guard would be a second model of it.
-- **A completion without a record shows as work done** (question 6ze-3), as a work-only completion does; the second read and its error path are gone.
-
-The review of the part (22 December; four readers, each finding checked by a second reader, 8 agents) found that a retry answered after its record was deleted failed as gone though the work was done. It also found two new tests that did not test what they named (the record shown, the columns asked for), and headers and the guide claiming every column checked while the seedbed plan, the calendar read's changes and a draft's own columns were not. Three smaller points came up: the review's cast had no reason beside it, the UI tests' stand-in replayed a lost recording as a new one, and a check of a missing version was left in the harvest calendar. Two comments were wrong: a draft's version stays after the draft is deleted, and a deletion raises a record's version too. Each is fixed, from a failing test where it is behaviour.
-
-The browser check (a task scheduled today and done from the calendar; a draft's activity recorded in the planner; a record corrected and deleted; the full calendar's work) gave the same pages on part 6zd and on this part. Only the requests differ: after the completion, part 6zd reads the record again and reads the activities twice, and opening the full calendar reads the activities four times there and twice here.
-
-### Part 6zf, done: the other loads onto queries
-
-On the branch `stage/6zf-loads-on-queries` (22 December); each new behaviour started from a failing test, and no list grew. It brought the counts down: components that import a data module 20 to 10, the functions the compiler leaves out one fewer (`useFillReadings`), save guards written by hand two fewer (`useFillReadings`, `useGardenMembers`), and the notes' revisions handed between screens gone. What it built, and where it is described:
-
-| Built | Described in |
-| --- | --- |
-| The notes list on a query of pages keyed by garden and filters (`notes/api/queries.ts`, `useNotesList`); a save or a delete reads every list of the garden again, so a note added from the recap shows in a notes tab opened before | [Loaded data](architecture.md#loaded-data), [Saved gardens](saved-gardens.md) (Garden Notes) |
-| Sharing in one hook, `useGardenSharing`, on a query of the members; the panel only draws, and the list stays on screen while it is read again | [Sharing](sharing.md), [Loaded data](architecture.md#loaded-data) |
-| A photo read by `usePhotoUrl` of `shared/photos`; no form hands a download function any more | [Loaded data](architecture.md#loaded-data) |
-| The upcoming work reads the draft review through `draftReviewQuery`; the seedbed preview reads the seedbed through its query when it is not handed the events | [Architecture](architecture.md) (the Advice and Seedbed rows), [Activities](activities.md) |
-| The fill readings on a query of pages keyed by garden, composter and day: **Load older readings** reads the next page, a saved reading goes on top, a conflict reads the first page again | [Loaded data](architecture.md#loaded-data) |
-| The planner's opening read and the fill readings keep their failure and word it while rendering, so a language switch reads neither again; the full calendar reads its gardens' work itself (`useWorkLoad`) | [Loaded data](architecture.md#loaded-data) |
-| Every garden query waits while its garden is behind the catalogue | [Loaded data](architecture.md#loaded-data) ("Hidden screens") |
-
-Choices made on the way, which stay:
-
-- **The members list stays on screen while it is read again** (question 6zf-1) and changes when the answer comes; the email field and the buttons wait meanwhile.
-- **A photo is read by a hook, not a query** (question 6zf-2): a photo never changes under its path, and the garden policy would download it again on a focus.
-- **The planner's opening read stays a read made once in its hook** (question 6zf-3): the plan's model takes what it opened with, and a read on a focus would change it under the edits.
-- **A note saved or deleted reads every notes list of the garden again** (question 6zf-4), as many pages as each shows. The notes hook asks for it (`noteSaved`), so the form shows the save at once and the list says if its read fails.
-- Besides the questions: after a change of access whose read fails, the list read before stays with the failure under it and the controls on; a change asked again writes the same, and a screen with something to show keeps it.
-
-The review of the part (22 December; four readers, each finding checked by a second reader, 8 agents) found that a reading saved after a lost answer could show twice, and that the notes, the members and the review showed a read the store makes on its own (on a focus) as a failure or as loading. The notes, the fill readings, the review and the seedbed preview were read behind the catalogue, and a sharing failure outlived a later answer. Older and Refresh of the fill readings and the seedbed preview had no test, and the tests' stand-in did not page the readings. Three guides (activities, the data lifecycle, suggestions) and two button names in the architecture guide were out of step. Each is fixed, from a failing test where it is behaviour.
-
-The browser check (22 notes on a computer: Load more, a note added with a photo, edited and deleted, a filter, every category and Refresh notes; a note from the recap on a phone; an editor added and removed; a composter with 22 readings, Load older readings and a second level; the planner with its review refused, then the language switched and back) gave the same pages on part 6ze and on this part, but for one: back on every category this part shows the 22 notes read before, where part 6ze shows 20 and Load more. The requests differ: part 6ze reads the notes, the members and the fill readings twice on opening, this part once; a filter reads twice there and once here, and a filter read before reads nothing here; a language switch reads the refused review again there and not here. The seedbed preview was not reached in the browser; its UI tests cover it.
-
-### Part 6zg, done: the catalogue forms
-
-On the branch `stage/6zg-catalogue-forms` (22 December); each new behaviour started from a failing test, and no list grew. It brought the counts down: components that import a data module 10 to 0 (the list now names `src/main.tsx`, which picks the account service), the functions the compiler leaves out ten fewer, save guards written by hand six fewer, casts held by the lint baseline 35 to 32, and one state setter handed out fewer (`useEntrySave`, which went). What it built, and where it is described:
-
-| Built | Described in |
-| --- | --- |
-| The family and crop, mulch material, product and seed mixture forms on one hook, `useCatalogueForm`, on `useSave`; `useEntrySave` folded in, the product's archive a named `archive` that saves only its flag | [Loaded data](architecture.md#loaded-data), [Catalogues](catalogues.md) |
-| A new entry under an id its form names when it opens: the nine tables the forms create take an inserted id, `saveRow` takes it, and a press again after a lost answer writes what this press holds over the row the first press made while that row is at its first version; a row changed since is a conflict. `save_seed_mixture` does the same | [Database](database.md), [Catalogues](catalogues.md) |
-| A save whose read fails leaves the form saved and says so (`utils/saveWords.ts`); what it wrote waits in the store until a read succeeds, and a form opened on it again starts from it; the mixture form no longer locks | [Loaded data](architecture.md#loaded-data), [Catalogues](catalogues.md) |
-| A removal on one hook (`useCatalogueRemoval`): the dialog closes and says the lists could not be read again; a Refresh that reads takes those words away | [Loaded data](architecture.md#loaded-data), [Catalogues](catalogues.md) |
-| The reference form's save and the export on `useSave`; the product saves take the domain's values | [Loaded data](architecture.md#loaded-data) |
-| The account service picked by `src/main.tsx` and handed to `AuthServiceProvider` | [Architecture](architecture.md) (the Startup row), [Authentication](authentication.md), [Code style](code-style.md) (Server data) |
-
-Choices made on the way, which stay:
-
-- **A save whose read fails counts as saved** (question 6zg-1): the form is no longer unsaved, keeps the saved version for its next save, and says the catalogue could not be read again; the mixture form no longer locks.
-- **A new entry's id is the app's** (question 6zg-2), with no new column; the review changed how: the id belongs to the form, not to what a press sends, and a press again writes over the row the first press made while nobody has changed it, so a press again after a correction keeps the correction and a new form is a new entry.
-- **A refused field's message is kept as a refusal and worded while rendering** (question 6zg-3); it stays until the next Save.
-- **The entry picks the account service** (question 6zg-4) and hands it to `AuthServiceProvider`; the server-reads test names it beside the query set-up and the clock.
-- **A removal whose read fails closes its dialog** (question 6zg-5) and says the lists could not be read again.
-- Besides the questions: an entry saved while the catalogue cannot be read again is kept apart in the store until a read succeeds, so the family page and Next and Previous show it as saved.
-
-The review of the part (22 December; four readers, each finding checked by a second reader, 8 agents) found that a press again after a lost answer and a change wrote a second entry or said "already exists", dropped a new photo, or took over an entry someone had renamed since; that the family page showed the old name after a save whose read failed, and Next and Previous brought the old version back; that a product's archive let an earlier failure come back, a Refresh that read left "could not be read again", and a failed export hid a file's refusal. Two guides (the architecture and the catalogue guide) overstated what the forms do, the code-style rule did not name `src/main.tsx`, and a repository test did not check the lookup it named. Each is fixed, from a failing test where it is behaviour.
-
-The browser check (a family, a mulch material, a mixture, a product category and a product as an administrator; a save after a lost answer and again; a save, a removal and an archive with the catalogue's read refused, then Back and Refresh; the export) on part 6zf showed "already exists" after a lost answer and a leave prompt after a save whose read failed. On this part every step passed after two fixes from failing tests: back on the list after such a save, the list says it was not read again, and an archive says only its own words. After the review the check pressed again with the form changed: one family under the corrected name, one mulch material with the new depth, each at version 2. The variety and the crop editor were not tried in the browser; their UI tests cover them.
-
-### Part 6zh, done: the crop editor
-
-On the branch `stage/6zh-crop-editor` (22 December); each new behaviour started from a failing test, and no list grew. It brought the counts down: raw buttons six fewer (the crop editor's link buttons and its ⇄ and × on the kit; the search results stay raw), the functions the compiler leaves out one fewer and save guards written by hand one fewer (`useCropSave`, which went), state setters three fewer (`useCropLoad` and `draftEdits`, and the `setDraft` handed out), and four files fewer: `useCropLoad`, `useCropSave`, `draftEdits`, `ChoiceSelect`, `MoonPreferenceSelect` and `cropFieldText` went, `useCropEditor` and `cropDraftReducer` came. What it built, and where it is described:
-
-| Built | Described in |
-| --- | --- |
-| The crop editor on one hook, `useCropEditor`: the read, the draft, the photo, the leave prompt, the focus once and the save on `useSave`, which reads the catalogue again as the other forms do | [Loaded data](architecture.md#loaded-data), [Catalogues](catalogues.md) |
-| The draft changed through one reducer of named actions (`cropDraftReducer`), each action carrying any key it adds | [Loaded data](architecture.md#loaded-data) |
-| One `rowStatus(row, initial)` for the dirty check, the row badges and the changes saved | [Loaded data](architecture.md#loaded-data) |
-| A save whose read fails counts as saved: Back asks nothing, the words name **Refresh saved entry**, the editor shows the entry as it saved it and stays locked until that read | [Catalogues](catalogues.md) |
-| The sections take their rows and the named actions; one field component for the selects and the moon preference | [Catalogues](catalogues.md) |
-
-Choices made on the way, which stay:
-
-- **A crop saved while the catalogue cannot be read again counts as saved** (question 6zh-1), with no database change: the editor shows what it wrote and saves again only after **Refresh saved entry**, since `save_crop` answers no versions.
-- **One reducer of named actions** (question 6zh-2); a relationship's link and removal are actions, so no change is built from the render's copy.
-- **The sections take their rows and the actions** (question 6zh-3), the fields one read-only view of the entry.
-- **The editor focuses its heading once** (question 6zh-4); its host only brings it into view, and focuses the heading itself only for a family.
-- **The small buttons on the kit** (question 6zh-5): the link `Button` and `IconButton`; the search results stay raw.
-- Besides the questions: the words after such a save are the editor's own, "Saved, but the catalogue could not be read again. Refresh saved entry before saving again.", as the other forms' words send the person to **Refresh catalogue**, which the editor's page does not show (found in the browser).
-
-The review of the part (22 December; four readers, each finding checked by a second reader, 8 agents) found that after a save whose read fails the photo showed its old version again, an override read "Inherited" again and a removed row still said it would be removed; that a **Refresh saved entry** that failed hid why Save was off; that the reducer made a linked row's key itself, so it was not pure; and that no test checked the lock any more (the draft is clean after such a save, so Save was off either way), nor that an emptied depth stays empty. Each is fixed, from a failing test, or covered by a test checked against a mutation.
-
-The browser check (a crop from the list and from the growing calendar; its details, care, a depth, a companion and a rotation link, a calendar activity with two windows, Discard, Save; a save with the reference read refused, then Back and **Refresh saved entry**; a reader's view) on part 6zg said "Saved successfully, but refresh failed" and asked to leave unsaved changes after such a save. On this part Back asks nothing, after one fix from a failing test (the words named a button the page does not show). The cultivar's photo was not tried in the browser; its UI tests cover it. The leave prompt's row of "Smaller catalogue problems" was already true before this part (the prompt says why it cannot save and offers no Save and leave), so it went too.
-
-### Part 6zi, done: the reference editor, the growing calendar and the language dialog
-
-On the branch `stage/6zi-catalogue-reference` (22 December); each new behaviour started from a failing test, and no list grew. It brought the counts down: hooks handing out state setters one fewer (`useCalendarFilters`), status lines written by hand three fewer (`GrowingCalendar`, `CatalogueLanguageDialog` and `LanguageForm` on the kit's `ErrorText`), unchecked casts one fewer (32 to 31), and four files fewer: `useCalendarFilters`, `CalendarConfiguration`, `CalendarProfileSelect` and `CalendarSettings` went. What it built, and where it is described:
-
-| Built | Described in |
-| --- | --- |
-| The reference rows ask `isTranslatableCatalogueField` which fields have a translation, instead of keeping a list of their own; a coverage row is no longer read under the profile table's name | [Content languages](catalogues.md#content-languages) |
-| The growing calendar in its own folder, `features/catalogue/growing-calendar`, its filters one state value with one change; the month field among the catalogue's shared components; `docs/catalogues.md` names the reference editor's four tables | [Architecture](architecture.md), [Catalogues](catalogues.md) |
-| **Refresh calendar** is the catalogue sections' Refresh: it reads every catalogue part on screen again, the translated names too, says when it failed above the calendar it keeps, and a read the store makes on its own fails quietly | [Navigation and seasonal guidance](catalogues.md#navigation-and-seasonal-guidance), [Loaded data](architecture.md#loaded-data) |
-| The language dialog's draft in a keyed editor that also holds the dialog's sheet, so no effect copies a running save up; the form's Close with changes on the shared leave prompt | [Editing catalogue translations](localization.md#editing-catalogue-translations) |
-
-Choices made on the way, which stay:
-
-- **A refused Refresh of the growing calendar says so again** (question 6zi-1), above the calendar it keeps, until Refresh is pressed again, as before Stage 5; the words are one sentence, "Could not load calendar guidance. Use Refresh calendar to try again." (found in the browser: they said "try again" twice).
-- **The growing calendar's own folder** (question 6zi-2), so `reference` holds the reference editor only.
-- **A keyed editor holds the language draft and the sheet** (question 6zi-3); a reload opens the form afresh, as before.
-- **The language form's Close with changes opens the shared leave prompt** (question 6zi-4), as Escape, the X and a press outside already did.
-- Besides the questions: the shared leave prompt still calls a form's submit with a stand-in event (`useFormLeave`, for every form), so the draft's submit takes an optional event rather than none.
-
-The review of the part (22 December; four readers, each reader's findings checked by a second reader, 7 agents) found that a read the store made on its own and that failed put the words over the calendar, against "Loaded data"; that **Refresh calendar** did not read the translated names again; that the guide said it read "the catalogue" and that its words stayed until a read succeeded; that the architecture guide counted `growing-calendar` among the parts with their own repository; and that the guide did not yet name the reference editor's four tables. Each is fixed, the first two from failing tests; the Refresh is also off while it reads, so an earlier read's failure cannot arrive after a later one.
-
-The browser check (the growing calendar by month and by year, Previous and Next, a search and an activity, the garden's crops, a crop and back with the scroll kept, the calendars and coverage of the settings, a Refresh refused and one that reads; a crop name's languages: a change and Close, Stay, Save and leave, Escape while a save runs, a conflict from a second tab and Reload; a reader's view) on part 6zh said nothing after a refused Refresh, and the form's Close showed its own copy of the leave prompt inside "Catalogue languages". On this part the refused Refresh says so above the calendar and the next one takes the words away, and Close opens "Unsaved changes" over the dialog; everything else is as on part 6zh.
-
-### Part 6zj, done: the work calendar and the crop ideas
-
-On the branch `stage/6zj-work-calendar-and-ideas` (22 December); each new behaviour started from a failing test, and no list grew. It brought the counts down: compiler opt-outs two fewer (10 to 8: `useWorkLoad`, `useOpenEntry`), save guards written by hand two fewer (3 to 1, the same two), files that hold a raw state setter two fewer (4 to 2) and setters handed out one fewer (11 to 10: the load's `setError`), status lines written by hand three fewer (52 to 49: `WorkCalendar`, `AreaCropIdeas`, `BedSuggestions`). The files stay 888: `useWorkLoad`, `useOpenEntry`, `useWorkFilters` and `useCalendarRange` went, `useWorkCalendar`, `workCalendarState`, `useCropIdeas` and `SuggestionStatus` came, and `usePlanRequest` stays. What it built, and where it is described:
-
-| Built | Described in |
-| --- | --- |
-| The full calendar on the store's queries: the list of gardens (`gardenListQuery`, kept in step by `useGardens`) and one `workQuery` per covered garden, the copy the workspace reads for its own; what is shown stays while it is read again, shown again within a minute it reads nothing, and a read the store makes on its own fails quietly; **Refresh calendar** reads the list and the covered work whatever their age and says when it failed over the agenda it keeps | [Loaded data](architecture.md#loaded-data), [Inspect and edit](activities.md#inspect-and-edit) |
-| One hook, `useWorkCalendar`, so `WorkCalendar` only draws; the dates and the filters in one reducer of named events (`workCalendarState`, the agenda's range one of a day, the month or all dates, overdue opening all dates); opening an entry on `useSave`; the workspace's `fullRevision` gone: a save made from the calendar reaches the open garden's copy, and one in another garden reads that garden's work again (`otherWorkChanged`) | [Architecture](architecture.md) (the Calendar row), [Loaded data](architecture.md#loaded-data) |
-| The crop ideas in one hook, `useCropIdeas`, on the bed editor's `mixedPattern` and `ComponentPicker`; one `SuggestionStatus` for both editors: each failure an alert of its own, a catalogue that cannot load said once, Retry as wide as its words | [Care and reliability](suggestions.md#care-and-reliability), [Architecture](architecture.md) (the Advice row) |
-
-Choices made on the way, which stay:
-
-- **One work query per garden** (question 6zj-1), the copy the workspace reads, and the list of gardens on a query, under the store's rules; all gardens is one read per garden.
-- **One reducer for the dates and the filters** (question 6zj-2), with the range a union and the overdue rule inside it; the callback between the two hooks went.
-- **The filter sheet and the shared fields are left for part 6zl** (question 6zj-3), with the notes and Actual state (the item in "Other deep modules" below).
-- **One status component for both editors** (question 6zj-4): failures as alerts, Retry as wide as its words; in the garden's crop ideas Retry no longer spans the panel.
-- Besides the questions: `usePlanRequest` stays a small hook beside the read, as the plan waits for a running read and is dropped by a failed one; a save made from the full calendar in another garden still tells the calendar (`otherWorkChanged`), as a save's answer reaches only the open garden's copy; the UI stand-in of `loadGardensWork` answers only the gardens it is asked for, tasks and records alike.
-
-The review of the part (22 December; four readers, each reader's findings checked by a second reader, 8 agents) found that a change saved from the full calendar in another garden (a record, a plan, a cancel) did not reach the calendar until it was read again; that the list of gardens, read before a garden was made or shared, kept that garden out of the calendar, and could leave the open garden itself out; that a comment and a sentence of the architecture guide still said no save tells the calendar; that the stand-in listed a record once per covered garden; that the bed editor said a catalogue that could not load twice; and that five paths had no test (an entry that cannot be opened, a plan waiting for a running read, a list read that fails quietly, overdue chosen anew, the crop ideas' component kept while the date changes and their Retry). Each is fixed, the bugs from failing tests, the five paths by guard tests checked against mutations; a plausible one, a joined alert that repeated its first failure, went with the alerts of their own. One finding was refuted (the plan's count of files).
-
-The browser check (two gardens with planned and recorded work: the full calendar for this garden, all gardens and a chosen one, a day, the whole month, all dates, overdue, the phone sheet's filters at 390 px, Refresh refused and again, an entry opened, an activity planned from the seasonal guidance, the calendar closed and shown again; the garden's crop ideas for a mixed row area with a failed read and Retry, and the bed editor's) on part 6zi emptied the agenda after a refused Refresh, read again each time the calendar was shown, and said a crop ideas failure in a status line with a Retry as wide as the panel. On this part a refused Refresh keeps the agenda and says so, the calendar shown again within a minute reads nothing, and both editors say a failure in an alert with a Retry as wide as its words; everything else is as on part 6zi.
-
-### Part 6zk, done: the catalogue lists
-
-On the branch `stage/6zk-catalogue-lists` (22 December); each new behaviour started from a failing test, and no list grew. It brought the counts down: status lines written by hand seven fewer (49 to 42: the plant, mulch, product and seed mixture panels, a family's page, `CropLoading` and `ReferenceLoadState`), hooks that hand out setters one fewer (10 to 9: `useReferenceListState`), and the files four fewer (888 to 884: nine went; `CatalogueLoadState`, `AdminCheckAlert`, `catalogueList` and `catalogueView` came, and `mulchEditing` became `mulchGroup`). What it built, and where it is described:
-
-| Built | Described in |
-| --- | --- |
-| The administrator flag beside the data: `isAdmin` out of the five catalogue data types and `withAdministrator` gone; a section shows its list once its read and the flag are both known; a failed check shows every list as to a reader, is said over the page and over the seasonal guidance with Try again (`AdminCheckAlert`), stays known while it is read again and fails no reload; the bed editor reads no flag | [Loaded data](architecture.md#loaded-data), [Using the catalogue](catalogues.md#using-the-catalogue) |
-| One first-read state, `CatalogueLoadState`, for every section, the crop editor, a family's page and the seasonal guidance: what it loads, the failure in an alert, Try again, Back where the page has one; products say "Loading products…" | [Navigation and seasonal guidance](catalogues.md#navigation-and-seasonal-guidance) |
-| One search (`searchEntries`, each entry's texts read as one line, sorted by the shown names in the reader's language) and one Previous and Next (`entriesBeside`) for the lists, one detail type (`CatalogueDetail`) and one view per panel (`CatalogueListView`: the list, a form or a plant's page); `PlantCatalogueEditor`, `PlantDetailNavigator`, `CatalogueSectionPanel`, `useReferenceListState` and `languageNameKey` folded into their callers | [Navigation and seasonal guidance](catalogues.md#navigation-and-seasonal-guidance), [Linked browsing](catalogues.md#linked-browsing) |
-
-Choices made on the way, which stay:
-
-- **The flag goes out of the data types** (question 6zk-1), and a failed check shows the lists read-only, as the page already said it would.
-- **One load state** (question 6zk-2), with "Loading products…" and Try again in every section.
-- **One view type for the five panels** (question 6zk-3), the removal, the search and the message beside it.
-- **`PlantDetailNavigator` goes** (question 6zk-4): every caller is under the page's provider; `useWorkspaceNavigation()` throwing without one waits for part 6zl.
-- Besides the questions: the reference rows keep their own search, as their sections without names keep their stored order; `mulchEditing.ts` became `mulchGroup.ts`, holding the group type only; the seed mixtures' message line is the kit's `SuccessText`; a family's page says "Loading plant catalogue…"; the products' search reads its texts as one line, as the other lists do, where each text was read on its own.
-
-The review of the part (22 December; four readers, each reader's findings checked by a second reader, 8 agents) found that with the administrator check failing, opening an entry read the check again and again and never showed the page, and that any read of the check again (Try again, a Refresh, a section shown for the first time, the languages dialog) hid what the sections showed, the alert and its Try again, which the browser check had also found; that a Refresh then said the catalogue or the calendar guidance could not be read while only the check had failed, and the seasonal guidance did not say why its settings were gone; that the search no longer ran from one text into the next, as the lists searched before; that no test could tell the order in the reader's language from a plain one, or saw the calendar wait for the flag; that the guide said too little of the reference search and too much of the crop search; that `useDetailFocus` called the form's key an entry id; that two test helpers were copied; and that two components had file headers. Each is fixed, the bugs from failing tests, the paths without a test by guard tests checked against mutations. One finding was refuted (the plan's count of files).
-
-The browser check (as an administrator and as a reader: each section's list, a search, the order, an entry opened, Previous and Next, Back; a family's page from a crop; a family added, found and removed; first reads refused and Try again in each section; products while they are read; a refused administrator check; a crop whose guidance cannot be read; products seeded under two categories; the phone at 412 px with its section picker) on part 6zj showed a connection error in every section under a refused check, said "Loading reference guidance…" while products loaded, said a refused products read in words of its own with no Try again, and offered no Try again for a crop whose guidance could not be read. On this part a refused check lists each section's entries to view under the page's alert and Try again makes them editable, each refused first read says why with Try again, and products say "Loading products…". It also found that opening an entry under a refused check read the check in a loop, fixed from a failing test before the review. Everything else is as on part 6zj.
-
-### Part 6zl, done: the screen rows, first half
-
-On the branch `stage/6zl-screen-rows` (22 December); each new behaviour started from a failing test, and no list grew. Part 6zl is in two (question 6zl-1): this half took the three bugs, the navigation, the filter sheets, the notes, the garden settings' dialogs, the workspace header's rows and Actual state's names; parts 6zl-2 and 6zl-3 take the messages (`validationError`, the translated text), the planner and domain logic rows, the small files, the account rows and the workspace values worked out twice. It brought the counts down: hooks that hand out setters one fewer (9 to 8: `useCalendarFilters`), compiler opt-outs two fewer (8 to 6: `GardenNotes` and `PhoneNotesPage`), non-null assertions one fewer (27 to 26: `CatalogueContent`), the lint baseline 143 to 142; the files three more (884 to 887: `filterDraft`, `Chevron`, `focusIfShown` and `activityPlace` came, `HeaderChevron` went). What it built, and where it is described:
-
-| Built | Described in |
-| --- | --- |
-| Three bugs, each from a failing test: a record made in the full calendar is in Actual state on the way back; on a phone, Calendar from the notes closes them, and Back returns to the draft (the notes screen provides a `ScreenNavigationScope`, as a sheet does); a day shown as its latest record is read again as the day, so work recorded on a day already recorded shows, and a transplant recorded today on today's layout draws its plants (the bug of part 6r: the database held them, Actual state kept the day's earlier record) | [Inspect and edit](activities.md#inspect-and-edit) |
-| One navigation for every screen: `useWorkspaceNavigation()` fails with no provider above; the pages before the workspace (the session check, its failure, the sign-in and the password change) sit in one with no destination and under one store of loaded data, so their sheets and Help work as the workspace's; every menu entry asks or acts in one shape; `onOpenCalendar` is gone from the shell; the tests mount screens through `tests/support/ui/navigation.mjs` | [Addresses](architecture.md#addresses) |
-| One rule for a filter sheet's draft (`filterDraft`: started, changed, cleared, closed, applied) for the work calendar, the notes and Actual state; `useCalendarFilters` hands out no setter | [Follow the code](architecture.md#follow-the-code), [Inspect and edit](activities.md#inspect-and-edit) |
-| The notes' parts each read a narrow value, and the notes screen compiles; the garden settings section holds a delete, a reload or a leave through `useSave`, and the dialogs no longer copy their busy state up | the code |
-| The header's rows: one `Chevron` with a size, `PhoneRetry` in the activity detail, one place line (`activityPlaceLabel`), `focusIfShown` in eight places; Actual state's two tasks named apart (`activity`, `focusTask`) | the code |
-
-Choices made on the way, which stay:
-
-- **Two halves** (question 6zl-1), the split above.
-- **No fallback provider** (question 6zl-2): the pages before the workspace get a navigation with no destination, not a default, because their sheets and Help need one.
-- **One draft rule, two fields components** (question 6zl-3): the calendar's and Actual state's fields differ on purpose (the calendar's empty status means cancelled work hidden; it names gardens and has a scope select).
-- **Each bug from a failing test** (question 6zl-4).
-- Besides the questions: the module is `filterDraft.ts`, not `filterSheet.ts`, as the disk does not tell it from `FilterSheet.tsx`; the pages before the workspace share one store from the session check to the sign-in, as their navigation's leave prompt saves through `useSave` (found by the browser check: the sign-in page was blank, and the UI tests' root, which puts a store over every screen, had hidden it); the row of `recordedSeedbed.ts` is dropped, as the type has two users.
-
-The review of the part (22 December; four readers, each reader's findings checked by a second reader, 7 agents) found that every save from the full calendar now read Actual state's day again, which put the day in place of finished work with no record of the garden; that Actual state's inline filters wrote into the draft of a phone sheet left open when the layout became a computer's, so they stopped applying; that the comments of the screen scope and of the menu still said only a sheet gives the menu its way out; that the account tests drew the sign-in and password pages with no navigation, unlike the app and the guide; and that a test passed two screens without keys. Each is fixed, the two bugs from failing tests; with the first, a refresh reads finished work again as itself, and a record shown as its day keeps its scene only for a newer record of the day, so a correction made elsewhere still starts it afresh. One finding was refuted: the page alone's guard on the full calendar, left without a caller, had never failed a test (an assertion in a click handler is only printed); its leftovers are gone. The reader of the notes, the settings and the rows found nothing.
-
-The browser check (a record made in the full calendar, then Actual state; a transplant recorded today, read in the database and drawn before and after a reload; the menu's Calendar from the draft, a bed and the notes, and Back; a garden delete held while it runs and let go when it fails; on a phone, the sign-in page's menu, the notes of a draft with Calendar and Back, the notes' and the work calendar's filter sheets started, changed, closed, applied and cleared, and the chevrons drawn) on part 6zk showed Actual state empty after the full calendar's record, the transplant's area with no plant until a reload, and on a phone the calendar's Back returning to the notes. On this part each shows the record, the plants and the draft. It also found the sign-in page blank on this part before the fix above. Everything else is as on part 6zk, the chevrons the same pixels. Actual state's agenda sheet was not reached on a phone: its garden map shows a calendar only once a revise opens it.
-
-### Part 6zl-2, done: the messages, the small files and the account rows
-
-On the branch `stage/6zl2-messages-and-logic` (22 December); each new behaviour started from a failing test, and no list grew. The second half of part 6zl is in two again (question 6zl2-1): this part took the messages, the small files and moves, the account rows, the small resets and the workspace values worked out twice; part 6zl-3 takes the planner and domain logic rows left in "Repeated code" and "Logic and smaller structure" below. It brought the counts down: setters given translated text 17 to 0, `validationError` and the `DataError`'s `text` option gone, the lint baseline 142 to 141 (an object literal prop: the notes' garden), the files five fewer (887 to 882: seven small files went, `NewPasswordFields` and the draft history's `utils` file came). The architecture check now reads each setter's whole argument, and found more than the 17: the bed editor's state, the leave and sign-out checks, the composters' saves, the Undo message, the workspace model and the garden form. What it built, and where it is described:
-
-| Built | Described in |
-| --- | --- |
-| Every domain check (the catalogue's, the mulch types', the seed mixtures', the activities' and the records') returns a `Message` and takes no translator; the repositories use `invalidError`, and the screens word a refusal while they draw | [Text stays in the message files](localization.md#text-stays-in-the-message-files) |
-| A screen keeps a key, a `Message` or a `DataError` in its state, never the worded text: a refusal, a saved line, the bed's copy message, the sign-up notice, the catalogue import's report and the Undo message are worded again after a language switch; the leave and sign-out checks answer with a `DataError`, which holds no text | [Text stays in the message files](localization.md#text-stays-in-the-message-files) |
-| The small files folded (`useDarkMode` into `useTheme.ts`, `CropName` into its caller, `seedbedLineKey` and `mixedPattern` into the domain, the three one-constant files) and the exports moved to their folders (`focusDraftActivity`, the plan calendar's entry type, `ActualFields`, the advice ids, the draft history's helpers) | the code |
-| One `NewPasswordFields` for sign-up and the password change, with the minimum length once, which its hint is worded with; one CSS rule for the phone's top row; the account's language options from the list of interface languages; the language provider resets on its stored language alone | the code |
-| Each workspace value worked out once: whether the drafts show their list (`WorkspaceShown.choosingDraft`), the inline dialog, Open drafts (through the page change, which answers the open forms and dialog first), owner status (the settings panel, which draws the sharing section), a phone detail's subject and the notes' garden | the code |
-
-Choices made on the way, which stay:
-
-- **Two parts** (question 6zl2-1), the split above.
-- **The checks return a `Message`** (question 6zl2-2), as the layout's do.
-- **Keys or failures everywhere** (question 6zl2-3), not only in the long-lived states.
-- **The garden editor's type files stay** (question 6zl2-4): each holds one concern with its own readers; the row is dropped.
-- Besides the questions: `mixedPattern` went to `domain/layout/areaPlan.ts`, not `rowPattern.ts`, which would have made a type cycle; the amendment fields take `plainInput`, so they look as every other field (a darker border and the focus ring); `planColumns` is written in its two screens, which the styling check allows; the catalogue import's hook words its own report from what it keeps; of the small resets three were done by earlier parts (the bed page stops resizing while it draws, the bed editor's references no longer reset by hand) and the bed tool's stays; `CropGuidancePanel` and `PageBackLabel` stay, as they do more than forward.
-
-The review of the part (22 December; four readers, each reader's findings checked by a second reader, 7 agents) found that the open draft's failed save now reached the garden settings' dialogs as a conflict, so Delete garden offered Reload garden, whose reload saves the draft first and fails the same way; that the comment on `english` still called it the default of validators; that three catalogue panels' comments said a save writes their line; that the messages check's self-test left out three of the patterns it relies on, its header did not name the rule, and the guide claimed more than the check reads; and that the amendment fields' new look was not recorded as untested. Each is fixed, the bug from a failing test: the save's failure is a refusal again, in its own words. The reader of the small files, the account rows and the workspace values found nothing.
-
-The browser check (a bed's copied area, a mulch type refused and saved, and a planned activity refused in the full calendar, each before a switch to Italian; the dark theme on the area and garden canvases; the advice's crop names; sign-up and the password change with a short password and a mismatch; the garden settings and sharing as owner and as member; Open drafts from Actual state; on a phone, a bed's notes and Back, the notes tab and the recap's drafts) on part 6zl showed the copied area's message, the saved line and the planned activity's refusal still in English after the switch. On this part each is in Italian. Everything else is as on part 6zl, the canvases the same pixels. The amendment fields were not reached: they show on a soil preparation activity, which the check's garden has none of.
-
-### Part 6zl-3, done: the planner and domain logic rows
-
-On the branch `stage/6zl3-planner-logic` (22 December); no list grew, and each rewritten case has a test, which held before the change as well. It took the rows parts 6zl and 6zl-2 left in "Repeated code" and "Logic and smaller structure", and found five of them done or never true: the ground catalogue was already a query, `useWorkspaceRequests` had no assertion left, `EditorSidebar` registers no Back, the change facets were already a typed list read at the boundary, `pendingCropKeys` was never a name in the code, and the seedbed's date field already used the kit's. It brought the counts down: the lint baseline 141 to 138 (non-null assertions 26 to 24, the month titles; unsafe casts 31 to 30, the region code), clock reads in the domain 2 to 0 and JSON text compared there 2 to 0, each now held by `layers.test.mjs`. The files are four more (882 to 886): `PageBack`, `sameData`, the plan calendar's agenda and the look it shares with the month. What it built, and where it is described:
-
-| Built | Described in |
-| --- | --- |
-| `formatMonth` and `formatInstantDay` beside `formatDay`, for the month titles and the drafts' dates; the drawn lists' React keys through `plantSelectionKey` and `areaKey` (nine lists) | [Code style](code-style.md#values) |
-| One rule each for a cut's green manure draft, the seedbed links by key and the crops sown by hand; the plant outcome form given the picked crops; the remaining-crop type exported once | the code |
-| A planting removal checks first that its beds and areas exist; the undo returns its beds; a proposal's instructions stay a list until the recap; the plan calendar's items take one case at a time | the code |
-| The domain is given the day (`combineWork`, the catalogue export's file name) and compares data with `sameData`, never as JSON text | [Code style](code-style.md#functions-and-types), [Architecture](architecture.md#layers) |
-| The work calendar's scopes, the filters' status and activity, a related activity's status, the outcomes' and the removal review's activity, a location's region and the mass units typed from their lists, the filters' selects through `values` and `onChoose`; the green manure profiles named from a table; the plan calendar's agenda a component | [Code style](code-style.md#values) |
-| One `PageBack`: Back in the header, or a button here, asking first | the code |
-
-Choices made on the way, which stay:
-
-- **Ids stay** (question 6zl3-1): a new thing's id comes from `crypto.randomUUID()` where it is made; the rule is written beside the clock's.
-- **No single crop rule** (question 6zl3-2): the batch-first rule the plan asked for is not safe, as the checks compare a row's chosen batch with the crop its positions are planned for. `positionCropKey` keeps the row's own crop first and `companionCrop` the batch; they share the crop of an only seedbed line.
-- **One `PageBack` for three** (question 6zl3-3); `SettingsBack` stays, as its button sits inside a panel and asks only in a sheet.
-- **The two effects that lift state stay** (question 6zl3-4), each with a comment that says why; their item stays for Stage 8 (below).
-- **The harvest days' order is a rule in the comment** (question 6zl3-5): sorting inside would change the matches.
-- Besides the questions: `massUnits` is in `shared/units/mass.ts`, beside the grams, not in the domain; the work calendar's scopes are beside the one screen that offers them; the agenda's look is a file of its own, as the lint budget refuses a second component of 43 lines in the calendar's file. **Visible**: a planner row or a garden whose fields only come in another order no longer counts as changed, so a correction changed back to the saved garden closes without asking.
-
-The review of the part (22 December; four readers, each finding checked by a second reader, 8 agents) compared every rewritten function with the old one case by case, the month titles and the drafts' dates in two languages and in time zones behind and ahead of UTC, the React keys, each typed value against where it arrives at runtime, the three Backs, and the tests, checks and guides. It confirmed five problems. The plant outcome form listed its crops by each crop's first plant in the area, not its first picked plant, which changed the order of the weight fields and of the saved groups: fixed from a failing test, with `pickedCrops` beside the outcome's reducer. A sowing batch's seed counts still keyed each line by its crop alone, so two varieties of one crop shared a key, while the guide now said every drawn list used the key functions. The guide's new sentence on a select's choice contradicted its rule for a select of the app's values (`values` and `onChoose`), which the filters now follow, so `oneOfOrAny` went. A comment named the catalogue's last Back label "Cancel". The two new checks read comments, and misread code: the JSON one paired a key with a later, unrelated compare of the same statement, and the clock one missed `Date.now` passed on; each now reads the code alone, with a self-test of each case. It found the document compare's new indifference to the order of fields intended: a correction changed back to the saved garden no longer asks before closing.
-
-The browser check (the planner's layout work, its work item and the plan calendar's agenda, dated and scheduled; the full calendar's scope options, all gardens, overdue work, one activity and the next month; Back from the calendar to a bed, through the seasonal guidance's calendar profiles and back; the catalogue's Back from a new mulch type, and the export's file name; the gardens' create form and its Back; the draft's header and the drafts' dates; on a phone, a note started from the notes tab, which hides the header and the tabs) gave the same 29 steps on part 6zl-2 and on this part. It did not reach the plant outcome form, a planting removed and undone, or the green manure options; the unit and UI tests hold those.
-
-### Part 6zm, done: the memos and the lint baseline
-
-On the branch `stage/6zm-memos-and-baseline` (22 December); each new check started from a failing test, and no list grew. It brought the lint baseline down from 138 to 69 in two rules: unsafe casts 30 to 0 and non-null assertions 24 to 0, both rules now errors; functions over 50 lines 3 to 0, an error too; parts over eight props 11 to 6 and objects built as props 70 to 63, the 12 outside the five screens (question 6zm-1). Hand-written memos went from 42 to 29. Eight casts stay, each switched off with its reason: six at the database's edge (question 6zm-3), the area plan's check and the bed editor's area edit; the draft review's, from part 6ze, makes nine. The files are four more (886 to 890): `formControl.ts` and the three rows of the long forms. What it built, and where it is described:
-
-| Built | Described in |
-| --- | --- |
-| Saved data read through guards (`isObject`, `isOneOf`, a private guard for the catalogue file), lists read by their index or `find`, records spelled out, and the casts that stay switched off with their reason | [Code style](code-style.md#functions-and-types) |
-| `isFormControl` for the form controls the leave prompt and the plant form focus, as a test's window has no `HTMLInputElement`; a form's submit takes the event only when the form sends it, so the leave prompt calls it without one | [Code style](code-style.md#react) |
-| One part per row of the seed mixture's components, a crop's depths and the seedbed's completed lines | the code |
-| The work calendar's phone commands, its agenda (the harvest as its children), the notes' form and filters, the language field's target, the bed's look, access and handlers, each passed as one value of its own | the code |
-| A reason after "Kept by hand:" above each memo that stays, and `memos.test.mjs`, which lists them; a callback an effect reads reaches it through an effect event | [Code style](code-style.md#react) |
-
-Choices made on the way, which stay:
-
-- **Two rules stay counted** (question 6zm-1): the 69 warnings left are the groups the five screens pack for their parts, and only their rebuild removes them; a switch-off on each file would guard less than the count does. Their item is in "The five screens" (below).
-- **Every memo that stays says why** (question 6zm-2): a cost (a canvas, text measured, every record read, a plan laid out or checked, the crop ideas) or an identity an effect, a store or a context reads.
-- **The database's edge keeps its casts** (question 6zm-3): where a select or a function names the columns and the domain reads the row whole, a guard would be a second model of the table.
-- **Only the cheap memos went** (question 6zm-4), and those an effect event replaces or the compiler keeps by the same values, which a test of the compiled file shows where it matters; the profile of the bed canvas and the planner (below) found no difference.
-- Besides the questions: a crop whose family is not in the catalogue now stops `snapshotPlant` with an error that says so, where it failed reading the family's name before; a plant outcome read from a record is the repository's (`storedOutcome`), not the domain's. **Visible**: nothing.
-
-The review of the part (22 December; four readers, each finding checked by a second reader, 7 agents) compared each cast and `!` that went with the old code on the inputs they hid, each form that the leave prompt now saves without an event, the split rows and the regrouped props with every caller, each dropped memo with what the compiler keeps, and the tests, checks and guides. It found no change of behaviour and confirmed six problems. The memo check missed a memo written with its type (`useCallback<…>(`), so the page Back registry kept one with no reason, and the counts were 42 and 29, not 41 and 28; the check now reads it, with a self-test. Two memos dropped as ones the compiler keeps by the same values are not kept so: compiled, the calendar's records were sorted again on every render, and the crop ideas' plan was made again with the area choice's labels, so a new language worked the ideas out again. Both are kept by hand again with their reasons, each held by a test of the compiled file. The reason on the plan model's two kept memos was false, as the compiler keeps both: they went, with a test of what it keeps. The bed editor's switched-off cast and the lint config's comment overstated which casts stay and why, and Stage 6's table still said the baseline was dropped.
-
-The browser check (a seed mixture's component added and removed; a crop's depth changed, its language buttons and their dialog, Discard, and the next crop brought into view; the mulch and product forms' language buttons; the planner's seedbed: a manual sowing saved, a count refused, a change saved from the leave prompt; a composter saved from the leave prompt; the garden's rename; the notes on a computer, with Cancel, the filters and a note saved from the leave prompt; on a phone, the notes' filter sheet, a note saved and one discarded, and the work calendar's filter sheet, its Tools sheet, Refresh and Calendar sync; the gardens list with a second garden, a failed read and Try again; and a profile of the bed canvas and the planner: three rounds of bed selections and of the planner opened, one of a bed opened with an area added) gave the same 82 steps on part 6zl-3 and on this part. The profile's slow events (the browser's Event Timing over 16 ms) did not change: about 210 ms over twelve bed selections, 760 ms for a bed opened with an area added, 1,100 ms for the planner opened; no long task in either. It did not reach the seedbed's completed lines, which need a sowing recorded; the UI tests hold those.
-
-### The five screens
-
-- **Workspace: the state hooks and their counters.** Parts 6d to 6i (above) gave the workspace one navigation model, queries for its reads, `useSave` for its changes, one open draft, values of their own for every screen and a `Parts` type for every hook; `Workspace`, `WorkspaceScreen` and the workspace's setters are gone. What stays: the state-only hooks (`useDraftList`, `useDraftSelection`, `useCorrection`, `useWorkspaceRequests` with `useFullCalendar` and `useWorkspaceHistory`, `useWorkspaceNotes`) hold state whose rules live in the action hooks, which own none, and the controller spreads them into one value; three "latest answer wins" counters stay (the refresh's, the follow's, the full calendar's). A confirmed bug of Stage 2 came from this shape (a remembered draft opened over a new one).
-  Where: `src/features/garden-workspace/hooks/useWorkspaceController.ts:78`, `src/features/garden-workspace/hooks/useWorkspaceDrafts.ts:40`, `src/features/garden-workspace/hooks/useWorkspaceRequests.ts:95`, `src/features/garden-workspace/hooks/useWorkspaceRefresh.ts:74`.
-  Action: fold each state-only hook into the hook that owns its rules, with the data modules (step 14); the counters go with the reads they guard. The model also takes over what is left of Back (Stage 5, "Back and the open garden").
-  First test: the UI tests through `tests/support/ui/workspace.mjs` guard the move; the model's unit tests, among them "opening the full calendar during a correction asks first; Keep editing keeps the correction", the reads of `tests/ui/garden-workspace/workspace-reads.test.mjs`, the drafts of `tests/ui/garden-workspace/workspace-drafts.test.mjs` and the midnight tests of `tests/ui/garden-workspace/workspace-today.test.mjs` stay.
-  Size: M.
-
-- **The two lint budgets.** `react-budgets/max-props` and `react-budgets/no-object-literal-props` are the last rules `lint-baseline.json` counts: 6 parts over eight props and 63 objects built as props, all in the five screens (33 in the workspace, 21 in the garden editor, 8 in Actual state, 7 in the planner). Most are groups a screen packs for a part (`selection={{ … }}`, `handlers={{ … }}`) so that the part stays under eight props. Part 6zm (above) fixed the 12 outside the screens (question 6zm-1).
-  Where: `src/features/garden-workspace/components/screens/WorkspaceActualState.tsx:26`, `src/features/layout-editor/garden/components/GardenCanvas.tsx:80`, `src/features/actual-state/components/GardenCalendar.tsx:123`, `src/features/planning/components/cards/TransplantCard.tsx:110`.
-  Action: each rebuild gives its parts values of their own, from the screen's reducer or a hook, or a frame with slots; when both counts are zero, both rules become errors and `lint-baseline.json` goes.
-  Size: with the rebuilds.
-
-### Repeated code
-
-- **The phone flag is still passed down beside the hook.** The workspace hands `phone` down as a prop and in a context to parts that can ask `usePhoneLayout()` themselves; since Stage 6 every reader of the hook shares one store, so asking costs nothing.
-  Where: `src/features/garden-workspace/hooks/useWorkspaceController.ts:60`.
-  Action: each rebuild drops its `phone` props.
-  Size: with the rebuilds.
-
-Smaller repeated code:
-
-| Where | Today | Action |
+| Idea | What it would take | Size |
 | --- | --- | --- |
-| `src/features/planning/utils/draftCalendarLook.ts:10`, `src/features/planning/components/PlanActivityList.tsx:19`, `src/features/planning/components/cards/PlanItemCard.tsx:14`, `src/features/planning/components/RecordedPlan.tsx:16`, `src/features/planning/components/cards/SowingDateCard.tsx:23`, `src/features/planning/utils/transplantDayStatus.ts:28` | Six tables label the activity statuses, under four names. | After the Stage 7 name for planned/scheduled: one core table plus the extras each view needs. S |
-
-### Shallow wrappers and small files
-
-Every row is done; the last in part 6zl-2 (above). The garden editor's four type files stay (question 6zl2-4): each holds one concern with its own readers.
-
-### Logic and smaller structure
-
-Every row is done; the last in part 6zl-3 (above).
-
-### Code that breaks the approved state rules
-
-Every place the review found that breaks a rule of the State part of `docs/code-style.md`. Most are done inside a step above; the last column says where. Bugs found against these rules are in Stage 2.
-
-| Rule | Place | Action | Done in |
-| --- | --- | --- | --- |
-| 1 Worked out | The language dialog's Close repeats its view; "changed" worked out twice | Lift the draft into the dialog | done in part 6zi |
-| 2 Reads | Six components fetch in an effect; the fill readings not reset when their inputs change | Queries | done in part 6zf |
-| 2 Reads | A language switch reloads data (the fill readings and the planner's review, part 6zf; the growing calendar and the gardens no longer take the translator, part 6zi checked) | Take `t` out of the load | done |
-| 3 Saves | Five request-id schemes; components that save | `useSave`, built in Stage 5; saves into hooks | workspace step; the catalogue's done in parts 6zg and 6zh |
-| 4 Drafts | The open draft held twice | One owner | workspace step |
-| 4 Drafts | Edits accepted during a conflict | The lock, one "can edit" value | Stage 2; done in part 6t, from the document session |
-| 6 Storage | Stored planner rows read while rendering | Rows saved with the draft | done (found so in part 6zl) |
-| 7 Outside React | 19 phone-layout states | One media-query store | done (found so in part 6zl) |
-| 8 Reducers | The workspace, planner, Actual state, garden editor and bed editor state | Reducers with named events | the five screens |
-| 8 Reducers | Panel state and a ref of Actual state written by plain functions | A reducer in the page hook | done in part 6q |
-| 9 Lifted | Children copy state up (the settings' delete and leave dialogs; the picker's went in part 6k) | One owner | done in part 6zl; Stage 3 deleted the recorded-garden copy |
-| 9 Lifted | Effects copy state into a parent or another hook | Set it in the handler or while rendering | item below |
-| 9 Lifted | `userId` in 24 files, in hook inputs only (part 6h); the shell's `onOpenCalendar` went in part 6zl | Read the session where it is needed | the five screens |
-| 10 Context | The 64-member planner value with setters; the 29-member header value | Two contexts, named actions | done (found so in part 6zl) |
-| 10 Context | Fallback providers that only tests reach | Mount tests in a provider | done in part 6zl |
-| Refs | The Paste button reads the clipboard ref while rendering | Keep the copy in state | done (found so in part 6zl) |
-| One status | 11 flags for 4 workspace loads; members | One status per load | workspace step; tables above |
-| Keys, not text | 89 setter calls store translated text | Keep keys | done in part 6zl-2 |
-| Small resets | Redundant, fragile or two-way resets | Tidy | done in part 6zl-2; the bed tool's stays |
-
-- **Effects that set state, or lift it to a parent.** `react/set-state-in-effect` cannot see state set inside an effect event, through a local function or a callback prop. The old list: `CatalogueLanguageDialog.tsx` refreshes the shared translations (part 6zj took the work calendar's load, which reset itself in its effect: its reads are queries). Also: `useGardenEditor.ts` sets the editor context, which `garden-workspace/hooks/useEditorReturn.ts` copies on to the shell (part 6u took out the garden editor's copy of the queue status: the session reports it; part 6za took out the bed page's four: the plan saves in its actions, a resize stops while rendering, the garden asks whether the bed's plan is unsaved, and the garden editor alone names the bed); and one effect lifts state through an `on…Change` prop: `useGardenNotes.ts` (Stage 3 deleted the catalogue panels' `onEditingChange` chain; part 6zi the language draft's `onPending`). Effects that subscribe to media queries, the clock or a photo URL are allowed; only their redundant first update can go.
-  Where: `src/features/garden-workspace/hooks/useEditorReturn.ts:19`, `src/features/notes/hooks/useGardenNotes.ts:138`, `src/features/layout-editor/garden/hooks/useGardenEditor.ts:140`.
-  Action: work out what a parent needs while rendering, or lift the state to one owner. Part 6zl-3 tried both (question 6zl3-4); each needs more than a small change, so each stays for Stage 8 with a comment that says why: the notes' screen is the notes hook's own (focus and the browser's Back move it, and it can be open from the start), and held by the phone it would be passed down through the notes tab and kept in step on a computer too; the editor's context comes from the editor's own state (a click, an address or a bed asked for while drawing opens a bed), and the shell that names Back is beside the workspace.
-  Size: M, in Stage 8.
-
-- **Hand-written memos.** Done in part 6zm (above): 13 of the 42 went, and the 29 that stay say why, which `memos.test.mjs` holds.
-
-## Stage 7. Names
-
-Done in ten parts, 22 and 23 December 2026.
-
-### Part 7a, done: the names in saved data, one word on screen
-
-- **Four names in saved data, renamed in the baseline files.** A mixed row pattern holds `components` (was `entries`), a planned sowing or transplant `seedbedLines` (`seedbed_lines`, was `seedbed_plan`), a saved planner row `sowingLines`, and a companion or rotation rule names a `crop` (was `plant`).
-- **The catalogue file starts again at format 1.** The owner's choice: the new production begins with it, so no migration is needed later. The converter reads formats 2 and 3 until the owner's catalogue is imported (see "Fresh start checklist").
-- **One word on screen.** Summary at every width, Activities for the calendar's tab, "cronologia", "Panoramica" for the phone's first tab in Italian, "cultivar" in English. The in-app guide says the same.
-- **No new name exported twice.** The test lists the names shared today.
-
-### Part 7b, done: rectangles, units and days
-
-- **`RectCm`, `SizeCm`, `PointCm` and `AreaPlan`** are the one name of each; values in cm and px say so. The layout functions lose their `get`.
-- **`localDay`, `utcDay` and `utcMonth`** say which day they give.
-- **`plantingPlan.ts` is three files:** `cropSnapshot.ts`, `pickerKey.ts` and `areaRows.ts`. The layers of the plan's preview are `planPreviewRows.ts` and `planPreviewPlanted.ts`.
-
-### Part 7c, done: crops and products
-
-- **`Crop`, `CropSnapshot` and the like** name a kind of crop, in the types and in every variable; "plant" is left for one plant in the ground.
-- **Products are `product…`**, their messages too. The plant catalogue is `PlantCatalogue`, the tables read with it `references`.
-- **The crop editor** has one word for reading again (`reload`) and one for each of its four "scopes". `inherited` stays `unknown`: a field inherits any kind of value, not only the moon.
-- **`seasonal-guidance` holds the screen of that name.** "Growing calendar" is left for the calendars the catalogue holds.
-- **Two English help texts** say crop where they said plant type.
-
-### Part 7d, done: records and activities
-
-- **A record is a record in the code too:** `GardenRecord`, `RecordWithScene` with its `scene`, `ListedRecord` for the calendars, `RecordDetails` for what a dialog fills in. A draft keeps its `document`. "Event" is left for the seedbed (its table is `garden_seedbed_events`), the browser and the reducers.
-- **Planned and completed work is an `Activity`,** with its details, status and repository; "work" is left for an activity's instructions and for the calendar of all of it.
-- **`gardenTimeline.ts` and `workModel.ts` are gone:** `activities.ts`, `drafts.ts`, `records.ts` and `calendarEntries.ts` hold what they held, and `gardenDocument.ts` the copy and comparison of a document.
-- **The activity repositories stay two files,** as together they pass the size budget: `activityListRepository.ts` reads the lists, `activityRepository.ts` one activity and its changes.
-- **The calendar subscription's entries keep their identifiers** (`task-…`, `event-…`): a calendar app tells an entry apart by them.
-
-### Part 7e, done: Actual state and the drafts
-
-- **The screen is `ActualState…`, and what it shows is the `ShownState`** with its `scene`; "inspection" is gone, also from the internal name of the page and of the dialogs' places. The button that looks into a bed keeps its text.
-- **The dialog that plans, records or corrects is `GardenChangeDialog`,** with `ChangeAction` and `ChangeSubmission`; the address's type is `WorkspacePage` and the page `GardenWorkspacePage`.
-- **The list of drafts has one name, `DraftList`** (its data `ListedDrafts`), and the History panel of a draft reads the `RecordedGround`.
-- **A yes-or-no value reads as a question:** `phoneLayout`, `loadFailed`, `openDetails`, `outcomeModeOn`; the header's view has `isPhone`, `isPlain`, `isCorrection`, `isBed`.
-
-### Part 7f, done: the draft plan
-
-- **The screen is `DraftPlanPage`,** with `DraftPlanEditor`, `DraftPlanState` and the types in `draftPlan.ts`; "the planner" stays for what its cards read and do (`PlannerView`, `PlannerActions`), the word the help uses.
-- **The review offers an `ActivityProposal`;** "suggestion" is left for crop ideas and suggested days. One line not yet scheduled is a `DraftActivity`, saved as a `SavedDraftActivity`, sent as an `ActivityToSchedule`.
-- **"Row" stays the short word for a line of the plan** in variables and fields (`editedRows`, `savedRows`, `plannedRows`), as the names the review chose for them do. An activity already on the calendar is no row: a plan item holds a `row` or an `activity`.
-- **`sowingManagedInPlanner` and the rows' saved fields keep their names:** they are saved data the change of name did not include.
-
-### Part 7g, done: the workspace, the shell and shared code
-
-- **The frame around every garden is the `AppShell`,** inside `AppProviders`; "workspace" is left for one garden's page, and for the menu and the navigation every screen shares (`WorkspaceMenu`, `WorkspaceNavigationProvider`).
-- **The workspace's state says what each part holds:** `garden` (was `metadata`), `draftEditor` and `correctionEditor`, `savedDraft()`, `fullCalendarOpen` and the like. Its steps say what they wait for: `whenLeaveAllowed`, `saveDraftThen`, `runExclusive`. The full calendar has its own hook file.
-- **`recordsRevision`, not `recordsKey`:** that name is taken by the records' query key.
-- **Files `workspaceModel.ts` and `planModel.ts` keep "Model":** each holds the model its reducer works on. `noteModel.ts` and `referenceModel.ts` are `notes.ts` and `referenceTables.ts`.
-- **"Cultivar" in the code too,** where comments and variables still said variety.
-
-### Part 7h, done: the editors and the camera
-
-- **One word for the pan and zoom: the camera.** `useCanvasCamera` keeps it for a canvas, `useCameraControls` gives a screen its handle and its Pan tool, and `fittedCamera` finds the one that shows everything.
-- **The editor is opened by a host.** `GardenEditorHost` is a draft's or a correction's, with `correctionBedId`, `lastSavedGarden` and `correctingRecord`; "session" is left for the account and for the document being saved.
-- **The totals panel is the Summary** in the code too (`GardenSummary`, `BedSummary`, `gardenTotals`). Recap is the phone's home tab, and the phone's bed screen goes on saying "Back to bed recap".
-- **A row pattern has components,** no longer "entries", in the planting fields.
-- **A folder for what draws beds:** `layout-editor/drawing`, which the garden's canvas and the bed's both use. The bed's clipboard and touch actions moved to `garden/`.
-- **One `useClipboard`** in `shared/hooks` keeps the copy for beds and for areas. Only beds say what a copy or paste did, as before.
-- **Already done before this part:** the crop picker hands back the crop, not a key with its kind inside.
-
-### Part 7i, done: the calendar, advice, notes, composters and the seedbed
-
-- **A composter is a composter** in all of the client; only the screen's "compost bin" and the SQL's "bins" keep the other word.
-- **A note has a photo and an `observedOn`,** as its table does.
-- **The calendar feed has a function for each action:** `loadFeed`, `saveFeed`, `resetFeed` and `disableFeed`.
-- **`CalendarHost`** is how the full calendar reaches the workspace, and `MonthGrid` the one month grid of every screen. A harvest calendar reads a `span`, a month or a day.
-- **No name is exported twice any more:** the list in `unique-names.test.mjs` is gone and the test refuses every pair.
-- **Abbreviations:** `t` for the translator, `a` and `b` in a sort and `e` in a handler on one line; the code style says so. The other single letters have names.
-- **Already done before this part:** `WorkData`, `referenceAttempt`, the `setData` functions, the second `transplantDays.ts` and most of the "scene", "row" and "metadata" names.
-
-### Part 7j, done: the messages
-
-- **A file for each namespace, with both languages.** `en.ts` and `it.ts` only put them together, and the Italian table of a file is typed by its English one, so a message missing in either does not compile. `messages.test.mjs` refuses a key in another namespace's file.
-- **A key says where it is shown.** 395 keys moved: all of `timeline.`, `validation.`, `history.`, `language.` and `keyboard.`, and those of `translation.`, `workspace.`, `editor.` and `notes.` shown elsewhere. They are in `activity.`, `record.`, `draft.`, `planning.`, `calendar.`, `work.`, `gardens.`, `catalogue.`, `canvas.`, `photo.`, `account.`, `menu.`, `leave.`, `filters.` and `common.`. No text changed.
-- **`MessageTables`,** no longer `Catalogues`: a catalogue is the plant catalogue.
-- **`{crop}`** in the messages that name a crop, no longer `{plant}`.
-- **Already done before this part:** `phase.*`, `calendar.adoptTasks`, and the error tables, which are all `…Texts` of the type `ErrorTexts` in `…Errors.ts` files, so none is taken for a message file.
-
-### The review of the stage
-
-Four readers looked, on 23 December, for what the comparison of the code cannot prove: the hand edits, the tests (which are not typed), the names saved or sent, and the words of comments and guides. Nothing that is saved, sent or shown had changed apart from what was agreed, and no hand edit changed behaviour. Put right:
-
-- **A test that checked nothing** since a rename (the draft kept as it was, `plan-reducer.test.mjs`), and three inputs that still had an old field name.
-- **`en.ts` is no longer let off** by the test that refuses text outside the message files: it holds none now.
-- **Six names that said another thing:** `ShownStatePreview`, `keptStateKey`, `keepFollowed`, `recordsShape`, `plantTotalsByCrop` and the event `shownStateChanged`.
-- **Comments, guides and these notes** where a word swapped by a script made a sentence false, or an old word was left. Stage 8 names a message by its key where its file is gone.
-
-## Stage 8. Interface
-
-The screens are built on the rebuilt modules of Stage 6 and the UI kit parts of Stage 5 (field hint and error, confirmation dialog, date field, checkbox, icon and busy buttons, Undo message, guarded Sheet close), so this stage moves each screen onto those parts and fixes what a person sees and hears. It comes after the names so that the words on screen and in the code are settled together. When it is done, no form loses typed work without a question, every removal is either asked for or can be undone, every field shows its own error, days, counts and sizes read the same everywhere, and the screens pass the browser, phone and screen-reader checks at the end of this stage.
-
-Entries marked "Check first" rest on code reading or jsdom: confirm them in a browser, on a phone or with a screen reader before acting.
-
-### Part 8a, done: days, counts, sizes and the shared parts
-
-On the branch `stage/8a-shared-parts` (23 December); each fault started from a failing test. A person reads every day as "Dec 23, 2026" or "23 dic 2026", one of a thing in the singular, a size from 10 m up in metres, and a weight under 10 kg with a decimal. The words that go with a count are chosen in the message, which took away the pairs of messages for one and many. Small grey text and the danger button pass 4.5:1 in both themes. A button that opens a panel is announced as expanded only, and still looks pressed. The mouse wheel over a number field scrolls the page. The rules are in the [localization guide](localization.md#fixed-frontend-messages) and in [Code style](code-style.md#values).
-
-### Part 8b, done: the planner and the calendars
-
-On the branch `stage/8b-planner-calendars` (23 December); each fault started from a failing test. Scheduled work goes back with **Move back to draft** and draft work is **Remove from draft**, each with a line that says what it does; in Italian each action has its own words, and scheduled is "In calendario". The planner has no Cancel, as Back leaves it, and a phone keeps only Schedule activities at the bottom. The colours of a day mean one thing on every calendar, each calendar has its legend, today is marked and the moon is drawn as pictures ([Appearance](appearance.md#the-colours-of-a-day)). The full calendar opens on the month of the day it is opened from. Every conflict in the planner offers Reload plan, which reads the draft, its review and its rows and puts back what was typed (`src/features/planning/utils/keptEdits.ts`); the row the database refuses is named (`0012`); a sowing the draft kept closes its dialog. Work of a removed bed is listed under the bed's name.
-
-Two readers reviewed the part. Six faults were confirmed and fixed, each from a failing test: after a seedbed save the reload put the old version of an untouched activity over the other member's; a saved activity that someone else scheduled or removed came back as a second one; the activity the plan was opened to add was lost; so was text typed in an activity marked for removal; an answer that came after the page was left replaced the draft open by then; and a legend listed the regional window when no day was drawn with it.
-
-### Part 8c, done: planting work
-
-On the branch `stage/8c-planting-work` (23 December); each fault started from a failing test. The position picker draws each plant in a spot of 44 px that no other covers: it keeps the rows and the order of the plants, not the distances (`src/features/planning/utils/pickerDrawing.ts`), and each page starts at its first plant. The plants are one Tab stop with the arrows between them, **Select a range** does what Shift-click did, and a plant that cannot be picked says its name and state. The calendar of a transplant uses the picker’s signs. The planting method is two buttons. Removing a sowing added by hand asks first, and a sowing that cannot be saved says why in its own dialog, not behind it. Work of a bed that is gone says "Removed bed" in every calendar, in Actual state and in History. The headings of the plan go down one level at a time. The heading inside a bed’s summary stays: Chromium gives it to a screen reader as a heading, and VoiceOver is on the list of checks below.
-
-The browser check found that Escape on a question asked over a dialog closed the dialog under it too, with what was typed; the kit's `Sheet` now closes only the one on top. Two readers reviewed the part: with one plant left in each row the picker guessed the direction of the rows, so the arrows could miss a plant and two plants could share a spot; it now reads it from the area. They also found the two heading levels and the name in History.
-
-### Part 8d, done: errors at each field, automatic rows, letters
-
-On the branch `stage/8d-field-errors` (23 December); each fault started from a failing test. Every value of an area, a bed or the garden's size that cannot be saved is marked and named at its own field (`src/domain/layout/planFieldProblems.ts`); while a number is typed the reason waits until the field is left (`src/shared/ui/LiveNumberField.tsx`). The notice over the drawing is a polite status, on a phone inside the panel too, and the question before going back names the area and the field, to which Keep editing goes. The forms for a position or a size round to 5 cm and say which measure they rounded. Number of rows has an **Automatic** button in place of Reset, and the crops of a mixture carry the letters of the example above them. A sowing refused because the plan changed offers Reload plan in its own dialog and keeps the number typed.
-
-Two readers reviewed the part. Confirmed and fixed, each from a failing test: a value to correct in an area that was not open was told nowhere while later work stayed unsaved; back from a new mixture to one crop the area had no row distance, and no field to give it one; a mulch layer to correct sat in a closed part; Keep editing dropped changed bed settings; a depth of 2.5 was read as 25 in Chromium; the reason that appears when a field is left moved the button being pressed; and nobody heard that reason with a screen reader.
-
-### Part 8e, done: the editors
-
-On the branch `stage/8e-editors` (23 December); each fault started from a failing test. Undo and Redo stay in the header at every width: beside Tools on a phone, while between 640 and 767 px only the theme moves to the menu. A phone held sideways has its controls in the title's row, where they scroll when they do not fit, all but Undo and Redo. Removing an area, a mulch layer or a crop of a mixture shows the Undo message and puts the focus on the next item or the drawing (`src/features/layout-editor/bed/hooks/useBedRemovals.ts`); a moved layer or crop keeps it. Side panels close with **Close**, ask when something typed would be lost, whichever way they are left, and give the focus back. A bed or an area chosen with the keys is read aloud. The drawing's buttons keep 44 px and their column scrolls. The tooltips of Undo and Redo show the keys. A save conflict offers **Reload the saved garden**, and Notes says why it is off when the work could not be loaded.
-
-Two readers reviewed the part. Confirmed and fixed, each from a failing test: Add area or Paste after "Save and leave" ran on the plan as it was before the save; Undo dropped a measure or a name still being typed, and now leaves it; Undo asked about a changed form and then took back what had just been saved; the message with Undo stayed after a save conflict, when nothing may change; a panel's own button opened it again after its form was saved; removing a composter in a correction asked about it when it was gone; the panels of Actual state did not ask; and each edit of the selected area read it aloud again. Seen in the browser: the reason beside Notes pushed out the garden's name under 1024 px, where it is now a line of its own; and a correction on a phone had an empty Tools sheet, so its line stands beside Undo.
-
-### Part 8f, done: accounts and gardens
-
-On the branch `stage/8f-account-gardens` (23 December); each fault started from a failing test. People get their account, a new password and the right to edit the catalogue from `npm run account` on the owner's computer (`scripts/accounts/`), and no email is sent. Account has **Change password**, which asks for the current one; sign-in says who to ask for a forgotten one, and offers **Create an account** only in a build that says so. The list of gardens shows what is known while it is read again, marks the open garden **Open now**, and has **Reload this garden**. Removing an editor asks first. Signing out with a changed form asks to save, discard or stay. The app's menu is **Menu** everywhere, sign-in has it on a computer too, and the two Back arrows that led nowhere are gone. The browser's tab names the screen and the garden. After a garden is opened, loaded again, deleted or left, its title or the gardens' has the focus. A long question's title goes on a second line on a phone. Two readers then went through the part, and each fault they found was fixed from a failing test: a sign-out during a change of password signed the person in again; one refused after the leave prompt could say nothing; `npm run account` without the `--` lost its options, and on a new hosted project had no right to make an administrator; the tab was wrong on a phone; a list answered late could drop a garden just opened; and Back between two gardens left the focus nowhere.
-
-### Part 8g, done: records, notes and photos
-
-On the branch `stage/8g-records-notes-photos` (23 December); each fault started from a failing test. **Remove composter** stands apart under Save and asks first in Actual state; in a correction it is a layout edit, removed at once with Undo. A record keeps what happened to a composter (`garden_records.composter_change`, `0011`), so its title and notes are in each reader's language, and its kind is **Composter** in every list, filter and the feed ([Composters](saved-gardens.md#composters)). A saved composter is said, selected and has the focus on the drawing. A refused photo says why: not a photo, over 50 MB, or one the browser cannot open; the photo before it stays. Catalogue photos are described with their entry, the buttons of a note with its place and day, and the lists that load say what they load. The coverage of a composter is read in one line once the typing stops. The focus goes to Capture photo and back to Take photo, to the next sowing after one is removed, and to the first idea Show more brings. Seen in the browser: a sheet closed with a question open over it lost the focus on a phone, which every sheet now gives back. Two readers then went through the part, and each fault they found was fixed from a failing test: Add composter was refused for good once the answer to its save was lost; "Composter saved." came back with the garden's view; an old copy of the seedbed said a record was gone; the button after a conflict on a fill level said Try again but only reads again, and is **Reload**; the coverage was not said when a size was typed; and a photo of no known kind, such as a HEIC one on some systems, was called not a photo before it was tried.
-
-### Part 8h, done: the catalogue
-
-On the branch `stage/8h-catalogue` (23 December); each fault started from a failing test. People who may only read the catalogue get text in place of every form: each value under its label, what is not recorded left out, and **Inherited** beside what a cultivar takes from its crop ([Crops, cultivars and reference guidance](catalogues.md#crops-cultivars-and-reference-guidance)). **Discard changes** on a crop asks first. A crop's save answers the versions it wrote and carries a request id (`private.crop_saves`, `0004`), so one whose answer was lost and pressed again is the person's own. The families, crops, cultivars and calendars to choose from follow the alphabet of the language, and a crop is found by its family's shown name. A calendar's code is explained at its field and refused before it is sent. A seed mixture's page has its name, notes have several lines in every form, the region's own calendar is not called a reference calendar, and the buttons that repeat say what they act on. The seedbed part of a draft's History panel, which nothing opened, is gone.
-
-Two readers reviewed the part. Eleven faults were confirmed and fixed, each from a failing test. In the save: a photo removal or a name discarded after a lost answer was written with the next change; a row added again was refused as a duplicate; a time limit on the press sent again lost it; an entry left after a lost answer opened as it was before. On a reader's page: a small rate was rounded to 0 kg, a cultivar's own note without a text in the language was replaced by its crop's, two plants of one name in a mixture shared a key, an activity with no months showed a hint for administrators, and a mixture's title had no focus. In the calendars' form, the words of the last save stayed beside a refused code, and the choice of calendar was in the order they were added.
-
-### Part 8i, done: five ideas and the last words
-
-On the branch `stage/8i-ideas-and-last-words` (23 December). **Use suggested dates** gives every activity of a plan without a date the one suggested for it, with **Undo** (`suggestedDates.ts`; [Schedule a draft](activities.md#schedule-a-draft)). **Record done** is on the calendar card of work that is due or overdue. Help opens at the topic of the planner, the calendars, the catalogue or the notes when it is opened from there (`helpTopics.ts`). **Menu** has the theme as a choice of three, **Same as device** among them ([Appearance](appearance.md)). **Drafts** and **Garden settings** are on a phone's Recap itself. A refusal names an area's crop in the reader's language (`EntryName` in `i18n.ts`). One word stands for each thing in both languages, the guide included, and a test keeps the words left out from coming back (`localization.test.mjs`). "Schedule again" after **Move back to draft** was turned down: the row is already there with its date.
-
-Two readers reviewed the part. Seven faults were confirmed and fixed, each from a failing test. In recording from a card: the focus was lost when the card left the days or the status shown, and when the work was of another garden; a read that answered late put the dialog over Help or in place of a plan opened meanwhile. In the planner: a refusal still named the crop as saved; a cancelled sowing kept its day from a new one; **Undo** left the date of an activity waiting for its removal; the calendar of a sowing stayed where it was when its date was given. And English still called a composter a bin. A look in the browser had found one more: the button pressed lost the focus while the work was read, as a browser takes it from a button switched off.
-
-### Part 8j, done: the review of the stage and the last checks
-
-On the branch `stage/8j-checks` (23 December). Two readers went over the whole stage, one the code across its parts, one the words, what a screen reader is told and the sizes on a phone; each fault was fixed from a failing test.
-
-- **An answer that comes late opens and moves nothing** once the person has gone elsewhere (`screenInFront.ts`): the dialogs on the open draft, **Record done** on scheduled work, and a move that waited for the draft's save. Reading scheduled work leaves nothing to save, so **Back to draft** asks nothing for it.
-- **The focus comes back after a wait.** A browser takes it from a button switched off while an answer is awaited. A sheet opened or closed after the wait finds the button again (`focusHolder.ts`), and the calendar of Actual state keeps the focus on the day, the activity or the button pressed (`useFocusKept.ts`). The page of the UI tests now takes the focus away as a browser does.
-- **Every question is read whole.** "Unsaved changes", "Discard these local changes?" and "Delete all areas" are alert dialogs described by what they say, as the kit's `ConfirmSheet`.
-- **A line that says what was done is in the page before its text**, so a screen reader hears it: copies, fill levels, notes, the planner, the notices over a drawing, and every line of the kit; a test refuses `empty:hidden`.
-- **Names say what is there.** The drawing of a preview no longer names **Inspect bed**, the arrow keys are named only while they select, a ticked item is read as ticked, and the field with the subscription link has its own name.
-- **An activity scheduled here is not a draft again** when another member saved the plan meanwhile: it leaves the newest list too.
-- **On an iPhone** a date field stays inside its form.
-
-The review also found words and small visible things to change. The owner chose them on 23 December, and each that a test can show started from a failing test:
-
-- **Help and the bed's help name what there is.** "Open Maintenance", "Show month grid" and "Clear area plan" are gone, the mulch layer's **Use current catalogue settings** is named, and the Italian button is **Salva correzione**, as Help calls it. Help's Back names the screen it returns to ("Back to draft", "Back to plan", "Back to calendar"); before the sign-in is known, only "Back".
-- **Italian.** A date stands after a colon or a dot, never after "il" or "del", as days 8 and 11 take "l'" (`localization.test.mjs` refuses it); "miscuglio", "proda" and "coltura da raccolta" everywhere; ticked items are "spuntate".
-- **Shorter and finished lines.** An advice with no notes ends without a colon; the moon preference, the warning over a bed and the Italian hint over its drawing fit a phone.
-- **Letters.** The work of a mixture ("follow Crop A in the pattern") and the list of **Change planting method** use the letters of the editor. Text already saved with an activity stays as it was.
-- **A size too large to store** says so.
-- **Buttons say "Saving…"** (`common.saving`) while a record, a correction, a plant outcome, a name, a fill level, a loss, a seedbed sowing, a composter, calendar sync or a catalogue entry is saved, and in the leave prompt only when the answer saves.
-- **Errors at their field.** The composter's form, and the catalogue's with `CheckedForm` and `useFieldCheck` (`src/shared/ui/useFieldCheck.ts`), in the app's language, in place of the browser's bubble.
-- **Easier to press and read.** The tick of a work item has 44 px around it, "About this calendar" is 44 px high, and the count on the chosen day of the draft calendar passes 4.5:1 in the dark theme.
-- **Two waits.** Work that another member already scheduled is refused with **Reload plan**; Account stays open while the password changes.
-- **Reload** is the banner that reads the garden again; **Refresh calendar** is only the calendar's, on both layouts.
-- **A draft opened after the seedbed was viewed is the draft again** (found while building these; older than the stage). Its **Notes** opened on the seedbed's instead of the whole garden's, and Back from the calendar named the garden and not the bed: the view of Actual state counted in Drafts too.
-
-### Records and history
-
-- **A correction that changes the composter itself leaves the record's words as they were** (found in part 8g; the same before it). "Composter added · Bin", 50 cm, stays so when the bin is made 60 cm, or taken away, in a correction whose title and notes are left alone. Where: `db/migrations/202612130011_records.sql` (`save_garden_record`, `composter_change`). Action: work the change out again from the corrected layout and the record before it, or say in the correction that the words are the person's to change. Size: S.
-
-### Garden and bed editors
-
-| Where | Today | Action |
+| A list of the keyboard shortcuts, opened with "?" | The tooltips of Undo and Redo name their keys already; the rest is in Help | S |
+| Garden sizes in metres | Accept "12 m" or "12,5 m", or a switch of unit; centimetres stay what is stored | M |
+| "Today's work" in the app menu | An entry that opens today's and overdue work of the open garden, as phones have in Activities | M |
+| One search for a crop and its cultivar | One field that searches both, by family, in place of `CropCultivarFields.tsx`, of which eight pattern entries can mean 32 | L |
+| Moving with the keyboard and a trackpad | Shift and arrows to pan, + and - to zoom, Alt and arrows to move a bed by 5 cm; two fingers pan and a pinch zooms | M |
+| Distances from a bed to the composters | Pass their footprints to `src/domain/layout/bedClearances.ts` | S |
+
+## Tidying inside the five screens
+
+The garden workspace, the planner, Actual state, the garden editor and the bed
+editor. Nothing here changes what a person sees or loses data; take an item when
+its screen is changed for another reason.
+
+- **The workspace's state hooks.** `useDraftList`, `useDraftSelection`,
+  `useCorrection`, `useWorkspaceRequests` and `useWorkspaceNotes` hold state
+  whose rules live in other hooks, and three counters pick the latest of
+  several answers. Fold each into the hook that owns its rules.
+- **The two counted lint rules:** 6 components with more than eight props and
+  63 objects built as props (`lint-baseline.json`). When both are zero, both
+  rules become errors and that file goes.
+- **The phone flag** is passed down as a prop to parts that can ask
+  `usePhoneLayout()`, which costs nothing.
+- **The status of an activity** is labelled by six tables in
+  `src/features/planning`: one table, and what each view adds.
+- **Effects that tell a parent what is on the screen:** `useEditorReturn.ts`,
+  `useGardenNotes.ts` and `useGardenEditor.ts`. Comments in the last two say
+  why each stays.
+- **Parts drawn by hand:** 24 files with a `<button>`, 18 with a `<details>`
+  and 30 with a status line of their own (`tests/architecture/kit.test.mjs`).
+- **Setters handed out by hooks:** 8 hooks and one type
+  (`tests/architecture/setters.test.mjs`), and 5 functions the React Compiler
+  leaves out (`tests/architecture/compiler-opt-outs.test.mjs`).
+- **The person's id** travels through hook inputs, where `useSignedInUser()`
+  would give it.
+- **Attributes only the tests read,** such as `data-notes-page` and
+  `data-editor-mode`: seven, each to become a labelled region.
+
+## Before sign-up is opened
+
+Not needed while Myco is invite-only. Today anyone with an account can put a
+garden into another person's list; `share_garden` tells its caller whether an
+address has an account, with no limit on how often it is asked; and nothing
+counts the photos of a person (10 MiB each, in the 1 GB that dev and production
+share on the Free plan). Before sign-up is opened: an invitation that the other
+person accepts, the same answer for a known and an unknown address, a limit on
+shares in an hour and on each person's photos, and a service that delivers
+email. Size: L.
+
+## Looked at, and left
+
+So that nobody measures them again without a reason. The figures are from
+23 December 2026, in Chromium, with the real catalogue, 60 records and 13 beds.
+
+| What | Why it stays | Look again when |
 | --- | --- | --- |
-| `src/features/layout-editor/bed/components/inspector/BedForm.tsx`, `src/features/gardens/components/GardenCreateForm.tsx` | A new bed and a new garden round their sizes and say so only beforehand ("Dimensions snap to 5 cm"), as the form closes or the garden opens. | Say which size was rounded where the new bed or garden is then shown. |
-
-### Accessibility
-
-- **Smaller accessibility problems.**
-
-  | Where | Today | Action |
-  | --- | --- | --- |
-  | `src/features/canvas/components/CanvasControl.tsx:38`, `src/features/canvas/components/CanvasNavigation.tsx:27` | The canvas control rail shows icons only (labels on hover or focus, which touch never triggers). | Offer labels for touch. |
-
-### Ideas
-
-Not defects; each is a small product addition to weigh after the stages above.
-
-| Idea | Where | What it would take | Size |
-| --- | --- | --- | --- |
-| Keyboard shortcuts shown where they act, not only in Help. | `src/shared/ui/EditHistoryActions.tsx:16`, `src/shared/keyboard/useEditorShortcuts.ts:43` | The keys are in the tooltips of Undo and Redo since part 8e; a short "Keyboard shortcuts" sheet opened with "?" is left. | S |
-| Garden sizes in metres. A 12 × 30 m plot means typing 1200 and 3000. | `src/features/gardens/components/GardenCreateForm.tsx:73`, `src/shared/ui/NumberField.tsx:14` | Accept "12 m" or "12,5 m", or a unit switch; keep storing centimetres. | M |
-| A "Today's work" entry in the app menu (phones have it in the Activities tab). | `src/shared/navigation/WorkspaceMenu.tsx:71`, `src/features/garden-workspace/components/phone/PhoneAgenda.tsx:24` | A menu entry that opens today's and overdue work for the open garden. | M |
-| One search field to pick a crop and cultivar; eight pattern entries can mean 32 fields. | `src/features/catalogue/plants/components/CropCultivarFields.tsx` | One combobox that searches crops and cultivars, grouped by family. | L |
-| Keyboard pan and nudge, and pan with a two-finger trackpad scroll (today a scroll zooms). | `src/features/canvas/hooks/useCanvasCamera.ts` | Shift + arrows to pan, +/- to zoom, Alt + arrows to nudge a bed by 5 cm; plain scroll pans and pinch zooms. | M |
-| Bed distance guides that also measure to composters (today the border and the nearest bed, as documented). | `src/domain/layout/bedClearances.ts:26` | Pass composter footprints to the guides. | S |
-
-### The kit's lists
-
-- **The parts drawn by hand that Stage 6 left.** `tests/architecture/kit.test.mjs` still lists 24 files with a `<button>` of their own (and the two named exceptions, `WorkspaceMenu` and `ThemeToggle`), 18 with a `<details>` of their own, 30 with a status or alert line of their own; no save guard is written by hand any more. No Stage 6 part had them in its way: a raw button is mostly a calendar day, a list row or a header control with a look of its own; a disclosure has its own summary; a status line sits inside text or a layout the kit's `StatusText` does not draw.
-  Where: `tests/architecture/kit.test.mjs:17`, `tests/architecture/kit.test.mjs:54`, `tests/architecture/kit.test.mjs:76`.
-  Action: each screen of this stage moves its own onto `Button`, `Disclosure`, `StatusText` or `ErrorText` and `useSave` as it changes what the person sees, and takes its files off the lists; a look the kit lacks becomes one of its looks first.
-  Size: with each screen.
-
-### Checks in a browser, on a phone and with a screen reader
-
-Done in part 8j (23 December), on the local app:
-
-- **Any browser:** the text of the garden, the calendar, a draft, the planner, a bed, the catalogue and the garden list passes 4.5:1 in both themes, apart from buttons that are off; "12,5" typed with a comma is taken in both languages; the headers at 640, 820 and 1000 px cut nothing; the record and plant-outcome forms show their own errors, not the browser's.
-- **iPhone 17 simulator (iOS 27.3), pressed by an Apple UI test:** signing in, a note with a HEIC photo and with one of 14000 × 9000 pixels, no zoom on a field, the save bar over the keyboard, a draft upright and sideways, a bed chosen by touch, the planner with **Use suggested dates**, the leave prompt, and Safari's Back. Every control on those screens has a name.
-
-What only a real phone shows, asked of the owner:
-
-- **Take photo** (a simulator has no camera), and the swipe from the edge that goes back.
-- **VoiceOver:** choosing a bed and an area on a drawing, which is one element to it, so a swipe does not reach the beds; the questions read whole; "Note saved" and "Subscription link copied" heard; the open garden in the picker; the coverage of a composter while its size is typed; the heading inside the planner's summaries.
-
-## After Stage 8. A complete review on phones
-
-Asked for by the owner on 23 December: once Stage 8 is done and before Stage 9, go through the whole app on an iPhone and an Android simulator, as a person would: every screen, upright and sideways, in both languages and both themes. It takes in the phone lines of the checks above, and adds what a browser made narrow cannot show: the on-screen keyboard over a form, the camera and photo picker, the system Back gesture, pinch and drag on the drawings, the browser's own bars, larger text, and VoiceOver or TalkBack as far as a simulator has them. Faults are fixed as in Stage 8: a failing test first where a test can show it, and the owner's agreement for each visible change.
-
-Done on the branch `review/phones` (23 December); the owner agreed to each visible change, and each fault a test can show started from a failing test:
-
-- **The phone's Back goes back one step**, as the arrow at the top does, and closes an open window; it used to leave the garden. After "Discard" the person is one step back. A computer keeps its Back ([Architecture](architecture.md), "Addresses").
-- **A record that a composter blocks** names the bed and the composter and says to move the composter. The database gives the two names in the error's detail (`composter_in_the_way`). The form of a recorded composter says that it is moved by dragging it on the garden map.
-- **Work items** are a plain list where they cannot be ticked: the calendar, an activity on a phone, completed work. The boxes stay in the planner and where an activity is edited.
-- **On the drawing** a distance of 0 cm is not written, and the hint names the gestures of a phone. A recap without beds says to plan them in Drafts.
-- **Words stay whole** at 360 px and with text at 130%: the bar at the foot of a draft, the tabs, the planner's month and bed names, the hint over a drawing.
-- **Choosing plants** on a phone held upright: the buttons stand in a bar under the drawing, which keeps the screen's width. An area in focus is fitted again when the drawing gets too small to show it whole; that holds for every drawing.
-- **The summary of an activity** is left out when it says line by line what the list of its work says. One that says more, or that a person changed, stays.
-- **The strip under the iPhone's clock** has the page's colour while Account, Help or another window fills the screen.
-
-Pressed after the changes: on the Android phone, in Italian, a sowing planned, recorded and seen in the seedbed, the forms for losses and for a harvest, a picking, the correction of a record, a composter dragged out of a bed's way, and Back from each, then the main screens sideways; on the iPhone, in English, the recap, the map, an activity, a note half written, the planner, a composter and the catalogue, with Safari's Back button. The simulator's swipe from the edge does nothing even on a plain page, so that one is for a real phone.
-
-Left as they are:
-
-- **An iPhone offers a contact beside a field called Name** (a plant family, a bed). Safari goes by the word and ignores `autocomplete="off"`; only another word for the field would stop it.
-- **Safari gives a disclosure twice to a screen reader** ("Garden details, Garden details"), every `<details>` alike.
-- **Days of the calendar** are 36 to 41 px wide on narrow phones or with larger text, and at 320 px the work items of the planner keep about 96 px for their text.
-
-Safari's driver does not find the iPhone simulator; an Apple UI test does the pressing instead (part 8j). The Android emulator runs with an image of its own.
-
-## Stage 9. Around the code
-
-This stage covers what sits around the code: the hosted settings and the deploy job, speed, tooling, the guides and the repository. It ends with the fresh start checklist, which puts every stage in the order the switch needs. Most items are small, and many only change once the earlier stages have changed the code, so do the guide corrections last.
-
-### Part 9a, done: deploys are off until they are turned on
-
-On the branch `stage/9a-deploy-off` (23 December), from failing tests. A push to `main` or `dev` deploys only while the repository variable `DEPLOY_PROD` or `DEPLOY_DEV` is `on`; nobody has set them, so a merge ends green with the deploy skipped. A tag named as a branch deploys nothing. `tests/architecture/deploy-workflow.test.mjs` works the workflow's conditions out for each branch, tag and setting. The protections of GitHub (a reviewer, the branch of each environment, the required checks) wait for the new repository: they are in part 4 of the checklist below, before any key.
-
-### Part 9b, done: the checks of a pull request side by side
-
-On the branch `stage/9b-ci` (23 December), from failing tests. The test files run in two halves, the types and the build in a job of their own, and `validate` waits for all three, so the branch rules keep the names `validate` and `lint`. The run before took 3 min 45 s to 4 min 25 s, 175 to 223 s of it the tests. Each action is pinned to a commit, Node's version is in `.node-version`, a new push stops the older run of its pull request, and Dependabot opens one pull request a month. Node ignores `--test-shard` after the file pattern and then runs every test in every part, so `tests/architecture/ci-workflow.test.mjs` checks where it stands. Dropped: a test report, as the log names the failing test, and taking the deployment tools out of the other jobs, as `npm ci` takes 5 to 9 s.
-
-### Part 9c, done: the deploy job and the runner's connection
-
-On the branch `stage/9c-deploy-job` (23 December), from failing tests. Each secret reaches only the steps that use it, packages are installed without their scripts, and the frontend's build and a read with the access token come before the migrations. After them the job fails when an applied file was edited (`status --applied`); it is on from the start, as a deploy is off anyway. The functions and their access are listed in `supabase/config.jsonc` alone. The runner reaches a hosted database only with Supabase's certificate, whatever the address asks for; the certificate was checked against three of Supabase's poolers, without signing in. What only a real deploy shows, in the rehearsal on the new dev project: the whole job, and that the functions answer without a session (`verify_jwt` read from the config).
-
-### Part 9d, done: security headers
-
-- The app is served with a content security policy and three more headers, made at build time from the page and the project's address: [Security headers](deployment.md#security-headers). The address the app itself is served at does not matter to them.
-- The smoke tests run on a build served by Wrangler with those headers, not on the dev server, and fail on anything the policy refuses. A new one saves a note with a photo and reads it again after a reload. The camera, and that an added script and a request to another host are refused, were checked once by hand in Chromium.
-- **Seen by the new test:** an account with a photo in its notes cannot be deleted. Part 9e fixed it.
-
-### Part 9e, done: three corrections of the database and of the local sign-in
-
-- **An account whose notes have a photo can be deleted.** The trigger that leaves the photo for cleanup runs with its owner's rights. Supabase runs Postgres 17, which fires such a trigger as Auth's role; the tests run on Postgres 18, which no longer does, so a database test checks the rule for every trigger a deletion reaches, and the browser test of the note with a photo deletes such an account on the local stack.
-- **A field no area, sowing or seedbed link has is refused**, by the app and by the database alike. The app's list is a record over the type's own keys, so a new field cannot be left out of it. Snapshots of plants, mixtures and mulch still ignore a field they do not know.
-- **The local account service** asks for 8 characters, as the app does, and for a sign-in of the last 24 hours before a new password. Someone who signs in with a temporary password and leaves the page open for a day is then refused with "Something went wrong. Try again."; signing out and in again works. Better words are an open point, as they are new text.
-
-### Part 9f, done: what is read, and when
-
-- **Crop ideas are read and worked out only while they are on the screen.** Closed, the panel keeps its date and what it showed. The engine takes the bed's place and size instead of the bed, so a save of the plan no longer runs it twice.
-- **Opening a garden** takes 13 requests in 3 waves instead of 23 in 8: the garden comes with the list, its latest record is read once, access is checked beside the reads, and a page is 1,000 rows, the most the server answers with. A hosted project must keep "Max rows" at 1,000.
-- **A photo is downloaded once** and kept until the person signs out or closes the page. A browser that cannot write WebP makes a JPEG unless the picture is see-through.
-- Measured in Chromium on the local stack, with 60 records and 13 beds: opening a bed loads 73 KB instead of 2.2 MB; a key pressed in a field costs 16 to 30 ms of work instead of 30 to 54, and on a bed of 3,600 plants 24 to 37 ms instead of 51 to 122.
-
-### Part 9g, done: the Edge Functions
-
-- **Both functions were run end to end on the local stack**, with a throwaway account: the calendar link gives the calendar, and 404 after Reset link and Disable sync; the photo cleanup refuses a caller without the secret key, removes the photos whose time has come and leaves the others.
-- **The cleanup's schedule is written as SQL** in [Photo cleanup](deployment.md#photo-cleanup), with the key in Vault, how to see its answers and what to do when the key is replaced. It was run by the local database's own timer.
-- **Versions**: a deploy does not read a lock file, so each function names its `supabase-js` ([Edge Function dependencies](deployment.md#edge-function-dependencies)). Three small packages below them can still move within a minor version.
-- **The calendar function** writes an unexpected database error to its log, and a browser asks its permission request once every two hours. The local gateway answers that request itself, so only the function's own answer was seen.
-
-### Part 9h, done: the tools around the code
-
-- **The folders tests build in no longer pile up** (992 were left, 295 MB). Each is named after its process, and the next test file removes those whose process is gone. A hook on the process's exit was tried first: Node ends a file that fails after its page is set up without calling it.
-- **Compiler options**: `noImplicitReturns`, `noImplicitOverride`, `erasableSyntaxOnly`, and no unreachable code or unused labels, for the app, the tests, the configuration and the Edge Functions alike. `noUncheckedIndexedAccess` stays off: it finds 173 places, and the 14 read at random were all safe.
-- **The lint run reads `export * as`**, and the weights of a rule's sides are in one table, `ruleSideWeights` in `src/domain/catalogue/catalogue.ts`.
-- **Tests written for paths that had none**: the camera (a photo taken, a camera refused, one that answers after it was closed), a product changed by someone else, the canvas mulch is painted on, a removal that leaves a garden no draft can be, Delete garden waiting for the draft, and five more limits held between the app and the database. The code was right in each.
-- **Licence**: `package.json` and the README name it. `.gitignore` is down to what this repository makes.
-
-### Security of the invite-only deployment
-
-Sign-up stays closed (owner decision). "Leave garden" was added in Stage 4. The changes needed only if sign-up is ever opened are the first bullet below.
-
-- **Before sign-up is opened.** Not needed for the invite-only deployment; listed so it is not forgotten. Today anyone with an account can put a garden into a stranger's list, and `share_garden` tells any caller whether an address has an account ("No confirmed account with this email address"), with no rate limit; nothing counts a user's photo uploads (10 MiB a file, and dev and prod share 1 GB on the Free plan). Where: `db/migrations/202612130006_gardens.sql:213-229`, `db/migrations/202612130002_photos.sql:27`, `:44`. Action, before sign-up is opened: an invitation the recipient accepts (a table and a small screen) instead of the immediate membership; the same answer for known and unknown addresses; a cap on shares per caller per hour; a cap on each user's staged and attached photos when a photo is staged. Size: L.
-
-- **The hosted Auth settings are written down nowhere.** Sharing trusts "confirmed email", but email confirmation is off locally and nothing asks for it on the hosted projects: with it off, someone could sign up as a friend's address before the friend does and get edit access when the garden is shared. The sign-up form then also tells anyone whether an address has an account. A hosted project starts with a minimum of 6 characters and secure password change off, so a stolen access token could change the password. The guides list only the local settings. Where: `supabase/config.jsonc:211` (sign-up on), `supabase/config.jsonc:266` (confirmations off), `docs/authentication.md`. Action: add a "Hosted Auth settings" list to `docs/deployment.md` for both projects: sign-up off, email confirmation on, minimum password length 8, secure password change on, the Site URL and redirect list, and "Enforce SSL" on the database. The local stack has the minimum and the secure change since part 9e. People get their account from `npm run account`, which marks the address as confirmed, and the app sends no email (part 8f): no mail provider is needed. Check first: on the new dev project, a 6-character password is refused and signing up with an existing address reveals nothing. Size: S.
-
-- **Smaller items.**
-
-  | Where | Today | Action |
-  | --- | --- | --- |
-  | `docs/activities.md:228`, `supabase/functions/calendar-sync/ical.ts:50` | The guide says a leaked feed link shows activity titles and dates; it also shows the garden name and the titles of completed records that complete no activity. (The key's letter case is in Stage 4's signing-key item.) | Name the garden and the record titles in `activities.md`. S |
-
-### CI and the deploy job
-
-- **Smaller items.**
-
-  | Where | Today | Action |
-  | --- | --- | --- |
-  | `.github/workflows/deploy.yml:74` | A local build is 216 KB smaller than the deployed one: without Supabase settings, supabase-js is dropped. | Say so in the guide, or run the bundle-size check (below) with placeholder settings. S |
-
-### Speed
-
-The numbers come from Node benchmarks and from request traces in jsdom against a fake server answering in 40 ms, not from a real browser. Stage 5 brought the queries, the reload policy, a catalogue that is loaded once and one query for the garden's records; Stage 6 gives the plan one preview. The items below are what those leave.
-
-- **The measurements and the canvas scene are worked out again on every render.** Since part 6x a preview is kept for its plan object and bed size and the measurements read one, so a plan is previewed once; each render still measures again: `areaMeasurements` for each area, and `rowAreaGapGuides` the same plants once more; the recap's clearance line for every row area; the area canvas's scene on pans and zooms, with the crop key of each drawn plant; mixed-area advice previews one new plan per catalogue crop. Measured before part 6x, with 12 row areas and 9,408 plants: the preview 5.4 ms, the recap's clearance line 60.5 ms per render, advice for a mixed area with 150 crops 174.5 ms (a typical bed: 0.04 ms). Where: `src/domain/layout/areaMeasurements.ts:57`, `src/domain/layout/areaGapMeasurements.ts:37`, `src/features/layout-editor/planting/components/PlantingSummary.tsx:96`, `src/features/layout-editor/area/hooks/useAreaCanvasPlan.ts:57`, `src/domain/advice/patternReplacement.ts:58`, `src/domain/layout/planPreview.ts:146`. Action: keep an area's measurements with the preview they read; memoise the canvas scene on plan and bed, not on the camera, and build a separate preview only while a resize is in progress; build the warned-guide keys with template strings instead of `JSON.stringify`. A shortcut for mixed-area advice must still run the row-pattern checks. Check first: measure the large-bed case before and after. Size: M.
-
-- **Smaller canvas items.**
-
-  | Where | Today | Action |
-  | --- | --- | --- |
-  | `src/features/layout-editor/garden/components/GardenCanvas.tsx:180`, `src/features/layout-editor/garden/components/GardenCanvas.tsx:212`, `src/features/layout-editor/area/components/AreaPlanCanvas.tsx:155`, `src/features/layout-editor/planting/components/BedPlantingMarks.tsx:12` | Every bed drawing is remounted at the start and end of each pan or pinch (a key switch used as a reset), drawing each planned bed's plants again twice per gesture (its preview is kept since part 6x). | Reset the dragged Konva nodes to the model position when editing stops instead of remounting; then measure on a garden with many planned beds. S |
-  | `src/features/layout-editor/mulch/components/MulchMarks.tsx:33`, `src/features/layout-editor/area/components/AreaPlanCanvas.tsx:165`, `src/features/layout-editor/mulch/utils/mulchRendering.ts:74` | The mulch canvas memo never hits: both callers pass a new plan object, so every pan frame paints a new offscreen canvas of up to 4096 px. | Memoise the mulch plan and points where they are made, or key the memo on the area plan; a zoom still rebuilds, a pan does not. S |
-  | `src/domain/layout/areaPlan.ts:152`, `src/domain/activities/activityProposals.ts:171`, `src/domain/activities/greenManurePlan.ts:101`, `src/features/planning/components/rows/DraftRow.tsx:64` | Code that only reads still deep-copies the whole bed plan on every call (27 µs instead of 0.2 µs), for every row on every render. | A read-only `bedAreas(bed)` helper for readers; keep the copy for code that writes. S |
-
-- **The garden history is reloaded in full to learn whether it changed.** The planner's amendment history and advice share one records query since Stage 5, the draft history joined it in part 6g, and the policy reloads garden data on focus when it is out of date. What says "out of date" is open: the workspace marks the records when the events it shows change (ids, versions, deletions), so a record another member corrects marks nothing until its new version shows in the work, and a full reload is about 8.9 MB and 140 ms for 300 records of a 12-bed garden. Since part 6g the History panel reads them only while it is open. Where: `src/features/drafts/hooks/useRecordedGround.ts:20`, `src/features/records/hooks/useGardenRecords.ts:31`, `src/features/records/api/recordRepository.ts:91`, `docs/suggestions.md:245`. Action: on focus, re-read the record summaries (id and version) and mark the records query out of date only when they changed. Keep `docs/suggestions.md` in step. First test: a focus with unchanged summaries sends one small request and no record read; a record corrected by another member is picked up. Size: S.
-
-- **The calendar panel reads the latest record on its own.** The workspace and the day shown share one read since part 9f. Every workspace refresh, including the one after each save, throws away the calendar panel's record snapshots: the panel reads nothing while `refreshing`, and reads them all again after. Where: `src/features/calendar/hooks/useHarvestCalendar.ts:84`, `src/features/calendar/hooks/useHarvestCalendar.ts:222`, `src/features/actual-state/components/GardenCalendar.tsx:62`. Action: the panel reads the latest record through `latestRecordQuery` and keeps its snapshots of records whose version did not change. Size: S.
-
-- **Smaller read items.**
-
-  | Where | Today | Action |
-  | --- | --- | --- |
-  | `src/features/calendar/hooks/useWorkCalendar.ts:223`, `src/features/records/api/activityListRepository.ts:88` | The full calendar reads the list of gardens, then each garden's work read checks that garden's row again: one more read per covered garden. | Check once for the scope against the list already read, or let the row rules answer (a garden that cannot be read gives no work). S |
-  | `src/features/garden-workspace/components/phone/PhoneActivityDetail.tsx:58`, `src/features/garden-workspace/utils/phoneDetail.ts:27` | The phone activity detail reads its activity again whenever the work list is rebuilt (a brief "Reading version…" after Done and at midnight). | Key the read on the activity's id, version and status. S |
-
-- **The app ships as one file of about 2.3 MB, and nothing loads on demand.** As CI built it before Stage 5: 1,903 kB, 548 kB compressed. Stage 5 added about 440 kB (180 kB compressed) to a local build, which went from 1,655 to 2,099 kB: about 390 kB is the React Compiler's memo code, the rest the query library and the new parts. React 348 KB, Supabase 216 KB (58 KB of unused realtime code), the messages of both languages 216 KB, konva 199 KB, the catalogue screens 130 KB, the guide 49 KB, the moon table 18 KB (its date formatter built at load, about 9 ms). No `import()` and no lazy component anywhere. Where: `vite.config.ts`, `src/app/shell/AppShell.tsx`, `src/domain/advice/moonCalendar.ts:41`. Action: lazy-load the catalogue page and the guide (a little under 180 KB); build the moon formatter on first use; add a bundle-size check to CI, built with the CI settings. Loading the second language on demand (about 108 KB) is optional: switching language would then wait for a short load. Size: M.
-
-- **The Seasonal guidance screen gets slow on a large catalogue.** Every card filters all windows again and every month strip scans them once per month, so the work grows with entries times windows: about 103 ms per render at 900 entries, 612 ms at 2,400 (synthetic data), again on every keystroke in the crop search. Where: `src/features/catalogue/seasonal-guidance/utils/calendarOwners.ts:47`, `src/features/catalogue/seasonal-guidance/components/CalendarEntryItem.tsx:21`, `src/features/catalogue/seasonal-guidance/components/AnnualMonthStrip.tsx:20`. Action: build an index of windows by entry once per load (on Stage 6's calendar lookup), and pass each card its own windows. Size: S.
-
-- **Smaller rendering items.**
-
-  | Where | Today | Action |
-  | --- | --- | --- |
-  | `src/features/catalogue/localization/hooks/useCatalogueTranslations.ts:29`, `src/features/planning/components/work/PositionPoint.tsx:30`, `src/domain/catalogue/catalogueTranslation.ts:115` | Each user of catalogue text builds its own lookup table: 97 call sites, one per transplant position button (500 buttons about 34 ms). | Build the lookup once, per data and language, beside the translations query. S |
-  | `src/features/garden-workspace/components/GardenWorkspacePage.tsx:49`, `src/features/garden-workspace/hooks/useWorkspaceRequests.ts:71` | A workspace state change re-renders the hidden editors, the drafts and the visited calendar. Not measured. | After the React Compiler (Stage 5) and the workspace rebuild (Stage 6), profile a large garden; add a boundary around the hidden screens only if it matters. M |
-  | `src/features/layout-editor/bed/hooks/useBedEditor.ts:178`, `src/features/garden-workspace/hooks/useWorkspaceSaves.ts:151` | Autosave has no pause, so each keystroke sends and receives the whole draft (the save queue prevents pile-ups). | Save about 500 ms after the last change, and at once on leaving. Not needed before the fresh start. S |
-  | `src/features/garden-workspace/components/phone/PhoneAgenda.tsx:23`, `src/features/planning/components/work/TransplantPositionPicker.tsx:94` | The phone Completed list and the transplant position picker draw every item; a large transplant has thousands of position buttons. | Show the latest entries with "Show more"; draw positions on one canvas or group them by row. Can wait. M |
-
-### Tooling
-
-- **Numbers written twice** (today's follow-up item, corrected). the position pattern in `src/domain/layout/rowPattern.ts:45`, not built from `MAX_ROW_COMPONENTS` (part 6zb wrote the two limits by name in the mulch and row fields); `min: 5, step: 5` and `max: 100` in `src/domain/catalogue/referenceTables.ts:163` and `:192` beside `GRID_SIZE_CM` and `FULL_PERCENT`; a default row count in `src/domain/advice/suggestionReasons.ts:296` beside `DEFAULT_AREA_ROWS`; format version 2 twice in `src/domain/catalogue/catalogueTransfer.ts`; about ten messages that spell a limit in their text. `no-magic-numbers` ignores numbers in object properties, so 24 such numbers in `src/domain` pass although `docs/code-style.md:333` says the linter refuses them. Action: one constant per value, used by code and messages (message values instead of digits in the text); one weight table. Turn on object checking for `src/domain` or narrow the sentence in `code-style.md`. The media queries written twice go with Stage 6's one media-query hook; the password minimum with Stage 6's `MIN_PASSWORD_LENGTH` and the Auth settings above. Size: S.
-
-- **The UI tests' root puts a store of loaded data over every screen.** `createRoot` in `tests/support/ui/dom.mjs` wraps whatever a test renders in a `QueryClientProvider`, and the app has none above `App` (`src/main.tsx`): a screen that reads the store outside one passes its tests and fails in the app, as the sign-in page did in part 6zl (found by its browser check; one test now mounts `App` on a plain root). Where: `tests/support/ui/dom.mjs:174`. Action: let the root add nothing, and the harnesses that mount a signed-in screen alone add the store, as `App` does for its signed-in screens. First test: the app-gate tests on a plain root. Size: M.
-
-- **Watch mode reruns forever.** `node --test --watch` reruns 35 times in 12 seconds with no edit, because each run writes a new built file the watcher sees. Where: `tests/support/loader.mjs`. Size: S.
-
-- **Three ways to load app code into unit tests, with overlapping module lists that pull in repositories.** Where: `tests/support/modules/history.ts:2`, `tests/unit/records/history-model.test.mjs:6`, `tests/support/modules/patterns.ts:5`. Action: let unit tests import domain modules directly through a resolve hook registered with `registerHooks`, plus a JSON load hook (`moonCalendar.ts` imports a JSON file); keep the Vite loader for UI and repository tests; delete the module lists as their tests move. Size: M.
-
-- **No coverage measurement, and Node's own report prints a meaningless 98%.** Where: `tests/support/loader.mjs:60`, `package.json`. Action: an on-demand `npm run test:coverage` (the loader emits a source map when an environment variable is set; the mapping script in `scripts/test/`; about 35 s, no new package), not a number held in CI. Before each release, also run a planted-bug pass over the save hooks and the domain, and write down the survivors. (Default: the review's recommendation.) Size: M.
-
-### Documentation
-
-Correct the guides after the stages that change what they describe: Stage 3 removed the features some passages described and corrected those passages, Stage 4 the database rules, Stages 7 and 8 the labels.
-
-- **Nothing checks that the guides name buttons that exist.** The names found wrong were corrected in Stages 7 and 8. Where: `docs/*.md`, `src/features/guide/utils/guideContent.en.ts`, `src/features/guide/utils/guideContent.it.ts`. Action: an architecture test that every bold label in `docs/*.md` is a message text; Help marks no labels, so it needs them marked first. Size: S.
-
-- **Today's follow-up items "Documentation claims not verified".** The calendar signing key and the baseline comment were settled in Stage 4; "Client behaviour not traced" is settled and leaves the list, keeping its one doc fix (last row).
-
-  | Where | Today | Action |
-  | --- | --- | --- |
-  | `docs/suggestions.md:117` | The moon paragraph sits under "Transplants from the seedbed". | Move it to the end of "Choosing an activity date". S |
-  | catalogue content in `docs/` (the Pak choi values, the Rutgers source, the `central-northern-italy` profile) | Describes imported data; cannot be checked from the repository. | Check against the import file when the new database is seeded (checklist, part 3), or delete the claims. S |
-  | `docs/areas.md:199` (lines 199-203), `docs/planting.md:251` (lines 251-257) | Test coverage lists that match today's tests, and nothing will say when they go stale. | Replace them with links to the test folders. S |
-  | `docs/areas.md:204`, `docs/mixed-crop-planting.md:290` | Four paragraphs of format rules sit under "Verification"; one vague sentence ("Historical single-crop occupancy keeps its current interpretation"). | Move the paragraphs. Replace the sentence with: "A single-crop row area covers its whole area. When only some positions are occupied, each plant covers the 5 cm cell around it." S |
-  | `docs/catalogues.md:209` | "Edit garden → Garden location" is not a label anywhere. | "Garden settings → Garden location". S |
-
-- **Smaller documentation items.**
-
-  | Where | Today | Action |
-  | --- | --- | --- |
-  | `docs/database.md:215`, `src/domain/catalogue/referenceTables.ts:227`, `src/domain/gardens/gardenLocation.ts:57`, `db/migrations/202612130003_catalogue.sql:191`, `db/migrations/202612130003_catalogue.sql:221`, `tests/database/layout-document/limits.test.mjs:71` | Some limits are known only to the database, and the limits test misses most fields. (The bed-name limit is a Stage 2 bug.) | Give sowing depth and rotation years a named limit and a maximum in the form; export `MAX_PLACE_LENGTH`; add test cases for garden and bed name, composter name, location, calendar windows and scientific name; add the location limits to `database.md`. S |
-  | `docs/history.md:1`, `src/domain/records/records.ts:3`, `docs/README.md:49` | `history.md` is a live guide whose name says archive; only `ui-ux-review.md` is an archive. | At the fresh start rename it (for example `actual-state.md`, or `records.md` after the Stage 7 vocabulary) and update 14 `src` headers and 8 links; leave `ui-ux-review.md` and its two links out of the new repository. S |
-
-### The repository
-
-- **Leftover branches, unignored folders, and a CLI linked to the old production.** 8 `worktree-wf_*` branches with no worktree; 22 merged refactor branches and `db-fresh-start`, with 22 remote copies. `.claude/` and `.wrangler/` are not in the 152-line generic `.gitignore`, which lint and the format check read, so a worktree under `.claude/` would be linted with the repository. The local Supabase CLI is linked to the old `myco-prod`, so a bare `--remote` acts on production. Where: `.gitignore:152`, `supabase/.temp/linked-project.json` (local only). Action: delete the leftover and merged branches, local and remote; add `.claude/` and `.wrangler/` to `.gitignore` and trim the template; run `supabase unlink` (checklist, part 1). Size: S.
-
-- **The repository is public, but only the LICENSE file says so.** `LICENSE` is Apache-2.0; `package.json` and the README do not mention it. 79 of the 130 commits carry a work email address, which the public repository already shows. Three places point into the history: the "Moving off Supabase" section of `architecture.md` (a commit holding the plain-Postgres platform file and the runner's `MYCO_PLATFORM` option), `.git-blame-ignore-revs` (three commits; git silently ignores missing ones) and `ui-ux-review.md`. Where: `package.json:2`, `README.md`, `docs/architecture.md:183`, `.git-blame-ignore-revs:5`, `docs/ui-ux-review.md:526`. Action: add `"license": "Apache-2.0"` to `package.json` and a copyright line to the README. The owner chooses whether to rewrite the commit authors: if not, the work email stays public; a rewrite only hides it if the old repository is also deleted or made private. For the new repository, squash the history after copying into `architecture.md` what the parent of commit 76fdbe6 held (or tag that commit in the old repository and name the tag), then drop `.git-blame-ignore-revs`. (Default: the review's recommendation.) Size: S.
-
-### Not yet verified on the rebuilt stack
-
-Today's follow-up items of this name; the Edge Function entry-file tests are in Stage 1.
-
-- **The two Edge Functions have not run on a hosted project.** They ran end to end on the local stack in part 9g. Action: on the new dev project, before the switch, look at the answers of the cleanup's schedule ([Photo cleanup](deployment.md#photo-cleanup)), and open a calendar link before and after Reset link: the old one answers 404. Size: S.
-
-- **The release smoke checks have never been run in a browser.** Action: run Stage 1's browser smoke tests and the manual checks of `docs/deployment.md` (section "Release smoke checks", line 443) on the new deployment, on a computer and on a phone, before the switch and before each release. Size: S.
-
-### Fresh start checklist
-
-In order. Each part starts with what needs deciding or checking.
-
-**0. Decide and check first**
-1. Decided on 23 December: the app is served at the free workers.dev address only. `wrangler.jsonc` does not say so yet; set it there. It fixes the Auth redirect list.
-2. Whether today's production runs the 13 December baseline: it decides the export format. A format 2 file is converted with `scripts/data/convert-catalogue.mjs` (`docs/deployment.md`, "Catalogue transfer"); a file older than that, with plant types, is refused. Decided on 23 December: the new production starts empty, from the catalogue export of 14 December, which is format 2 and converts. The old project no longer answers; its backup of 13 December holds one account and no gardens.
-3. On production, before the export, run `select count(*) from public.mulch_types where plant_type_id is not null;` and `select count(*) from public.mulch_types where category_id is null;`, and fix any rows they find: the new baseline keeps neither.
-4. Decided on 23 December: the commit authors are not rewritten; the new repository starts from one commit.
+| The app downloads as one file, 2,481 kB (575 kB compressed) | Loading the catalogue pages and Help on demand saves about 11% once, and a page left open over a deploy could then fail to load a part | People open it on slow connections |
+| Measurements and the canvas scene are worked out on every render | About 1 ms | A bed of thousands of plants feels slow |
+| The beds are drawn again at the start and end of a pan | No slow frame; 50 ms at worst on a processor four times slower | A garden has many more beds |
+| The mulch canvas is painted again on every frame of a pan | True in the code, not measured | Panning a bed with mulch feels slow |
+| A record that another member corrected is seen when its new version shows in the calendar, and the whole history is read again then | It is read only while Advice or History is open | A garden has hundreds of records |
+| Seasonal guidance slows down with the size of the catalogue | 2 to 11 ms with the 192 entries of today | The catalogue passes about 900 entries |
+| `noUncheckedIndexedAccess` is off | It finds 173 places, and the 14 read at random were all safe | A fault comes from an index past the end |
+| The tests run on Postgres 18 (PGlite) and production on 17 | The one difference that hid a fault, the role a trigger runs as, has a test of its own | PGlite or Supabase changes version |
+| The whole suite runs every time, about 32 s here | A typical change still needs about 38% of it, and a list of tests built from imports misses the files read as text | A half of it takes more than 3 to 5 minutes in CI |
+| Three small packages below the functions' `supabase-js` can move within a minor version | A deploy reads no lock file ([Edge Function dependencies](deployment.md#edge-function-dependencies)) | The command line tool uploads one |
+
+## Not yet proved on hosted services
+
+The local stack and the tests cannot show these. The fresh start proves them on
+the new dev project before production is made.
+
+- The whole deploy job, with real secrets, and that a pull request's checks are
+  shorter in halves (3 min 45 s to 4 min 25 s before).
+- The two Edge Functions on a hosted project: that they answer without a
+  session, as `supabase/config.jsonc` says, and that a browser's permission
+  request is answered once every two hours.
+- The release smoke checks by hand, on a computer and on a phone.
+- The first monthly pull request of Dependabot.
+
+## Fresh start checklist
+
+The order of the switch. It has a plan and an approval of its own: nothing here
+is done on GitHub, Supabase or Cloudflare without them.
 
 **1. Before anything is deleted**
-1. Export the catalogue in format 2 from the database that holds the real catalogue; keep the file outside the repository. Convert it with `scripts/data/convert-catalogue.mjs`, which writes today's format 1, and fix any pair it lists.
-2. Download the files of the `catalogue-images` bucket. The catalogue file carries no photos, and the guide's backups cover the database, not Storage.
-3. Run the three `supabase db dump` commands of `docs/deployment.md` into `backups/`.
-4. Run `supabase unlink` in the working copy.
 
-**2. Code ready, in the old repository**
-1. Stages 1 to 9 done: the safety net, the bugs, the deletions, the baseline edits, the foundations, the rebuild, the names, the interface and this stage.
-2. CI: the secrets in four steps and `npm ci --ignore-scripts`; actions pinned by SHA and full branch names; the token check and, on main, the frontend build before the migrations; `functions deploy` without names; an update bot, `.node-version`, a test report and a concurrency group.
-3. The security headers (part 9d); `deno.lock`; the compiler options; the test loader's exit clean-up.
-4. The guides corrected (Documentation above), with the hosted Auth settings list and the cleanup SQL.
+1. Merge Stage 9, and check that the run on `main` ends green with `deploy`
+   skipped. Never re-run a run from before 23 December: it uses the workflow of
+   its own commit, which deploys.
+2. Keep the catalogue export of 14 December outside the repository. It is in
+   format 2: `scripts/data/convert-catalogue.mjs` converts it with nothing to
+   fix. It carries no photos, and there are none to download.
+3. Run `npx supabase unlink`: the command line tool of the working copy is
+   linked to the old production, so a bare `--remote` would act on it.
+4. See in the dashboard whether the old production is paused or gone. It counts
+   against the two active projects of the Free plan. Its backup of 13 December
+   holds one account and no gardens.
 
-**3. New database**
-1. The 16 baseline files are edited in place until the new production applies them; after that they are frozen.
-2. Prove the files replay on a clean local Supabase: `npm run db:start && npm run db:reset`, then `node scripts/db/migrate.mjs status --strict`, which should exit with 0.
-3. Rehearse the catalogue import locally and compare the row counts with the export; check the catalogue claims of the guides against the file.
-4. Check that both Storage buckets exist after the migrations, then upload the catalogue photos again.
-5. Accounts: put the project's address and secret key in `.env.account.<name>.local`, then `npm run account -- add <your email> --admin --project <name>` (`docs/authentication.md`).
-6. Production import: turn import on, import, check the counts, turn import off; Catalogue → Data then offers export only.
-7. Then the older catalogue formats go: export the catalogue from the new production, keep that format 1 file as the backup, and delete `scripts/data/convert-catalogue.mjs`, its test and what `docs/deployment.md` and `docs/catalogues.md` say of formats 2 and 3.
-8. Photo cleanup: enable pg_cron and pg_net, store the secret key in Vault, schedule the call every 5 minutes, call it once by hand.
+**2. The new repository**
 
-**4. New deployment**
-1. Supabase projects (the Free plan allows two active ones, and the old production counts): back up the old production (part 1); delete the old dev and create the new dev; rehearse everything on dev; pause or delete the old production; create the new production in the same region.
-2. Keys, none carried over:
+1. Set the commit address on the computer to GitHub's private one, before the
+   first commit.
+2. Leave out `docs/ui-ux-review.md` with its links in `docs/README.md` and
+   `docs/architecture.md`, `.git-blame-ignore-revs`, which names commits of the
+   old history, and the pointer to the old repository at the top of this file.
+3. Make the environments and the rule of
+   [GitHub setup](deployment.md#github-setup) before any key: a reviewer on
+   `prod`, `prod` only from `main` and `dev` only from `dev`, and `validate` and
+   `lint` required, each added by name. Turn on secret scanning and push
+   protection.
+4. Then the names of the same table, and `DEPLOY_DEV`.
 
-   | Key | Where it goes |
-   | --- | --- |
-   | Publishable key | `VITE_SUPABASE_PUBLISHABLE_KEY` (prod), `.env.remote.local` (dev) |
-   | Secret key | Vault, for the cleanup cron; `.env.account.<name>.local` on the owner's computer, for `npm run account` |
-   | Database password | The `DATABASE_URL` secret: session pooler, port 5432, with TLS |
-   | Supabase access token | `SUPABASE_ACCESS_TOKEN`, made only for CI; note its expiry, because an expired token stops a deploy halfway |
-   | Calendar signing key | Edge Function secrets, one per project: `openssl rand -hex 32` (`docs/deployment.md`, "Calendar sync") |
-   | Cloudflare API token | The "Edit Cloudflare Workers" template, for this account only |
-   | Local admin password | `.env.development.local` |
+**3. The new dev project, where everything is rehearsed**
 
-3. Auth settings in both projects: the list in `docs/deployment.md` (sign-up off, email confirmation on, minimum 8, secure password change on, the Site URL and redirects, "Enforce SSL").
-4. Cloudflare Worker: keep the `myco` Worker and its domain or start a new one, with the domain and workers.dev choice in `wrangler.jsonc`; keep Workers Builds disconnected; run `npm run build && npx wrangler deploy --dry-run` before the first deploy.
-5. GitHub, in the new public repository (one commit; decided on 23 December, and the old one becomes private). Before the first commit, set the commit address on the computer to GitHub's private one. Then, before any key: the environments `dev` and `prod` with the protections of `docs/deployment.md` ("GitHub setup"): a required reviewer on `prod`, prod deploys only from `main` and dev only from `dev`, and a rule that requires `validate` and `lint`, each added by name, as the old repository's rule had an empty list; secret scanning and push protection on. Then the seven names from the guide. Last, `DEPLOY_DEV`, and `DEPLOY_PROD` once dev is proved. Do not carry over `ui-ux-review.md`, `.git-blame-ignore-revs` (if squashed), the lint baseline (Stage 5 drops it) or the leftover branches. Rewrite the one-off guide sections: "Switching from Workers Builds, once" and "Names", the note on format 1, the baseline-editing rule (now "never edit an applied migration"), the "13 December 2026 baseline" wording in follow-ups, and the history pointer in `architecture.md`. Rename `history.md`.
-6. README: where the catalogue comes from on a new setup, the licence and copyright line, and a pointer to `docs/deployment.md` for releases.
+1. Prove that the baseline replays on a clean local stack: `npm run db:start &&
+   npm run db:reset`, then `node scripts/db/migrate.mjs status --strict` exits
+   with 0. Import the converted catalogue locally and compare the counts.
+2. Follow [Create a hosted project](deployment.md#create-a-hosted-project),
+   with the [hosted settings](deployment.md#hosted-settings) before the first
+   account. No key is carried over from an old project; the Supabase access
+   token has an expiry to note, as an expired one stops a deploy.
+3. Schedule the [photo cleanup](deployment.md#photo-cleanup), look at its first
+   answers and press it once by hand. Open a calendar link before and after
+   **Reset link**: the old one answers 404.
+4. Go through what is "Not yet proved" above, and the checks of part 5.
 
-**5. Green before the switch**
-- On a clean clone: `npm ci && npm test && npm run typecheck && npm run lint && npm run format:check && npm run build`.
-- CI on the new repository: a pull request into `dev` passes `validate` and `lint`; a push to `dev` deploys; a merge to `main` deploys after approval; the migration check passes.
-- `node scripts/db/migrate.mjs status --strict` against each project exits with 0.
-- The Edge Functions end to end (Not yet verified, above).
-- The security headers are present (`curl -I`), and sign-in, photo capture and the canvas still work in a browser.
-- Hosted Auth: a 6-character password is refused; sign-up is refused; a person added with `npm run account` signs in and must choose a password; `reset` and Change password end the other sessions.
-- Stage 1's smoke tests and the release smoke checks pass, on a computer and on a phone.
-- The catalogue counts equal the export's, import is off in production, and Catalogue → Data shows export only.
-- `npx wrangler deploy --dry-run` is clean, and the site serves the new version.
+**4. The new production**
+
+1. Pause or delete the old production, and create the new one in the same
+   region as dev, by the same steps. The Cloudflare Worker keeps its name or
+   starts again; [`wrangler.jsonc`](../wrangler.jsonc) must match it. Run
+   `npm run build && npx wrangler deploy --dry-run` first.
+2. Turn on `DEPLOY_PROD`, merge into `main` and approve the deploy.
+3. Turn import on, import the catalogue, compare the counts, and see that import
+   turned itself off.
+4. From then on the baseline files are frozen. Say so where the guides still
+   allow editing them ("Migrations" in `docs/deployment.md`, "Changing the
+   schema" in `docs/database.md`), and take out "Switching from Workers Builds,
+   once".
+5. Export the catalogue from the new production and keep that file as the
+   backup. The older formats then go: `scripts/data/convert-catalogue.mjs`, its
+   test, and what `docs/deployment.md` and `docs/catalogues.md` say of formats 2
+   and 3.
+
+**5. Green before people use it**
+
+- On a clean clone: `npm ci && npm test && npm run typecheck && npm run lint &&
+  npm run format:check && npm run build`.
+- A pull request passes `validate` and `lint`, a push to `dev` deploys, and a
+  merge into `main` deploys after the approval.
+- `node scripts/db/migrate.mjs status --strict` exits with 0 against each
+  project.
+- `curl -I` on the app shows the
+  [security headers](deployment.md#security-headers).
+- A sign-up and a new password of 6 characters are refused. A person added with
+  `npm run account` must choose a password; a reset and a change of password end
+  the other sessions.
+- `npm run test:browser` and the
+  [release smoke checks](deployment.md#release-smoke-checks) pass, on a computer
+  and on a phone.
+- **Catalogue → Data** offers export only in production.

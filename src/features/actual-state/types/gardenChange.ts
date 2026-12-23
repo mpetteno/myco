@@ -1,6 +1,6 @@
 /*
  * What the change dialog does to a draft, a plan or a record. 'plan' opens the planner
- * instead of a dialog; every other action has its dialog. See docs/history.md.
+ * instead of a dialog; every other action has its dialog. See docs/actual-state.md.
  */
 
 import type { ActivityDetails, Activity } from '@/domain/activities/activities';

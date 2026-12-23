@@ -153,7 +153,7 @@ test('errorText words anything that was thrown', () => {
     'planting.validation.minimum {"minimum":30}',
   );
   assert.equal(errorText(toDataError({ code: '42501' }, { 42501: 'editor.settingsOwner' }), t), 'editor.settingsOwner');
-  // Stage 2's rule: what is not the app's error and has no code reads as a lost connection.
+  // What is not the app's error and has no code reads as a lost connection.
   assert.equal(errorText(new Error('Fixture: a fault in a hook'), t), 'error.offline');
   assert.equal(errorText({ message: 'TypeError: Failed to fetch', code: '' }, t), 'error.offline');
   assert.equal(errorText(undefined, t), 'error.offline');

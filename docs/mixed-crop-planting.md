@@ -291,8 +291,9 @@ each row strip at midpoints between adjacent plant centres, assigning each cell
 to its plant component. Outer cells reach the area edges, so every part of the area
 is assigned once. These derived regions may
 have 2.5 cm boundaries and are not editable grid geometry. Translate them into
-garden coordinates for rotation overlap. Historical single-crop occupancy keeps
-its current interpretation. These regions describe planned occupancy, not root
+garden coordinates for rotation overlap. A single-crop row area
+covers its whole area. When only some positions are occupied, each plant covers
+the 5 cm cell around it. These regions describe planned occupancy, not root
 spread or inferred sowing/harvest dates.
 
 Suggestions identify the target component explicitly. Applying a crop suggestion

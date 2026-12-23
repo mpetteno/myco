@@ -69,7 +69,7 @@ the existing production build from `dist/`.
 | [What Myco calculates and saves](docs/data-lifecycle.md) | Live advice, browser-local state, autosave, scheduling and dated records |
 | [Architecture and handoff](docs/architecture.md) | Code entry points, data flow, invariants and verification |
 | [Deployment](docs/deployment.md) | Local stack, migrations, catalogue transfer, GitHub Actions deploys (migrations, Edge Functions, Cloudflare frontend) |
-| [Actual state and Drafts](docs/history.md) | Phone navigation, named drafts, seedbed and historical corrections |
+| [Actual state and Drafts](docs/actual-state.md) | Phone navigation, named drafts, seedbed and historical corrections |
 | [Work planning](docs/activities.md) | Scheduling, completion, preparation, maintenance and plant outcomes |
 | [Planting and geometry](docs/planting.md) | Garden and bed controls, layout rules and persistence |
 | [Saved gardens and Notes](docs/saved-gardens.md) | Garden identity, save behavior, notes and composters |

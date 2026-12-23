@@ -172,7 +172,7 @@ The recorded ledger is the `garden_seedbed_events` table, described in
 
 ## Correct and delete history
 
-Choose **Correct record** on **Actual state** to enter **Correcting record** mode on **Drafts**.
+Choose **Correct record** on **Actual state** to start a correction on **Drafts**, headed **Correcting record** and the date.
 The calendar stays on **Actual state** and the ordinary draft remains mounted underneath.
 The shared header labels correction mode; Save and Cancel sit in the bottom
 actions, with Reload available through More.

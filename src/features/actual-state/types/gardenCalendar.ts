@@ -1,6 +1,6 @@
 /*
  * What the calendar beside Actual state is given: the work it shows, the state of the
- * workspace around it, and where its choices lead. See docs/history.md.
+ * workspace around it, and where its choices lead. See docs/actual-state.md.
  */
 
 import type { CalendarEntry } from '@/domain/calendar/calendarEntries';

@@ -355,6 +355,7 @@ the same limit first, to explain it. The app declares each limit once:
 | Checklist items, their text, the recap | `src/domain/activities/activityWork.ts` |
 | Seeds and text in the seedbed | `src/domain/seedbed/seedbed.ts` |
 | Note text and the name of what a note is about | `src/domain/notes/notes.ts` |
+| A garden's place: its full name 1,000 (`MAX_PLACE_LENGTH`), a city 100 (`MAX_NAME_LENGTH`) | `src/domain/fieldLimits.ts` |
 
 The migrations write the shared lengths and numbers once too, in
 `0001_foundation`: `private.valid_name`, `valid_title`, `valid_id`,

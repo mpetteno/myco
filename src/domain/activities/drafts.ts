@@ -1,6 +1,6 @@
 /*
  * Named drafts: a garden as the person would like it, saved beside the records until it is
- * recorded, and the source the planner reads one as. See docs/history.md, "Drafts: design and
+ * recorded, and the source the planner reads one as. See docs/actual-state.md, "Drafts: design and
  * schedule".
  */
 

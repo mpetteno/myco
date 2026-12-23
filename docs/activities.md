@@ -4,7 +4,7 @@ Use **Drafts** to edit named garden arrangements and **Actual state** to inspect
 recorded layouts and scheduled activities. Actual state opens on Today with the latest completed
 state. Drafts autosave valid changes quietly; errors and invalid-field feedback
 retain recovery controls. Page switching preserves the active draft, unapplied
-fields and Undo. See [Garden and Drafts](history.md) for history and storage.
+fields and Undo. See [Garden and Drafts](actual-state.md) for history and storage.
 
 Opening **Plan draft** requests a review of the saved draft and computes
 suggestions; **Advice → Upcoming work** shows the review it read last for the
@@ -173,7 +173,7 @@ there is no open draft, choose one first. In the planner, **Add activity**
 lets you enter an activity with its own scope, title, notes and checklist
 alongside the proposed layout work.
 On phones, **Filters** and **Tools** group the full calendar's controls,
-and the garden's [Activities tab](history.md#phone-workspace) provides a
+and the garden's [Activities tab](actual-state.md#phone-workspace) provides a
 shorter agenda for the current garden. Every filter sheet on a phone (the
 full calendar's, Actual state's agenda's, the notes') works one way: it opens
 on the filters in use, its changes wait until **Apply filters**, **Clear filters** empties
@@ -266,8 +266,9 @@ Use **Save sync settings** to change what an existing subscription includes.
 
 Myco generates the read-only feed from saved activities when the calendar
 service requests it. Changes made in Myco appear after that service refreshes
-the subscription. Anyone with the link can see the included activity titles
-and dates. **Reset link** replaces the URL, and **Disable sync** revokes it.
+the subscription. Anyone with the link can see the garden's name, and the
+titles and dates of what the subscription includes: activities, and completed
+records that no activity planned. **Reset link** replaces the URL, and **Disable sync** revokes it.
 Calendar apps may retain events they already downloaded. See
 [deployment](deployment.md#calendar-sync) for backend setup.
 

@@ -27,7 +27,7 @@ garden its owner; the app does not send it. The create form makes the garden's i
 the same id when Create is pressed again, so a retry after a lost answer opens
 the garden already made instead of making a second one. Editable layouts are named drafts with their
 own version and JSON document in `garden_drafts`. Draft size, beds and their
-plans save as one document. Use [Actual state and Drafts](history.md) for how
+plans save as one document. Use [Actual state and Drafts](actual-state.md) for how
 recorded states, seedbed and snapshots relate to those drafts. See
 [Database](database.md) for the schema.
 

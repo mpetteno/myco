@@ -118,7 +118,7 @@ test('an administrator inserts a new entry of a form under the id the app chose,
       'calendar_coverage',
       'calendar_profiles',
       'crops',
-      // A garden's id is named by the app since Stage 5.
+      // The app names a garden's id.
       'gardens',
       'mulch_categories',
       'mulch_types',

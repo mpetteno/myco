@@ -4,8 +4,7 @@
  * query set-up (src/app/queryClient.ts) owns that policy and is the one file that listens for
  * it. One component file imports a data module: the entry of the app, which picks the account
  * service the screens use. One more file listens for focus, to learn that the day changed: the
- * app's one clock, `useToday`. See docs/code-style.md, "State", and docs/follow-ups.md, "Stage 6.
- * Rebuild".
+ * app's one clock, `useToday`. See docs/code-style.md, "State".
  */
 
 import assert from 'node:assert/strict';

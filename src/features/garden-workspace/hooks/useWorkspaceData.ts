@@ -4,9 +4,8 @@
  * from the store's queries, read while the workspace is shown, so the store reads them again
  * when the window gets its focus back once they are a minute old. A failure shows when there is
  * nothing to show, or when a read the workspace asked for failed and nothing was read since; a
- * read the store makes on its own fails quietly. Until the workspace's saves mark the queries
- * (Stage 6), a save puts what it answered in the work's copy, and the refresh after it reads the
- * rest; no refresh follows an unplan. See docs/architecture.md, "Loaded data".
+ * read the store makes on its own fails quietly. A save of the workspace puts what it answered
+ * in the work's copy, and the refresh after it reads the rest; no refresh follows an unplan. See docs/architecture.md, "Loaded data".
  */
 
 import { useQuery, useQueryClient } from '@tanstack/react-query';

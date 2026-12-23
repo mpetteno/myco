@@ -3,7 +3,7 @@
  * compile when it was turned on carry the line that leaves them out, `'use no memo'`, with the
  * reason on the line above. This test holds the list of those files: it may only get shorter,
  * as each function is rewritten in a shape the compiler takes. See docs/follow-ups.md,
- * "Stage 6. Rebuild".
+ * "Tidying inside the five screens".
  */
 
 import assert from 'node:assert/strict';

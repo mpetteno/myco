@@ -249,7 +249,10 @@ these variables does not wait for them. A tag named `main` or `dev` deploys
 nothing.
 
 `validate` passes when two jobs before it did: `tests` runs the suite in halves,
-side by side, and `build` runs `npm run typecheck` and `npm run build`. The
+side by side, and `build` runs `npm run typecheck` and `npm run build`. Its
+download is about 220 kB smaller than the deployed one (2,264 kB and 2,481 kB on
+23 December 2026), as a build without a project's address leaves the Supabase
+client out. The
 branch rules name only `validate` and `lint`, so the work can be split again
 without changing them. The jobs run on GitHub's own machines without Supabase,
 with the Node version of `.node-version` and with each action pinned to a commit.
@@ -386,10 +389,8 @@ and it has not been rehearsed.
    - Let the workflow migrate and deploy the functions on the next push to
      `dev`, or run `npm run db:migrate` with dev's `MYCO_DATABASE_URL`.
    - Turn on import: `node scripts/db/migrate.mjs setting catalogue_import_enabled true`.
-   - Leave **Max rows** (Project Settings, Data API) at 1,000, the default: the app
-     reads long lists 1,000 rows at a time and takes a shorter answer as the end.
-   - Set the Auth Site URL and redirect to `http://localhost:5173/`,
-     make your account, which can edit the catalogue
+   - Set the [hosted settings](#hosted-settings), with the Site URL and the
+     redirect `http://localhost:5173/`, make your account, which can edit the catalogue
      (`npm run account -- add <email> --admin --project myco-dev`, see
      [Giving people access](authentication.md#giving-people-access)), and import
      the file.
@@ -398,8 +399,8 @@ and it has not been rehearsed.
    - Run the release smoke checks with `npm run dev:remote`.
 4. Production: create the project the same way. Then:
    - Update the `prod` GitHub Environment, including `VITE_SUPABASE_URL` and
-     `VITE_SUPABASE_PUBLISHABLE_KEY`, and set the Auth Site URL and redirects
-     for the production address ([authentication](authentication.md)).
+     `VITE_SUPABASE_PUBLISHABLE_KEY`, and set the
+     [hosted settings](#hosted-settings), with the production address.
    - Set `CALENDAR_SYNC_SIGNING_KEY`, and recreate the photo cleanup cron job
      and its Vault secret.
    - Merge `dev` into `main` and approve the deploy. It applies the
@@ -422,10 +423,35 @@ and it has not been rehearsed.
 5. Cultivar and product photos are not in the catalogue file. Upload them
    again in production.
 
+### Hosted settings
+
+A new project does not start with these, and no file sets them: set them by hand
+in the dashboard of both projects, before anyone has an account. The local stack
+has its own in [`supabase/config.jsonc`](../supabase/config.jsonc).
+
+| Setting | Value | Why |
+| --- | --- | --- |
+| Auth: **Allow new users to sign up** | Off | The publishable key is in the page, and with it anyone could make an account. `npm run account` works all the same. |
+| Auth: **Allow anonymous sign-ins** | Off | The same. |
+| Auth, the Email provider: **Confirm Email** | On | Gardens are shared by address, and sharing trusts a confirmed one. Only `npm run account` confirms an address without an email, as the owner vouches for it. |
+| The Email provider: minimum password length | 8 | The app asks for eight. A new project starts at 6. |
+| The Email provider: a recent sign-in to change the password (`secure_password_change` in the local file) | On | A new password needs a sign-in of the last 24 hours, so a stolen older session cannot change it. |
+| The Email provider: the current password with a change | Off | The app checks it by signing in with it first, and does not send it with the change. |
+| Auth, URL configuration: Site URL and redirect URLs | Dev: `http://localhost:5173/`. Production: the app's address, with its `/` | Where a link of Supabase Auth may lead. Add no other address without a use for it. |
+| Database settings: **Enforce SSL on incoming connections** | On | A connection without encryption is refused. |
+| Data API settings: **Max rows** | 1,000, as it starts | The app reads long lists 1,000 rows at a time and takes a shorter answer as the end. |
+
+The names follow Supabase's guides to
+[Auth](https://supabase.com/docs/guides/auth/general-configuration),
+[passwords](https://supabase.com/docs/guides/auth/password-security) and
+[SSL](https://supabase.com/docs/guides/platform/ssl-enforcement); the dashboard
+may word them otherwise. Then check, with the project's publishable key and not
+in the app: a sign-up is refused, and so is a new password of 6 characters.
+
 ### Names
 
-Rename the production project to `myco-prod` in its dashboard settings. The
-name is display-only; the ref and URLs do not change.
+Name the production project `myco-prod` in its dashboard settings. The name is
+only shown; the ref and URLs do not depend on it.
 
 ### Free-tier limits and recovery
 

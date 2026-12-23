@@ -5,7 +5,7 @@
  * record read as its day is the latest by then, and newer work read in the background shows the
  * day's latest record in its place, under the key of the older one: its panels and selection
  * stay until the record shown changes version.
- * See docs/history.md, "Recorded state by date".
+ * See docs/actual-state.md, "Recorded state by date".
  */
 
 import type { Activity } from '@/domain/activities/activities';

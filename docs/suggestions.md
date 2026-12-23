@@ -43,7 +43,7 @@ calendar, and **Record done** saves completed work. See
 
 ## Choosing an activity date
 
-**Plan** shows the next regional window in the upcoming 12 months for the
+**Plan draft** shows the next regional window in the upcoming 12 months for the
 activity being scheduled. Multi-crop activities use the shared window.
 When there is no shared window or some crops have no timing guidance, each
 crop’s timing is shown and the activity date stays open for manual selection.
@@ -61,6 +61,12 @@ stretch, or its midpoint if it contains no weekend. Use that day or pick another
 in the calendar, then confirm **Schedule**. Each activity saves one calendar
 date. Check preparation work, seedbed balance, and conditions on the ground
 before planting.
+
+The calendar includes [U.S. Naval Observatory phase times](https://aa.usno.navy.mil/data/MoonPhases)
+for 2025–2035. The app maps primary phases to the garden’s day in Europe/Rome
+and determines waxing or waning at local noon. Run
+`node scripts/data/import-moon-phases.mjs 2025 2035` to refresh the bundled data,
+or pass a new inclusive year range to extend coverage.
 
 ### Transplants from the seedbed
 
@@ -111,12 +117,6 @@ own range. A range has both ends or none; the database refuses one end alone. Th
 [Rutgers Cooperative Extension FS787, Table 3](https://extension.rutgers.edu/fs787).
 Adjust the ranges for local conditions and check seedling readiness before
 transplanting.
-
-The calendar includes [U.S. Naval Observatory phase times](https://aa.usno.navy.mil/data/MoonPhases)
-for 2025–2035. The app maps primary phases to the garden’s day in Europe/Rome
-and determines waxing or waning at local noon. Run
-`node scripts/data/import-moon-phases.mjs 2025 2035` to refresh the bundled data,
-or pass a new inclusive year range to extend coverage.
 
 ## Choosing plants and green manure
 

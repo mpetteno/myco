@@ -2,7 +2,7 @@
  * The seedbed of a draft: links that mark a crop of a row area as transplanted, and seeds sown
  * without a destination. Seeds to sow are the plants wanted
  * divided by the catalogue's survival rate, rounded up. The database checks the same limits.
- * See docs/history.md, "Seedbed".
+ * See docs/actual-state.md, "Seedbed".
  */
 
 import { seedbedSurvivalPercent } from '@/domain/catalogue/cropGuidance';

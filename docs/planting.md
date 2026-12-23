@@ -247,30 +247,18 @@ guidance is computed from the loaded catalogue and is not saved with the plan.
 Catalogue edits do not silently rearrange saved plant positions.
 
 Each draft has one arrangement per bed. Use [activities](activities.md) to
-schedule planting and mulch work, and [history](history.md) to inspect what was
+schedule planting and mulch work, and [Actual state](actual-state.md) to inspect what was
 actually recorded. The layout stores row or broadcast settings. Plant points
 are derived from those settings.
 
 ## Verification
 
-`npm test` checks row capacities and orientations, grid rounding, bed-edge
-clearance, advisory companions, splitting, bounds, copying, candidate limits and
-persistence. The actual database migrations run in isolated PostgreSQL to verify
-malformed plans, shared editing, stale saves, revocation and client/database
-agreement.
-Tests create no live users or live garden data.
-DOM interaction tests use React and jsdom, with the canvas and backend stubbed,
-to check opening the non-modal bed screen, controls, metadata edits, draft
-autosave, invalid-field discard, pending/failed saves and disabled garden keyboard shortcuts.
-They do not verify real canvas rendering or device layout.
-The suite also covers custom row distribution, single-row centring, independent
-directions, impossible counts and transparent grid drawing. It covers stable
-area-relative clearances during moves/resizes, resize gesture rejection at the
-last fitting geometry, catalogue-based warning measurements and persistence of
-dense-row overrides. It covers the 2-row creation default, balanced margins,
-compression at 15 cm, restoring spacing after expansion, centred guides in both
-orientations, resize limits and client/database agreement across catalogue
-spacings.
+The rules are tested in [`tests/unit/layout`](../tests/unit/layout), what the
+database accepts in
+[`tests/database/layout-document`](../tests/database/layout-document), and the
+editor in [`tests/ui/layout-editor`](../tests/ui/layout-editor), with the canvas
+and the backend stubbed. The browser smoke tests draw a bed on the real canvas
+([Verify changes](architecture.md#verify-changes)).
 
 The plan corpus (`tests/support/plan-corpus/plan-corpus.mjs`) holds about 1,450 plans:
 every kind of area and pattern, with each field at its limits and just past

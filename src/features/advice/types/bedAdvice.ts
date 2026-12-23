@@ -1,8 +1,7 @@
 /*
  * What the advice of the bed editor reads and does: the suggestions, where the garden is, the
  * pattern crop advised, the selected area and the plan's areas, and what a suggestion changes.
- * The bed editor builds it, so advice imports nothing of the editor (move M5,
- * docs/follow-ups.md).
+ * The bed editor builds it, so advice imports nothing of the editor.
  */
 
 import type { PlantingSuggestion } from '@/domain/advice/suggestionCandidates';

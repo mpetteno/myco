@@ -1,10 +1,9 @@
 /*
  * The kit (src/shared/ui) and useSave are the one way to draw a button, a part that opens and
  * closes, a status or alert line and a field, and to run a save. Each check here holds the
- * files that still do one of these by hand: a list that may only get shorter, as each screen
- * is rebuilt on the parts. No field writes small text and no file its own
+ * files that still do one of these by hand: a list that may only get shorter. No field writes small text and no file its own
  * save guard any more, so those checks have no list. See docs/code-style.md, "React", and
- * docs/follow-ups.md, "Stage 6. Rebuild".
+ * docs/follow-ups.md, "Tidying inside the five screens".
  */
 
 import assert from 'node:assert/strict';

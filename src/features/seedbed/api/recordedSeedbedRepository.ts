@@ -2,7 +2,7 @@
  * Reads the seedbed events of a garden (sowings, transplants, losses and discards) from
  * garden_seedbed_events, in the order recorded, and records a loss or discard through
  * record_garden_seedbed_adjustment. The database refuses a change that would take a crop's
- * balance below zero. See docs/history.md, "Seedbed".
+ * balance below zero. See docs/actual-state.md, "Seedbed".
  */
 
 import type { ListedActivity } from '@/domain/activities/activities';

@@ -1,7 +1,7 @@
 /*
  * The recorded ground a draft's History panel shows: the latest record and the crops recorded
  * on the ground now and before, read from the garden's shared records while the panel's screen
- * shows. utils/groundSummary.ts describes a piece of it. See docs/history.md, "Drafts: design and
+ * shows. utils/groundSummary.ts describes a piece of it. See docs/actual-state.md, "Drafts: design and
  * schedule".
  */
 

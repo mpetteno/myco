@@ -1,7 +1,7 @@
 /*
  * What the Actual state page lets you change on the day shown. Only the garden as it is
  * today takes composter changes, plant outcomes and notes, and none while the calendar is open
- * or a day from it is under review. See docs/history.md.
+ * or a day from it is under review. See docs/actual-state.md.
  */
 
 import { sameRecord } from '@/domain/records/records';
