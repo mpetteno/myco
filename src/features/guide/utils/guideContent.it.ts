@@ -44,7 +44,7 @@ export const italianGuide = {
         'Il proprietario può concedere l’accesso in modifica tramite email. Myco salva automaticamente le modifiche valide e segnala eventuali conflitti se un’altra persona ha salvato una versione più recente.',
       details: [
         'Apri Impostazioni dell’orto → Condividi orto e inserisci l’indirizzo email confermato di un utente Myco già registrato. L’accesso è immediato. Il destinatario può aprire o aggiornare l’elenco degli orti per trovarlo.',
-        'I collaboratori possono modificare le bozze dell’orto e registrarne i lavori. Il proprietario rinomina l’orto, ne cambia la posizione, gestisce l’elenco dei collaboratori e può revocarne l’accesso. Per caricare le modifiche più recenti degli altri, seleziona il nome dell’orto e scegli Ricarica questo orto.',
+        'I collaboratori possono modificare le bozze dell’orto e registrarne i lavori. Il proprietario rinomina l’orto, ne cambia la posizione, gestisce l’elenco dei collaboratori e può revocarne l’accesso. Per caricare le modifiche più recenti degli altri, apri l’elenco degli orti e scegli Ricarica questo orto.',
         'Per smettere di modificare un orto condiviso con te, scegli Impostazioni dell’orto → Lascia orto. L’orto esce dal tuo elenco; le bozze che hai creato restano nell’orto e il proprietario può condividerlo di nuovo con te.',
         'Se il salvataggio fallisce, scegli Riprova a salvare. Se Myco segnala una versione più recente, ricaricala e controllala prima di continuare. Se l’accesso è stato revocato, scarta le modifiche locali e ricarica l’elenco degli orti.',
         'Completa o scarta i campi incompleti se richiesto. Myco attende la fine dei salvataggi prima di cambiare orto o disconnetterti.',

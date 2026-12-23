@@ -7,12 +7,12 @@ import { useContext, useEffect } from 'react';
 
 import { ScreenShownScope } from './ScreenShownScope';
 
-/** Names the tab after `screen`, and after `garden` for a screen of one. */
-export function useTabTitle(screen: string, garden?: string): void {
+/** Names the tab after `screen`, and after `garden` for a screen of one; no `screen` leaves the title to another. */
+export function useTabTitle(screen: string | undefined, garden?: string): void {
   const shown = useContext(ScreenShownScope);
-  const title = tabTitle(screen, garden);
+  const title = screen === undefined ? undefined : tabTitle(screen, garden);
   useEffect(() => {
-    if (shown) document.title = title;
+    if (shown && title !== undefined) document.title = title;
   }, [shown, title]);
 }
 

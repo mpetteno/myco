@@ -31,6 +31,11 @@ export type Navigation = {
    * run in a later render than the one it was asked in, and hears whether a form was saved first.
    */
   requestLeave: (action: LeaveAction, within?: Element | null) => void;
+  /**
+   * Runs `signOut`, after the leave prompt when a form has changes. The prompt then stays until
+   * it has answered, with why it failed: Account may have closed with the form it was opened over.
+   */
+  requestSignOut: (signOut: () => Promise<DataError | undefined>) => void;
   /** Whether a form with changes is inside `within`. */
   changedWithin: (within: Element | null) => boolean;
   register: (guard: LeaveGuard) => () => void;

@@ -9,12 +9,13 @@ import type {
   PhoneStatus,
   PhoneWork,
 } from '@/features/garden-workspace/types/phoneWorkspace';
-import { detailSubject, notesBackLabel } from '@/features/garden-workspace/utils/phoneDetail';
+import { detailSubject, notesBackLabel, phoneTitle } from '@/features/garden-workspace/utils/phoneDetail';
 import { showsWork } from '@/features/garden-workspace/utils/phoneTabs';
 import { GardenSettingsPanel } from '@/features/layout-editor/garden/components/GardenSettingsPanel';
 import { useSettingsSave } from '@/features/layout-editor/garden/hooks/useSettingsSave';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import type { GardenWorkspaceView } from '@/shared/navigation/address';
+import { useTabTitle } from '@/shared/navigation/useTabTitle';
 import { Button } from '@/shared/ui/Button';
 
 import { PhoneActivityList } from './PhoneActivityList';
@@ -63,6 +64,7 @@ export function PhoneGardenWorkspace({ display, place, status, work, actions }: 
   const mainVisible = visible && !detail && !noteView;
   const notesVisible = mainVisible && tab === 'notes';
   const subject = detailSubject(detail, garden, entries);
+  useTabTitle(visible ? phoneTitle({ tab, detail, noteView }, subject, t) : undefined, gardenName);
   const noteProps = { garden: place.notes, onChooseGardens: actions.onChooseGarden };
   const retryWork = status.workError && (
     <PhoneRetry message="phone.loadWorkFailed" disabled={status.refreshing} onRetry={actions.onRefresh} />

@@ -10,8 +10,11 @@ import { useLayoutEffect, useRef } from 'react';
 import { focusScreenHeading } from '@/shared/navigation/screenHeading';
 import { nothingFocused } from '@/shared/ui/focusIfShown';
 
-/** `page` names the garden page shown, a new name each time it opens; none while no garden is open. */
-export function useGardenHeading(page: string | undefined, listOpen: boolean): void {
+/**
+ * `page` names the garden page shown, a new name each time it opens; none while no garden is
+ * open. `loading` while one is read: the title says so meanwhile, and goes when the garden comes.
+ */
+export function useGardenHeading(page: string | undefined, listOpen: boolean, loading: boolean): void {
   const last = useRef({ page, listOpen });
   const changed = useRef(false);
   useLayoutEffect(() => {
@@ -20,7 +23,7 @@ export function useGardenHeading(page: string | undefined, listOpen: boolean): v
     // Without a page before it, a garden the person asked for comes from the list.
     if (before.page !== page && (before.page !== undefined || before.listOpen || listOpen)) changed.current = true;
     if (!changed.current || listOpen) return;
-    changed.current = false;
+    changed.current = loading;
     if (nothingFocused()) focusScreenHeading('gardens');
-  }, [page, listOpen]);
+  }, [page, listOpen, loading]);
 }

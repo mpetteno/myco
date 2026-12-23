@@ -51,7 +51,7 @@ export function AppShell() {
   }
   const open = store.active;
   const openPage = open ? `${open.id}:${store.editorVersion}` : undefined;
-  useGardenHeading(openPage, list !== 'closed');
+  useGardenHeading(openPage, list !== 'closed', store.loading);
   const shell: ShellActions = {
     onSaved: store.updateListed,
     onReload: async () => {

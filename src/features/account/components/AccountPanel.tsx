@@ -37,6 +37,11 @@ export function AccountPanel() {
   });
   const { pending } = signOut;
 
+  async function leave() {
+    const outcome = await signOut.run();
+    return outcome.status === 'failed' ? outcome.failure : undefined;
+  }
+
   return (
     <div className="space-y-4">
       <Hint size="sm">
@@ -73,7 +78,7 @@ export function AccountPanel() {
         variant="secondary"
         busy={pending}
         disabled={language?.pending}
-        onClick={() => navigation.requestLeave(() => void signOut.run())}
+        onClick={() => navigation.requestSignOut(leave)}
       >
         {t('account.signOut')}
       </Button>

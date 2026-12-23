@@ -8,6 +8,7 @@ import { test } from 'node:test';
 
 import {
   describeCommand,
+  optionTakenByNpm,
   parseCommand,
   runCommand,
   temporaryPassword,
@@ -139,14 +140,9 @@ test('a temporary password is long, has each kind of character, and none that is
     );
 });
 
-test(
-  'an option npm took for itself, without the --, is named',
-  { todo: 'red: the command runs without it' },
-  async () => {
-    const { optionTakenByNpm } = await import('../../../scripts/accounts/account-command.mjs');
-    assert.equal(optionTakenByNpm({ npm_config_project: 'myco-prod' }), '--project');
-    assert.equal(optionTakenByNpm({ npm_config_remove: 'true' }), '--remove');
-    assert.equal(optionTakenByNpm({ npm_config_admin: 'true' }), '--admin');
-    assert.equal(optionTakenByNpm({ npm_config_cache: '/tmp', PATH: '/bin' }), undefined);
-  },
-);
+test('an option npm took for itself, without the --, is named', () => {
+  assert.equal(optionTakenByNpm({ npm_config_project: 'myco-prod' }), '--project');
+  assert.equal(optionTakenByNpm({ npm_config_remove: 'true' }), '--remove');
+  assert.equal(optionTakenByNpm({ npm_config_admin: 'true' }), '--admin');
+  assert.equal(optionTakenByNpm({ npm_config_cache: '/tmp', PATH: '/bin' }), undefined);
+});

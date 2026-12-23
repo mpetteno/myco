@@ -339,8 +339,11 @@ and it has not been rehearsed.
    - Let the workflow migrate and deploy the functions on the next push to
      `dev`, or run `npm run db:migrate` with dev's `MYCO_DATABASE_URL`.
    - Turn on import: `node scripts/db/migrate.mjs setting catalogue_import_enabled true`.
-   - Set the Auth Site URL and redirect to `http://localhost:5173/`, sign up,
-     make yourself [catalogue administrator](catalogues.md) and import the file.
+   - Set the Auth Site URL and redirect to `http://localhost:5173/`,
+     make your account, which can edit the catalogue
+     (`npm run account -- add <email> --admin --project myco-dev`, see
+     [Giving people access](authentication.md#giving-people-access)), and import
+     the file.
    - Set a fresh `CALENDAR_SYNC_SIGNING_KEY`, and recreate the
      [photo cleanup](#photo-cleanup) cron job and its Vault secret.
    - Run the release smoke checks with `npm run dev:remote`.
@@ -353,7 +356,8 @@ and it has not been rehearsed.
    - Merge `dev` into `main` and approve the deploy. It applies the
      migrations, publishes the functions and uploads the frontend built for the
      new project. Until the next steps are done the app has an empty catalogue.
-   - Sign up in the production app and make yourself catalogue administrator.
+   - Make your account, which can edit the catalogue:
+     `npm run account -- add <email> --admin --project myco-prod`.
    - Turn import on and import the file. A successful import turns import off
      by itself; if the import was refused, turn it off by hand:
 
@@ -495,7 +499,8 @@ garden, draws a bed in a draft, schedules and records its layout work, and
 reads the recorded garden on a computer and on a phone (see
 [Verify changes](architecture.md#verify-changes)). Then check by hand:
 
-- Sign up/sign in, test confirmation redirects when enabled, and reload the app.
+- Sign in with an account made by `npm run account`, choose its password, and
+  reload the app.
 - Use two test accounts to verify owner/editor access, a stale draft save, and
   access revocation. Verify catalogue writes separately with an administrator.
 - Create a draft, save and reload it, schedule an activity, then complete it and

@@ -17,6 +17,10 @@ import { resultOf } from '@/shared/supabase/database';
 
 import { authTexts, currentPasswordTexts } from './authErrors';
 
+// The last sign-out or change of password sent. Each waits for the one before: a change answered
+// after a sign-out would store a session again, and the person who left would be signed in.
+let lastTurn: Promise<unknown> = Promise.resolve();
+
 export const supabaseAuth: AuthPort = {
   async signIn(email, password) {
     await resultOf(getSupabaseClient().auth.signInWithPassword({ email, password }), authTexts);
@@ -30,13 +34,15 @@ export const supabaseAuth: AuthPort = {
     return { needsConfirmation: !created.session };
   },
 
-  async signOut() {
-    // Signing out answers no data.
-    const answer = getSupabaseClient().auth.signOut({ scope: 'local' });
-    await resultOf(
-      answer.then((result) => ({ ...result, data: null })),
-      authTexts,
-    );
+  signOut() {
+    return inTurn(async () => {
+      // Signing out answers no data.
+      const answer = getSupabaseClient().auth.signOut({ scope: 'local' });
+      await resultOf(
+        answer.then((result) => ({ ...result, data: null })),
+        authTexts,
+      );
+    });
   },
 
   observeSession(onSession, onFailed) {
@@ -86,15 +92,17 @@ export const supabaseAuth: AuthPort = {
     return toAppUser(updated.user);
   },
 
-  async replacePassword(current, next) {
-    const { auth } = getSupabaseClient();
-    const held = await resultOf(auth.getSession(), authTexts);
-    const email = held.session?.user.email;
-    if (!email) throw accountChanged();
-    // Auth sets a new password without checking the current one: signing in with it is the check.
-    await resultOf(auth.signInWithPassword({ email, password: current }), currentPasswordTexts);
-    // With a new password, Auth ends every session of the account but this one.
-    await supabaseAuth.changePassword(next);
+  replacePassword(current, next) {
+    return inTurn(async () => {
+      const { auth } = getSupabaseClient();
+      const held = await resultOf(auth.getSession(), authTexts);
+      const email = held.session?.user.email;
+      if (!email) throw accountChanged();
+      // Auth sets a new password without checking the current one: signing in with it is the check.
+      await resultOf(auth.signInWithPassword({ email, password: current }), currentPasswordTexts);
+      // With a new password, Auth ends every session of the account but this one.
+      await supabaseAuth.changePassword(next);
+    });
   },
 };
 
@@ -108,6 +116,12 @@ export const toAppUser = (user: User): AppUser => ({
 
 const toAppSession = (session: Session | null): AppSession | null =>
   session ? { user: toAppUser(session.user) } : null;
+
+function inTurn(send: () => Promise<void>): Promise<void> {
+  const turn = lastTurn.then(send, send);
+  lastTurn = turn;
+  return turn;
+}
 
 // The session the browser holds is another account's: someone signed in in another tab.
 function accountChanged(): DataError {

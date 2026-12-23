@@ -167,16 +167,12 @@ test('the app opens with the focus at the top of the page', async () => {
   assert.equal(document.activeElement, document.body);
 });
 
-test(
-  'Back to the garden open before has the focus on its title',
-  { todo: 'red: the focus is on nothing' },
-  async () => {
-    await open({ gardens: [garden, orchard] });
-    await openList();
-    await pick('Orchard');
-    await travel(() => window.history.back());
-    await settle();
-    assert.equal(document.activeElement.tagName, 'H1');
-    assert.match(document.activeElement.closest('header').textContent, /Garden/);
-  },
-);
+test('Back to the garden open before has the focus on its title', async () => {
+  await open({ gardens: [garden, orchard] });
+  await openList();
+  await pick('Orchard');
+  await travel(() => window.history.back());
+  await settle();
+  assert.equal(document.activeElement.tagName, 'H1');
+  assert.match(document.activeElement.closest('header').textContent, /Garden/);
+});

@@ -36,6 +36,11 @@ export function parseCommand(args) {
   return { action, email, option: options.length > 0, project };
 }
 
+/** The option npm kept for itself, when the command was written without the `--` before its own options. */
+export function optionTakenByNpm(environment) {
+  return ['--project', '--admin', '--remove'].find((option) => `npm_config_${option.slice(2)}` in environment);
+}
+
 /** The command in words, for the question asked before a hosted project is changed. */
 export function describeCommand({ action, email, option }) {
   if (action === 'add') return `make an account for ${email}${option ? ' that can edit the catalogue' : ''}`;
@@ -76,7 +81,7 @@ export async function runCommand({ action, email, option }, client, say) {
 /** A password to read out or copy once: letters and digits that are not mistaken for each other. */
 export function temporaryPassword() {
   const letters = 'abcdefghijkmnpqrstuvwxyz';
-  const kinds = [letters, letters.replace('i', '').toUpperCase().replace('O', ''), '23456789'];
+  const kinds = [letters, letters.replace('i', '').toUpperCase(), '23456789'];
   const all = kinds.join('');
   const pick = (from) => from[randomInt(from.length)];
   for (;;) {

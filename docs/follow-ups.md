@@ -1451,7 +1451,7 @@ Two readers reviewed the part. Confirmed and fixed, each from a failing test: Ad
 
 ### Part 8f, done: accounts and gardens
 
-On the branch `stage/8f-account-gardens` (23 December); each fault started from a failing test. People get their account, a new password and the right to edit the catalogue from `npm run account` on the owner's computer (`scripts/accounts/`), and no email is sent. Account has **Change password**, which asks for the current one; sign-in says who to ask for a forgotten one, and offers **Create an account** only in a build that says so. The list of gardens shows what is known while it is read again, marks the open garden **Open now**, and has **Reload this garden**. Removing an editor asks first. Signing out with a changed form asks to save, discard or stay. The app's menu is **Menu** everywhere, sign-in has it on a computer too, and the two Back arrows that led nowhere are gone. The browser's tab names the screen and the garden. After a garden is opened, loaded again, deleted or left, its title or the gardens' has the focus.
+On the branch `stage/8f-account-gardens` (23 December); each fault started from a failing test. People get their account, a new password and the right to edit the catalogue from `npm run account` on the owner's computer (`scripts/accounts/`), and no email is sent. Account has **Change password**, which asks for the current one; sign-in says who to ask for a forgotten one, and offers **Create an account** only in a build that says so. The list of gardens shows what is known while it is read again, marks the open garden **Open now**, and has **Reload this garden**. Removing an editor asks first. Signing out with a changed form asks to save, discard or stay. The app's menu is **Menu** everywhere, sign-in has it on a computer too, and the two Back arrows that led nowhere are gone. The browser's tab names the screen and the garden. After a garden is opened, loaded again, deleted or left, its title or the gardens' has the focus. A long question's title goes on a second line on a phone. Two readers then went through the part, and each fault they found was fixed from a failing test: a sign-out during a change of password signed the person in again; one refused after the leave prompt could say nothing; `npm run account` without the `--` lost its options, and on a new hosted project had no right to make an administrator; the tab was wrong on a phone; a list answered late could drop a garden just opened; and Back between two gardens left the focus nowhere.
 
 ### Planner and calendars
 
@@ -1463,6 +1463,8 @@ On the branch `stage/8f-account-gardens` (23 December); each fault started from 
   | `src/features/planning/hooks/useScheduling.ts` | Work that another member scheduled is refused as already in the calendar, with no Reload plan to show it. | Offer Reload plan there too. |
 
 ### Account, garden list and app frame
+
+- **Account closed while a password change runs says nothing of how it ended** (part 8f's review). The change goes on, and a refusal, such as a wrong current password, is told to a form that is gone. Where: `src/features/account/components/ChangePassword.tsx`. Action: keep the sheet open while the change runs, as the other sheets that save do. Size: S.
 
 ### Words, dates and numbers
 

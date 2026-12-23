@@ -322,38 +322,34 @@ function NoteForm({ onClose }) {
   return h('form', { ref: m.useFormLeave({ dirty: true, submit, discard: onClose }) });
 }
 
-test(
-  'a refused sign-out says why though Account closed with the form that was saved',
-  { todo: 'red: nothing is said' },
-  async (t) => {
-    const { matchMedia } = window;
-    window.matchMedia = () => ({ matches: true, addEventListener() {}, removeEventListener() {} });
-    t.after(() => {
-      window.matchMedia = matchMedia;
-    });
-    for (const answer of ['Save and leave', 'Discard and leave']) {
-      const fake = fakeAuth();
-      let refused = true;
-      const check = async () => (refused ? m.dataError('leave.saveFailed') : null);
-      await act(async () => root?.unmount());
-      setRoot(createRoot(document.getElementById('root')));
-      const Workspace = () => (typeof m.useSession() === 'object' ? inWorkspace(m, h(NoteSheet, { check })) : null);
-      await act(async () =>
-        root.render(
-          h(m.I18nProvider, { locale: 'en' }, h(m.AuthServiceProvider, { service: fake.service }, h(Workspace))),
-        ),
-      );
-      await act(async () => fake.emit({ user: account }));
-      await act(async () => document.querySelector('button[aria-label="Menu"]').click());
-      await click('Account');
-      await click('Sign out');
-      await click(answer);
-      assert.match(document.querySelector('dialog[open] [role="alert"]').textContent, /could not be saved/);
-      assert.equal(button('Save and leave'), undefined, 'nothing is left to save');
-      assert.deepEqual(fake.calls, []);
-      await click('Stay');
-      assert.equal(document.querySelector('dialog[open]'), null);
-      refused = false;
-    }
-  },
-);
+test('a refused sign-out says why though Account closed with the form that was saved', async (t) => {
+  const { matchMedia } = window;
+  window.matchMedia = () => ({ matches: true, addEventListener() {}, removeEventListener() {} });
+  t.after(() => {
+    window.matchMedia = matchMedia;
+  });
+  for (const answer of ['Save and leave', 'Discard and leave']) {
+    const fake = fakeAuth();
+    let refused = true;
+    const check = async () => (refused ? m.dataError('leave.saveFailed') : null);
+    await act(async () => root?.unmount());
+    setRoot(createRoot(document.getElementById('root')));
+    const Workspace = () => (typeof m.useSession() === 'object' ? inWorkspace(m, h(NoteSheet, { check })) : null);
+    await act(async () =>
+      root.render(
+        h(m.I18nProvider, { locale: 'en' }, h(m.AuthServiceProvider, { service: fake.service }, h(Workspace))),
+      ),
+    );
+    await act(async () => fake.emit({ user: account }));
+    await act(async () => document.querySelector('button[aria-label="Menu"]').click());
+    await click('Account');
+    await click('Sign out');
+    await click(answer);
+    assert.match(document.querySelector('dialog[open] [role="alert"]').textContent, /could not be saved/);
+    assert.equal(button('Save and leave'), undefined, 'nothing is left to save');
+    assert.deepEqual(fake.calls, []);
+    await click('Stay');
+    assert.equal(document.querySelector('dialog[open]'), null);
+    refused = false;
+  }
+});

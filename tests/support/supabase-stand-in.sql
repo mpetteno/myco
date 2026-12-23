@@ -25,6 +25,8 @@ begin
       execute format('create role %I nologin', role_name);
     end if;
   end loop;
+  -- As on Supabase, where the secret key is not held by the access rules.
+  alter role service_role bypassrls;
 end
 $$;
 

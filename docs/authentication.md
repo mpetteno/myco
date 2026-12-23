@@ -1,8 +1,10 @@
 # Email/password accounts
 
 The app requires a Supabase account before opening the garden editor. The owner
-of the project makes the accounts with a command; the app sends no email and
-nobody can sign up, unless a build turns that on. Set up the database with the
+of the project makes the accounts with a command; the app sends no email, and
+offers no way to sign up unless a build turns that on. That only hides the
+form: turn sign-up off in the hosted project too (see
+[Supabase configuration](#supabase-configuration)). Set up the database with the
 [deployment migration chain](deployment.md#migrations). Owners can also
 [share gardens](sharing.md) with existing accounts by email address.
 
@@ -15,6 +17,9 @@ Run these on the owner's computer, in the repository:
 | `npm run account -- add ann@example.com` | Makes an account and prints a temporary password. With `--admin` the person can edit the catalogue too. |
 | `npm run account -- reset ann@example.com` | Prints a new temporary password for someone who forgot theirs, and ends their sessions. |
 | `npm run account -- admin ann@example.com` | Lets an account edit the catalogue. With `--remove` it no longer can. |
+
+Keep the `--` after `account`: without it npm takes the options for itself, and
+the command refuses to run.
 
 Give the password to the person yourself: it is printed once and kept nowhere.
 Myco asks them for one of their own when they sign in with it. The email
@@ -75,7 +80,9 @@ sign-in, sign-up, sign-out, session observation, the interface-language
 update, the choice of a password in place of a temporary one (`changePassword`)
 and its change from Account (`replacePassword`). Auth does not check the current
 password by itself, so `replacePassword` first signs in with it; Auth then ends
-the account's other sessions when it stores the new one. Components read it with `useAuthService()` and receive Myco's `AppUser`
+the account's other sessions when it stores the new one. A sign-out waits for a
+change that is still running, so that its answer cannot sign the person in again.
+Components read it with `useAuthService()` and receive Myco's `AppUser`
 (`id`, `email`, `language`, `mustChangePassword`; `src/shared/account/appUser.ts`), never Supabase's user type. `supabaseAuth` in
 `authRepository.ts` is the implementation and the only code that maps Supabase
 accounts and their `ui_language` metadata. `src/main.tsx` hands it to
@@ -114,6 +121,9 @@ are configured in Supabase Authentication's URL Configuration:
    allowed redirect.
 2. Add any deliberately used phone or LAN URLs to the dev project.
 3. Set the production Site URL in `myco-prod`.
+4. In both, turn off **Allow new users to sign up**: the publishable key is in
+   the page, and with it anyone could otherwise make an account. `npm run
+   account` works all the same.
 
 Sign-up requests use the start of the app on the current origin (`/`) as the
 email-confirmation redirect, whatever address the person is on. Supabase must

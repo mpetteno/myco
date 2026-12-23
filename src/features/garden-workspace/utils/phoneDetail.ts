@@ -1,15 +1,21 @@
-/* The bed or activity a phone detail screen shows, and the notes reached from it. */
+/* The bed or activity a phone detail screen shows, the notes reached from it, and the name of the screen shown. */
 
 import type { CalendarEntry } from '@/domain/calendar/calendarEntries';
 import type { SavedGarden } from '@/domain/gardens/gardenDocument';
 import type { NoteTarget } from '@/domain/notes/notes';
-import type { PhoneDetail } from '@/features/garden-workspace/types/phoneWorkspace';
-import type { Translator } from '@/shared/i18n/i18n';
+import type { PhoneDetail, PhoneNoteView, PhoneTab } from '@/features/garden-workspace/types/phoneWorkspace';
+import type { TranslationKey, Translator } from '@/shared/i18n/i18n';
 
 /** The bed or the activity a detail screen names, when it still exists. */
 export type DetailSubject = { readonly bed?: Bed; readonly entry?: CalendarEntry };
 
 type Bed = SavedGarden['beds'][number];
+
+const tabTitles = {
+  recap: 'workspace.actualState',
+  activities: 'phone.activities',
+  notes: 'notes.title',
+} as const satisfies Record<PhoneTab, TranslationKey>;
 
 /** The bed or the activity a detail screen names, when it still exists. */
 export function detailSubject(
@@ -40,4 +46,15 @@ export function notesBackLabel(
   if (bed) return t('editor.backBed');
   if (!detail) return t('phone.backToRecap');
   return undefined;
+}
+
+/** What the browser's tab calls the phone's screen: the notes over it, the bed or activity open, or its own tab. */
+export function phoneTitle(
+  shown: { tab: PhoneTab; detail: PhoneDetail | undefined; noteView: PhoneNoteView | undefined },
+  { bed, entry }: DetailSubject,
+  t: Translator,
+): string {
+  if (shown.noteView) return t('notes.title');
+  if (shown.detail) return bed?.name ?? entry?.title ?? t('phone.activities');
+  return t(tabTitles[shown.tab]);
 }

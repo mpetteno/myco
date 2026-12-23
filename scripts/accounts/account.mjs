@@ -16,7 +16,7 @@ import { parseEnv } from 'node:util';
 import { createClient } from '@supabase/supabase-js';
 
 import { isLocal, localStack } from '../db/local-stack.mjs';
-import { describeCommand, parseCommand, runCommand, usage } from './account-command.mjs';
+import { describeCommand, optionTakenByNpm, parseCommand, runCommand, usage } from './account-command.mjs';
 
 try {
   await main();
@@ -30,11 +30,14 @@ async function main() {
   const { url, key } = command.project === undefined ? localProject() : hostedProject(command.project);
   if (!isLocal(url) && !(await agreed(command, url))) throw new Error('Nothing was changed.');
   const client = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
+  console.log(`On ${isLocal(url) ? 'the local stack' : `the hosted project ${new URL(url).host}`}:`);
   await runCommand(command, client, (line) => console.log(line));
 }
 
 function readCommand() {
   try {
+    const taken = optionTakenByNpm(process.env);
+    if (taken) throw new Error(`npm took ${taken} for itself: write -- before the action.`);
     return parseCommand(process.argv.slice(2));
   } catch (error) {
     throw new Error(`${error.message}\n\n${usage}`, { cause: error });
