@@ -46,7 +46,6 @@ Small additions to the product, not faults.
 | "Today's work" in the app menu | An entry that opens today's and overdue work of the open garden, as phones have in Activities | M |
 | One search for a crop and its cultivar | One field that searches both, by family, in place of `CropCultivarFields.tsx`, of which eight pattern entries can mean 32 | L |
 | Moving with the keyboard and a trackpad | Shift and arrows to pan, + and - to zoom, Alt and arrows to move a bed by 5 cm; two fingers pan and a pinch zooms | M |
-| Distances from a bed to the composters | Pass their footprints to `src/domain/layout/bedClearances.ts` | S |
 
 ## Tidying inside the five screens
 

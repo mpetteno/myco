@@ -607,36 +607,32 @@ test('garden canvas selects and moves composter footprints without bed handles i
   }
 });
 
-test(
-  'a selected bed shows its distance to a composter nearer than the border',
-  { todo: 'red: the composter is not measured' },
-  async () => {
-    const root = createRoot(document.getElementById('root'));
-    globalThis.__focusSize = { widthPx: 1000, heightPx: 600 };
-    const placed = { ...bed, xCm: 100, yCm: 100, widthCm: 100, lengthCm: 100 };
-    const composter = { id: 'composter', name: 'Bin', shape: 'cube', sideCm: 50, xCm: 235, yCm: 120 };
-    const shownWith = async (composters) => {
-      const props = {
-        dimensions: { widthCm: 500, lengthCm: 500 },
-        beds: [placed],
-        composters,
-        selection: { selectedId: placed.id, onSelect() {} },
-        handlers: { onMoveBed() {}, onResizeBed() {}, onEditBed() {} },
-      };
-      await act(async () => root.render(createElement(GardenCanvas, props)));
-      return [...document.querySelectorAll('#root span')]
-        .map((item) => item.textContent)
-        .filter((text) => distance.test(text));
+test('a selected bed shows its distance to a composter nearer than the border', async () => {
+  const root = createRoot(document.getElementById('root'));
+  globalThis.__focusSize = { widthPx: 1000, heightPx: 600 };
+  const placed = { ...bed, xCm: 100, yCm: 100, widthCm: 100, lengthCm: 100 };
+  const composter = { id: 'composter', name: 'Bin', shape: 'cube', sideCm: 50, xCm: 235, yCm: 120 };
+  const shownWith = async (composters) => {
+    const props = {
+      dimensions: { widthCm: 500, lengthCm: 500 },
+      beds: [placed],
+      composters,
+      selection: { selectedId: placed.id, onSelect() {} },
+      handlers: { onMoveBed() {}, onResizeBed() {}, onEditBed() {} },
     };
-    assert.deepEqual(await shownWith([]), ['100 cm', '300 cm', '100 cm', '300 cm']);
-    assert.deepEqual(await shownWith([composter]), ['100 cm', '35 cm', '100 cm', '300 cm']);
-    assert.deepEqual(
-      await shownWith([{ ...composter, xCm: 550 }]),
-      ['100 cm', '300 cm', '100 cm', '300 cm'],
-      'one past the border',
-    );
-  },
-);
+    await act(async () => root.render(createElement(GardenCanvas, props)));
+    return [...document.querySelectorAll('#root span')]
+      .map((item) => item.textContent)
+      .filter((text) => distance.test(text));
+  };
+  assert.deepEqual(await shownWith([]), ['100 cm', '300 cm', '100 cm', '300 cm']);
+  assert.deepEqual(await shownWith([composter]), ['100 cm', '35 cm', '100 cm', '300 cm']);
+  assert.deepEqual(
+    await shownWith([{ ...composter, xCm: 550 }]),
+    ['100 cm', '300 cm', '100 cm', '300 cm'],
+    'one past the border',
+  );
+});
 
 test('opening a composter sidebar shortens its label without shifting the label center', async () => {
   const root = createRoot(document.getElementById('root'));

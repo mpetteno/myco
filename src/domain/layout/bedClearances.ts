@@ -1,43 +1,49 @@
 /*
  * The distances drawn around a selected bed, one per side, in cm: to the garden border, or to
- * the nearest bed facing that side when it is closer. A side that touches one has none. A bed faces a side only where the
- * two overlap along it, and the distance is drawn at the middle of that stretch.
+ * the nearest bed or composter facing that side when it is closer. A side that touches one has none.
+ * A neighbour faces a side only where the two overlap along it, and the distance is drawn at the
+ * middle of that stretch.
  * See docs/planting.md, "Lay out the garden".
  */
 
-import type { Bed } from './bed';
+import type { LayoutFootprint } from './bed';
 import type { SizeCm } from './garden';
 import { facing } from './geometry';
-import type { PointCm } from './geometry';
+import type { PointCm, RectCm } from './geometry';
 import type { ClearanceSide } from './plantClearances';
 
-// The sides a gap to another bed is looked for on, in the order the gaps are given.
+// The sides a gap to a neighbour is looked for on, in the order the gaps are given.
 const gapSides = ['left', 'right', 'top', 'bottom'] as const satisfies readonly ClearanceSide[];
 
 export type BedClearance = {
   readonly side: ClearanceSide;
-  readonly kind: 'border' | 'bed';
+  readonly kind: 'border' | 'neighbour';
   readonly distanceCm: number;
   readonly start: PointCm;
   readonly end: PointCm;
 };
 
-export function bedClearances(bed: Bed, garden: SizeCm, beds: readonly Bed[]): BedClearance[] {
+/** The distances around `bed`; `footprints` are the beds, which may hold the bed itself, and the composters. */
+export function bedClearances(
+  bed: LayoutFootprint,
+  garden: SizeCm,
+  footprints: readonly LayoutFootprint[],
+): BedClearance[] {
   const guides = borderClearances(bed, garden);
-  for (const other of beds) {
+  for (const other of footprints) {
     if (other.id === bed.id) continue;
     for (const { side, start, end } of facingGaps(bed, other)) {
       const index = guides.findIndex((guide) => guide.side === side);
       const distanceCm = Math.abs(end.xCm - start.xCm) + Math.abs(end.yCm - start.yCm);
       if (distanceCm < guides[index].distanceCm)
-        guides[index] = { ...guides[index], kind: 'bed', distanceCm, start, end };
+        guides[index] = { ...guides[index], kind: 'neighbour', distanceCm, start, end };
     }
   }
   return guides.filter(({ distanceCm }) => distanceCm !== 0);
 }
 
 // The gap from one side of a bed to the garden border, drawn from the middle of that side.
-function borderClearances(bed: Bed, garden: SizeCm): BedClearance[] {
+function borderClearances(bed: RectCm, garden: SizeCm): BedClearance[] {
   const rightCm = bed.xCm + bed.widthCm;
   const bottomCm = bed.yCm + bed.lengthCm;
   const midX = bed.xCm + bed.widthCm / 2;
@@ -75,9 +81,9 @@ function borderClearances(bed: Bed, garden: SizeCm): BedClearance[] {
   ];
 }
 
-// The gaps between a bed and another that faces it, in the order left, right, top, bottom.
-// A side gap is measured only where the two beds face one another, at the middle of that stretch.
-function facingGaps(bed: Bed, other: Bed): { side: ClearanceSide; start: PointCm; end: PointCm }[] {
+// The gaps between a bed and a neighbour that faces it, in the order left, right, top, bottom.
+// A side gap is measured only where the two face one another, at the middle of that stretch.
+function facingGaps(bed: RectCm, other: RectCm): { side: ClearanceSide; start: PointCm; end: PointCm }[] {
   return gapSides.flatMap((side) => {
     const faced = facing(bed, other, side);
     if (!faced) return [];
