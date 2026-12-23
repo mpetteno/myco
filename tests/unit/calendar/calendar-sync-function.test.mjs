@@ -48,7 +48,18 @@ const request = (method, path, { authorization = 'Bearer session', body } = {}) 
 
 const manageBody = { gardenId: 'garden-1', action: 'load' };
 
+const realLog = console.error;
+
+// Runs `work` and gives the lines the function wrote to its log.
+async function logged(work) {
+  const lines = [];
+  console.error = (...parts) => lines.push(parts.join(' '));
+  await work();
+  return lines;
+}
+
 afterEach(() => {
+  console.error = realLog;
   delete globalThis.Deno;
   globalThis.fetch = realFetch;
 });
@@ -56,6 +67,38 @@ afterEach(() => {
 test('a preflight request is allowed', async () => {
   const { send } = await deployed();
   assert.equal((await send('OPTIONS')).status, 204);
+});
+
+test(
+  'a browser remembers the answer to a preflight request for two hours',
+  { todo: 'red: no lifetime is sent (Stage 9)' },
+  async () => {
+    const { send } = await deployed();
+    assert.equal((await send('OPTIONS')).headers.get('Access-Control-Max-Age'), '7200');
+  },
+);
+
+test(
+  'an error of the database nobody expects is written to the log, without the garden or the link',
+  { todo: 'red: nothing is logged (Stage 9)' },
+  async () => {
+    const answer = () => ({ status: 500, body: { code: 'XX000', message: 'cache lookup failed' } });
+    const { send } = await deployed({}, answer);
+    const token = await signCalendarToken(await importCalendarSigningKey(signingSecret), feedId);
+    const lines = await logged(async () => {
+      await send('POST', '/calendar-sync', { body: manageBody });
+      await send('GET', `/calendar-sync/${token}.ics`);
+    });
+    assert.deepEqual(lines, [
+      'load_garden_calendar_subscription failed: XX000 cache lookup failed',
+      'read_garden_calendar_feed failed: XX000 cache lookup failed',
+    ]);
+  },
+);
+
+test('a refusal the app can act on is not logged', async () => {
+  const { send } = await deployed({}, () => ({ status: 400, body: { code: '40001', message: 'Refused' } }));
+  assert.deepEqual(await logged(() => send('POST', '/calendar-sync', { body: manageBody })), []);
 });
 
 test('a method the function does not serve is refused', async () => {
