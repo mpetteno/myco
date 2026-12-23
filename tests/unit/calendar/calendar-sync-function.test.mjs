@@ -69,32 +69,24 @@ test('a preflight request is allowed', async () => {
   assert.equal((await send('OPTIONS')).status, 204);
 });
 
-test(
-  'a browser remembers the answer to a preflight request for two hours',
-  { todo: 'red: no lifetime is sent (Stage 9)' },
-  async () => {
-    const { send } = await deployed();
-    assert.equal((await send('OPTIONS')).headers.get('Access-Control-Max-Age'), '7200');
-  },
-);
+test('a browser remembers the answer to a preflight request for two hours', async () => {
+  const { send } = await deployed();
+  assert.equal((await send('OPTIONS')).headers.get('Access-Control-Max-Age'), '7200');
+});
 
-test(
-  'an error of the database nobody expects is written to the log, without the garden or the link',
-  { todo: 'red: nothing is logged (Stage 9)' },
-  async () => {
-    const answer = () => ({ status: 500, body: { code: 'XX000', message: 'cache lookup failed' } });
-    const { send } = await deployed({}, answer);
-    const token = await signCalendarToken(await importCalendarSigningKey(signingSecret), feedId);
-    const lines = await logged(async () => {
-      await send('POST', '/calendar-sync', { body: manageBody });
-      await send('GET', `/calendar-sync/${token}.ics`);
-    });
-    assert.deepEqual(lines, [
-      'load_garden_calendar_subscription failed: XX000 cache lookup failed',
-      'read_garden_calendar_feed failed: XX000 cache lookup failed',
-    ]);
-  },
-);
+test('an error of the database nobody expects is written to the log, without the garden or the link', async () => {
+  const answer = () => ({ status: 500, body: { code: 'XX000', message: 'cache lookup failed' } });
+  const { send } = await deployed({}, answer);
+  const token = await signCalendarToken(await importCalendarSigningKey(signingSecret), feedId);
+  const lines = await logged(async () => {
+    await send('POST', '/calendar-sync', { body: manageBody });
+    await send('GET', `/calendar-sync/${token}.ics`);
+  });
+  assert.deepEqual(lines, [
+    'load_garden_calendar_subscription failed: XX000 cache lookup failed',
+    'read_garden_calendar_feed failed: XX000 cache lookup failed',
+  ]);
+});
 
 test('a refusal the app can act on is not logged', async () => {
   const { send } = await deployed({}, () => ({ status: 400, body: { code: '40001', message: 'Refused' } }));

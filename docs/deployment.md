@@ -453,6 +453,14 @@ upgrade, change both, run `npm install`, and commit the `deno.json`, manifest
 and lockfile together. `npm test` fails while the two disagree
 (`tests/architecture/edge-function-deps.test.mjs`), so CI stops before deploying.
 
+A lock file would not help: `functions deploy --use-api` uploads the function's
+own files and its `deno.json`, and Supabase resolves the packages on its side.
+So each function also imports `@supabase/supabase-js` by name, even
+`cleanup-photos`, which only `@supabase/server` needs it for: without that line
+each deploy would take the newest version. Three small packages below them
+(`jose`, `@supabase/middleware` and `@supabase/phoenix`) can still move within
+their own minor versions.
+
 ## Photo cleanup
 
 The deploy job publishes the function. To deploy it by hand from the repository
@@ -462,13 +470,55 @@ root:
 npx supabase functions deploy cleanup-photos --remote=<project-ref>
 ```
 
-Schedule an HTTP POST every five minutes via Supabase Cron to
-`https://<project-ref>.supabase.co/functions/v1/cleanup-photos`.
-Configure the project secret API key in Vault and send it as the `apikey` header.
-The function uses `withSupabase({ auth: 'secret' })`, claims eligible uploads from
-the database, removes them from `garden-note-images` or `catalogue-images`, and
-acknowledges removal. See the
-[Supabase scheduling guide](https://supabase.com/docs/guides/functions/schedule-functions).
+The function claims the photos whose time has come from the database, 100 at
+most, removes them from `garden-note-images` or `catalogue-images`, and tells
+the database they are gone. It answers `{"removed": 2}`, or 401 to a caller
+without the project's `default` secret API key in the `apikey` header.
+
+The database calls it every five minutes. Set it up once for each project:
+
+1. In the dashboard, open **Integrations → Vault** and add a secret named
+   `cleanup_photos_key`, with the project's secret API key (`sb_secret_…`, from
+   **Project Settings → API Keys**) as its value. Do not write the key in the
+   SQL editor, which keeps what was run in it.
+2. In the SQL editor, with the project's own ref in the address:
+
+   ```sql
+   create extension if not exists pg_cron;
+   create extension if not exists pg_net with schema extensions;
+
+   select cron.schedule('cleanup-photos', '*/5 * * * *', $job$
+     select net.http_post(
+       url := 'https://<project-ref>.supabase.co/functions/v1/cleanup-photos',
+       headers := jsonb_build_object('apikey',
+         (select decrypted_secret from vault.decrypted_secrets where name = 'cleanup_photos_key')),
+       timeout_milliseconds := 30000)
+   $job$);
+   ```
+
+3. Six minutes later, see what the function answered. Answers are kept for six
+   hours:
+
+   ```sql
+   select created, status_code, content, error_msg from net._http_response order by created desc limit 5;
+   ```
+
+Scheduling again under the same name replaces the job.
+`select cron.unschedule('cleanup-photos');` stops it. `cron.job_run_details`
+says only that the request was sent, not what the function answered.
+
+When the secret API key is replaced, change the value of `cleanup_photos_key` in
+Vault in the same sitting: until then every call answers 401 and photos nobody
+uses stay in Storage. Nothing else is lost, and the next good call catches up.
+
+To run it by hand, put the key in the shell without it showing or staying in
+the history:
+
+```sh
+read -rs CLEANUP_KEY
+curl -X POST -H "apikey: $CLEANUP_KEY" https://<project-ref>.supabase.co/functions/v1/cleanup-photos
+unset CLEANUP_KEY
+```
 
 The two buckets share Supabase's Free plan storage allowance.
 [Supabase Storage pricing](https://supabase.com/docs/guides/storage/pricing)
@@ -489,7 +539,9 @@ npx supabase functions deploy calendar-sync --remote=<project-ref>
 
 Google and Apple fetch the HTTPS feed without a Myco session. The function
 verifies the URL signature on reads and uses the caller's Supabase session for
-settings changes. Treat the full subscription URL as a credential, including
+settings changes. An error of the database that nobody expects answers 503, and
+the function's log in the dashboard says which database function failed, with
+the code and the message. Treat the full subscription URL as a credential, including
 where request URLs are captured in platform logs.
 
 To test it in dev, open a garden you own and go to **Calendar → Activities →

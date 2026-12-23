@@ -5,7 +5,7 @@
  * the signature and reads the feed as service role. See docs/deployment.md, "Calendar sync".
  */
 
-import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import { createClient } from '@supabase/supabase-js';
 
 import { errorCodes } from './errorCodes.ts';
 import { serializeCalendar } from './ical.ts';
@@ -44,15 +44,22 @@ const publishableKey = projectKey('SUPABASE_PUBLISHABLE_KEYS', 'SUPABASE_ANON_KE
 const serviceKey = projectKey('SUPABASE_SECRET_KEYS', 'SUPABASE_SERVICE_ROLE_KEY');
 const supabaseAdmin = supabaseUrl && serviceKey ? createClient(supabaseUrl, serviceKey, { auth }) : undefined;
 const unavailable = () => new Response(null, { status: 503, headers: responseHeaders });
+const preflightHeaders = { ...responseHeaders, 'Access-Control-Max-Age': '7200' };
 const notFound = () => new Response(null, { status: 404, headers: responseHeaders });
 
-// The database's refusals the app can act on; any other failure is 503.
+// The database's refusals the app can act on; any other failure is 503, and written to the log.
 const refusals: Record<string, number> = {
   [errorCodes.invalidInput]: 400,
   [errorCodes.malformedValue]: 400,
   [errorCodes.notAllowed]: 403,
   [errorCodes.rowChanged]: 409,
 };
+
+// Says in the function's log which database function failed and why; never the garden or the link.
+function failed(name: string, error: { code: string; message: string }) {
+  console.error(`${name} failed: ${error.code} ${error.message}`);
+  return unavailable();
+}
 
 type ManageBody = {
   gardenId: string;
@@ -62,29 +69,22 @@ type ManageBody = {
   activityTypes?: string[];
 };
 
-// The database function for each action the app sends; undefined for an action it does not know.
-function subscriptionCall(supabase: SupabaseClient, body: ManageBody) {
-  const expected = body.expectedFeedId ?? null;
+// The database function for each action the app sends, with its arguments; undefined for an action it does not know.
+function subscriptionCall(body: ManageBody) {
+  const garden = { p_garden_id: body.gardenId };
+  const change = { ...garden, p_expected_feed_id: body.expectedFeedId ?? null };
   switch (body.action) {
     case 'load':
-      return supabase.rpc('load_garden_calendar_subscription', { p_garden_id: body.gardenId });
+      return { name: 'load_garden_calendar_subscription', args: garden };
     case 'save':
-      return supabase.rpc('save_garden_calendar_subscription', {
-        p_garden_id: body.gardenId,
-        p_expected_feed_id: expected,
-        p_statuses: body.statuses ?? null,
-        p_activity_types: body.activityTypes ?? null,
-      });
+      return {
+        name: 'save_garden_calendar_subscription',
+        args: { ...change, p_statuses: body.statuses ?? null, p_activity_types: body.activityTypes ?? null },
+      };
     case 'reset':
-      return supabase.rpc('reset_garden_calendar_subscription', {
-        p_garden_id: body.gardenId,
-        p_expected_feed_id: expected,
-      });
+      return { name: 'reset_garden_calendar_subscription', args: change };
     case 'disable':
-      return supabase.rpc('delete_garden_calendar_subscription', {
-        p_garden_id: body.gardenId,
-        p_expected_feed_id: expected,
-      });
+      return { name: 'delete_garden_calendar_subscription', args: change };
     default:
       return undefined;
   }
@@ -102,12 +102,12 @@ async function manage(request: Request) {
   });
 
   const body = await request.json().catch(() => null);
-  const call = body && typeof body.gardenId === 'string' ? subscriptionCall(supabase, body) : undefined;
+  const call = body && typeof body.gardenId === 'string' ? subscriptionCall(body) : undefined;
   if (!call) return new Response(null, { status: 400, headers: responseHeaders });
-  const { data: subscription, error, status: rpcStatus } = await call;
+  const { data: subscription, error, status: rpcStatus } = await supabase.rpc(call.name, call.args);
   if (error) {
     const status = rpcStatus === 401 || rpcStatus === 403 ? rpcStatus : refusals[error.code];
-    return status ? new Response(null, { status, headers: responseHeaders }) : unavailable();
+    return status ? new Response(null, { status, headers: responseHeaders }) : failed(call.name, error);
   }
   if (!subscription) return Response.json(null, { headers: responseHeaders });
   const token = await signCalendarToken(key, subscription.feedId);
@@ -124,8 +124,9 @@ async function feed(request: Request) {
   const feedId = await verifyCalendarToken(key, match[1]);
   if (!feedId) return notFound();
 
-  const { data, error } = await supabaseAdmin.rpc('read_garden_calendar_feed', { p_feed_id: feedId });
-  if (error) return unavailable();
+  const name = 'read_garden_calendar_feed';
+  const { data, error } = await supabaseAdmin.rpc(name, { p_feed_id: feedId });
+  if (error) return failed(name, error);
   if (!data) return notFound();
 
   return new Response(request.method === 'HEAD' ? null : serializeCalendar(data), {
@@ -137,7 +138,7 @@ export default {
   fetch(request: Request) {
     switch (request.method) {
       case 'OPTIONS':
-        return new Response(null, { status: 204, headers: responseHeaders });
+        return new Response(null, { status: 204, headers: preflightHeaders });
       case 'POST':
         return /\/calendar-sync\/?$/.test(new URL(request.url).pathname) ? manage(request) : notFound();
       case 'GET':

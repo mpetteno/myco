@@ -1584,6 +1584,13 @@ On the branch `stage/9c-deploy-job` (23 December), from failing tests. Each secr
 - **A photo is downloaded once** and kept until the person signs out or closes the page. A browser that cannot write WebP makes a JPEG unless the picture is see-through.
 - Measured in Chromium on the local stack, with 60 records and 13 beds: opening a bed loads 73 KB instead of 2.2 MB; a key pressed in a field costs 16 to 30 ms of work instead of 30 to 54, and on a bed of 3,600 plants 24 to 37 ms instead of 51 to 122.
 
+### Part 9g, done: the Edge Functions
+
+- **Both functions were run end to end on the local stack**, with a throwaway account: the calendar link gives the calendar, and 404 after Reset link and Disable sync; the photo cleanup refuses a caller without the secret key, removes the photos whose time has come and leaves the others.
+- **The cleanup's schedule is written as SQL** in [Photo cleanup](deployment.md#photo-cleanup), with the key in Vault, how to see its answers and what to do when the key is replaced. It was run by the local database's own timer.
+- **Versions**: a deploy does not read a lock file, so each function names its `supabase-js` ([Edge Function dependencies](deployment.md#edge-function-dependencies)). Three small packages below them can still move within a minor version.
+- **The calendar function** writes an unexpected database error to its log, and a browser asks its permission request once every two hours. The local gateway answers that request itself, so only the function's own answer was seen.
+
 ### Security of the invite-only deployment
 
 Sign-up stays closed (owner decision). "Leave garden" was added in Stage 4. The changes needed only if sign-up is ever opened are the first bullet below.
@@ -1592,14 +1599,11 @@ Sign-up stays closed (owner decision). "Leave garden" was added in Stage 4. The 
 
 - **The hosted Auth settings are written down nowhere.** Sharing trusts "confirmed email", but email confirmation is off locally and nothing asks for it on the hosted projects: with it off, someone could sign up as a friend's address before the friend does and get edit access when the garden is shared. The sign-up form then also tells anyone whether an address has an account. A hosted project starts with a minimum of 6 characters and secure password change off, so a stolen access token could change the password. The guides list only the local settings. Where: `supabase/config.jsonc:211` (sign-up on), `supabase/config.jsonc:266` (confirmations off), `docs/authentication.md`. Action: add a "Hosted Auth settings" list to `docs/deployment.md` for both projects: sign-up off, email confirmation on, minimum password length 8, secure password change on, the Site URL and redirect list, and "Enforce SSL" on the database. The local stack has the minimum and the secure change since part 9e. People get their account from `npm run account`, which marks the address as confirmed, and the app sends no email (part 8f): no mail provider is needed. Check first: on the new dev project, a 6-character password is refused and signing up with an existing address reveals nothing. Size: S.
 
-- **The Edge Functions' own dependencies are not locked.** Each function pins its main package, but with no `deno.lock` the rest resolves again at each deploy: one small package for calendar-sync, three for cleanup-photos (jose, `@supabase/middleware`, and supabase-js, which is not pinned there and takes the newest 2.x). Where: `supabase/functions/calendar-sync/deno.json:3`, `supabase/functions/cleanup-photos/deno.json:3`. Action: check that `functions deploy --use-api` reads a lock file, then commit `deno.lock`, make `edge-function-deps.test.mjs` require it, and pin supabase-js in cleanup-photos. Size: S.
-
 - **Smaller items.**
 
   | Where | Today | Action |
   | --- | --- | --- |
   | `docs/activities.md:228`, `supabase/functions/calendar-sync/ical.ts:50` | The guide says a leaked feed link shows activity titles and dates; it also shows the garden name and the titles of completed records that complete no activity. (The key's letter case is in Stage 4's signing-key item.) | Name the garden and the record titles in `activities.md`. S |
-  | `supabase/functions/calendar-sync/index.ts:65`, `supabase/functions/calendar-sync/index.ts:14` | An unknown database error answers 503 and logs nothing; the CORS answer has no preflight cache. Any origin is allowed, which is acceptable: managing needs a bearer token and the feed URL is the credential. | Log the error code and message before the 503; add `Access-Control-Max-Age`. S |
 
 ### CI and the deploy job
 
@@ -1669,8 +1673,6 @@ Correct the guides after the stages that change what they describe: Stage 3 remo
 
 - **Nothing checks that the guides name buttons that exist.** The names found wrong were corrected in Stages 7 and 8. Where: `docs/*.md`, `src/features/guide/utils/guideContent.en.ts`, `src/features/guide/utils/guideContent.it.ts`. Action: an architecture test that every bold label in `docs/*.md` is a message text; Help marks no labels, so it needs them marked first. Size: S.
 
-- **The photo-cleanup schedule is described in prose only.** The guide asks for "an HTTP POST every five minutes via Supabase Cron" with the secret key in Vault, but names neither the extensions (pg_cron, pg_net) nor the Vault secret, gives no SQL and no way to check it. When the secret key is rotated, Vault's copy goes stale and cleanup fails silently. The fresh start needs it twice. Where: `docs/deployment.md:370`, `supabase/functions/cleanup-photos/index.ts:20`. Action: write the exact SQL, a manual `curl` call that should answer `{"removed": n}`, and a line that rotating the secret key means updating Vault. Size: S.
-
 - **Today's follow-up items "Documentation claims not verified".** The calendar signing key and the baseline comment were settled in Stage 4; "Client behaviour not traced" is settled and leaves the list, keeping its one doc fix (last row).
 
   | Where | Today | Action |
@@ -1699,7 +1701,7 @@ Correct the guides after the stages that change what they describe: Stage 3 remo
 
 Today's follow-up items of this name; the Edge Function entry-file tests are in Stage 1.
 
-- **The two Edge Functions have never run end to end.** Action: call `cleanup-photos` and `calendar-sync` on the local stack and on the new dev project before the switch: the cleanup answers `{"removed": n}` to the cron call; a calendar subscription works in Google and Apple Calendar; after "Reset link" the old URL answers 404. Size: S.
+- **The two Edge Functions have not run on a hosted project.** They ran end to end on the local stack in part 9g. Action: on the new dev project, before the switch, look at the answers of the cleanup's schedule ([Photo cleanup](deployment.md#photo-cleanup)), and open a calendar link before and after Reset link: the old one answers 404. Size: S.
 
 - **The release smoke checks have never been run in a browser.** Action: run Stage 1's browser smoke tests and the manual checks of `docs/deployment.md` (section "Release smoke checks", line 443) on the new deployment, on a computer and on a phone, before the switch and before each release. Size: S.
 

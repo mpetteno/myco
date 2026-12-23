@@ -1,5 +1,5 @@
 /*
- * The cleanup-photos Edge Function, run in Node. Its one import, `@supabase/server`, is
+ * The cleanup-photos Edge Function, run in Node. Its import of `@supabase/server` is
  * swapped for a stand-in that hands the handler a stand-in admin client, so each test
  * decides what the database and Storage answer and sees what the function asked of them.
  */
@@ -23,7 +23,9 @@ const source = readFileSync(new URL('../../../supabase/functions/cleanup-photos/
 
 writeFileSync(
   join(folder, 'index.ts'),
-  source.replace("'@supabase/server'", JSON.stringify(pathToFileURL(standIn).href)),
+  source
+    .replace("'@supabase/server'", JSON.stringify(pathToFileURL(standIn).href))
+    .replace("import '@supabase/supabase-js';\n", ''),
 );
 
 const cleanup = (await import(pathToFileURL(join(folder, 'index.ts')).href)).default;
