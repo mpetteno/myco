@@ -112,7 +112,7 @@ test('a saved composter is said, selected and has the focus', async () => {
   assert.equal(canvasProps('garden').selection.selectedId, added.id);
 });
 
-test('the saved line and its selection do not come back with the garden', { todo: 'red: both do' }, async () => {
+test('the saved line and its selection do not come back with the garden', async () => {
   await editBin();
   await change(document.getElementById('composter-side'), '60');
   await click('Save composter');
@@ -125,7 +125,7 @@ test('the saved line and its selection do not come back with the garden', { todo
   assert.equal(canvasProps('garden').selection.selectedId, null);
 });
 
-test('a composter whose answer was lost is saved by pressing again', { todo: 'red: refused' }, async () => {
+test('a composter whose answer was lost is saved by pressing again', async () => {
   await open();
   await switchPage('actualState');
   await click('Add composter');

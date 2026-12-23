@@ -8,7 +8,12 @@
 
 import type { ComponentProps, Dispatch } from 'react';
 
-import { composterBounds, composterMovePosition, saveComposterInLayout } from '@/domain/layout/composter';
+import {
+  composterBounds,
+  composterMovePosition,
+  sameComposterDetails,
+  saveComposterInLayout,
+} from '@/domain/layout/composter';
 import type { PointCm } from '@/domain/layout/geometry';
 import type { NoteTarget } from '@/domain/notes/notes';
 import type { ActualStateNavigation, ActualStateShown } from '@/features/actual-state/types/actualStatePage';
@@ -181,11 +186,15 @@ function composterCommands(shown: ActualStateShown, send: Send, leavePanel: Leav
       const layout = scene ?? { ...props.screen.garden, beds: [] };
       const result = saveComposterInLayout(layout, details, { id, editing: !!editingComposter });
       if (result.error !== undefined) return invalidError(result.error);
+      // A composter added by a save whose answer was lost is in the layout by now, though its form still adds it.
+      const previous = scene?.composters?.find((composter) => composter.id === id);
+      if (previous && sameComposterDetails(previous, details)) {
+        send({ type: 'shownStateChanged', directComposterId: composters.directId, savedComposterId: id });
+        return null;
+      }
       return saveComposters(
         result.composters,
-        editingComposter
-          ? { kind: 'edited', composter: details, previous: editingComposter }
-          : { kind: 'added', composter: details },
+        previous ? { kind: 'edited', composter: details, previous } : { kind: 'added', composter: details },
         { savedId: id },
       );
     },

@@ -187,6 +187,7 @@ export function PhotoField({ path, value, onChange, onBlocked, name, disabled, r
 
 // Why a file cannot be the photo, as far as its kind and size tell; whether it opens shows when it is drawn.
 function refusalOf(file: File): TranslationKey | null {
-  if (!file.type.startsWith('image/') || file.size === 0) return 'photo.notPhoto';
+  // Some systems do not name the kind of a photo, such as a HEIC one: drawing it tells.
+  if ((file.type && !file.type.startsWith('image/')) || file.size === 0) return 'photo.notPhoto';
   return file.size > MAX_ORIGINAL_BYTES ? 'photo.tooLarge' : null;
 }

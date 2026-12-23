@@ -32,7 +32,7 @@ export function ComposterFill(props: FillOptions) {
       {error && <ErrorText role="alert">{error}</ErrorText>}
       {(conflict || (!page && error)) && (
         <Button type="button" variant="secondary" disabled={loading || disabled} onClick={() => void fill.load()}>
-          {t('common.retry')}
+          {t(conflict ? 'composter.reload' : 'common.retry')}
         </Button>
       )}
       {page && <FillHistory fill={fill} page={page} formatLevel={formatLevel} />}

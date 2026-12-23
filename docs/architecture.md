@@ -496,7 +496,7 @@ without the person knowing.
   day shown, the latest first (`composterReadingsQuery` in
   `features/composters/api/queries.ts`, read with `useComposterReadings`).
   **Load older readings** reads the next page. After a conflict, or a first
-  read that failed, the fill section offers **Refresh calendar**: it reads
+  read that failed, the fill section offers **Reload**, or **Try again**: it reads
   the garden first after a conflict, then the latest page again, and drops
   the older ones shown. A saved reading is put first in the copy, once,
   even when the store has read it meanwhile. A save that failed marks the

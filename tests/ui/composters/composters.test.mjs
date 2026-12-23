@@ -588,17 +588,13 @@ test('the coverage of a composter is said once the typing stops, in one line', a
   assert.deepEqual(said(), ['Compost needed for all beds: 20 L (2.7 kg). Remaining compost: 80 L (11 kg).']);
 });
 
-test(
-  'the coverage is said when the size is typed too, through sizes that are not valid yet',
-  { todo: 'red: nothing is said' },
-  async (t) => {
-    await open({ records: [record('current', day(), { ...garden, composters: [{ ...typedForm, sideCm: 50 }] })] });
-    await act(async () => canvasProps('garden').selection.onSelect('bin', { openDetails: true }));
-    await click('Edit composter');
-    t.mock.timers.enable({ apis: ['setTimeout'] });
-    for (const typed of ['', '1', '100']) await change(document.getElementById('composter-side'), typed);
-    await act(async () => t.mock.timers.tick(1500));
-    t.mock.timers.reset();
-    assert.match(said().join(), /^Compost needed for all beds: .+ Remaining compost: 770 L/);
-  },
-);
+test('the coverage is said when the size is typed too, through sizes that are not valid yet', async (t) => {
+  await open({ records: [record('current', day(), { ...garden, composters: [{ ...typedForm, sideCm: 50 }] })] });
+  await act(async () => canvasProps('garden').selection.onSelect('bin', { openDetails: true }));
+  await click('Edit composter');
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  for (const typed of ['', '1', '100']) await change(document.getElementById('composter-side'), typed);
+  await act(async () => t.mock.timers.tick(1500));
+  t.mock.timers.reset();
+  assert.match(said().join(), /^Compost needed for all beds: .+ Remaining compost: 770 L/);
+});

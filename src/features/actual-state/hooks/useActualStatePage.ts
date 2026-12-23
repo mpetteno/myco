@@ -52,13 +52,16 @@ export function useActualStatePage(props: ActualStateProps): ActualStatePageStat
     seedbedEvents: seedbed.events,
     today,
   });
+  // A composter just saved is said with the record it was saved in, not each time that record is shown again.
+  const recorded = shownState.kind === 'recorded' ? shownState : undefined;
+  const newRecord = useChanged([recorded?.record.id]);
   // The record key has no date, and a refresh builds a new shown state for the same record: the
   // panels start afresh on what is shown, not on the object.
   if (useChanged([focus.key, shownState.kind, shownState.date, screen.view, composters.directId]))
     send({
       type: 'shownStateChanged',
       directComposterId: composters.directId,
-      savedComposterId: shownState.kind === 'recorded' ? shownState.savedComposterId : undefined,
+      savedComposterId: newRecord ? recorded?.savedComposterId : undefined,
     });
   if (useChanged([focus.bedKey])) send({ type: 'bedChanged' });
   const showingSeedbed = screen.view === 'seedbed';
