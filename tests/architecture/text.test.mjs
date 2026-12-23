@@ -1,8 +1,8 @@
 /*
- * Words a person reads live in the message catalogs (src/shared/i18n/messages)
+ * Words a person reads live in the message files (src/shared/i18n/messages)
  * and in the guide's content files. This test reads src and names text written
  * anywhere else: a sentence in a string, a text attribute with literal words, or
- * words between tags. See docs/localization.md, "Text stays in the catalogs".
+ * words between tags. See docs/localization.md, "Text stays in the message files".
  */
 
 import assert from 'node:assert/strict';
@@ -61,7 +61,7 @@ function markupWords(line) {
   return found.filter((text) => !untranslated.has(text));
 }
 
-/** Text for a person that is written outside the catalogs, as `path:line text`. */
+/** Text for a person that is written outside the message files, as `path:line text`. */
 export function strayText(files = sources(join(root, 'src')), read = (path) => readFileSync(join(root, path), 'utf8')) {
   return files
     .filter((path) => !catalogs.test(path))
@@ -75,7 +75,7 @@ export function strayText(files = sources(join(root, 'src')), read = (path) => r
     });
 }
 
-test('text for a person is written only in the message catalogs and the guide', () => {
+test('text for a person is written only in the message files and the guide', () => {
   assert.deepEqual(
     strayText(),
     [],

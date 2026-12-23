@@ -27,7 +27,7 @@ export function ComponentPicker({
         <option key={entry.id} value={entry.id}>
           {t(pattern.kind === 'in-row' ? 'suggestions.sequenceEntry' : 'suggestions.rowEntry', {
             number: index + 1,
-            plant: display.crop(entry.crop) || '—',
+            crop: display.crop(entry.crop) || '—',
           })}
         </option>
       ))}

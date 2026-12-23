@@ -8,7 +8,7 @@ export const greenManureMessages = {
   'greenManure.sow': 'Sow green manure',
   'greenManure.cut': 'Cut green manure for mulch',
   'greenManure.seedWeight': '{mixture} · {weight} total',
-  'greenManure.component': '{plant} · {weight}',
+  'greenManure.component': '{crop} · {weight}',
   'greenManure.sowHelp.autumn': 'Sow September–November. Choose a date when this area is free.',
   'greenManure.sowHelp.spring': 'Sow March–May when the soil is workable. Choose a date when this area is free.',
   'greenManure.manualSowing':
@@ -44,7 +44,7 @@ export const italianGreenManureMessages: Record<keyof typeof greenManureMessages
   'greenManure.sow': 'Semina del sovescio',
   'greenManure.cut': 'Sfalcio del sovescio per pacciamatura',
   'greenManure.seedWeight': '{mixture} · {weight} in totale',
-  'greenManure.component': '{plant} · {weight}',
+  'greenManure.component': '{crop} · {weight}',
   'greenManure.sowHelp.autumn': 'Semina da settembre a novembre. Scegli una data in cui l’area è libera.',
   'greenManure.sowHelp.spring':
     'Semina da marzo a maggio quando il terreno è lavorabile. Scegli una data in cui l’area è libera.',

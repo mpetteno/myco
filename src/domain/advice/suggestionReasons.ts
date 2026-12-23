@@ -173,7 +173,7 @@ function seasonReasons(
   const reasons = active.map((entry): SuggestionReason => ({
     code: 'suggestions.inSeason',
     crop,
-    values: { plant: cropLabel(crop), activity: entry.activity, method: entry.planting_method, notes: entry.notes },
+    values: { crop: cropLabel(crop), activity: entry.activity, method: entry.planting_method, notes: entry.notes },
     sourceIds: [entry.id],
   }));
   // The season is 'now' exactly when an entry is active.
@@ -181,7 +181,7 @@ function seasonReasons(
     reasons.push({
       code: seasonCodes[season],
       crop,
-      values: { plant: cropLabel(crop) },
+      values: { crop: cropLabel(crop) },
       sourceIds: entries.map((entry) => entry.id),
       caution: season === 'outside' || season === 'unavailable',
     });
@@ -218,7 +218,7 @@ function rotationIntervalReasons(
     observations.add(observation);
     reasons.push({
       code: 'suggestions.rotationInterval',
-      values: { years, plant: cropLabel(observation.crop), date: observation.endedAt ?? observation.lastDate },
+      values: { years, crop: cropLabel(observation.crop), date: observation.endedAt ?? observation.lastDate },
       caution: true,
       sourceIds: [observation.recordId],
     });
@@ -239,7 +239,7 @@ function rotationRuleReason(
       code: 'suggestions.rotationFamily',
       family: crop,
       crop: observation.crop,
-      values: { plant: cropLabel(observation.crop), family: crop.familyName || observation.crop.familyName },
+      values: { crop: cropLabel(observation.crop), family: crop.familyName || observation.crop.familyName },
       caution: true,
       sourceIds: [observation.recordId],
     };
@@ -249,7 +249,7 @@ function rotationRuleReason(
     code: result.relationship === 'avoid_after' ? 'suggestions.rotationAvoid' : 'suggestions.rotationGood',
     crop: observation.crop,
     values: {
-      plant: cropLabel(observation.crop),
+      crop: cropLabel(observation.crop),
       notes: result.rules
         .map((rule) => rule.notes)
         .filter(Boolean)
@@ -273,7 +273,7 @@ function companionReasons(
         code: result.relationship === 'caution' ? 'suggestions.companionCaution' : 'suggestions.companionGood',
         crop: other,
         values: {
-          plant: cropLabel(other),
+          crop: cropLabel(other),
           notes: result.rules
             .map((rule) => rule.notes)
             .filter(Boolean)

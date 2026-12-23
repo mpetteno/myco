@@ -40,7 +40,7 @@ export function useAdviceText(): AdviceText {
     },
     reason: (reason: SuggestionReason) => {
       const values = { ...reason.values };
-      if (reason.crop) values.plant = display.crop(reason.crop);
+      if (reason.crop) values.crop = display.crop(reason.crop);
       if (reason.family)
         values.family = display.field(
           'plant_families',

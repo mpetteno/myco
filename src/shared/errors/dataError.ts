@@ -4,7 +4,7 @@
  * has a name for it, and carries the key of its message with the values that word it. Its own
  * text is English, for logs. toDataError makes one from whatever the Supabase client reported,
  * with the caller's own words for a code or a kind; errorText gives the text a person reads.
- * See docs/localization.md, "Text stays in the catalogs".
+ * See docs/localization.md, "Text stays in the message files".
  */
 
 import { english, messageText } from '@/shared/i18n/i18n';

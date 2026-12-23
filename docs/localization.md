@@ -4,10 +4,10 @@
 
 The interface ships in English and Italian. Italian covers sign-in, account
 settings, garden selection, editors, catalogue, advice, the activities calendar and
-recorded history. The message catalogue is tested for key and placeholder parity.
+recorded history. The two languages are tested for the same keys and placeholders.
 The planting, pattern, clearance, split and bed-resize checks refuse with a
 message the screen words in the active language, the message it holds too (see
-"Text stays in the catalogs").
+"Text stays in the message files").
 
 The root `I18nProvider` uses the browser language before sign-in. Authenticated
 users choose **Menu → Account → Interface language**: **English**, **Italiano** or
@@ -146,23 +146,19 @@ canonical snapshots.
 
 Buttons, labels and other fixed application text belong in `src/shared/i18n/`:
 
-- `en.ts`: typed fallback catalogue and shared message groups.
-- `i18n.ts`: registration, fallback and named interpolation.
+- `messages/`: one file for each namespace of keys, English and Italian side
+  by side. `'record.delete'` is in `recordMessages.ts`. A key takes the
+  namespace of the place that shows it; `common.` holds the few words every
+  area shares (Cancel, Try again, Loading), `leave.` the unsaved-changes prompt,
+  `menu.` the app menu, `filters.` the filter sheet and `photo.` the photo
+  field. The Italian table is typed by the English one, so a key missing from
+  either does not compile.
+- `en.ts` and `it.ts`: every message of a language, spread from those files.
+  The keys of `en.ts` are the type of a message key.
+- `i18n.ts`: the message tables, the fallback to English and named
+  interpolation.
 - `I18nProvider.tsx`: React context and locale resolution.
 - `userLanguage.ts`: the interface languages an account can choose.
-- `messages/`: every message file, each pairing English with Italian.
-
-The message files, all in `src/shared/i18n/messages/`:
-
-- `uiMessages.ts`: account, garden selection, calendars and history.
-- `taskWorkMessages.ts`: generated recap and checklist templates.
-- `editorMessages.ts`: editor controls.
-- `timelineMessages.ts` and `gardenWorkspaceMessages.ts`: Actual state, named Drafts, shared calendar, completion/correction forms and checklist controls.
-- `plantingValidationMessages.ts`: planting validation feedback.
-- `catalogueMessages.ts`: translation-editor/common catalogue controls and Italian catalogue labels.
-- `referenceMessages.ts`: English labels and options of the reference catalogue.
-- `languageMessages.ts`: Account preference and field-dialog messages.
-- One file for each other area, named after it: `seedbedMessages.ts`, `noteMessages.ts`, `mulchMessages.ts` and so on.
 
 `features/account/components/UserLanguageProvider.tsx` holds the signed-in account's
 preference, saves it and falls back to the browser language.
@@ -175,7 +171,7 @@ message, never text; code that writes text kept in a record, such as a copy's
 name or an activity's generated work, takes a translator, English by default for
 callers outside the interface.
 
-### Text stays in the catalogs
+### Text stays in the message files
 
 No sentence, label or option name is written in code outside the message files
 and the guide's content. Code passes a message key and the screen translates it:
@@ -239,9 +235,10 @@ compile. The reference catalogue's sets are in
 `domain/catalogue/referenceOptions.ts`; a set used by one area only may sit in
 that area's folder.
 
-`tests/architecture/messages.test.mjs` keeps the catalogs in step with the
-code: every message exists in both languages, is defined once in each, is named
-by some code, and no key is built from a template.
+`tests/architecture/messages.test.mjs` keeps the message files in step with the
+code: every message exists in both languages, is defined once in each, in the
+file of its namespace, is named by some code, and no key is built from a
+template.
 `tests/architecture/value-sets.test.mjs` refuses the two other ways of writing a
 set, an `enum` and a class of static members.
 

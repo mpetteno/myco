@@ -391,7 +391,7 @@ test('a layout proposal lists one work item for each change, and its recap gives
     workItems.map((item) => item.text),
     ['work.layoutAdd', 'work.layoutClear'],
   );
-  assert.equal(workRecap, 'timeline.layoutAdd\ntimeline.layoutClear');
+  assert.equal(workRecap, 'work.layoutAdd\nwork.layoutClear');
   const plain = draftActivityFromProposal({ type: 'layout', bedId: '' }, { automatic: true }, context, language);
   assert.deepEqual(
     plain.workItems.map((item) => item.text),

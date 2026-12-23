@@ -184,7 +184,7 @@ function scopeNotices(input: SuggestionInput, scope: SuggestionScope): AdviceNot
       code: mixed ? 'suggestions.componentHistoryEvidence' : 'suggestions.historyEvidence',
       crop: observation.crop,
       values: {
-        plant: cropLabel(observation.crop),
+        crop: cropLabel(observation.crop),
         date: observation.lastDate,
         percent: Math.round((overlapCm2 / targetSurface) * FULL_PERCENT),
       },
@@ -194,7 +194,7 @@ function scopeNotices(input: SuggestionInput, scope: SuggestionScope): AdviceNot
       rotation.push({
         code: 'suggestions.ongoing',
         crop: observation.crop,
-        values: { plant: cropLabel(observation.crop) },
+        values: { crop: cropLabel(observation.crop) },
         sourceIds: [observation.recordId],
       });
   }

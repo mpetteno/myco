@@ -32,7 +32,7 @@ export function ActivityReadiness({
       {shortages.map(({ crop, available, needed }) => (
         <li key={cropSelectionKey(crop)} className={warningText}>
           {t('planning.seedbedShortage', {
-            plant: display.crop(crop),
+            crop: display.crop(crop),
             available: available.toLocaleString(locale),
             needed: needed.toLocaleString(locale),
           })}

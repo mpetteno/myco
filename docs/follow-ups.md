@@ -1310,6 +1310,8 @@ Every place the review found that breaks a rule of the State part of `docs/code-
 
 ## Stage 7. Names
 
+Done in ten parts, 22 and 23 December 2026.
+
 ### Part 7a, done: the names in saved data, one word on screen
 
 - **Four names in saved data, renamed in the baseline files.** A mixed row pattern holds `components` (was `entries`), a planned sowing or transplant `seedbedLines` (`seedbed_lines`, was `seedbed_plan`), a saved planner row `sowingLines`, and a companion or rotation rule names a `crop` (was `plant`).
@@ -1381,19 +1383,13 @@ Every place the review found that breaks a rule of the State part of `docs/code-
 - **Abbreviations:** `t` for the translator, `a` and `b` in a sort and `e` in a handler on one line; the code style says so. The other single letters have names.
 - **Already done before this part:** `WorkData`, `referenceAttempt`, the `setData` functions, the second `transplantDays.ts` and most of the "scene", "row" and "metadata" names.
 
-### What is left
+### Part 7j, done: the messages
 
-The messages: when this stage is done, each message key sits in the namespace of the place that shows it, and each subject has one file with both languages.
-
-- **"Catalogue" is the plant catalogue and the tables of messages.** Where: `src/shared/i18n/i18n.ts:44`. Action: `Catalogues`/`catalogues` → `MessageTables`/`messageTables`. The photo of a note still has message keys that say image (`notes.imageFailed`): photo. Size: S.
-
-### Message files and keys
-
-- **Italian messages are not always beside their English.** `src/shared/i18n/en.ts` holds 136 messages of its own, whose Italian is spread over `catalogueMessages.ts`, `editorMessages.ts` and `uiMessages.ts`. `referenceMessages.ts` has no Italian table. Four Italian tables accept keys their English lacks: `italianUiMessages` and `italianAdviceReferenceMessages` are untyped, and `italianEditorMessages` and `italianCatalogueMessages` use `Record<keyof X, string> & Record<string, string>`, which lets any key through because they also hold `en.ts`'s Italian. Only `tests/architecture/messages.test.mjs` checks them. Where: `src/shared/i18n/messages/editorMessages.ts:691`, `src/shared/i18n/messages/catalogueMessages.ts:398`, `src/shared/i18n/messages/uiMessages.ts:166`, `src/shared/i18n/messages/suggestionMessages.ts:144`, `src/shared/i18n/i18n.ts:34`. Action: move `en.ts`'s messages into their subject files, one file per subject with both languages; then type each Italian table by its English keys. This also makes true what `docs/localization.md:148` claims for `referenceMessages.ts`. Size: M.
-
-- **Error tables are named like message files, and two namespaces are named for old ideas.** There are 16 error tables in 15 files; five carry the exact name of an export or file in `src/shared/i18n/messages`. Plant-catalogue errors live under `translation.*`, and mulch reuses one. `phase.*` (8 keys) names preparation rates and steps; `timeline.*` (182 keys, 103 src files) names activities and records. Where: `src/features/records/api/recordingRepository.ts:28`, `src/features/notes/api/noteRepository.ts:38`, `src/features/catalogue/mulch-materials/api/mulchCatalogueErrors.ts:10`, `src/features/catalogue/localization/api/translationRepository.ts:21`, `src/shared/i18n/messages/catalogueMessages.ts:7` (English exported as `translationMessages`), `src/features/catalogue/api/catalogueErrors.ts:14`, `src/shared/i18n/messages/productMessages.ts:36`. Action: name every error table `<x>ErrorMessages`. Export the English catalogue messages as `catalogueMessages`. Move the plant-catalogue error keys (`translation.error*`) to `catalogue.*`. Rename `phase.*` to `preparation.*` now (6 files). Rename `timeline.*` area by area, in the same change as that area's activity and record renames. Size: S, then M spread over the areas. (Default: the review's recommendation.)
-
-- **App-wide controls use keys of the catalogue, language, editor and phone namespaces.** Editing a `catalogue.` or `translation.` text silently changes the shell. Where: `src/features/gardens/components/GardensPicker.tsx:112` (`catalogue.backToGardens`), `src/app/App.tsx:33` (the app-wide Retry is `translation.retry`, 12 callers, among them `src/features/garden-workspace/components/phone/PhoneRetry.tsx:20`), `src/shared/i18n/messages/catalogueMessages.ts:8` (the leave prompt), `src/features/account/components/PasswordChangeScreen.tsx:80` (`language.signOut`), `src/shared/ui/Sheet.tsx:106` (`editor.close` for every sheet); also `workspace.mulchOrder` in the layout editor (`src/features/layout-editor/mulch/components/MulchEstimateSummary.tsx:62`), `timeline.type` in the catalogue, and `timeline.sowingRemovalRefreshFailed` after any plan save (`src/features/planning/hooks/useDraftRefresh.ts:66`). Action: move these keys to `common.` (retry, close, back), `leave.` (the prompt) and `account.` (sign out, account, help title), each in one file with both languages; `workspace.mulchOrder` → `mulch.layerOrder`; `timeline.sowingRemovalRefreshFailed` → `timeline.planRefreshFailed`. Size: M.
+- **A file for each namespace, with both languages.** `en.ts` and `it.ts` only put them together, and the Italian table of a file is typed by its English one, so a message missing in either does not compile. `messages.test.mjs` refuses a key in another namespace's file.
+- **A key says where it is shown.** 395 keys moved: all of `timeline.`, `validation.`, `history.`, `language.` and `keyboard.`, and those of `translation.`, `workspace.`, `editor.` and `notes.` shown elsewhere. They are in `activity.`, `record.`, `draft.`, `planning.`, `calendar.`, `work.`, `gardens.`, `catalogue.`, `canvas.`, `photo.`, `account.`, `menu.`, `leave.`, `filters.` and `common.`. No text changed.
+- **`MessageTables`,** no longer `Catalogues`: a catalogue is the plant catalogue.
+- **`{crop}`** in the messages that name a crop, no longer `{plant}`.
+- **Already done before this part:** `phase.*`, `calendar.adoptTasks`, and the error tables, which are all `…Texts` of the type `ErrorTexts` in `…Errors.ts` files, so none is taken for a message file.
 
 ## Stage 8. Interface
 

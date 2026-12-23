@@ -592,9 +592,9 @@ Beside these:
 ## Values
 
 - **Text.** No sentence, label or option name is written outside the message
-  catalogs and the guide's content; logic passes a message key and the screen
+  files and the guide's content; logic passes a message key and the screen
   translates it. See
-  [Text stays in the catalogs](localization.md#text-stays-in-the-catalogs).
+  [Text stays in the message files](localization.md#text-stays-in-the-message-files).
   [`text.test.mjs`, `messages.test.mjs`]
 - **Sets of values.** A set is defined once, as an `as const` list with its
   type derived from the list, and a table gives each value its message. The

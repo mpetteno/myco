@@ -49,7 +49,7 @@ export function GreenManureSowing({
         {area.mixture.components.map(({ crop }, index) => (
           <li key={cropSelectionKey(crop)}>
             {t('greenManure.component', {
-              plant: display.crop(crop),
+              crop: display.crop(crop),
               weight: formatGrams(components[index].grams, locale, 2),
             })}
           </li>

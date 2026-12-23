@@ -255,7 +255,7 @@ test('companion advice uses the last recorded broadcast neighbors and excludes t
     assert.deepEqual(
       after.candidates[0].reasons
         .filter((reason) => reason.code === 'suggestions.companionCaution')
-        .map((reason) => reason.values.plant),
+        .map((reason) => reason.values.crop),
       ['other'],
     );
 
@@ -370,7 +370,7 @@ test('automatic family advice uses recorded ground evidence, works without refer
     assert.equal(reasons.length, 1);
     assert.equal(reasons[0].caution, true);
     assert.deepEqual(reasons[0].sourceIds, ['1']);
-    assert.equal(reasons[0].values.plant, 'old');
+    assert.equal(reasons[0].values.crop, 'old');
     assert.equal(reasons[0].values.family, 'family');
   }
   assert.deepEqual(history, before);
@@ -578,7 +578,7 @@ test('rotation advice and evidence percentages use only the ground of the select
     );
     assert.equal(evidence.length, 1);
     assert.equal(evidence[0].values.percent, 100);
-    assert.equal(evidence[0].values.plant, 'inside');
+    assert.equal(evidence[0].values.crop, 'inside');
   }
 });
 
