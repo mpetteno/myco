@@ -21,6 +21,7 @@ import {
   open,
   root,
   showCatalogueSection,
+  statusText,
 } from '../../support/ui/catalogue.mjs';
 
 // The catalogue page in the language `locale`, as the app shows it after a switch.
@@ -68,7 +69,6 @@ test('after a crop saved while the catalogue cannot be read again, Refresh saved
   data.afterCropSave = (draft) => {
     const crop = data.catalogue.crops[0];
     crop.name = draft.details.name;
-    crop.version++;
     data.referenceLoadError = data.writes.length === 1;
   };
   await editCrop(data);
@@ -223,4 +223,110 @@ test('a calendar activity removed and saved while the catalogue cannot be read a
   await click('Save');
   assert.match(alertText(), /could not be read again/);
   assert.doesNotMatch(document.body.textContent, /Will be removed when you save/);
+});
+
+test(
+  "a crop save whose answer was lost, pressed again, is the person's own save",
+  { todo: 'red: refused as changed by someone else' },
+  async () => {
+    const data = fixture();
+    await editCrop(data);
+    data.losing('saveCrop');
+    await change('details-name', 'Sugar melon');
+    await click('Save');
+    assert.match(alertText(), /connection/i);
+    await click('Save');
+    assert.equal(alertText(), '');
+    assert.match(statusText(), /All changes saved/);
+    assert.equal(data.writes.length, 1, 'the crop is written once');
+  },
+);
+
+test(
+  'what changed after a lost answer is saved over what the first press wrote',
+  { todo: 'red: refused as changed by someone else' },
+  async () => {
+    const data = fixture();
+    await editCultivar(data);
+    data.losing('saveCrop');
+    await change('companion_rules-companion-add', 'crop:crop');
+    await click('Save');
+    assert.match(alertText(), /connection/i);
+    await change('details-name', 'Sweeter');
+    await click('Save');
+    assert.equal(alertText(), '');
+    const [first, second] = data.writes;
+    assert.equal(first.changes.length, 1);
+    assert.equal(second.version, 2, 'the version the first press wrote');
+    assert.equal(second.details.name, 'Sweeter');
+    assert.deepEqual(second.changes, [], 'the companion is not added twice');
+  },
+);
+
+test(
+  'a link added by a press whose answer was lost, then removed, is removed',
+  { todo: 'red: refused as changed by someone else' },
+  async () => {
+    const data = fixture();
+    await editCultivar(data);
+    data.losing('saveCrop');
+    await change('companion_rules-companion-add', 'crop:crop');
+    await click('Save');
+    await click('Remove Watermelon');
+    await change('details-name', 'Sweeter');
+    await click('Save');
+    assert.equal(alertText(), '');
+    const [change_] = data.writes.at(-1).changes;
+    assert.equal(change_.remove, true);
+    assert.ok(change_.id, 'the row the first press made');
+  },
+);
+
+test('a crop someone else changed is refused, after a lost answer too', async () => {
+  const data = fixture();
+  await editCrop(data);
+  data.losing('saveCrop');
+  await change('details-name', 'Mine');
+  await click('Save');
+  data.catalogue.crops[0].version++;
+  data.lastRequests = {};
+  await click('Save');
+  assert.match(alertText(), /changed/);
+  assert.equal(document.getElementById('details-name').value, 'Mine', 'what was typed stays');
+});
+
+test('Discard changes asks before it undoes the page', { todo: 'red: one tap undoes the page' }, async () => {
+  await editCrop(fixture());
+  await change('details-name', 'Changed');
+  await click('Discard changes');
+  const question = document.querySelector('dialog');
+  assert.match(question?.textContent ?? '', /Discard your changes to Watermelon\?/);
+  await click('Keep editing');
+  assert.equal(document.querySelector('dialog'), null);
+  assert.equal(document.getElementById('details-name').value, 'Changed');
+  await click('Discard changes');
+  await act(async () =>
+    [...document.querySelectorAll('dialog button')].find((item) => item.textContent === 'Discard changes').click(),
+  );
+  assert.equal(document.querySelector('dialog'), null);
+  assert.equal(document.getElementById('details-name').value, 'Watermelon');
+});
+
+test(
+  'the buttons of a calendar activity say which activity and which months',
+  { todo: 'red: every one says Undo or Remove' },
+  async () => {
+    await editCrop(fixture());
+    assert.ok(button('Remove Apr–Jun'), 'the months of a range');
+    await click('Remove Activity 1');
+    assert.match(document.body.textContent, /Activity 1 will be removed when you save\./);
+    await click('Undo removing Activity 1');
+    assert.ok(button('Remove Activity 1'));
+  },
+);
+
+test('every note of a crop is written on several lines', { todo: 'red: a planting depth has one' }, async () => {
+  await editCrop(fixture());
+  for (const id of ['details-notes', 'depth-seed-notes'])
+    assert.equal(document.getElementById(id).tagName, 'TEXTAREA', id);
 });

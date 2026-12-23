@@ -144,7 +144,6 @@ test('crop saves preserve the mounted form, scroll and current revisions across 
   data.afterCropSave = (draft) => {
     const crop = data.catalogue.crops[0];
     crop.name = draft.details.name;
-    crop.version++;
   };
   await open(CataloguePage, { onBack() {} }, data);
   await showCatalogueSection('plants');

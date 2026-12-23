@@ -793,3 +793,119 @@ test('administrator revocation immediately blocks guidance RPCs without blocking
   await rejectsWith(db.query('insert into public.plant_depths(crop_id,depth_cm) values($1,1)', [crop]), '42501');
   assert.equal((await db.query('select id from public.crops')).rows.length, 2);
 });
+
+// Saves the crop `crop` or its `cultivar` with `changes` under a request id.
+async function saveCrop({ entry, changes = [], request, name, versions }) {
+  const table = entry ? 'plant_cultivars' : 'crops';
+  const row = (await db.query(`select * from public.${table} where id=$1`, [entry ?? crop])).rows[0];
+  const parent = (await db.query('select version from public.crops where id=$1', [crop])).rows[0];
+  const keys = ['name', 'notes', 'plant_spacing_cm', 'row_spacing_cm', 'border_distance_cm', 'living_mulch_enabled'];
+  if (!entry) keys.push('family_id', 'scientific_name');
+  const details = { ...Object.fromEntries(keys.map((key) => [key, row[key]])), ...(name ? { name } : {}) };
+  const answer = await db.query('select public.save_crop($1,$2,$3,$4,$5,$6,null,false,$7) answer', [
+    crop,
+    entry ?? null,
+    versions?.version ?? row.version,
+    versions?.cropVersion ?? parent.version,
+    details,
+    JSON.stringify(changes),
+    request,
+  ]);
+  return answer.rows[0].answer;
+}
+
+const depthChange = (values = {}) => ({
+  table: 'plant_depths',
+  id: null,
+  version: null,
+  remove: false,
+  windows: [],
+  details: { crop_id: crop, cultivar_id: cultivar, planting_method: 'seed', depth_cm: 2, notes: '' },
+  ...values,
+});
+
+test(
+  'save_crop answers the versions it wrote, of the entry, its crop and each row',
+  { todo: 'red: it answers nothing' },
+  async () => {
+    await db.as(admin);
+    const calendarChange = {
+      ...depthChange(),
+      table: 'plant_calendar_entries',
+      details: {
+        crop_id: crop,
+        cultivar_id: cultivar,
+        calendar_profile_id: calendar,
+        activity: 'harvest',
+        planting_method: 'seed',
+        notes: '',
+      },
+      windows: [{ start_month: 4, end_month: 5 }],
+    };
+    const answer = await saveCrop({
+      entry: cultivar,
+      changes: [depthChange(), calendarChange],
+      request: crypto.randomUUID(),
+    });
+    const version = async (table, id) =>
+      (await db.query(`select version from public.${table} where id=$1`, [id])).rows[0]?.version;
+    assert.equal(answer.version, await version('plant_cultivars', cultivar));
+    assert.equal(answer.crop_version, await version('crops', crop));
+    const [depth, activity] = answer.rows;
+    assert.equal(depth.version, await version('plant_depths', depth.id));
+    assert.equal(activity.version, await version('plant_calendar_entries', activity.id));
+
+    const next = await saveCrop({
+      entry: cultivar,
+      changes: [
+        depthChange({ id: depth.id, version: depth.version, remove: true }),
+        { ...calendarChange, id: activity.id, version: activity.version },
+      ],
+      request: crypto.randomUUID(),
+    });
+    assert.equal(next.rows[0], null, 'a row removed has no version');
+    assert.deepEqual(next.rows[1], {
+      id: activity.id,
+      version: await version('plant_calendar_entries', activity.id),
+    });
+  },
+);
+
+test(
+  'a crop save sent again under its request id writes nothing and answers the same',
+  { todo: 'red: it takes no request id' },
+  async () => {
+    await db.as(admin);
+    const request = crypto.randomUUID();
+    const versions = { version: 1, cropVersion: 1 };
+    const current = (await db.query('select version from public.crops where id=$1', [crop])).rows[0].version;
+    versions.cropVersion = current;
+    versions.version = (
+      await db.query('select version from public.plant_cultivars where id=$1', [cultivar])
+    ).rows[0].version;
+    const press = { entry: cultivar, changes: [depthChange()], request, name: 'Sweeter', versions };
+    const first = await saveCrop(press);
+    assert.deepEqual(await saveCrop(press), first);
+    const depths = await db.query('select id from public.plant_depths where cultivar_id=$1', [cultivar]);
+    assert.equal(depths.rows.length, 1);
+    const after = await db.query('select version from public.plant_cultivars where id=$1', [cultivar]);
+    assert.equal(after.rows[0].version, first.version);
+
+    await rejectsWith(saveCrop({ ...press, name: 'Other words' }), '22023');
+    await rejectsWith(saveCrop({ ...press, request: crypto.randomUUID() }), '40001');
+  },
+);
+
+test(
+  "another administrator's request id is not answered with someone's save",
+  { todo: 'red: it takes no request id' },
+  async () => {
+    await db.query('reset role');
+    await db.query('insert into public.catalogue_administrators(user_id) values($1)', [reader]);
+    await db.as(admin);
+    const request = crypto.randomUUID();
+    await saveCrop({ request, name: 'Mine' });
+    await db.as(reader);
+    await rejectsWith(saveCrop({ request, name: 'Mine' }), '22023');
+  },
+);

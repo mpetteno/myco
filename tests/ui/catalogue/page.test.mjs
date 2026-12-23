@@ -810,3 +810,99 @@ test('a family saved on its detail page while the catalogue cannot be read again
     'the second save names the version the first one made',
   );
 });
+
+test("a mixture's page is titled with its name", { todo: 'red: titled Edit seed mixture' }, async () => {
+  await open(CataloguePage, { onBack() {} });
+  await showCatalogueSection('seed_mixtures');
+  await click('Edit Cover mix');
+  const title = () => [...document.querySelectorAll('h3')].find((item) => !item.closest('[hidden]')).textContent;
+  assert.equal(title(), 'Cover mix');
+  await click('Back to catalogue');
+  await click('Add seed mixture');
+  assert.equal(title(), 'Add seed mixture');
+});
+
+test(
+  "a calendar's code the database would refuse is explained at its field and not sent",
+  { todo: 'red: the field takes anything' },
+  async () => {
+    const data = fixture();
+    await open(SeasonalGuidance, {}, data);
+    await click('Calendar profiles');
+    await click('Add entry');
+    await change('reference-name', 'North');
+    const field = () => document.getElementById('reference-code');
+    const described = () =>
+      (field().getAttribute('aria-describedby') ?? '')
+        .split(' ')
+        .map((id) => document.getElementById(id)?.textContent)
+        .join(' ');
+    for (const wrong of ['North Italy', '1north', 'Nord', 'a'.repeat(65)]) {
+      await change('reference-code', wrong);
+      await click('Save entry');
+      assert.equal(data.writes.length, 0, wrong);
+      assert.equal(field().getAttribute('aria-invalid'), 'true', wrong);
+      assert.match(described(), /small letters, numbers, _ and -/i, wrong);
+      assert.equal(document.activeElement, field(), 'the field to correct has the focus');
+    }
+    await change('reference-code', 'north-italy_2');
+    assert.notEqual(field().getAttribute('aria-invalid'), 'true', 'a code put right is not refused any more');
+    await click('Save entry');
+    assert.equal(data.writes.at(-1).details.code, 'north-italy_2');
+  },
+);
+
+test(
+  "the region's own calendar chosen again is still the region's",
+  { todo: 'red: called a reference calendar' },
+  async () => {
+    const data = fixture();
+    data.references.calendar_profiles.push({ id: 'other', name: 'Alps', code: 'alps', notes: '', version: 1 });
+    const location = { countryCode: 'IT', regionCode: 'IT-25', displayName: 'Lombardia' };
+    await open(SeasonalGuidance, { garden: { dimensions: { widthCm: 500, lengthCm: 500 }, beds: [], location } }, data);
+    await change('growing-profile', 'other');
+    assert.match(document.body.textContent, /Reference calendar/);
+    await change('growing-profile', 'calendar');
+    assert.doesNotMatch(document.body.textContent, /Reference calendar/);
+    assert.match(document.body.textContent, /Lombardia/);
+  },
+);
+
+test(
+  'the buttons that repeat in a list say what they act on',
+  { todo: 'red: every one has the same name' },
+  async () => {
+    const data = fixture();
+    await open(CataloguePage, { onBack() {} }, data);
+    await showCatalogueSection('plant_cultivars');
+    assert.ok(button('Edit Crimson Sweet'));
+    await showCatalogueSection('mulch_categories');
+    assert.ok(button('Edit Organic'));
+    await open(SeasonalGuidance, { onPlan() {} }, fixture());
+    await change('growing-month', '4');
+    assert.ok(button('View details of Watermelon'));
+    assert.ok(button('Plan an activity for Watermelon'));
+  },
+);
+
+test(
+  'notes have several lines in every form of the catalogue',
+  { todo: 'red: one line outside the products' },
+  async () => {
+    await open(CataloguePage, { onBack() {} });
+    const forms = [
+      ['families', 'Edit Cucurbitaceae', 'catalogue-entry-notes'],
+      ['seed_mixtures', 'Edit Cover mix', 'mixture-notes'],
+      ['materials', 'Edit Straw', 'mulch-type-notes'],
+    ];
+    for (const [section, open_, notes] of forms) {
+      await showCatalogueSection(section);
+      await click(open_);
+      assert.equal(document.getElementById(notes).tagName, 'TEXTAREA', section);
+      await click('Back to catalogue');
+    }
+    await showCatalogueSection('mulch_categories');
+    await click('Add entry');
+    assert.equal(document.getElementById('reference-notes').tagName, 'TEXTAREA', 'mulch_categories');
+  },
+);

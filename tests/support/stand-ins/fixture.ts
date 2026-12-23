@@ -36,6 +36,7 @@ export type LosableRequest =
   | 'recordCompletion'
   | 'saveCatalogueEntry'
   | 'saveCorrection'
+  | 'saveCrop'
   | 'saveFillReading'
   | 'saveNote'
   | 'saveOutcome'
