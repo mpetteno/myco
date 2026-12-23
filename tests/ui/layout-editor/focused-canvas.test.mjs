@@ -298,52 +298,48 @@ test('inline focus keeps neighbours and selection, edits, resize previews and st
   assert.ok(cameraSnapshot().scale < focused.scale);
 });
 
-test(
-  'an area in focus stays whole when the drawing gets smaller, and moves only when it would be cut',
-  { todo: 'red: its ends are cut' },
-  async () => {
-    globalThis.__focusSize = { widthPx: 337, heightPx: 630 };
-    const root = createRoot(document.getElementById('root'));
-    const area = rows({ id: 'long', widthCm: 100, lengthCm: 200 });
-    const camera = cameraHandle();
-    const draw = (sizePx) => {
-      globalThis.__focusSize = sizePx;
-      return act(async () =>
-        root.render(
-          createElement(AreaPlanCanvas, {
-            bed,
-            plan: areaPlan(area),
-            selection: { selectedId: area.id, onSelect() {} },
-            handlers: {},
-            camera: { handle: camera },
-          }),
-        ),
-      );
-    };
-    // How far the area's top and bottom stand from the edges of the drawing.
-    const room = ({ heightPx }) => {
-      const { y, scale } = cameraSnapshot();
-      const top = y + area.yCm * scale;
-      return [top, heightPx - top - area.lengthCm * scale].map(Math.round);
-    };
-    const tall = { widthPx: 337, heightPx: 630 };
-    const less = { widthPx: 337, heightPx: 600 };
-    const short = { widthPx: 337, heightPx: 400 };
-    await draw(tall);
-    await act(async () => camera.focus(area.id));
-    const focused = cameraSnapshot().scale;
-    await draw(less);
-    assert.equal(cameraSnapshot().scale, focused, 'an area still whole keeps its size');
-    await draw(short);
-    assert.deepEqual(room(short), [32, 32]);
-    await draw(tall);
-    assert.equal(cameraSnapshot().scale, focused, 'the room given back gives the size back');
-    await act(async () => camera.zoomIn());
-    const zoomed = cameraSnapshot().scale;
-    await draw(short);
-    assert.equal(cameraSnapshot().scale, zoomed, 'a zoom chosen by the person stays');
-  },
-);
+test('an area in focus stays whole when the drawing gets smaller, and moves only when it would be cut', async () => {
+  globalThis.__focusSize = { widthPx: 337, heightPx: 630 };
+  const root = createRoot(document.getElementById('root'));
+  const area = rows({ id: 'long', widthCm: 100, lengthCm: 200 });
+  const camera = cameraHandle();
+  const draw = (sizePx) => {
+    globalThis.__focusSize = sizePx;
+    return act(async () =>
+      root.render(
+        createElement(AreaPlanCanvas, {
+          bed,
+          plan: areaPlan(area),
+          selection: { selectedId: area.id, onSelect() {} },
+          handlers: {},
+          camera: { handle: camera },
+        }),
+      ),
+    );
+  };
+  // How far the area's top and bottom stand from the edges of the drawing.
+  const room = ({ heightPx }) => {
+    const { y, scale } = cameraSnapshot();
+    const top = y + area.yCm * scale;
+    return [top, heightPx - top - area.lengthCm * scale].map(Math.round);
+  };
+  const tall = { widthPx: 337, heightPx: 630 };
+  const less = { widthPx: 337, heightPx: 600 };
+  const short = { widthPx: 337, heightPx: 400 };
+  await draw(tall);
+  await act(async () => camera.focus(area.id));
+  const focused = cameraSnapshot().scale;
+  await draw(less);
+  assert.equal(cameraSnapshot().scale, focused, 'an area still whole keeps its size');
+  await draw(short);
+  assert.deepEqual(room(short), [32, 32]);
+  await draw(tall);
+  assert.equal(cameraSnapshot().scale, focused, 'the room given back gives the size back');
+  await act(async () => camera.zoomIn());
+  const zoomed = cameraSnapshot().scale;
+  await draw(short);
+  assert.equal(cameraSnapshot().scale, zoomed, 'a zoom chosen by the person stays');
+});
 
 test('wheel and touch zoom and mouse pan change only the camera, including cancelling an area drag before a pinch', async () => {
   globalThis.__focusSize = { widthPx: 1000, heightPx: 600 };
