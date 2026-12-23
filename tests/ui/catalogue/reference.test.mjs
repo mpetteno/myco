@@ -164,8 +164,8 @@ test('garden creation requires a region, retains an optional city and saves with
   const created = [];
   await open(CreateFormWithSave, { onCreate: async (document) => created.push(document) }, {});
   await change('new-garden-name', 'Garden');
-  await change('new-garden-width', '100');
-  await change('new-garden-length', '100');
+  await change('new-garden-width', '1');
+  await change('new-garden-length', '1');
   await click('Create garden');
   assert.equal(created.length, 0);
   assert.match(document.body.textContent, /Choose a supported garden region/);
@@ -204,6 +204,7 @@ test('a side of a new garden is rounded on leaving its field, which says so', as
   const created = [];
   await open(CreateFormWithSave, { onCreate: async (document) => created.push(document) }, {});
   const width = () => document.getElementById('new-garden-width');
+  await change('new-garden-unit', 'cm');
   await change('new-garden-width', '83');
   assert.doesNotMatch(document.body.textContent, /rounded/);
   await leaveField('new-garden-width');
@@ -219,45 +220,41 @@ test('a side of a new garden is rounded on leaving its field, which says so', as
   assert.equal(width().value, '3', 'a side that cannot be stays for its error');
 });
 
-test(
-  'a new garden is measured in metres, and choosing another unit converts what is typed',
-  { todo: 'red: only centimetres' },
-  async () => {
-    const created = [];
-    await open(CreateFormWithSave, { onCreate: async (document) => created.push(document) }, {});
-    const width = () => document.getElementById('new-garden-width');
-    const labelOf = (id) => document.querySelector(`label[for="${id}"]`).textContent.replace(/\s+/g, ' ').trim();
-    const choices = () => [...document.getElementById('new-garden-unit').options].map((option) => option.textContent);
-    assert.match(labelOf('new-garden-width'), /^Width \(m\)/);
-    assert.match(labelOf('new-garden-length'), /^Length \(m\)/);
-    assert.equal(labelOf('new-garden-unit').startsWith('Unit'), true);
-    assert.deepEqual(choices(), ['Metres (m)', 'Centimetres (cm)']);
-    await change('new-garden-width', '12.53');
-    assert.equal(width().value, '12.53', 'the text stays as typed');
-    await leaveField('new-garden-width');
-    assert.equal(width().value, '12.55');
-    assert.match(document.body.textContent, /Width rounded to 12\.55 m\./);
-    await change('new-garden-unit', 'cm');
-    assert.equal(width().value, '1255');
-    assert.equal(document.getElementById('new-garden-length').value, '');
-    assert.match(labelOf('new-garden-width'), /^Width \(cm\)/);
-    await change('new-garden-length', '830');
-    await change('new-garden-unit', 'm');
-    assert.equal(document.getElementById('new-garden-length').value, '8.3');
-    await change('new-garden-name', 'Garden');
-    await change('garden-location-region', 'IT-25');
-    await click('Create garden');
-    assert.deepEqual(created[0].dimensions, { widthCm: 1255, lengthCm: 830 });
-  },
-);
+test('a new garden is measured in metres, and choosing another unit converts what is typed', async () => {
+  const created = [];
+  await open(CreateFormWithSave, { onCreate: async (document) => created.push(document) }, {});
+  const width = () => document.getElementById('new-garden-width');
+  const labelOf = (id) => document.querySelector(`label[for="${id}"]`).textContent.replace(/\s+/g, ' ').trim();
+  const choices = () => [...document.getElementById('new-garden-unit').options].map((option) => option.textContent);
+  assert.match(labelOf('new-garden-width'), /^Width \(m\)/);
+  assert.match(labelOf('new-garden-length'), /^Length \(m\)/);
+  assert.equal(labelOf('new-garden-unit').startsWith('Unit'), true);
+  assert.deepEqual(choices(), ['Metres (m)', 'Centimetres (cm)']);
+  await change('new-garden-width', '12.53');
+  assert.equal(width().value, '12.53', 'the text stays as typed');
+  await leaveField('new-garden-width');
+  assert.equal(width().value, '12.55');
+  assert.match(document.body.textContent, /Width rounded to 12\.55 m\./);
+  await change('new-garden-unit', 'cm');
+  assert.equal(width().value, '1255');
+  assert.equal(document.getElementById('new-garden-length').value, '');
+  assert.match(labelOf('new-garden-width'), /^Width \(cm\)/);
+  await change('new-garden-length', '830');
+  await change('new-garden-unit', 'm');
+  assert.equal(document.getElementById('new-garden-length').value, '8.3');
+  await change('new-garden-name', 'Garden');
+  await change('garden-location-region', 'IT-25');
+  await click('Create garden');
+  assert.deepEqual(created[0].dimensions, { widthCm: 1255, lengthCm: 830 });
+});
 
 test('Create garden shows each error under its field and focuses the first of them', async () => {
   const created = [];
   await open(CreateFormWithSave, { onCreate: async (document) => created.push(document) }, {});
   // A name of spaces passes the browser's own check; only the form refuses it.
   await change('new-garden-name', '   ');
-  await change('new-garden-width', '100');
-  await change('new-garden-length', '3');
+  await change('new-garden-width', '1');
+  await change('new-garden-length', '0.03');
   await click('Create garden');
   assert.equal(created.length, 0);
   const described = (id) =>
@@ -312,8 +309,8 @@ test('only the regions with a planting calendar are offered for a new garden', a
   await openCovering(['IT-21', 'IT-25'], CreateFormWithSave, { onCreate: async (document) => created.push(document) });
   assert.deepEqual(offered(), ['IT-21', 'IT-25']);
   await change('new-garden-name', 'Garden');
-  await change('new-garden-width', '100');
-  await change('new-garden-length', '100');
+  await change('new-garden-width', '1');
+  await change('new-garden-length', '1');
   await change('garden-location-region', 'IT-25');
   await click('Create garden');
   assert.equal(created[0].location.regionCode, 'IT-25');
@@ -339,8 +336,8 @@ test('a region the database refuses is named as the reason', async () => {
   );
   await open(CreateFormWithSave, { onCreate: async () => Promise.reject(refused) }, {});
   await change('new-garden-name', 'Garden');
-  await change('new-garden-width', '100');
-  await change('new-garden-length', '100');
+  await change('new-garden-width', '1');
+  await change('new-garden-length', '1');
   await change('garden-location-region', 'IT-25');
   await click('Create garden');
   assert.match(

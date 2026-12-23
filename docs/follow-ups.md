@@ -42,7 +42,6 @@ Small additions to the product, not faults.
 | Idea | What it would take | Size |
 | --- | --- | --- |
 | A list of the keyboard shortcuts, opened with "?" | The tooltips of Undo and Redo name their keys already; the rest is in Help | S |
-| Garden sizes in metres | Accept "12 m" or "12,5 m", or a switch of unit; centimetres stay what is stored | M |
 | "Today's work" in the app menu | An entry that opens today's and overdue work of the open garden, as phones have in Activities | M |
 | One search for a crop and its cultivar | One field that searches both, by family, in place of `CropCultivarFields.tsx`, of which eight pattern entries can mean 32 | L |
 | Moving with the keyboard and a trackpad | Shift and arrows to pan, + and - to zoom, Alt and arrows to move a bed by 5 cm; two fingers pan and a pinch zooms | M |

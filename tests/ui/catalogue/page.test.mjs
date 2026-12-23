@@ -633,8 +633,8 @@ test('Create pressed again after a lost answer sends the same garden id, so only
   await open(AppShell, {}, data);
   await click('Create a garden');
   await change('new-garden-name', 'Roof');
-  await change('new-garden-width', '300');
-  await change('new-garden-length', '400');
+  await change('new-garden-width', '3');
+  await change('new-garden-length', '4');
   await change('garden-location-region', 'IT-25');
   const create = () => act(async () => document.getElementById('new-garden-name').form.requestSubmit());
   await create();
@@ -654,8 +654,8 @@ test('Create pressed again after a lost answer and an edit first says the first 
   await open(AppShell, {}, data);
   await click('Create a garden');
   await change('new-garden-name', 'Roof');
-  await change('new-garden-width', '300');
-  await change('new-garden-length', '400');
+  await change('new-garden-width', '3');
+  await change('new-garden-length', '4');
   await change('garden-location-region', 'IT-25');
   const create = () => act(async () => document.getElementById('new-garden-name').form.requestSubmit());
   await create();

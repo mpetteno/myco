@@ -70,8 +70,8 @@ test('a new garden started after a failed Refresh says only what fails in its fo
   assert.deepEqual(lines(), [connection]);
   await click('Create another garden');
   await change(document.getElementById('new-garden-name'), 'Roof');
-  await change(document.getElementById('new-garden-width'), '300');
-  await change(document.getElementById('new-garden-length'), '400');
+  await change(document.getElementById('new-garden-width'), '3');
+  await change(document.getElementById('new-garden-length'), '4');
   await change(document.getElementById('garden-location-region'), 'IT-25');
   // The stand-in refuses every new garden.
   await act(async () => document.getElementById('new-garden-name').form.requestSubmit());

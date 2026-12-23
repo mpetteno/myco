@@ -65,8 +65,8 @@ export async function createGarden(page, name = 'Smoke garden', { phone = false 
   await page.getByRole('button', { name: 'Create a garden' }).click();
   const form = page.getByRole('dialog', { name: 'Create garden' });
   await form.getByLabel('Garden name').fill(name);
-  await form.getByLabel('Width (cm)').fill('600');
-  await form.getByLabel('Length (cm)').fill('400');
+  await form.getByLabel('Width (m)').fill('6');
+  await form.getByLabel('Length (m)').fill('4');
   await form.getByLabel('Region').selectOption({ label: 'Lombardia' });
   await form.getByRole('button', { name: 'Create garden' }).click();
   if (phone) await expect(page.getByRole('heading', { name, level: 1 })).toBeVisible();

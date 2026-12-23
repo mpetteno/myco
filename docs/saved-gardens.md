@@ -2,7 +2,10 @@
 
 ## Garden identity and draft layouts
 
-After signing in, create a garden with a name, width and length in centimetres.
+After signing in, create a garden with a name, width and length. Its sides are typed in metres or,
+when **Unit** says so, in centimetres, and so are those of **Garden size**, which starts in metres
+for a garden of 10 m or more; choosing the other unit converts what is typed. Beds are typed in
+centimetres, and everything is kept in them.
 Choose a supported region for regional guidance. An optional city gives the
 location a display label. The new garden starts without beds. Use the garden picker to create or open
 another garden, and **Garden settings** to manage the current garden's name,

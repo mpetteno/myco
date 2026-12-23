@@ -10,7 +10,7 @@ In **Drafts**, add a rectangular bed with a name, width and length. New beds
 occupy the first free grid position scanned from the top left. Drag to move a
 bed, or enter a numeric position in its settings. The position snaps to 5 cm
 and is bounded by the garden and neighbouring beds. Guides show the gap on each
-side to the nearest bed, composter or border, and exact alignments during editing. Distances use centimetres.
+side to the nearest bed, composter or border, and exact alignments during editing.
 A side of a new bed, or of a new garden, is brought to the 5 cm step when its field
 is left, and the field says "Width rounded to 85 cm."; the settings of a bed or a
 garden say it once saved.

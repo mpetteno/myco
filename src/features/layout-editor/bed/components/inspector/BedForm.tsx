@@ -124,9 +124,7 @@ export function BedForm({ bed, onSave, showHeading = true }: BedFormProps) {
       <SideField
         id="bed-width"
         side="widthCm"
-        min={GRID_SIZE_CM}
-        step={GRID_SIZE_CM}
-        required
+        gridCm={GRID_SIZE_CM}
         value={width}
         rounded={bed ? undefined : parseDimensionCm}
         error={refusal.width ? t(dimensionProblem(width)) : undefined}
@@ -140,9 +138,7 @@ export function BedForm({ bed, onSave, showHeading = true }: BedFormProps) {
       <SideField
         id="bed-length"
         side="lengthCm"
-        min={GRID_SIZE_CM}
-        step={GRID_SIZE_CM}
-        required
+        gridCm={GRID_SIZE_CM}
         value={length}
         rounded={bed ? undefined : parseDimensionCm}
         error={refusal.length ? t(dimensionProblem(length)) : undefined}
