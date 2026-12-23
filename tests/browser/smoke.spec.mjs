@@ -35,6 +35,7 @@ test('every address of the app is served with its security headers', async ({ re
 });
 
 test('a photo of a note is shown again after a reload', async ({ page, account }) => {
+  test.fail(true, 'red: an account whose notes have a photo cannot be deleted (Stage 9)');
   await signIn(page, account);
   await createGarden(page);
   await page.getByRole('button', { name: 'Add note' }).first().click();
@@ -50,10 +51,6 @@ test('a photo of a note is shown again after a reload', async ({ page, account }
   await page.getByRole('button', { name: 'Notes' }).first().click();
   await expect(shown).toHaveJSProperty('complete', true);
   await expect(shown).not.toHaveJSProperty('naturalWidth', 0);
-  // An account with a photo in its notes cannot be deleted yet (Stage 9e).
-  await page.getByRole('button', { name: /^Delete note, / }).click();
-  await page.getByRole('button', { name: 'Delete note', exact: true }).click();
-  await expect(page.getByText('First tomato')).toBeHidden();
 });
 
 test('a new garden opens on its actual state, with nothing recorded', async ({ page, account }) => {

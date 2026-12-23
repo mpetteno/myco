@@ -1,12 +1,14 @@
 /*
- * Layout rules the app and the database each write down: the key of a crop choice and the
- * composter checks. Every case runs through both sides, which must give the same answer.
+ * Layout rules the app and the database each write down: the key of a crop choice, the fields of
+ * an area, the composter checks and the seedbed links. Every case runs through both sides, which must give the same answer.
  */
 
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 
 import { createDatabase } from '../../support/database.mjs';
+import { areaPlan, broadcast, mixture, rows, unplanted } from '../../support/fixtures/areas.mjs';
+import { snapshot } from '../../support/fixtures/planting.mjs';
 import { cleanupModules, loadModule } from '../../support/loader.mjs';
 
 const app = await loadModule('tests/database/layout-document/app-rules-modules.ts', 'layout-app-rules');
@@ -114,3 +116,54 @@ test('the app and the database accept the same seedbed links', async () => {
   }
   assert.deepEqual(disagreements, []);
 });
+
+// Each kind of area with every field it may have.
+const fullAreas = {
+  'a rows area': rows({
+    clearancesCm: { top: 15, right: 15, bottom: 15, left: 15 },
+    occupiedPlantPositions: ['0:0:0'],
+  }),
+  'a sown crop': broadcast({ purpose: 'crop', sowing: { kind: 'crop', crop: { ...snapshot } } }),
+  'a sown mixture': broadcast({ sowing: { kind: 'mixture', mixture: mixture() } }),
+  'prepared ground': unplanted({ prepared: true }),
+};
+
+const ground = { ...bed, name: 'Bed' };
+
+async function areaAnswers(area) {
+  const plan = areaPlan(area);
+  return {
+    app: app.validateAreaPlan(plan, ground) === null,
+    database: await server('valid_area_plans($1)', [{ ...ground, areaPlan: plan }]),
+  };
+}
+
+test('the app and the database accept every field an area may have', async () => {
+  for (const [what, area] of Object.entries(fullAreas))
+    assert.deepEqual(await areaAnswers(area), { app: true, database: true }, what);
+});
+
+test(
+  'the app and the database refuse a field an area does not have',
+  { todo: 'red: a field the app does not know is kept in a saved garden (Stage 9)' },
+  async () => {
+    const refused = { app: false, database: false };
+    for (const [what, area] of Object.entries(fullAreas))
+      assert.deepEqual(await areaAnswers({ ...area, colour: 'red' }), refused, what);
+    // A field of another kind of area is as unknown.
+    assert.deepEqual(await areaAnswers(rows({ prepared: true })), refused, 'rows with the mark of prepared ground');
+    assert.deepEqual(await areaAnswers(unplanted({ prepared: true, density: 5 })), refused, 'ground with a density');
+    const sowing = { kind: 'mixture', mixture: mixture(), crop: { ...snapshot } };
+    assert.deepEqual(await areaAnswers(broadcast({ sowing })), refused, 'a mixture sown with a crop');
+  },
+);
+
+test(
+  'the app and the database refuse a field a seedbed link does not have',
+  { todo: 'red: a field the app does not know is kept in a saved garden (Stage 9)' },
+  async () => {
+    const seedbed = { links: [{ ...link, colour: 'red' }], manual: [] };
+    assert.equal(app.validDraftSeedbed(seedbed), false);
+    assert.equal(await server('valid_draft_seedbed($1)', seedbed), false);
+  },
+);
