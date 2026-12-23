@@ -10,7 +10,7 @@
 import { useLayoutEffect } from 'react';
 import type { RefObject } from 'react';
 
-import { focusIfShown, isShown } from '@/shared/ui/focusIfShown';
+import { focusIfShown, isShown, nothingFocused } from '@/shared/ui/focusIfShown';
 
 import { useLatest } from './useLatest';
 
@@ -37,8 +37,6 @@ export function useFocusReturn(panel: RefObject<HTMLElement | null>, returnFocus
     };
   }, [panel, target]);
 }
-
-const nothingFocused = () => !document.activeElement || document.activeElement === document.body;
 
 // Unless something has the focus already.
 function giveFocusTo(id: string) {

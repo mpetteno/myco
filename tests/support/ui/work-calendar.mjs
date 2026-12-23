@@ -43,7 +43,7 @@ export async function until(done) {
 }
 
 export async function openCalendar() {
-  await click('App menu');
+  await click('Menu');
   await click('Calendar');
   await settle();
 }

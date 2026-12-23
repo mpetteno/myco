@@ -79,7 +79,7 @@ test('catalogue is available before creating a garden', async () => {
   assert.equal(button('Plant catalogue'), undefined);
   assert.equal(button('Mulch catalogue'), undefined);
   assert.equal(button('Catalogue'), undefined);
-  assert.ok(button('App menu'));
+  assert.ok(button('Menu'));
   await openFromMenu('Catalogue');
   assert.ok(document.querySelector('[aria-label="Catalogue groups"]'));
   await clickBack('Back to gardens');
@@ -122,8 +122,8 @@ test("a calendar's address shows the gardens once they have loaded without an op
 
 test('Help is available without a garden and its search and index find and focus topics', async () => {
   await open(AppShell, {}, withStore(null));
-  const menu = button('App menu');
-  await click('App menu');
+  const menu = button('Menu');
+  await click('Menu');
   await click('Help');
   const page = document.querySelector('[data-workspace-screen="help"]');
   const index = page.querySelector('nav');
@@ -162,7 +162,7 @@ test('opening Help keeps an unsaved catalogue form and the original navigation g
   await click('Edit');
   await change('catalogue-entry-name', 'Unsaved family');
   const field = document.getElementById('catalogue-entry-name');
-  await click('App menu');
+  await click('Menu');
   await click('Help');
   assert.equal(document.querySelector('dialog'), null);
   assert.ok(field.closest('[inert]'));

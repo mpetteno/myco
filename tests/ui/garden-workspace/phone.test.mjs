@@ -58,7 +58,7 @@ test('phone recap leads to dated work, its instructions, and the existing comple
     card.focus();
     await act(async () => card.click());
     assert.match(visible('details[open]')[0].textContent, /Water near the roots/);
-    assert.ok(button('More').closest('[data-phone-top-row]'));
+    assert.ok(button('Menu').closest('[data-phone-top-row]'));
     await click('Record done');
     await act(async () => currentForm().querySelector('input[type="checkbox"]').click());
     await submit();
@@ -251,11 +251,11 @@ test('phone recap sorts beds and keeps the desktop menu items separate from the 
     assert.ok(button('Switch to dark mode').closest('header'));
     const recapHeader = visible('header [data-phone-top-row]')[0];
     assert.ok(recapHeader.contains(button('Back to gardens')));
-    assert.ok(recapHeader.contains(button('More')));
+    assert.ok(recapHeader.contains(button('Menu')));
     assert.equal(recapHeader.parentElement.children.length, 1);
     assert.ok(button('Garden actions'));
     assert.equal(recapHeader.querySelector('h1').textContent, layout.name);
-    await click('More');
+    await click('Menu');
     assert.deepEqual(
       visible('dialog nav button').map((item) => item.textContent.trim()),
       ['Gardens', 'Catalogue', 'Calendar', 'Help', 'Account'],
@@ -288,11 +288,11 @@ test('phone recap sorts beds and keeps the desktop menu items separate from the 
   }
 });
 
-test('phone account and help share the main header and can navigate through More', async () => {
+test('phone account and help share the main header and can navigate through Menu', async () => {
   const restore = emulatePhone();
   try {
     await open();
-    await click('More');
+    await click('Menu');
     await click('Account');
     const activeDialog = () => [...document.querySelectorAll('dialog[open]')].at(-1);
     const press = async (label) => {
@@ -306,10 +306,10 @@ test('phone account and help share the main header and can navigate through More
       const row = activeDialog().querySelector('[data-phone-top-row]');
       assert.equal(row.querySelector('h2').textContent, title);
       assert.equal(row.querySelectorAll('button').length, 3);
-      assert.equal(row.querySelector('button:last-child').getAttribute('aria-label'), 'More');
+      assert.equal(row.querySelector('button:last-child').getAttribute('aria-label'), 'Menu');
     };
     checkHeader('Account');
-    await press('More');
+    await press('Menu');
     await press('Help');
     checkHeader('How to use Myco');
     const topicIndex = [...activeDialog().querySelectorAll('button')].find(
@@ -317,7 +317,7 @@ test('phone account and help share the main header and can navigate through More
     );
     assert.ok(topicIndex);
     assert.equal(topicIndex.closest('header'), null);
-    await press('More');
+    await press('Menu');
     const helpEntry = [...activeDialog().querySelectorAll('nav button')].find(
       (item) => item.textContent.trim() === 'Help',
     );
@@ -750,7 +750,7 @@ test('on a phone, Calendar from the notes of a draft closes the notes, and Back 
         .click(),
     );
     assert.ok(button('Add note'), 'the notes are open');
-    await click('More');
+    await click('Menu');
     await act(async () =>
       visible('dialog[open] button')
         .find((item) => item.textContent === 'Calendar')

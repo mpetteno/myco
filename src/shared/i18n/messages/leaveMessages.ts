@@ -8,7 +8,6 @@ export const leaveMessages = {
   'leave.stay': 'Stay',
   'leave.failed': 'Unable to leave. Check the form and save again, or stay to continue editing.',
   'leave.saveFailed': 'Your changes could not be saved. Stay to review them or try again.',
-  'leave.signOutDraft': 'Save or discard your current form changes before signing out.',
 } as const;
 
 export const italianLeaveMessages: Record<keyof typeof leaveMessages, string> = {
@@ -19,5 +18,4 @@ export const italianLeaveMessages: Record<keyof typeof leaveMessages, string> = 
   'leave.stay': 'Resta',
   'leave.failed': 'Impossibile uscire. Controlla il modulo e salva di nuovo, oppure resta per continuare la modifica.',
   'leave.saveFailed': 'Impossibile salvare le modifiche. Resta per controllarle o riprova.',
-  'leave.signOutDraft': 'Salva o scarta le modifiche al modulo prima di uscire dall’account.',
 };

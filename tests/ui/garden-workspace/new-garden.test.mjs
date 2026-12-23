@@ -85,7 +85,8 @@ test('on a phone without any garden or planting calendar, the list of gardens do
   try {
     fakeSupabase(() => ({ data: null }));
     await openEmpty();
-    await click('Back to gardens');
+    await click('Menu');
+    await click('Gardens');
     await act(tick);
     assert.equal(sheet().querySelector('h2').textContent, 'Your gardens');
     assert.equal(sheet().querySelector('[id$="new-garden-name"]'), null);

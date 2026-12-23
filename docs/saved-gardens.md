@@ -6,7 +6,8 @@ After signing in, create a garden with a name, width and length in centimetres.
 Choose a supported region for regional guidance. An optional city gives the
 location a display label. The new garden starts without beds. Use the garden picker to create or open
 another garden, and **Garden settings** to manage the current garden's name,
-location, sharing or deletion. Duplicate names are allowed. The open garden is
+location, sharing or deletion. Duplicate names are allowed. The title of the
+browser's tab names the screen and the garden (`useTabTitle.ts`). The open garden is
 in the browser's address (`/g/<garden>`), so a reload or a link opens it. The
 plain address opens the garden the current tab had open last; when none is
 remembered or it is no longer accessible, the most recently updated accessible
@@ -60,8 +61,9 @@ Supabase and which stay in the current workspace or browser.
 Row Level Security grants access to owners and added editors. Owners manage
 membership through [sharing](sharing.md). Owner-only **Delete garden** waits for
 pending saves and checks the garden revision using `delete_garden(uuid, bigint)`.
-A stale revision requires reload. Deletion permanently cascades to associated
-sharing, history, drafts, work and notes. Retired photos are collected separately.
+A stale revision requires reload. Deletion is permanent, for everyone who shares
+the garden: it cascades to its sharing, drafts, planned and recorded work, notes
+and photos, composters, seedbed and calendar links. Retired photos are collected separately.
 A retry after a successful deletion is safe.
 
 ## Composters

@@ -52,6 +52,7 @@ function service({ failAtOnce = false } = {}) {
     async signOut() {},
     async updateLanguage() {},
     async changePassword() {},
+    async replacePassword() {},
   };
 }
 
@@ -112,11 +113,13 @@ test('a Retry that fails at once keeps the error screen and its focus, with no "
   assert.equal(document.activeElement, button);
 });
 
-test('without a session the sign-in form shows', async () => {
+test('without a session the sign-in form shows, with no way to make an account in a build that does not say so', async () => {
   const fake = service();
   await render(fake);
   await act(async () => fake.observers[0].onSession(null));
   assert.ok(document.getElementById('auth-email'));
+  assert.doesNotMatch(document.body.textContent, /Create an account/);
+  assert.equal(document.title, 'Sign in to your garden · Myco');
 });
 
 test('an account that must change its password sees only the password screen', async () => {
@@ -131,7 +134,7 @@ test('an account that must change its password sees only the password screen', a
 test('on a phone, the pages before the workspace offer Help alone in their menu', async (t) => {
   t.after(emulatePhone());
   const menuEntries = async () => {
-    await act(async () => document.querySelector('button[aria-label="More"]').click());
+    await act(async () => document.querySelector('button[aria-label="Menu"]').click());
     const dialog = document.querySelector('dialog[open]');
     const entries = [...dialog.querySelectorAll('nav button')].map((item) => item.textContent.trim());
     await act(async () => dialog.querySelector('button[aria-label="Close"]').click());
@@ -259,20 +262,16 @@ test('the pages before the workspace draw as src/main.tsx mounts the app, with n
   }
 });
 
-test(
-  'on a phone, sign-in shows no Back, as there is nowhere to go back to',
-  { todo: 'red: a Back that never works' },
-  async (t) => {
-    t.after(emulatePhone());
-    const fake = service();
-    await render(fake);
-    await act(async () => fake.observers[0].onSession(null));
-    assert.ok(document.getElementById('auth-email'));
-    assert.equal(document.querySelector('header button[aria-label="Back"]'), null);
-  },
-);
+test('on a phone, sign-in shows no Back, as there is nowhere to go back to', async (t) => {
+  t.after(emulatePhone());
+  const fake = service();
+  await render(fake);
+  await act(async () => fake.observers[0].onSession(null));
+  assert.ok(document.getElementById('auth-email'));
+  assert.equal(document.querySelector('header button[aria-label="Back"]'), null);
+});
 
-test('on a computer, sign-in offers Help in its menu', { todo: 'red: there is no menu' }, async () => {
+test('on a computer, sign-in offers Help in its menu', async () => {
   const fake = service();
   await render(fake);
   await act(async () => fake.observers[0].onSession(null));

@@ -6,6 +6,9 @@
 /** Whether `element` is on the page and shown: inside nothing hidden or inert. */
 export const isShown = (element: Element): boolean => element.isConnected && !element.closest('[hidden], [inert]');
 
+/** Whether no element of the page has the focus, as after the one that had it is gone. */
+export const nothingFocused = (): boolean => !document.activeElement || document.activeElement === document.body;
+
 /** Focuses `element` without scrolling when it is shown, and answers whether it did. */
 export function focusIfShown(element: HTMLElement | null | undefined): boolean {
   if (!element || !isShown(element)) return false;

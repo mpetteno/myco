@@ -254,13 +254,13 @@ test('garden and bed actions stay separate and Help and Account live in the app 
   assert.equal(button('Garden settings'), undefined);
   assert.equal(button('Paste bed'), undefined);
   await click('Close');
-  await click('App menu');
+  await click('Menu');
   assert.ok(button('Help'));
   assert.ok(button('Account'));
   assert.equal(button('Copy bed'), undefined);
   assert.equal(document.querySelectorAll('dialog button[aria-label^="Switch to"]').length, 0);
   assert.ok(document.querySelector('header[data-page-header] button[aria-label^="Switch to"]'));
-  const menu = button('App menu');
+  const menu = button('Menu');
   await click('Help');
   assert.equal(document.querySelector('dialog'), null);
   assert.equal(document.activeElement, document.querySelector('[data-workspace-screen="help"] h1'));
@@ -383,7 +383,7 @@ test('garden navigation controls focus the selection without writes and switch P
 test('Delete with the app menu open keeps the selected bed', async () => {
   await openBed();
   await click('Back to garden');
-  await click('App menu');
+  await click('Menu');
   await act(async () =>
     window.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Delete', bubbles: true, cancelable: true })),
   );

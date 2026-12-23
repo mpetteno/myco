@@ -65,17 +65,21 @@ function fakeAuth({ confirmation = false, mustChangePassword = false, changeErro
         emit({ user: current });
         return current;
       },
+      async replacePassword(currentPassword, next) {
+        calls.push(['replacePassword', currentPassword, next]);
+        if (changeError) throw m.toDataError(changeError, m.currentPasswordTexts);
+      },
     },
   };
 }
 
 // The screens as App.tsx draws them: the pages before the workspace in a navigation that goes
 // nowhere, the account panel in the workspace's.
-function Probe() {
+function Probe({ signUp }) {
   const session = m.useSession();
   const beforeWorkspace = (page) => h(m.WorkspaceNavigationProvider, { destination: null }, page);
   if (session === 'loading') return h('p', null, 'loading');
-  if (session === 'signed-out' || session === 'failed') return beforeWorkspace(h(m.AuthScreen));
+  if (session === 'signed-out' || session === 'failed') return beforeWorkspace(h(m.AuthScreen, { signUp }));
   if (session.user.mustChangePassword) return beforeWorkspace(h(m.PasswordChangeScreen, { email: session.user.email }));
   return inWorkspace(m, h('div', null, h('p', { id: 'who' }, session.user.email), h(m.AccountPanel)));
 }
@@ -91,10 +95,12 @@ async function renderSignedIn(fake, page) {
   await act(async () => fake.emit({ user: account }));
 }
 
-async function render(fake, locale = 'en') {
+async function render(fake, { locale = 'en', signUp = false } = {}) {
   if (!root) setRoot(createRoot(document.getElementById('root')));
   await act(async () =>
-    root.render(h(m.I18nProvider, { locale }, h(m.AuthServiceProvider, { service: fake.service }, h(Probe)))),
+    root.render(
+      h(m.I18nProvider, { locale }, h(m.AuthServiceProvider, { service: fake.service }, h(Probe, { signUp }))),
+    ),
   );
 }
 
@@ -134,7 +140,7 @@ test('sign-in, the session and sign-out all go through the injected AuthPort', a
 
 test('sign-up passes the app address for the confirmation link', async () => {
   const fake = fakeAuth({ confirmation: true });
-  await render(fake);
+  await render(fake, { signUp: true });
   await click('Create an account');
   await type('auth-email', 'gardener@example.test');
   await type('auth-password', 'Fixture-password!');
@@ -146,14 +152,14 @@ test('sign-up passes the app address for the confirmation link', async () => {
 
 test('the sign-up notice shown before a language switch shows in the new language', async () => {
   const fake = fakeAuth({ confirmation: true });
-  await render(fake);
+  await render(fake, { signUp: true });
   await click('Create an account');
   await type('auth-email', 'gardener@example.test');
   await type('auth-password', 'Fixture-password!');
   await type('auth-confirmation', 'Fixture-password!');
   await submit();
   assert.match(document.body.textContent, /Check your email for a confirmation link/);
-  await render(fake, 'it');
+  await render(fake, { locale: 'it', signUp: true });
   assert.match(document.body.textContent, /Cerca nella posta il link di conferma/);
 });
 
@@ -161,7 +167,7 @@ test('sign-up from the address of a draft still passes the app start, the one ad
   window.history.replaceState(null, '', '/g/garden-a/drafts/draft-a');
   t.after(() => window.history.replaceState(null, '', '/'));
   const fake = fakeAuth({ confirmation: true });
-  await render(fake);
+  await render(fake, { signUp: true });
   await click('Create an account');
   await type('auth-email', 'gardener@example.test');
   await type('auth-password', 'Fixture-password!');
@@ -230,7 +236,7 @@ for (const [answer, done] of [
   ['Save and leave', 'saved'],
   ['Discard and leave', 'discarded'],
 ])
-  test(`signing out over an unsaved form asks, and ${answer} then signs out`, { todo: 'red: a dead end' }, async () => {
+  test(`signing out over an unsaved form asks, and ${answer} then signs out`, async () => {
     const fake = fakeAuth();
     const log = [];
     await renderSignedIn(fake, h(DirtyForm, { log }));
@@ -242,7 +248,7 @@ for (const [answer, done] of [
     assert.deepEqual(fake.calls, [['signOut']]);
   });
 
-test('staying on an unsaved form keeps the person signed in', { todo: 'red: a dead end' }, async () => {
+test('staying on an unsaved form keeps the person signed in', async () => {
   const fake = fakeAuth();
   const log = [];
   await renderSignedIn(fake, h(DirtyForm, { log }));
@@ -251,4 +257,50 @@ test('staying on an unsaved form keeps the person signed in', { todo: 'red: a de
   assert.deepEqual(log, []);
   assert.deepEqual(fake.calls, []);
   assert.ok(button('Sign out'));
+});
+
+test('sign-in says who to ask for a forgotten password, and offers no new account', async () => {
+  await render(fakeAuth());
+  assert.match(document.body.textContent, /Forgot your password\? Ask the person who gave you access to Myco\./);
+  assert.equal(button('Create an account'), undefined);
+});
+
+// Opens the form for a new password in Account and fills it in.
+async function fillNewPassword(current, next, confirmation = next) {
+  await click('Change password');
+  assert.equal(document.activeElement.id, 'auth-current-password', 'the form has the focus');
+  await type('auth-current-password', current);
+  await type('auth-new-password', next);
+  await type('auth-confirmation', confirmation);
+  await submit();
+}
+
+test('Change password asks for the current one, says it is done and gives the focus back', async () => {
+  const fake = fakeAuth();
+  await renderSignedIn(fake);
+  await fillNewPassword('Old-password!', 'A-new-password!');
+  assert.deepEqual(fake.calls, [['replacePassword', 'Old-password!', 'A-new-password!']]);
+  assert.match(document.body.textContent, /Password changed\. Your other devices will have to sign in again\./);
+  assert.equal(document.getElementById('auth-current-password'), null);
+  assert.equal(document.activeElement, button('Change password'));
+});
+
+test('two different new passwords are not sent', async () => {
+  const fake = fakeAuth();
+  await renderSignedIn(fake);
+  await fillNewPassword('Old-password!', 'A-new-password!', 'Something else!');
+  assert.equal(document.getElementById('auth-error').textContent, 'The passwords do not match.');
+  assert.deepEqual(fake.calls, []);
+});
+
+test('a wrong current password says so, and Cancel closes the form without the message', async () => {
+  const fake = fakeAuth({ changeError: { code: 'invalid_credentials' } });
+  await renderSignedIn(fake);
+  await fillNewPassword('Wrong-password!', 'A-new-password!');
+  assert.equal(document.getElementById('auth-error').textContent, 'The current password is not correct.');
+  await click('Cancel');
+  assert.equal(document.activeElement, button('Change password'));
+  await click('Change password');
+  assert.equal(document.getElementById('auth-error').textContent, '');
+  assert.equal(document.getElementById('auth-current-password').value, '');
 });

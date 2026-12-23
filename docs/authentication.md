@@ -1,36 +1,81 @@
 # Email/password accounts
 
-The app requires a Supabase account before opening the garden editor. Sign-in,
-sign-up, session restoration and sign-out are implemented. Set up the database
-with the [deployment migration chain](deployment.md#migrations). Owners can also
-[share gardens](sharing.md) with existing users by confirmed email address.
+The app requires a Supabase account before opening the garden editor. The owner
+of the project makes the accounts with a command; the app sends no email and
+nobody can sign up, unless a build turns that on. Set up the database with the
+[deployment migration chain](deployment.md#migrations). Owners can also
+[share gardens](sharing.md) with existing accounts by email address.
+
+## Giving people access
+
+Run these on the owner's computer, in the repository:
+
+| Command | What it does |
+| --- | --- |
+| `npm run account -- add ann@example.com` | Makes an account and prints a temporary password. With `--admin` the person can edit the catalogue too. |
+| `npm run account -- reset ann@example.com` | Prints a new temporary password for someone who forgot theirs, and ends their sessions. |
+| `npm run account -- admin ann@example.com` | Lets an account edit the catalogue. With `--remove` it no longer can. |
+
+Give the password to the person yourself: it is printed once and kept nowhere.
+Myco asks them for one of their own when they sign in with it. The email
+address counts as confirmed, because you vouch for it, so check it: gardens are
+shared by address.
+
+Without more, a command works on the local stack. For a hosted project add
+`--project <name>`: it reads the project's address and its secret key from
+`.env.account.<name>.local`, and asks for a yes before it changes anything.
+
+```sh
+# .env.account.myco-prod.local
+MYCO_SUPABASE_URL=https://<project ref>.supabase.co
+MYCO_SUPABASE_SECRET_KEY=sb_secret_…
+```
+
+The secret key opens every garden of the project, whatever the access rules
+say. Keep the file on your computer: Git ignores it, the app never reads it,
+and nothing in the app can make an administrator.
+
+After a reset, or a change of password on another device, a page left open goes
+on for at most an hour, until its access token runs out.
 
 ## Using an account
 
-- Choose **Create an account**, enter an email and a password of at least eight
-  characters, then confirm the password. Supabase can enforce additional password
-  requirements configured in the project.
-- If email confirmation is required, the app asks you to check your inbox and
-  returns to the sign-in form. After confirming the email, sign in with the same
-  email and password. A valid confirmation redirect can also restore the session
-  automatically through the Supabase client.
-- Existing users sign in with email and password. Supabase keeps the session
-  across reloads and refreshes it through its client library.
-- Open **Menu → Account** to see the current email, choose the
+- Sign in with the email and the password you were given. Supabase keeps the
+  session across reloads and refreshes it through its client library.
+- A temporary password must be replaced before the app opens, with one of at
+  least eight characters. Supabase can enforce additional password requirements
+  configured in the project.
+- For a forgotten password, ask the person who gave you access: the sign-in
+  screen says so. They run the reset above.
+- Open **Menu → Account** to see the current email, change the password, choose the
   [interface language](localization.md#shipped-interface-languages) or sign out
-  of this device. Other device sessions stay signed in.
+  of this device. **Change password** asks for the current one, and ends the
+  sessions on your other devices.
 
-Garden layouts save to the signed-in account. Sign-out waits for pending saves;
+Garden layouts save to the signed-in account. Signing out with a changed form
+asks to save, discard or stay, and then waits for pending saves;
 if a save fails, resolve it before signing out. Switching accounts clears editor
 selection and the copied-bed buffer and loads the new account's gardens.
 Token refreshes for the same user preserve the current editor.
 Passwords are submitted to Supabase and are not stored by the app.
 
+### Making an account in the app
+
+A build with `VITE_SIGN_UP=open` offers **Create an account** under the sign-in
+form. `.env.development` sets it for `npm run dev`; no other build has it. If
+email confirmation is required, the app asks to check the inbox and returns to
+the sign-in form; a valid confirmation link can also restore the session
+through the Supabase client. Before opening it to strangers, read "Before
+sign-up is opened" in the [follow-ups](follow-ups.md).
+
 ## Code
 
 The app reaches auth only through `AuthPort` (`src/features/account/types/authPort.ts`):
 sign-in, sign-up, sign-out, session observation, the interface-language
-update and the password change. Components read it with `useAuthService()` and receive Myco's `AppUser`
+update, the choice of a password in place of a temporary one (`changePassword`)
+and its change from Account (`replacePassword`). Auth does not check the current
+password by itself, so `replacePassword` first signs in with it; Auth then ends
+the account's other sessions when it stores the new one. Components read it with `useAuthService()` and receive Myco's `AppUser`
 (`id`, `email`, `language`, `mustChangePassword`; `src/shared/account/appUser.ts`), never Supabase's user type. `supabaseAuth` in
 `authRepository.ts` is the implementation and the only code that maps Supabase
 accounts and their `ui_language` metadata. `src/main.tsx` hands it to
@@ -48,8 +93,9 @@ See [backend boundary](architecture.md#backend-boundary).
 
 An account whose metadata has `must_change_password: true` sees **Choose a new
 password** after sign-in instead of the app, until `changePassword` saves a new
-password and clears the flag. The local seed script sets it when it uses the
-built-in default password. This is an app gate, not a server rule: it keeps
+password and clears the flag. `npm run account` sets it with every temporary
+password (`scripts/accounts/account-command.mjs`), and the local seed script
+when it uses the built-in default password. This is an app gate, not a server rule: it keeps
 people off a known password, not a determined account holder.
 
 ## Supabase configuration
@@ -72,10 +118,9 @@ are configured in Supabase Authentication's URL Configuration:
 Sign-up requests use the start of the app on the current origin (`/`) as the
 email-confirmation redirect, whatever address the person is on. Supabase must
 allow that redirect. The path `/password` is kept for the link of a password
-email: the app shows nothing there yet, and never writes that address. Configure email delivery before
-opening registration to other users: Supabase's default SMTP service only sends
-to project team addresses. A custom SMTP provider is needed for other recipients
-when confirmation emails are enabled.
+email: the app shows nothing there yet, and never writes that address. The app
+sends no email of its own. Opening registration would need email delivery first:
+Supabase's default SMTP service only sends to project team addresses.
 
 The repository implements browser Auth. Android and iOS redirect handling
 would be part of a future Capacitor setup.
@@ -88,8 +133,8 @@ screen tests use a fake `AuthPort`. Tests cover both sign-up
 confirmation modes, sign-in errors, session restoration, sign-out, late responses,
 subscription cleanup and password/email input types. They send no live email.
 
-Use a real account to verify email delivery and redirects in the configured
-Supabase project. Browser and native device visual checks are separate from the
+`tests/unit/shared/account-command.test.mjs` tests the account command with a
+stand-in for the project. Browser and native device visual checks are separate from the
 automated auth tests.
 
 ## Official references

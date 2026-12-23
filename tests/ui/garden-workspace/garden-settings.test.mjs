@@ -282,22 +282,18 @@ test("on a phone, the recap's Garden settings renames the garden", async (t) => 
   assert.match(visible('h1')[0].textContent, /Orchard/);
 });
 
-test(
-  'after the last garden is deleted, the title of the gardens has the focus',
-  { todo: 'red: the focus is lost' },
-  async () => {
-    await open({ gardenDeletions: [] });
-    await click('Garden settings');
-    await click('Delete garden');
-    await click('Delete garden');
-    await act(tick);
-    assert.equal(document.querySelector('[data-garden-page]'), null);
-    assert.equal(document.activeElement, document.querySelector('h1'));
-    assert.equal(document.activeElement.textContent, 'Your gardens');
-  },
-);
+test('after the last garden is deleted, the title of the gardens has the focus', async () => {
+  await open({ gardenDeletions: [] });
+  await click('Garden settings');
+  await click('Delete garden');
+  await click('Delete garden');
+  await act(tick);
+  assert.equal(document.querySelector('[data-garden-page]'), null);
+  assert.equal(document.activeElement, document.querySelector('h1'));
+  assert.equal(document.activeElement.textContent, 'Your gardens');
+});
 
-test('Delete garden says everything that goes with it', { todo: 'red: it leaves out most of it' }, async () => {
+test('Delete garden says everything that goes with it', async () => {
   await open();
   await click('Garden settings');
   await click('Delete garden');

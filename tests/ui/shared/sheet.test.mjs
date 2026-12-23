@@ -159,19 +159,19 @@ test('the menu of a sheet that fills a phone marks the entry its scope names', a
     );
 
   await render(screen('account'));
-  await press(labelled('More'));
+  await press(labelled('Menu'));
   assert.equal(labelled('Account').getAttribute('aria-current'), 'page');
   await press(labelled('Account'));
   assert.equal(dialogs().length, 1, 'the entry of the sheet that is open opens nothing');
 
   await render(null);
   await render(screen(undefined));
-  await press(labelled('More'));
+  await press(labelled('Menu'));
   assert.equal(labelled('Account').hasAttribute('aria-current'), false);
   await press(labelled('Account'));
   assert.equal(dialogs().length, 2, 'Account opens over the page');
   assert.match(dialog().textContent, /Your account/);
-  await press(labelled('More'));
+  await press(labelled('Menu'));
   assert.equal(labelled('Account').getAttribute('aria-current'), 'page', 'the Account sheet names itself');
 });
 

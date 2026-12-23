@@ -196,7 +196,7 @@ test('the activity the plan was opened to add is still there after Reload plan',
   t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-03-10T10:00:00Z') });
   await open(withManualSowing(transplantReadinessFixture()));
   await editDraft();
-  await click('App menu');
+  await click('Menu');
   await click('Calendar');
   await click('Plan activity');
   const count = planRows().length;

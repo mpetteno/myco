@@ -7,12 +7,12 @@ import type { DataError } from '@/shared/errors/dataError';
 import { useSave } from '@/shared/hooks/useSave';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
-import { isShown } from '@/shared/ui/focusIfShown';
 import { Sheet } from '@/shared/ui/Sheet';
 import { StatusText } from '@/shared/ui/StatusText';
 
 import { useLeaveCheck } from './AddressProvider';
 import { askedGuards, createLeaveGuards, nextGuard } from './leaveGuards';
+import { focusScreenHeading } from './screenHeading';
 import { WorkspaceHelp } from './WorkspaceHelp';
 import {
   type Destination,
@@ -69,7 +69,6 @@ export function WorkspaceNavigationProvider({ destination, onNavigate, children,
     };
   }, []);
   async function beforeSignOut() {
-    if (guards.active()) return dataError('leave.signOutDraft');
     for (const check of signOutChecks.current.slice().reverse()) {
       const problem = await check();
       if (problem) return problem;
@@ -102,11 +101,7 @@ export function WorkspaceNavigationProvider({ destination, onNavigate, children,
   useLayoutEffect(() => {
     if (previous.current === destination) return;
     previous.current = destination;
-    const heading = [...document.querySelectorAll<HTMLElement>(`[data-workspace-screen="${destination}"] h1`)].find(
-      isShown,
-    );
-    heading?.setAttribute('tabindex', '-1');
-    heading?.focus({ preventScroll: true });
+    if (destination) focusScreenHeading(destination);
   }, [destination]);
   // Save or Discard on the prompt, unless the form asked about cannot be answered yet.
   function leave({ save }: { save: boolean }) {

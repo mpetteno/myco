@@ -37,11 +37,11 @@ export function WorkspaceMenu({
     menu,
   );
   // Account is offered to whoever is signed in and past the forced password change. On the pages
-  // before the workspace, which go nowhere, the menu is there only for Help on a phone.
+  // before the workspace, which go nowhere, the menu is there only for Help.
   const session = useSession();
   const accountOffered = typeof session !== 'string' && !session.user.mustChangePassword;
-  if (!navigation.destination && !accountOffered && !(phoneLayout && help)) return null;
-  const menuLabel = t(phoneLayout ? 'menu.more' : 'menu.title');
+  if (!navigation.destination && !accountOffered && !help) return null;
+  const title = t('menu.title');
   // Every entry closes the menu first, then acts.
   const choose = (action: () => void) => () => {
     setOpen(false);
@@ -52,17 +52,17 @@ export function WorkspaceMenu({
       <button
         ref={menu}
         type="button"
-        aria-label={phoneLayout ? menuLabel : t('menu.label')}
+        aria-label={title}
         aria-haspopup="dialog"
         aria-expanded={open}
         disabled={disabled}
         className="inline-flex min-h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center rounded-lg px-2 text-sm font-medium hover:bg-stone-100 focus-visible:outline-2 focus-visible:outline-green-600 disabled:opacity-40 in-data-phone-top-row:min-h-[44px] in-data-phone-top-row:min-w-[44px] dark:hover:bg-stone-800"
         onClick={() => setOpen(true)}
       >
-        <MenuButtonContent phoneLayout={phoneLayout} compact={!!compactActions} label={menuLabel} />
+        <MenuButtonContent phoneLayout={phoneLayout} compact={!!compactActions} label={title} />
       </button>
       {open && (
-        <Sheet title={menuLabel} onClose={() => setOpen(false)}>
+        <Sheet title={title} onClose={() => setOpen(false)}>
           {compactActions && (
             <div className="mb-3 flex flex-wrap items-center gap-2 border-b border-stone-200 pb-3 md:hidden dark:border-stone-700">
               {compactActions}
@@ -119,7 +119,7 @@ export function WorkspaceMenu({
       {accountOpen && accountOffered && AccountPanel && (
         <SheetPanelScope value="account">
           <Sheet full title={t('account.title')} onClose={() => setAccountOpen(false)}>
-            <AccountPanel beforeSignOut={navigation.beforeSignOut} />
+            <AccountPanel />
           </Sheet>
         </SheetPanelScope>
       )}
@@ -129,13 +129,12 @@ export function WorkspaceMenu({
 
 // Three dots on a phone; dots or the word Menu by width when the menu also holds screen actions.
 function MenuButtonContent({ phoneLayout, compact, label }: { phoneLayout: boolean; compact: boolean; label: string }) {
-  const { t } = useI18n();
   if (phoneLayout) return <MenuDots />;
   if (!compact) return label;
   return (
     <>
       <MenuDots className="mx-auto md:hidden" />
-      <span className="hidden md:inline">{t('menu.title')}</span>
+      <span className="hidden md:inline">{label}</span>
     </>
   );
 }

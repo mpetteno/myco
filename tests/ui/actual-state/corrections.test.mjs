@@ -98,14 +98,14 @@ test('the menu’s Calendar asks before giving up a changed correction, and Keep
   await open();
   await inspectAction('Correct record');
   await move(125);
-  await click('App menu');
+  await click('Menu');
   await click('Calendar');
   assert.match(document.querySelector('dialog[open]')?.textContent ?? '', /Discard/);
   await click('Keep editing');
   assert.equal(visible('[data-workspace-screen="calendar"]').length, 0);
   assert.ok(visible('[data-editor-mode="correction"]')[0]);
   assert.equal(canvasProps('garden').beds[0].xCm, 125);
-  await click('App menu');
+  await click('Menu');
   await click('Calendar');
   await click('Discard changes');
   assert.equal(visible('[data-workspace-screen="calendar"]').length, 1);
@@ -116,7 +116,7 @@ test('the menu’s Calendar asks before giving up a changed correction, and Keep
 
 // The calendar, left for the garden by Back to garden: the browser's Forward goes to it again.
 async function calendarAhead() {
-  await click('App menu');
+  await click('Menu');
   await click('Calendar');
   await clickBack('Back to garden');
   assert.equal(visible('[data-workspace-screen="calendar"]').length, 0);
@@ -206,9 +206,9 @@ test("the browser's Forward to the calendar closes the correction's Save dialog 
 
 test("from the catalogue, the browser's Forward to the calendar opens it over a changed correction, as the menu's Calendar does", async () => {
   await open();
-  await click('App menu');
+  await click('Menu');
   await click('Catalogue');
-  await click('App menu');
+  await click('Menu');
   await click('Calendar');
   await travel(() => window.history.back());
   await travel(() => window.history.back());
@@ -304,7 +304,7 @@ test('a correction whose open bed has unfinished area fields asks before the Cal
   await click('Edit bed');
   await act(async () => canvasProps().selection.onSelect('area-a'));
   await change(document.getElementById('planting-plant-spacing'), '');
-  await click('App menu');
+  await click('Menu');
   await click('Calendar');
   assert.match(document.querySelector('dialog[open]')?.textContent ?? '', /Discard/);
   await click('Keep editing');

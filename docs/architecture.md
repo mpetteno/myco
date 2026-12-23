@@ -260,7 +260,7 @@ Every screen reads the navigation through `useWorkspaceNavigation()`
 provider is above it. `AppShell` provides the workspace's; the pages
 before the workspace (the session check and its failure, sign-in, the password
 change) are drawn inside one with no destination (`App.tsx`), so their sheets
-and Help work as the workspace's and the menu offers no place to go. Those
+and Help work as the workspace's and the menu offers Help alone, no place to go. Those
 pages share one store of loaded data, above their navigation, whose leave
 prompt saves through `useSave` as their forms do. The tests mount their
 screens the same way (`tests/support/ui/navigation.mjs`); their root puts a

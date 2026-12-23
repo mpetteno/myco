@@ -10,6 +10,7 @@ import { tick } from '../../support/async.mjs';
 import { cleanupModules, loadModule } from '../../support/loader.mjs';
 import { fakeSupabase } from '../../support/supabase-client.mjs';
 import { act, createElement as h, labelled, render } from '../../support/ui/dom.mjs';
+import { inWorkspace } from '../../support/ui/navigation.mjs';
 
 const m = await loadModule('tests/ui/gardens/sharing-modules.ts', 'sharing', {
   external: ['react', 'react-dom', 'react/jsx-runtime'],
@@ -25,7 +26,8 @@ const answering = (members, answer = () => ({ data: null })) =>
   fakeSupabase((request) => (rpc(request) === 'list_garden_members' ? { data: members } : answer(request)));
 
 async function show(isOwner = true) {
-  await render(h(m.I18nProvider, { locale: 'en' }, h(m.GardenSharingPanel, { gardenId: 'garden-1', isOwner })));
+  const panel = h(m.GardenSharingPanel, { gardenId: 'garden-1', isOwner });
+  await render(h(m.I18nProvider, { locale: 'en' }, inWorkspace(m, panel)));
   await act(tick);
 }
 
@@ -34,6 +36,12 @@ const text = () => document.getElementById('root').textContent;
 const button = (label) =>
   [...document.querySelectorAll('button')].find(
     (item) => item.textContent.trim() === label || item.getAttribute('aria-label') === label,
+  );
+
+// Remove, in the question that asks about it.
+const confirmRemoval = () =>
+  act(async () =>
+    [...document.querySelectorAll('dialog[open] button')].find((item) => item.textContent === 'Remove').click(),
   );
 
 async function share(email) {
@@ -102,6 +110,7 @@ test('removing an editor sends their id and says access was removed', async () =
   const { requests } = answering([editor]);
   await show();
   await act(async () => button('Remove access for editor@example.test').click());
+  await confirmRemoval();
   await act(tick);
   assert.deepEqual(
     requests.filter((request) => rpc(request) === 'unshare_garden').map((request) => request.body),
@@ -226,6 +235,7 @@ test('the failed read after a change is gone once a later read answers', async (
   await show();
   failing = true;
   await act(async () => button('Remove access for editor@example.test').click());
+  await confirmRemoval();
   await act(tick);
   assert.match(text(), /Could not connect/);
   failing = false;
@@ -254,7 +264,7 @@ test('an earlier failed read is not shown while the next change runs', async () 
   await act(tick);
 });
 
-test('removing an editor asks first, and can be given up', { todo: 'red: access goes at one tap' }, async () => {
+test('removing an editor asks first, and can be given up', async () => {
   const { requests } = answering([editor]);
   await show();
   await act(async () => button('Remove access for editor@example.test').click());
@@ -271,31 +281,27 @@ test('removing an editor asks first, and can be given up', { todo: 'red: access 
 // Asks to remove the editor and confirms it.
 async function removeEditor(email) {
   await act(async () => button(`Remove access for ${email}`).click());
-  await act(async () => document.querySelector('dialog[open] section button:not([aria-label])').click());
+  await confirmRemoval();
   await act(tick);
 }
 
-test(
-  'after a removal the focus is on the next editor, then on the heading',
-  { todo: 'red: the focus is lost' },
-  async () => {
-    const other = { user_id: 'editor-2', email: 'other@example.test' };
-    let members = [editor, other];
-    fakeSupabase((request) => {
-      if (rpc(request) === 'list_garden_members') return { data: members };
-      members = members.filter((member) => member.user_id !== request.body.p_user_id);
-      return { data: null };
-    });
-    await show();
-    await removeEditor('editor@example.test');
-    assert.equal(document.activeElement, button('Remove access for other@example.test'));
-    await removeEditor('other@example.test');
-    assert.equal(document.activeElement.tagName, 'H3');
-    assert.match(document.activeElement.textContent, /Editors \(0\)/);
-  },
-);
+test('after a removal the focus is on the next editor, then on the heading', async () => {
+  const other = { user_id: 'editor-2', email: 'other@example.test' };
+  let members = [editor, other];
+  fakeSupabase((request) => {
+    if (rpc(request) === 'list_garden_members') return { data: members };
+    members = members.filter((member) => member.user_id !== request.body.p_user_id);
+    return { data: null };
+  });
+  await show();
+  await removeEditor('editor@example.test');
+  assert.equal(document.activeElement, button('Remove access for other@example.test'));
+  await removeEditor('other@example.test');
+  assert.equal(document.activeElement.tagName, 'H3');
+  assert.match(document.activeElement.textContent, /Editors \(0\)/);
+});
 
-test('a refused removal says why in the question, and can be tried again', { todo: 'red: nothing asks' }, async () => {
+test('a refused removal says why in the question, and can be tried again', async () => {
   let refused = true;
   fakeSupabase((request) => {
     if (rpc(request) === 'list_garden_members') return { data: refused ? [editor] : [] };
@@ -305,7 +311,7 @@ test('a refused removal says why in the question, and can be tried again', { tod
   await removeEditor('editor@example.test');
   assert.match(document.querySelector('dialog[open] [role="alert"]').textContent, /Could not connect/);
   refused = false;
-  await act(async () => document.querySelector('dialog[open] section button:not([aria-label])').click());
+  await confirmRemoval();
   await act(tick);
   assert.equal(document.querySelector('dialog[open]'), null);
   assert.match(text(), /Access removed/);

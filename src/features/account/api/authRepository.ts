@@ -15,7 +15,7 @@ import { interfaceLanguages, parseInterfaceLanguage } from '@/shared/i18n/userLa
 import { getSupabaseClient } from '@/shared/supabase/client';
 import { resultOf } from '@/shared/supabase/database';
 
-import { authTexts } from './authErrors';
+import { authTexts, currentPasswordTexts } from './authErrors';
 
 export const supabaseAuth: AuthPort = {
   async signIn(email, password) {
@@ -84,6 +84,17 @@ export const supabaseAuth: AuthPort = {
     );
     if (!updated.user) throw dataErrorOfKind('unknown', authTexts);
     return toAppUser(updated.user);
+  },
+
+  async replacePassword(current, next) {
+    const { auth } = getSupabaseClient();
+    const held = await resultOf(auth.getSession(), authTexts);
+    const email = held.session?.user.email;
+    if (!email) throw accountChanged();
+    // Auth sets a new password without checking the current one: signing in with it is the check.
+    await resultOf(auth.signInWithPassword({ email, password: current }), currentPasswordTexts);
+    // With a new password, Auth ends every session of the account but this one.
+    await supabaseAuth.changePassword(next);
   },
 };
 

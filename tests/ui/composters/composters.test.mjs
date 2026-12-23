@@ -500,7 +500,7 @@ test("a composter's fill readings behind the catalogue are not read on a focus",
   await switchPage('actualState');
   await act(async () => canvasProps('garden').selection.onSelect(composter.id, { openDetails: true }));
   const reads = f().fillReads;
-  await click('App menu');
+  await click('Menu');
   await act(async () =>
     [...document.querySelectorAll('dialog[open] button')]
       .find((item) => item.textContent.trim() === 'Catalogue')

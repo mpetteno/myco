@@ -19,6 +19,7 @@ import { KeptScreen } from '@/shared/ui/KeptScreen';
 
 import { NoCalendarNotice } from './NoCalendarNotice';
 import { NoGardenStatus } from './NoGardenStatus';
+import { useGardenHeading } from './useGardenHeading';
 import { useWorkspaceDestination } from './useWorkspaceDestination';
 import type { BackTarget } from './useWorkspaceDestination';
 
@@ -49,6 +50,8 @@ export function AppShell() {
     else closeList();
   }
   const open = store.active;
+  const openPage = open ? `${open.id}:${store.editorVersion}` : undefined;
+  useGardenHeading(openPage, list !== 'closed');
   const shell: ShellActions = {
     onSaved: store.updateListed,
     onReload: async () => {
@@ -72,7 +75,7 @@ export function AppShell() {
         <ScreenShownScope value={!catalogueOpen}>
           {open && settled ? (
             <GardenWorkspacePage
-              key={`${open.id}:${store.editorVersion}`}
+              key={openPage}
               garden={open}
               active={list === 'closed' && !catalogueOpen}
               shell={shell}
@@ -81,15 +84,6 @@ export function AppShell() {
           ) : (
             <CardScreen
               title={store.loading ? t('gardens.loading') : t('gardens.yours')}
-              back={
-                phoneLayout
-                  ? {
-                      label: t('gardens.back'),
-                      onClick: showList,
-                      disabled: store.loading || !!store.error,
-                    }
-                  : undefined
-              }
               actions={<WorkspaceMenu phoneMenu={phoneLayout} onChooseGardens={settled ? showList : undefined} />}
             >
               <NoGardenStatus

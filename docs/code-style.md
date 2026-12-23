@@ -404,7 +404,7 @@ not add them. [lint: `file-layout/blank-lines`, which fixes it]
   for a choice that is on. Each look
   of `Button` is one row of the table at the top of its file. A row of a
   list that is pressed as a whole is `ListRow`: a `title` and a line of
-  `detail`, with `aria-pressed` on the chosen one. A line that says what is
+  `detail`, with `aria-current` and a `mark` in words on what is open now. A line that says what is
   happening or what was done is `StatusText`; with `alert` it says what went
   wrong. It stays in the page while it is empty, so its text is announced
   when it arrives. [`buttons.test.mjs`, `buttons-types.tsx`]

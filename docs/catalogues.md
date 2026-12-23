@@ -98,12 +98,13 @@ editor and the shared reference editor, whose forms are keyed by column, take
 crops, families and cultivars under their column names from
 `features/catalogue/utils/catalogueColumns.ts`.
 
-Administrator membership is managed through a trusted database connection or
-the Supabase SQL Editor (Studio's SQL editor at http://127.0.0.1:54323 locally).
+Administrator membership is managed with `npm run account` on the owner's
+computer: see [giving people access](authentication.md#giving-people-access).
 Locally, `npm run db:reset` and `npm run db:admin` create one confirmed
 administrator, see [first-time setup](deployment.md#first-time-setup). The browser cannot grant or revoke it, even for an
-existing catalogue administrator. To add another confirmed account, replace the
-example email and run:
+existing catalogue administrator. Where the command cannot be used, a trusted
+database connection or the Supabase SQL Editor does the same (Studio's at
+http://127.0.0.1:54323 locally). Replace the example email and run:
 
 ```sql
 INSERT INTO public.catalogue_administrators (user_id)
@@ -116,7 +117,7 @@ RETURNING user_id;
 ```
 
 Check that the intended account exists if no row is returned. To revoke a role,
-use the same trusted database connection to delete that account's membership.
+run `npm run account -- admin <email> --remove`, or delete the account's row.
 Revocation affects its next write; it can still browse as a signed-in user.
 No secret key or role is stored in the frontend, auth metadata or local storage.
 

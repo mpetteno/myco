@@ -60,7 +60,7 @@ test("the leave prompt's Save waits for a manual sowing and stays when it is not
   // pressed directly to reach the prompt's Save.
   const press = (label) =>
     act(async () => [...document.querySelectorAll('button')].find((item) => item.textContent.trim() === label).click());
-  await act(async () => document.querySelector('button[aria-label="App menu"]').click());
+  await act(async () => document.querySelector('button[aria-label="Menu"]').click());
   await press('Catalogue');
   await press('Save and leave');
   assert.match(document.body.textContent, /Unable to leave/);

@@ -583,7 +583,7 @@ test('after a focus followed a newer record, a correction made elsewhere and a R
 test('with the catalogue over the garden a focus reads nothing, and Back to the garden reads once', async (t) => {
   await openWithRecords(t);
   const before = reads().work;
-  await click('App menu');
+  await click('Menu');
   await act(async () =>
     [...document.querySelectorAll('dialog[open] button')]
       .find((item) => item.textContent.trim() === 'Catalogue')

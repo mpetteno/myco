@@ -153,7 +153,7 @@ test('Account offers English, Italian and browser language and saves a per-user 
 test('the selector is reachable from the main-header Menu and Account in both languages', async () => {
   setup();
   await render(fixture.user, true);
-  await click('App menu');
+  await click('Menu');
   await click('Account');
   assert.ok(document.getElementById('account-interface-language'));
   await change('account-interface-language', 'it');
@@ -161,7 +161,7 @@ test('the selector is reachable from the main-header Menu and Account in both la
   assert.ok(button('Chiudi'));
   assert.equal(document.querySelector('dialog h2').textContent, 'Account');
   await click('Chiudi');
-  await click('Menu dell’app');
+  await click('Menu');
   await click('Account');
   assert.equal(document.getElementById('account-interface-language').value, 'it');
 });

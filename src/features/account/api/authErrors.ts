@@ -21,3 +21,6 @@ export const authTexts: ErrorTexts = {
   // The account has no "someone changed this": a conflict without a code reads as unknown.
   conflict: 'error.unknown',
 };
+
+/** The same, where only the current password is asked for: a wrong one says so, not the email. */
+export const currentPasswordTexts: ErrorTexts = { ...authTexts, invalid_credentials: 'account.currentPasswordWrong' };

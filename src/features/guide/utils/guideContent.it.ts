@@ -21,9 +21,9 @@ export const italianGuide = {
         'Ogni orto raccoglie la disposizione delle prode, le bozze, il semenzaio e la cronologia dei lavori. Imposta la posizione per ottenere indicazioni regionali.',
       details: [
         'Scegli Crea un orto e inserisci nome, larghezza, lunghezza e regione. La città è facoltativa. Le misure seguono una griglia di 5 cm.',
-        'In Stato attuale, seleziona il nome dell’orto per aprirne un altro o crearne uno nuovo. Usa Aggiorna gli orti per trovare gli orti appena condivisi con te.',
+        'In Stato attuale, seleziona il nome dell’orto per aprirne un altro o crearne uno nuovo. Usa Aggiorna gli orti per trovare gli orti appena condivisi con te e Ricarica questo orto per vedere le modifiche degli altri in quello aperto.',
         'Il proprietario apre Impostazioni dell’orto per rinominare l’orto, aggiornarne la posizione o condividerlo. Modifica le dimensioni in Dimensioni orto dalla bozza. Tutte le prode devono rimanere entro il nuovo perimetro.',
-        'Il proprietario può scegliere Elimina orto nelle impostazioni. L’eliminazione è definitiva e rimuove anche bozze, registrazioni e accessi condivisi.',
+        'Il proprietario può scegliere Elimina orto nelle impostazioni. L’eliminazione è definitiva, vale per tutti quelli con cui l’orto è condiviso e comprende bozze, lavori, note e foto.',
       ],
       keywords: 'nuovo orto terreno rinomina misure posizione regione città elimina cancellare garden',
     },
@@ -44,7 +44,7 @@ export const italianGuide = {
         'Il proprietario può concedere l’accesso in modifica tramite email. Myco salva automaticamente le modifiche valide e segnala eventuali conflitti se un’altra persona ha salvato una versione più recente.',
       details: [
         'Apri Impostazioni dell’orto → Condividi orto e inserisci l’indirizzo email confermato di un utente Myco già registrato. L’accesso è immediato. Il destinatario può aprire o aggiornare l’elenco degli orti per trovarlo.',
-        'I collaboratori possono modificare le bozze dell’orto e registrarne i lavori. Il proprietario rinomina l’orto, ne cambia la posizione, gestisce l’elenco dei collaboratori e può revocarne l’accesso. Riapri un orto condiviso per caricare le modifiche più recenti.',
+        'I collaboratori possono modificare le bozze dell’orto e registrarne i lavori. Il proprietario rinomina l’orto, ne cambia la posizione, gestisce l’elenco dei collaboratori e può revocarne l’accesso. Per caricare le modifiche più recenti degli altri, seleziona il nome dell’orto e scegli Ricarica questo orto.',
         'Per smettere di modificare un orto condiviso con te, scegli Impostazioni dell’orto → Lascia orto. L’orto esce dal tuo elenco; le bozze che hai creato restano nell’orto e il proprietario può condividerlo di nuovo con te.',
         'Se il salvataggio fallisce, scegli Riprova a salvare. Se Myco segnala una versione più recente, ricaricala e controllala prima di continuare. Se l’accesso è stato revocato, scarta le modifiche locali e ricarica l’elenco degli orti.',
         'Completa o scarta i campi incompleti se richiesto. Myco attende la fine dei salvataggi prima di cambiare orto o disconnetterti.',
@@ -244,15 +244,15 @@ export const italianGuide = {
     preferences: {
       title: 'Account, lingua e scorciatoie',
       summary:
-        'Apri Menu → Account per gestire la sessione e la lingua dell’interfaccia. Il pulsante del tema cambia l’aspetto su questo dispositivo.',
+        'Apri Menu → Account per gestire la password, la sessione e la lingua dell’interfaccia. Il pulsante del tema cambia l’aspetto su questo dispositivo.',
       details: [
-        'Accedi con email e password, oppure scegli Crea un account e segui le istruzioni per la conferma dell’indirizzo, se richiesta. Apri Account per vedere quale indirizzo stai usando o per uscire.',
+        'Accedi con l’email e la password che hai ricevuto; la prima volta Myco ti chiede di sceglierne una tua. Se la dimentichi, chiedi a chi ti ha dato accesso. Apri Account per vedere quale indirizzo stai usando, cambiare la password o uscire.',
         'In Lingua dell’interfaccia, scegli English, Italiano o Usa la lingua del browser. La scelta vale per il tuo account. Il tema chiaro o scuro segue il dispositivo finché non ne scegli uno.',
         'Usa Ctrl/Cmd+Z per annullare e Ctrl/Cmd+Maiusc+Z o Ctrl+Y per ripetere. Gli editor dell’orto e della proda conservano fino a 20 modifiche ciascuno finché rimangono aperti. Una nuova modifica azzera le azioni da ripetere.',
         'Con il disegno attivo, usa le frecce per selezionare, Invio per aprire ed Esc per deselezionare. Usa Ctrl/Cmd+C e Ctrl/Cmd+V per copiare e incollare prode o aree. Puoi incollare un’area in un’altra proda dello stesso orto se c’è spazio. Canc o Backspace elimina la proda selezionata nell’editor dell’orto. Tra le piante di un trapianto, le frecce passano dall’una all’altra.',
       ],
       keywords:
-        'accesso registrazione login logout preferenze interfaccia inglese italiano tema chiaro scuro tastiera annulla ripeti copia incolla',
+        'accesso registrazione password dimenticata login logout preferenze interfaccia inglese italiano tema chiaro scuro tastiera annulla ripeti copia incolla',
     },
   } satisfies Record<keyof typeof englishGuide.topics, GuideTopic>,
 };

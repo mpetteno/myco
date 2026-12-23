@@ -20,6 +20,9 @@ import { AccountQueries } from './AccountQueries';
 import { createQueryClient } from './queryClient';
 import { AppShell } from './shell/AppShell';
 
+// People get their account from the owner; only a build that says so lets them make one.
+const signUpOpen = import.meta.env.VITE_SIGN_UP === 'open';
+
 /** `createClient` makes the store of loaded data of each signed-in person; a test passes its own. */
 export function App({ createClient = createQueryClient }: { createClient?: () => QueryClient }) {
   const { t } = useI18n();
@@ -48,7 +51,11 @@ export function App({ createClient = createQueryClient }: { createClient?: () =>
   if (session === 'signed-out' || session.user.mustChangePassword)
     return beforeWorkspace(
       createClient,
-      session === 'signed-out' ? <AuthScreen /> : <PasswordChangeScreen email={session.user.email} />,
+      session === 'signed-out' ? (
+        <AuthScreen signUp={signUpOpen} />
+      ) : (
+        <PasswordChangeScreen email={session.user.email} />
+      ),
     );
   const { user } = session;
   return (

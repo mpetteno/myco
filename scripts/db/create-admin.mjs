@@ -8,13 +8,15 @@
  * MYCO_ADMIN_PASSWORD (set them in .env.development.local; they are not VITE_
  * variables, so they never reach the browser), else local defaults. With the
  * default password the app asks for a new one at first sign-in.
- * It refuses to run against anything but the local Supabase stack.
+ * It refuses to run against anything but the local Supabase stack. For any other account, and for
+ * a hosted project, see scripts/accounts/account.mjs.
  */
 
-import { execFileSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 
 import pg from 'pg';
+
+import { localStack } from './local-stack.mjs';
 
 const envFile = new URL('../../.env.development.local', import.meta.url);
 if (existsSync(envFile)) process.loadEnvFile(envFile);
@@ -46,20 +48,10 @@ if (process.env.MYCO_DATABASE_URL)
 let status;
 
 try {
-  status = Object.fromEntries(
-    execFileSync('npx', ['supabase', 'status', '-o', 'env'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] })
-      .split('\n')
-      .map((line) => /^([A-Z_]+)="?(.*?)"?$/.exec(line))
-      .filter(Boolean)
-      .map(([, key, value]) => [key, value]),
-  );
-} catch {
-  fail('The local stack is not running. Start it with npm run db:start.');
+  status = localStack();
+} catch (error) {
+  fail(error.message);
 }
-
-const local = (url) => ['127.0.0.1', 'localhost'].includes(new URL(url).hostname);
-if (!status.API_URL || !status.DB_URL || !status.SERVICE_ROLE_KEY) fail('Could not read the local stack status.');
-if (!local(status.API_URL) || !local(status.DB_URL)) fail('The stack is not local. Refusing to create an account.');
 
 const admin = async (path, init = {}) => {
   const response = await fetch(`${status.API_URL}/auth/v1/admin/${path}`, {

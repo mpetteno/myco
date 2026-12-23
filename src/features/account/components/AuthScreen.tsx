@@ -9,6 +9,7 @@ import { useI18n } from '@/shared/i18n/I18nProvider';
 import { appStart } from '@/shared/navigation/addressStore';
 import { Button } from '@/shared/ui/Button';
 import { ErrorText } from '@/shared/ui/ErrorText';
+import { Hint } from '@/shared/ui/Hint';
 import { SuccessText } from '@/shared/ui/SuccessText';
 import { TextField } from '@/shared/ui/TextField';
 
@@ -24,7 +25,8 @@ const submitLabels = { signin: 'auth.signin', signup: 'auth.signup' } as const s
 
 type AuthMode = 'signin' | 'signup';
 
-export function AuthScreen() {
+/** The sign-in form. `signUp` offers the form for a new account too. */
+export function AuthScreen({ signUp }: { signUp: boolean }) {
   const { t } = useI18n();
   const auth = useAuthService();
   const credentials = useCredentials();
@@ -123,9 +125,12 @@ export function AuthScreen() {
           {t(submitLabels[mode])}
         </Button>
       </form>
-      <Button type="button" variant="secondary" disabled={pending} onClick={switchMode}>
-        {signingUp ? t('auth.switchToSignin') : t('auth.switchToSignup')}
-      </Button>
+      {!signingUp && <Hint size="sm">{t('auth.forgotPassword')}</Hint>}
+      {signUp && (
+        <Button type="button" variant="secondary" disabled={pending} onClick={switchMode}>
+          {signingUp ? t('auth.switchToSignin') : t('auth.switchToSignup')}
+        </Button>
+      )}
     </CardScreen>
   );
 }

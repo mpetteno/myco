@@ -233,9 +233,9 @@ test('on a phone, Rename garden with a changed name asks before its sheet closes
 test('on a phone, a second Back while the leave prompt saves leaves the prompt as it is, and a refused save says why', async (t) => {
   t.after(emulatePhone());
   await open();
-  await click('More');
+  await click('Menu');
   await click('Catalogue');
-  await click('More');
+  await click('Menu');
   await click('Gardens');
   await click('Garden actions');
   await click('Garden settings');

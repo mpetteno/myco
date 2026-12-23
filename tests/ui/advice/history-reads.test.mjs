@@ -58,7 +58,7 @@ test('a focus once the history is a minute old reads it again', async (t) => {
 
 test('with the catalogue open over the garden a focus reads nothing, and Back reads the history once', async (t) => {
   const reads = await openBedWithAdvice(t);
-  await click('App menu');
+  await click('Menu');
   await act(async () =>
     [...document.querySelectorAll('dialog[open] button')]
       .find((item) => item.textContent.trim() === 'Catalogue')

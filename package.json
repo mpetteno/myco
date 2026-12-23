@@ -11,6 +11,7 @@
     "db:stop": "supabase stop",
     "db:reset": "supabase db reset && node scripts/db/migrate.mjs up && node scripts/db/migrate.mjs setting catalogue_import_enabled true && node scripts/db/create-admin.mjs",
     "db:admin": "node scripts/db/create-admin.mjs",
+    "account": "node scripts/accounts/account.mjs",
     "db:migrate": "node scripts/db/migrate.mjs up",
     "db:status": "node scripts/db/migrate.mjs status",
     "db:new": "node scripts/db/new-migration.mjs",

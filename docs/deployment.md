@@ -56,7 +56,8 @@ Docker volumes: it survives `db:stop` and `db:start` and only `db:reset` wipes i
    takes that port or stops if it is busy.
    With the default password, the app asks for a new one before it opens; a
    password you configured is used as is.
-6. Sign up any further test accounts in the app; email confirmation is off.
+6. Make any further test accounts with [`npm run account`](authentication.md#giving-people-access),
+   or with **Create an account** in the app, which only this local mode offers.
 7. In the app, open **Catalogue → Data → Export and import** and import a
    catalogue file exported from production. See [Catalogue transfer](#catalogue-transfer).
    Migrations leave the catalogue empty, and a garden can only be created in a
@@ -386,9 +387,9 @@ name is display-only; the ref and URLs do not change.
   data: to recover a lost dev project, create a new one, apply the migrations,
   import the catalogue and update its GitHub Environment and `.env.remote.local`.
   [Project pausing](https://supabase.com/docs/guides/platform/free-project-pausing)
-- Built-in Supabase SMTP delivers only to project team addresses and allows two
-  messages per hour. Use a team test address for email flows on hosted projects.
-  Locally, Auth email goes to the mail inbox. [Supabase SMTP limitations](https://supabase.com/docs/guides/auth/auth-smtp)
+- Myco sends no email: accounts are made with [`npm run account`](authentication.md#giving-people-access).
+  Supabase's built-in SMTP delivers only to project team addresses, two messages
+  per hour. Locally, Auth email goes to the mail inbox. [Supabase SMTP limitations](https://supabase.com/docs/guides/auth/auth-smtp)
 
 ## Edge Function dependencies
 

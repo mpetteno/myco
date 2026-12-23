@@ -15,6 +15,7 @@ import { HeaderMenu } from '@/shared/navigation/HeaderMenu';
 import { usePageBackRegistry } from '@/shared/navigation/pageBackContext';
 import { PageBackScope } from '@/shared/navigation/PageBackScope';
 import { ScreenShownScope } from '@/shared/navigation/ScreenShownScope';
+import { useTabTitle } from '@/shared/navigation/useTabTitle';
 import { useWorkspaceNavigation } from '@/shared/navigation/workspaceNavigationContext';
 import { BackButton } from '@/shared/ui/BackButton';
 import { EditorScreen } from '@/shared/ui/EditorScreen';
@@ -31,6 +32,7 @@ export type CatalogueContentProps = { onBack: () => void; backLabel?: string };
 
 export function CatalogueContent({ onBack, backLabel }: CatalogueContentProps) {
   const { t } = useI18n();
+  useTabTitle(t('catalogue.title'));
   const phoneLayout = usePhoneLayout();
   const navigation = useWorkspaceNavigation();
   const [section, setSection] = useState<CatalogueSectionId>('families');

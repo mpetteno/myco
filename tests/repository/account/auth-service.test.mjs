@@ -216,3 +216,31 @@ test('changing the password clears the first-sign-in flag and keeps other profil
     stop();
   }
 });
+
+test('replacing the password checks the current one by signing in with it, then sets the new one', async () => {
+  const fixture = makeAuthClient();
+  globalThis.__mycoAuthClient = fixture.client;
+  await service.signIn(user.email, 'Fixture-password!');
+  const before = fixture.requests.length;
+  await service.replacePassword('Fixture-password!', 'A-new-password!');
+  const sent = fixture.requests.slice(before).map(({ url, body }) => [url.pathname.split('/').at(-1), body?.password]);
+  assert.deepEqual(sent, [
+    ['token', 'Fixture-password!'],
+    ['user', 'A-new-password!'],
+  ]);
+});
+
+test('a wrong current password changes nothing and says so', async () => {
+  const fixture = makeAuthClient();
+  globalThis.__mycoAuthClient = fixture.client;
+  await service.signIn(user.email, 'Fixture-password!');
+  fixture.server.invalidCredentials = true;
+  await assert.rejects(service.replacePassword('Wrong-password!', 'A-new-password!'), {
+    messageKey: 'account.currentPasswordWrong',
+  });
+  assert.equal(
+    fixture.requests.some((request) => request.url.pathname.endsWith('/user') && request.body?.password),
+    false,
+  );
+  assert.ok((await fixture.client.auth.getSession()).data.session, 'still signed in');
+});

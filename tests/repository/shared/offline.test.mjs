@@ -54,6 +54,10 @@ const rows = {
     'supabaseAuth.observeSession': asksNothing,
     'supabaseAuth.updateLanguage': { signedIn: true, call: (m) => m.supabaseAuth.updateLanguage(fixtureUser.id, 'it') },
     'supabaseAuth.changePassword': { signedIn: true, call: (m) => m.supabaseAuth.changePassword('Fixture-password!') },
+    'supabaseAuth.replacePassword': {
+      signedIn: true,
+      call: (m) => m.supabaseAuth.replacePassword('Fixture-password!', 'A-new-password!'),
+    },
     toAppUser: asksNothing,
   },
   calendarSyncRepository: {
