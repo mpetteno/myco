@@ -628,7 +628,7 @@ test('phone bed map records mixed-crop picking, dated comments, and death, with 
     await click('Select plants');
     const toolbar = plantSelectionPanel();
     assert.ok(toolbar);
-    assert.equal(mapTools.nextElementSibling.nextElementSibling, toolbar);
+    assert.equal(mapTools.parentElement.nextElementSibling, toolbar);
     assert.match(toolbar.textContent, /Choose a planted area/);
     assert.ok(mapTools.contains(button('Zoom in')));
     await act(async () => canvasProps().selection.onSelect(area.id));
@@ -898,50 +898,46 @@ test("a field for the name of a thing asks the phone for no suggestions, and the
   assert.equal(document.querySelector('dialog[open] input[id$="garden-identity-name"]').autocomplete, 'off');
 });
 
-test(
-  'the summary of an activity is left out when it only repeats the list of its work',
-  { todo: 'red: both are shown' },
-  async (t) => {
-    t.after(emulatePhone());
-    const workItems = [
-      { id: 'bed', text: 'Prepare Herbs.', done: false },
-      { id: 'area', text: 'Prepare Herbs · Area 1.', done: false },
-    ];
-    const activity = (id, title, workRecap) => ({
-      id,
-      gardenId: garden.id,
-      bedId: 'bed-a',
-      bedName: 'Herbs',
-      activityType: 'care',
-      plannedDate: day(),
-      title,
-      notes: '',
-      workRecap,
-      workItems,
-      status: 'planned',
-      version: 1,
-      order: 1,
-      plannedSnapshot: documentOf(garden),
-    });
-    const same = activity('same', 'Same words', 'Prepare Herbs.\nPrepare Herbs · Area 1.\n');
-    const more = activity('more', 'More words', 'Prepare Herbs.\nPrepare Herbs · Area 1.\nBring the long fork.');
-    const other = activity('other', 'Other order', 'Prepare Herbs · Area 1.\nPrepare Herbs.');
-    await open({ activities: [same, more, other] });
-    await click('Activities');
-    const summaryOf = async ({ title }) => {
-      await act(async () =>
-        visible('button')
-          .find((item) => item.textContent.startsWith(title))
-          .click(),
-      );
-      const work = visible('details[open]')[0];
-      assert.equal(work.querySelectorAll('ul li').length, 2);
-      const summary = work.querySelector('p')?.textContent;
-      await click('Back to activities');
-      return summary;
-    };
-    assert.equal(await summaryOf(more), more.workRecap);
-    assert.equal(await summaryOf(other), other.workRecap);
-    assert.equal(await summaryOf(same), undefined);
-  },
-);
+test('the summary of an activity is left out when it only repeats the list of its work', async (t) => {
+  t.after(emulatePhone());
+  const workItems = [
+    { id: 'bed', text: 'Prepare Herbs.', done: false },
+    { id: 'area', text: 'Prepare Herbs · Area 1.', done: false },
+  ];
+  const activity = (id, title, workRecap) => ({
+    id,
+    gardenId: garden.id,
+    bedId: 'bed-a',
+    bedName: 'Herbs',
+    activityType: 'care',
+    plannedDate: day(),
+    title,
+    notes: '',
+    workRecap,
+    workItems,
+    status: 'planned',
+    version: 1,
+    order: 1,
+    plannedSnapshot: documentOf(garden),
+  });
+  const same = activity('same', 'Same words', 'Prepare Herbs.\nPrepare Herbs · Area 1.\n');
+  const more = activity('more', 'More words', 'Prepare Herbs.\nPrepare Herbs · Area 1.\nBring the long fork.');
+  const other = activity('other', 'Other order', 'Prepare Herbs · Area 1.\nPrepare Herbs.');
+  await open({ activities: [same, more, other] });
+  await click('Activities');
+  const summaryOf = async ({ title }) => {
+    await act(async () =>
+      visible('button')
+        .find((item) => item.textContent.startsWith(title))
+        .click(),
+    );
+    const work = visible('details[open]')[0];
+    assert.equal(work.querySelectorAll('ul li').length, 2);
+    const summary = work.querySelector('p')?.textContent;
+    await click('Back to activities');
+    return summary;
+  };
+  assert.equal(await summaryOf(more), more.workRecap);
+  assert.equal(await summaryOf(other), other.workRecap);
+  assert.equal(await summaryOf(same), undefined);
+});

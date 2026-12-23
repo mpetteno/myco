@@ -649,7 +649,7 @@ test('desktop opens the right selection panel from the left toolbar and hides th
   await click('Select plants');
   const toolbar = plantSelectionPanel();
   assert.ok(toolbar);
-  assert.equal(mapTools.nextElementSibling.nextElementSibling, toolbar);
+  assert.equal(mapTools.parentElement.nextElementSibling, toolbar);
   assert.equal(selector.getAttribute('aria-expanded'), 'true');
   assert.equal(selector.getAttribute('aria-controls'), toolbar.id);
   for (const label of ['Zoom in', 'Zoom out', 'Fit bed', 'Focus area', 'Pan view']) {

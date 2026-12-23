@@ -6,13 +6,12 @@ export function ActivityWorkPreview({ work, open = false }: { work: Partial<Acti
   const { t } = useI18n();
   const items = work.workItems ?? [];
   if (!work.workRecap && !items.length) return null;
+  const recap = repeatsItems(work) ? undefined : work.workRecap;
   return (
     <details open={open} className="rounded-lg border border-stone-200 p-3 dark:border-stone-700">
       <summary className="min-h-11 cursor-pointer content-center text-sm font-medium">{t('work.title')}</summary>
       <div className="space-y-3 pt-2">
-        {work.workRecap && (
-          <p className="text-sm break-words whitespace-pre-wrap text-stone-600 dark:text-stone-400">{work.workRecap}</p>
-        )}
+        {recap && <p className="text-sm break-words whitespace-pre-wrap text-stone-600 dark:text-stone-400">{recap}</p>}
         <ul className="list-disc space-y-2 pl-5 text-sm">
           {items.map((item) => (
             <li key={item.id} className="break-words">
@@ -23,4 +22,11 @@ export function ActivityWorkPreview({ work, open = false }: { work: Partial<Acti
       </div>
     </details>
   );
+}
+
+// Whether the summary says, line by line, what the list under it says: the work of prepared ground does.
+function repeatsItems({ workRecap = '', workItems = [] }: Partial<ActivityWork>): boolean {
+  const lines = workRecap.split('\n').map((line) => line.trim());
+  const texts = workItems.map((item) => item.text.trim());
+  return lines.filter(Boolean).join('\n') === texts.join('\n');
 }
