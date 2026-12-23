@@ -570,19 +570,35 @@ test('in Actual state, the button of the settings leaves them closed once their 
   assert.equal(visible('aside').length, 0);
 });
 
+// The line that says the coverage, wherever it is on the page.
+const said = () =>
+  [...document.querySelectorAll('[aria-live]')]
+    .map((line) => line.textContent.replaceAll('\u00a0', ' '))
+    .filter((text) => text.startsWith('Compost needed for all beds'));
+
 test('the coverage of a composter is said once the typing stops, in one line', async (t) => {
   await open({ records: [record('current', day(), { ...garden, composters: [{ ...typedForm, sideCm: 50 }] })] });
   await act(async () => canvasProps('garden').selection.onSelect('bin', { openDetails: true }));
-  const coverage = document.getElementById('composter-coverage').parentElement;
-  const said = () => [...coverage.querySelectorAll('[aria-live]')].map((line) => line.textContent);
-  assert.deepEqual(said(), [''], 'nothing is said on opening');
+  assert.deepEqual(said(), [], 'nothing is said on opening');
   t.mock.timers.enable({ apis: ['setTimeout'] });
   await change(document.getElementById('composter-layer-depth'), '2');
-  assert.deepEqual(said(), ['']);
+  assert.deepEqual(said(), []);
   await act(async () => t.mock.timers.tick(1500));
   t.mock.timers.reset();
-  assert.deepEqual(
-    said().map((text) => text.replaceAll('\u00a0', ' ')),
-    ['Compost needed for all beds: 20 L (2.7 kg). Remaining compost: 80 L (11 kg).'],
-  );
+  assert.deepEqual(said(), ['Compost needed for all beds: 20 L (2.7 kg). Remaining compost: 80 L (11 kg).']);
 });
+
+test(
+  'the coverage is said when the size is typed too, through sizes that are not valid yet',
+  { todo: 'red: nothing is said' },
+  async (t) => {
+    await open({ records: [record('current', day(), { ...garden, composters: [{ ...typedForm, sideCm: 50 }] })] });
+    await act(async () => canvasProps('garden').selection.onSelect('bin', { openDetails: true }));
+    await click('Edit composter');
+    t.mock.timers.enable({ apis: ['setTimeout'] });
+    for (const typed of ['', '1', '100']) await change(document.getElementById('composter-side'), typed);
+    await act(async () => t.mock.timers.tick(1500));
+    t.mock.timers.reset();
+    assert.match(said().join(), /^Compost needed for all beds: .+ Remaining compost: 770 L/);
+  },
+);

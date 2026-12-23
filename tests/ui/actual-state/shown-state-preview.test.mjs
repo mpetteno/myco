@@ -11,7 +11,7 @@ import { bed, patternArea, patternPlan } from '../../support/fixtures/patterns.m
 import { snapshot } from '../../support/fixtures/planting.mjs';
 import { cleanupModules, loadModule } from '../../support/loader.mjs';
 import { workspaceFixture } from '../../support/stand-ins/fixtureBuilders.ts';
-import { act, createElement as h, render } from '../../support/ui/dom.mjs';
+import { act, createElement as h, queries, render } from '../../support/ui/dom.mjs';
 
 const m = await loadModule('tests/ui/actual-state/shown-state-preview-modules.ts', 'shown-state-preview', {
   plugins: [editorFixturePlugin()],
@@ -176,3 +176,20 @@ test('a seedbed entry of another garden says the seedbed is loading', async () =
   assert.match(shown.textContent, /Loading the seedbed…/);
   await act(async () => answer());
 });
+
+test(
+  'a seedbed entry missing from an old copy is no longer there only once the read says so',
+  { todo: 'red: at once' },
+  async () => {
+    let answer;
+    const waiting = () => new Promise((resolve, reject) => (answer = { resolve, reject }));
+    globalThis.__fixture = workspaceFixture({ seedbedEvents: [] });
+    queries().setQueryData(['garden', 'other', 'seedbed'], [], { updatedAt: 1 });
+    globalThis.__fixture.seedbedLoad = waiting;
+    await render(h(m.I18nProvider, { locale: 'en' }, h(m.ShownStatePreview, { shownState: sowing })));
+    const shown = () => document.querySelector('section[aria-label="Read-only preview"]').textContent;
+    assert.match(shown(), /Loading the seedbed…/);
+    await act(async () => answer.reject(new Error('Refused')));
+    assert.match(shown(), /Could not load the recorded seedbed\./);
+  },
+);

@@ -6,6 +6,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
+import { readAgain } from '../../support/ui/dom.mjs';
 import {
   act,
   agenda,
@@ -109,6 +110,43 @@ test('a saved composter is said, selected and has the focus', async () => {
   await click('Save composter');
   assert.ok(said());
   assert.equal(canvasProps('garden').selection.selectedId, added.id);
+});
+
+test('the saved line and its selection do not come back with the garden', { todo: 'red: both do' }, async () => {
+  await editBin();
+  await change(document.getElementById('composter-side'), '60');
+  await click('Save composter');
+  const said = () => visible('[role="status"]').some((line) => line.textContent === 'Composter saved.');
+  assert.ok(said());
+  await act(async () => canvasProps('garden').selection.onSelect(null, { openDetails: false }));
+  await click('Seedbed');
+  await click('Garden');
+  assert.equal(said(), false);
+  assert.equal(canvasProps('garden').selection.selectedId, null);
+});
+
+test('a composter whose answer was lost is saved by pressing again', { todo: 'red: refused' }, async () => {
+  await open();
+  await switchPage('actualState');
+  await click('Add composter');
+  await change(document.getElementById('composter-side'), '50');
+  const send = () =>
+    act(async () =>
+      visible('aside form')
+        .find((form) => form.querySelector('#composter-name'))
+        .requestSubmit(),
+    );
+  f().losing('saveComposter');
+  await send();
+  const count = f().records.length;
+  assert.match(document.querySelector('aside').textContent, /Could not connect/);
+  // The store reads the work again meanwhile: the composter is on the map, and its form is still open.
+  await readAgain();
+  assert.equal(canvasProps('garden').composters.length, 1);
+  await send();
+  assert.equal(document.getElementById('composter-name'), null, 'the form closed');
+  assert.ok(visible('[role="status"]').some((line) => line.textContent === 'Composter saved.'));
+  assert.equal(f().records.length, count, 'it is saved once');
 });
 
 test('two presses of Save in one tick save a composter once', async () => {

@@ -75,6 +75,18 @@ test('a photo the browser cannot open says so, and is not kept', async () => {
   assert.equal(f().noteWrites[0].note.photoPath ?? null, null);
 });
 
+test(
+  'a photo whose kind the browser does not know is tried before it is refused',
+  { todo: 'red: not a photo' },
+  async () => {
+    await newNote();
+    await choose(new File(['heic'], 'tomato.heic'));
+    assert.equal(alerts(), '');
+    await undrawable();
+    assert.equal(alerts(), 'This photo cannot be opened here. Try a JPEG or PNG.');
+  },
+);
+
 test('a refused file leaves the photo chosen before it', async () => {
   await newNote();
   await choose(picture('good'));

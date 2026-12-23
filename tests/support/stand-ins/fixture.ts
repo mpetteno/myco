@@ -39,7 +39,8 @@ export type LosableRequest =
   | 'saveFillReading'
   | 'saveNote'
   | 'saveOutcome'
-  | 'saveSeedbedAdjustment';
+  | 'saveSeedbedAdjustment'
+  | 'saveComposter';
 
 /** A saved garden as `loadGarden` returns it. */
 export type FixtureGarden = Awaited<ReturnType<typeof Gardens.loadGarden>>;

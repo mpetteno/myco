@@ -1,7 +1,7 @@
 /*
  * The stand-in for composterRepository in the UI tests: a composter change adds a record to the
  * fixture's `records`, refused as the database refuses it when the record on screen is no
- * longer the latest; fill levels live in `fillReadings`, read a page at a time (`fillPageSize`)
+ * longer the latest, or when no composter changed; fill levels live in `fillReadings`, read a page at a time (`fillPageSize`)
  * as the database pages them, behind the gate `fillLoad`.
  */
 
@@ -38,7 +38,10 @@ export const saveComposters: typeof Real.saveComposters = async (
     composters.map(({ xCm: _x, yCm: _y, ...composter }) => composter).sort((a, b) => a.id.localeCompare(b.id));
   const layoutOnly =
     JSON.stringify(withoutPosition(scene.composters ?? [])) === JSON.stringify(withoutPosition(composters));
-  return addRecord({
+  // The database takes one changed composter at a time, and nothing else.
+  const composterChange = changeBetween(scene.composters ?? [], composters);
+  if (!composterChange) throw recordFailure(refusal('22023'));
+  const saved = addRecord({
     id,
     gardenId,
     date,
@@ -53,8 +56,10 @@ export const saveComposters: typeof Real.saveComposters = async (
     recordedAt: date,
     actorId: null,
     scene: clone({ ...scene, composters }),
-    composterChange: changeBetween(scene.composters ?? [], composters),
+    composterChange,
   });
+  answer('saveComposter', recordFailure);
+  return saved;
 };
 
 // The one change between two lists, as the database works it out.
