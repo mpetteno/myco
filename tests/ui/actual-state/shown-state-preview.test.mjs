@@ -97,7 +97,7 @@ test('a planned transplant shows how many of its plants are home-grown and how m
   assert.match(shown.textContent, /1 home-grown · 2 purchased/);
 });
 
-test('the title of a planned transplant is as high as the title of completed work', { todo: 'red: h3' }, async () => {
+test('the title of a planned transplant is as high as the title of completed work', async () => {
   const transplantBatch = { cropKey: 'leek', source: 'external', positions: ['0:0:0'], seedbedCount: 0 };
   const scope = { activityType: 'transplant', bedId: bed.id, areaId: 'rows' };
   const planned = activity({ ...scope, plannedSnapshot: garden, transplantBatch });

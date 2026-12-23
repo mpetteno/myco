@@ -65,12 +65,14 @@ export function TransplantPositionPicker({
     ...(assigned.length ? (['assigned'] as const) : []),
     ...(planted.length ? (['planted'] as const) : []),
   ];
+  // Plants to choose from are part of a card or a dialog; plants only shown are the subject of their page.
+  const Title = onChange ? 'h3' : 'h2';
   const label = heading ?? t(recording ? 'planning.actualPositions' : 'planning.transplantPositions');
 
   return (
     <section aria-label={label} className="space-y-2 text-sm">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="font-semibold">{label}</h3>
+        <Title className="font-semibold">{label}</Title>
         <span role={onChange ? 'status' : undefined}>
           {t(recording ? 'planning.actualPositionCount' : 'planning.selectedPositionCount', { count: selected.length })}
         </span>

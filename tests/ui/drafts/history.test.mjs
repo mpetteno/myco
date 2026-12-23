@@ -451,7 +451,7 @@ test('the layouts are read on a focus only while the History panel shows', async
   assert.equal(f().suggestionReads, reads + 1);
 });
 
-test('History calls a bed that is gone a removed bed', { todo: 'red: Bed' }, async () => {
+test('History calls a bed that is gone a removed bed', async () => {
   const water = {
     id: 'water',
     title: 'Water',

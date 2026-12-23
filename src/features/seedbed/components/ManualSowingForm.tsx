@@ -93,7 +93,7 @@ export function ManualSowingForm({ group, groups, disabled, saveError, onCancel,
             />
             <div data-phone-form-actions className="space-y-2">
               {invalidCount && <StatusText alert>{t('seedbed.countInvalid')}</StatusText>}
-              {refused && <StatusText alert>{saveError}</StatusText>}
+              <StatusText alert>{refused ? saveError : ''}</StatusText>
               <Button type="submit" disabled={disabled}>
                 {t('catalogue.save')}
               </Button>
@@ -110,6 +110,7 @@ export function ManualSowingForm({ group, groups, disabled, saveError, onCancel,
         <ConfirmSheet
           title={t('seedbed.removeManual')}
           actionLabel={t('seedbed.removeManual')}
+          busyLabel={t('seedbed.removing')}
           onCancel={() => setRemoving(false)}
           onConfirm={async () => {
             // A saved removal closes the form too; after a refused one the form is still there.
