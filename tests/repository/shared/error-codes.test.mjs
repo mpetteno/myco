@@ -216,3 +216,15 @@ test('a failure the app raised itself keeps its key; any other error without a c
   assert.equal(fault.messageKey, 'error.offline');
   assert.equal(activityFailure(new Error('Answer lost')).messageKey, 'error.offline');
 });
+
+test('a layout refused for a composter names the bed and the composter; without their names the text is the general one', () => {
+  const refused = (details) => m.toDataError({ code: 'P4511', message: 'Refused', details }, m.activityTexts);
+  const named = refused(JSON.stringify({ bed: 'Herbs', composter: 'Composter' }));
+  assert.equal(
+    m.errorText(named, m.english),
+    '“Herbs” would overlap the composter “Composter”. Move the composter on the garden map, then record again.',
+  );
+  assert.equal(named.refusal, 'activityGeometry');
+  for (const details of [undefined, null, '', 'activity 2', '{}', '{"bed":"Herbs"}', 'null'])
+    assert.equal(refused(details).messageKey, 'activity.invalidLayout', String(details));
+});

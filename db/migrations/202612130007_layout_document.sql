@@ -505,6 +505,23 @@ exception when others then return false;
 end;
 $$;
 
+-- The first bed of a refused scene that overlaps a composter, with that composter: the detail of
+-- the refusal, as the text of { bed, composter } with their names. Empty when none does.
+create function private.composter_in_the_way(scene jsonb) returns text
+language plpgsql immutable set search_path = '' as $$
+declare names jsonb;
+begin
+  select jsonb_build_object('bed', bed->'name', 'composter', bin->'name') into names
+    from jsonb_array_elements(scene->'beds') bed
+    cross join jsonb_array_elements(scene->'composters') bin
+    cross join lateral (select coalesce((bin->>'sideCm')::numeric, (bin->>'radiusCm')::numeric * 2) as size_cm) s
+    where private.overlaps(bed, bin || jsonb_build_object('widthCm', size_cm, 'lengthCm', size_cm))
+    limit 1;
+  return coalesce(names::text, '');
+exception when others then return '';
+end;
+$$;
+
 -- Identifies a crop in the seedbed: the crop, or one of its cultivars.
 create function private.seedbed_crop_key(plant jsonb) returns text
 language sql immutable set search_path = '' as $$

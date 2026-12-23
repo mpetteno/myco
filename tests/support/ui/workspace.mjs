@@ -23,6 +23,7 @@ import {
   emulatePhone,
   root,
   setRoot,
+  settled,
   travel,
 } from './dom.mjs';
 
@@ -36,6 +37,7 @@ export {
   h,
   root,
   setRoot,
+  settled,
   travel,
   workspaceFixture,
 };

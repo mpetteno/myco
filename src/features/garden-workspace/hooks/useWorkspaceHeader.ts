@@ -45,7 +45,11 @@ export function useWorkspaceHeader(
       subtitle: context.title ? data.gardenName : undefined,
       status: undefined,
       focusKey: undefined,
-      back: { label: t(back ? 'editor.backGarden' : 'phone.backToRecap'), go: back ?? commands.closePhoneFocus },
+      back: {
+        label: t(back ? 'editor.backGarden' : 'phone.backToRecap'),
+        go: back ?? commands.closePhoneFocus,
+        nested: !!back,
+      },
       stateBesideTitle: false,
       toolsSheet: false,
     };
@@ -64,6 +68,7 @@ export function useWorkspaceHeader(
     back: {
       label: context.backLabel ?? draftsBackLabel(data, t) ?? t('editor.backGarden'),
       go: headerBack(page, context.back),
+      nested: !!context.back && !data.phoneBedEdit,
     },
     stateBesideTitle: data.page === 'drafts' && !correction,
     toolsSheet: !showsDraftList && !correction,

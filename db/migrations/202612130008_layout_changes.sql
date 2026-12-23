@@ -212,7 +212,7 @@ $$;
 
 -- The scene after the changes. Raises P4510 when the garden no longer matches
 -- what a change expects, P4513 when a transplant is already done and P4511
--- when the result would not be a valid garden.
+-- when the result would not be a valid garden, with the composter in the way as its detail.
 create function private.apply_changes(scene jsonb, changes jsonb) returns jsonb
 language plpgsql immutable set search_path = '' as $$
 declare
@@ -317,7 +317,8 @@ begin
     scene := jsonb_set(scene,'{beds}',private.replace_by_id(scene->'beds',bed_id,bed));
   end loop;
   if not private.valid_scene(scene) then
-    raise exception 'The work would create an invalid garden layout' using errcode='P4511';
+    raise exception 'The work would create an invalid garden layout'
+      using errcode='P4511', detail=private.composter_in_the_way(scene);
   end if;
   return scene;
 end;

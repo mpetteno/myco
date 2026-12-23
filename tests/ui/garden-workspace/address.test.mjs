@@ -34,6 +34,7 @@ import {
   startAt,
   switchPage,
   switchView,
+  settled,
   travel,
   visible,
 } from '../../support/ui/workspace.mjs';
@@ -304,31 +305,28 @@ test('the menu returns from the catalogue to the address of the open draft', asy
   assert.equal(path(), '/g/garden-a/drafts/draft-a');
 });
 
-test("the browser's Back asks before it leaves a form with changes, and Stay keeps the address and the text", async (t) => {
-  t.after(emulatePhone());
+test("the browser's Back asks before it leaves a form with changes, and Stay keeps the address and the text", async () => {
   await open();
-  await click('Menu');
-  await click('Catalogue');
-  await click('Menu');
-  await click('Gardens');
+  await goTo('Catalogue');
+  await goTo('Gardens');
   assert.equal(path(), '/g/garden-a');
   await click('Garden settings');
   await click('Rename garden');
-  const name = () => document.querySelector('dialog[open] input[id$="garden-identity-name"]');
+  const name = () => document.getElementById('garden-identity-name');
   await change(name(), 'Orchard');
 
   await travel(() => window.history.back());
-  await travel();
-  assert.deepEqual(openDialogs(), ['Rename garden', 'Unsaved changes']);
+  await settled();
+  assert.deepEqual(openDialogs(), ['Unsaved changes']);
   assert.equal(path(), '/g/garden-a');
   assert.equal(screen(), 'gardens');
   await click('Stay');
-  assert.deepEqual(openDialogs(), ['Rename garden']);
+  assert.deepEqual(openDialogs(), []);
   assert.equal(name().value, 'Orchard');
   assert.equal(path(), '/g/garden-a');
 
   await travel(() => window.history.back());
-  await travel();
+  await settled();
   await travel(() => button('Discard and leave').click());
   assert.equal(path(), '/catalogue');
   assert.equal(screen(), 'catalogue');
@@ -344,18 +342,15 @@ test("the browser's Back with the menu open closes the menu with the screen it l
   assert.deepEqual(openDialogs(), []);
 });
 
-test("Discard and leave on the browser's Back closes the sheet of the form it left", async (t) => {
-  t.after(emulatePhone());
+test("Discard and leave on the browser's Back closes the sheet of the form it left", async () => {
   await open();
-  await click('Menu');
-  await click('Catalogue');
-  await click('Menu');
-  await click('Gardens');
-  await click('Garden settings');
-  await click('Rename garden');
-  await change(document.querySelector('dialog[open] input[id$="garden-identity-name"]'), 'Orchard');
+  await goTo('Catalogue');
+  await goTo('Gardens');
+  await click('Choose garden. Current garden: Garden.');
+  await click('Create another garden');
+  await change(document.querySelector('dialog[open] input[id$="new-garden-name"]'), 'Orchard');
   await travel(() => window.history.back());
-  await travel();
+  await settled();
   await travel(() => button('Discard and leave').click());
   assert.equal(screen(), 'catalogue');
   assert.deepEqual(openDialogs(), []);

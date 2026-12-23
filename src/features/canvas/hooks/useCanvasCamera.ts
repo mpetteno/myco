@@ -13,11 +13,12 @@ import type { RefObject } from 'react';
 import type { SizeCm } from '@/domain/layout/garden';
 import type { RectCm } from '@/domain/layout/geometry';
 import type { CameraHandle, CameraMove } from '@/features/canvas/utils/cameraHandle';
-import { fitBoundsCamera, panCamera, zoomCamera } from '@/features/canvas/utils/canvasCamera';
+import { fitBoundsCamera, holdsBounds, panCamera, zoomCamera } from '@/features/canvas/utils/canvasCamera';
 import type { CanvasCamera, CanvasPoint, CanvasSize } from '@/features/canvas/utils/canvasCamera';
 import { fittedCamera } from '@/features/canvas/utils/fittedCamera';
 
-type CameraState = { camera: CanvasCamera; size: CanvasSize };
+// Where the camera was last placed, on a canvas of which size, and what it was centred on, if anything.
+type CameraState = { camera: CanvasCamera; size: CanvasSize; focused?: RectCm };
 
 // How long after a gesture ends a click still belongs to it.
 const CLICK_WINDOW_MS = 350;
@@ -87,29 +88,23 @@ export function useCanvasCamera(
   const [gesturing, setGesturing] = useState(false);
   const blocked = useRef(false);
   const suppressClickUntil = useRef(0);
-  // Keeps the same point of the plan in the middle when the canvas changes size.
-  const camera = placed
-    ? panCamera(placed.camera, {
-        xPx: (size.widthPx - placed.size.widthPx) / 2,
-        yPx: (size.heightPx - placed.size.heightPx) / 2,
-      })
-    : fit;
+  const camera = placed ? resizedCamera(placed, size, fit) : fit;
   // What the gestures read between renders. `update` moves the camera here at once, so a second
   // event that arrives before the next render starts from where the first one ended.
   const current = useRef<CameraNow>({ camera, fit, size, targets });
   useLayoutEffect(() => {
     current.current = { camera, fit, size, targets };
   });
-  function update(next: CanvasCamera | null) {
+  function update(next: CanvasCamera | null, focused?: RectCm) {
     current.current.camera = next;
-    setPlaced(next ? { camera: next, size: current.current.size } : null);
+    setPlaced(next ? { camera: next, size: current.current.size, focused } : null);
   }
   // While drawn, the canvas takes the handle's moves; one drawn again starts fitted.
   useEffect(
     () =>
       handle?.attach((move) => {
         const next = movedCamera(current.current, move);
-        if (next !== undefined) update(next);
+        if (next !== undefined) update(next, focusTarget(current.current, move));
       }),
     [handle],
   );
@@ -127,13 +122,33 @@ export function useCanvasCamera(
   };
 }
 
+// The camera on a canvas of another size: the same point of the plan stays in the middle, and what
+// is in focus is fitted again only when the new size would cut it.
+function resizedCamera(
+  { camera, size: before, focused }: CameraState,
+  size: CanvasSize,
+  fit: CanvasCamera | null,
+): CanvasCamera {
+  const moved = panCamera(camera, {
+    xPx: (size.widthPx - before.widthPx) / 2,
+    yPx: (size.heightPx - before.heightPx) / 2,
+  });
+  if (!focused || !fit || holdsBounds(focused, size, camera)) return moved;
+  return fitBoundsCamera(focused, size, camera, fit.pixelsPerCm);
+}
+
+function focusTarget({ targets }: CameraNow, move: CameraMove): CameraTarget | undefined {
+  return move.action === 'focus' ? targets.find((item) => item.id === move.targetId) : undefined;
+}
+
 // Where a move of the handle takes the camera: null fits the plan, undefined leaves the camera
 // where it is (before the canvas has a size, or when the object to centre on is not drawn).
-function movedCamera({ camera, fit, size, targets }: CameraNow, move: CameraMove): CanvasCamera | null | undefined {
+function movedCamera(now: CameraNow, move: CameraMove): CanvasCamera | null | undefined {
+  const { camera, fit, size } = now;
   if (!fit || !camera) return undefined;
   if (move.action === 'fit') return null;
   if (move.action === 'focus') {
-    const target = targets.find((item) => item.id === move.targetId);
+    const target = focusTarget(now, move);
     return target && fitBoundsCamera(target, size, camera, fit.pixelsPerCm);
   }
   const zoom = move.action === 'zoom-in' ? 1.25 : 0.8;

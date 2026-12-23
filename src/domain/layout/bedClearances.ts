@@ -1,6 +1,6 @@
 /*
- * The four distances drawn around a selected bed, one per side, in cm: to the garden border,
- * or to the nearest bed facing that side when it is closer. A bed faces a side only where the
+ * The distances drawn around a selected bed, one per side, in cm: to the garden border, or to
+ * the nearest bed facing that side when it is closer. A side that touches one has none. A bed faces a side only where the
  * two overlap along it, and the distance is drawn at the middle of that stretch.
  * See docs/planting.md, "Lay out the garden".
  */
@@ -33,7 +33,7 @@ export function bedClearances(bed: Bed, garden: SizeCm, beds: readonly Bed[]): B
         guides[index] = { ...guides[index], kind: 'bed', distanceCm, start, end };
     }
   }
-  return guides;
+  return guides.filter(({ distanceCm }) => distanceCm !== 0);
 }
 
 // The gap from one side of a bed to the garden border, drawn from the middle of that side.

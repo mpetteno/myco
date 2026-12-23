@@ -8,7 +8,14 @@ import { patternArea, patternPlan } from '../../support/fixtures/patterns.mjs';
 import { bed } from '../../support/fixtures/planting.mjs';
 import { cleanupModules, loadModule, moduleDirectory as directory } from '../../support/loader.mjs';
 import { standInPlugin } from '../../support/stand-ins/plugin.mjs';
-import { act, createElement, createRoot as createReactRoot, setRoot, unmount } from '../../support/ui/dom.mjs';
+import {
+  act,
+  createElement,
+  createRoot as createReactRoot,
+  emulatePhone,
+  setRoot,
+  unmount,
+} from '../../support/ui/dom.mjs';
 
 window.HTMLCanvasElement.prototype.getContext = () => ({ measureText: (text) => ({ width: text.length * 7 }) });
 
@@ -289,6 +296,49 @@ test('inline focus keeps neighbours and selection, edits, resize previews and st
   assert.deepEqual(cameraSnapshot(), focused, 'preview does not refit');
   await act(async () => camera.fit());
   assert.ok(cameraSnapshot().scale < focused.scale);
+});
+
+test('an area in focus stays whole when the drawing gets smaller, and moves only when it would be cut', async () => {
+  globalThis.__focusSize = { widthPx: 337, heightPx: 630 };
+  const root = createRoot(document.getElementById('root'));
+  const area = rows({ id: 'long', widthCm: 100, lengthCm: 200 });
+  const camera = cameraHandle();
+  const draw = (sizePx) => {
+    globalThis.__focusSize = sizePx;
+    return act(async () =>
+      root.render(
+        createElement(AreaPlanCanvas, {
+          bed,
+          plan: areaPlan(area),
+          selection: { selectedId: area.id, onSelect() {} },
+          handlers: {},
+          camera: { handle: camera },
+        }),
+      ),
+    );
+  };
+  // How far the area's top and bottom stand from the edges of the drawing.
+  const room = ({ heightPx }) => {
+    const { y, scale } = cameraSnapshot();
+    const top = y + area.yCm * scale;
+    return [top, heightPx - top - area.lengthCm * scale].map(Math.round);
+  };
+  const tall = { widthPx: 337, heightPx: 630 };
+  const less = { widthPx: 337, heightPx: 600 };
+  const short = { widthPx: 337, heightPx: 400 };
+  await draw(tall);
+  await act(async () => camera.focus(area.id));
+  const focused = cameraSnapshot().scale;
+  await draw(less);
+  assert.equal(cameraSnapshot().scale, focused, 'an area still whole keeps its size');
+  await draw(short);
+  assert.deepEqual(room(short), [32, 32]);
+  await draw(tall);
+  assert.equal(cameraSnapshot().scale, focused, 'the room given back gives the size back');
+  await act(async () => camera.zoomIn());
+  const zoomed = cameraSnapshot().scale;
+  await draw(short);
+  assert.equal(cameraSnapshot().scale, zoomed, 'a zoom chosen by the person stays');
 });
 
 test('wheel and touch zoom and mouse pan change only the camera, including cancelling an area drag before a pinch', async () => {
@@ -1004,4 +1054,29 @@ test('an edit of the selected area or bed is not read aloud as a new selection',
   const first = spoken();
   await showArea({ ...area, kind: 'unplanted' });
   assert.equal(spoken(), first);
+});
+
+test('the line over a drawing names the gestures of the screen, and the button as it is written', async (t) => {
+  const line = async () => {
+    const root = createRoot(document.getElementById('root'));
+    globalThis.__focusSize = { widthPx: 600, heightPx: 400 };
+    await act(async () =>
+      root.render(
+        createElement(AreaPlanCanvas, {
+          bed,
+          plan: areaPlan(rows({ id: 'an-area' })),
+          selection: { selectedId: null, onSelect() {} },
+          handlers: { onBounds() {} },
+        }),
+      ),
+    );
+    const said = [...document.querySelectorAll('p')]
+      .map((item) => item.textContent)
+      .find((text) => text.includes('zoom'));
+    await unmount();
+    return said;
+  };
+  assert.equal(await line(), 'Wheel or pinch to zoom · Use Pan view to move the view');
+  t.after(emulatePhone());
+  assert.equal(await line(), 'Pinch to zoom · Pan view to move');
 });

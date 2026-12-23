@@ -1,9 +1,14 @@
+import { useContext } from 'react';
+
 import { useWorkspaceController } from '@/features/garden-workspace/hooks/useWorkspaceController';
 import type { WorkspaceProps } from '@/features/garden-workspace/types/workspaceTypes';
 import { screenTitle } from '@/features/garden-workspace/utils/screenTitle';
 import { GardenNotes } from '@/features/notes/components/GardenNotes';
 import { useVisualViewport } from '@/shared/hooks/useVisualViewport';
 import { useI18n } from '@/shared/i18n/I18nProvider';
+import { useBackStep } from '@/shared/navigation/AddressProvider';
+import { backLevels } from '@/shared/navigation/backSteps';
+import { BackStepsScope } from '@/shared/navigation/BackStepsScope';
 import { CalendarOpenerScope } from '@/shared/navigation/CalendarOpenerScope';
 import { useTabTitle } from '@/shared/navigation/useTabTitle';
 import { ConfirmSheet } from '@/shared/ui/ConfirmSheet';
@@ -33,6 +38,11 @@ export function GardenWorkspacePage(props: WorkspaceProps) {
   const { action, discard } = model;
   const { draft, notes, garden } = data;
   useTabTitle(screenTitle(page, { t, locale }), garden.name);
+  const stepsCount = useContext(BackStepsScope);
+  // The draft or the map under the planner or the notes stays open under them for the phone's Back.
+  const covered = (!!notes || shown.draftPlanVisible) && !data.fullCalendarOpen;
+  const leftOpen = model.page === 'drafts' || !!model.phoneFocus;
+  useBackStep(backLevels.covered, covered && leftOpen ? { onClick: () => {} } : undefined);
   const form = action && <WorkspaceActionForm {...screens.actionForm} />;
 
   return (
@@ -42,7 +52,11 @@ export function GardenWorkspacePage(props: WorkspaceProps) {
         className="flex min-h-0 flex-col overflow-hidden bg-stone-50 text-stone-900 [--editor-top:0px] dark:bg-stone-950 dark:text-stone-100"
       >
         {!phoneLayout && <WorkspaceError notices={header.notices} />}
-        {(phoneLayout || data.phoneVisited) && <WorkspacePhoneRecap {...screens.phoneRecap} />}
+        {(phoneLayout || data.phoneVisited) && (
+          <BackStepsScope value={stepsCount && !data.fullCalendarOpen}>
+            <WorkspacePhoneRecap {...screens.phoneRecap} />
+          </BackStepsScope>
+        )}
         {(!phoneLayout || model.phoneFocus) && (
           <WorkspaceActualState {...screens.actualState} header={header} form={form} />
         )}

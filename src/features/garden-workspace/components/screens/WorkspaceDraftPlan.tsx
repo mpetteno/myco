@@ -6,6 +6,8 @@ import type { WorkspaceNotices } from '@/features/garden-workspace/types/workspa
 import type { WorkspaceAction } from '@/features/garden-workspace/types/workspaceModel';
 import type { WorkspaceDraftPlanParts } from '@/features/garden-workspace/types/workspaceScreens';
 import { useI18n } from '@/shared/i18n/I18nProvider';
+import { useBackStep } from '@/shared/navigation/AddressProvider';
+import { backLevels } from '@/shared/navigation/backSteps';
 import { HeaderMenu } from '@/shared/navigation/HeaderMenu';
 import { BackButton } from '@/shared/ui/BackButton';
 import { EditorScreen } from '@/shared/ui/EditorScreen';
@@ -24,6 +26,7 @@ type Props = WorkspaceDraftPlanParts & {
 export function WorkspaceDraftPlan({ shown, data, commands, heading, action, draft, form, notices }: Props) {
   const { t } = useI18n();
   const { phoneLayout } = shown;
+  useBackStep(backLevels.planner, { onClick: commands.close });
   return (
     <div
       data-workspace-screen="draft-plan"

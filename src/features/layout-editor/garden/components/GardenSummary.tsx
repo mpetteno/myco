@@ -53,6 +53,8 @@ export function GardenSummary({
       </div>
     </>
   );
+  // On a phone the summary is on the recap, away from Add bed.
+  const noBeds = phoneLayout ? 'phone.noBeds' : 'editor.noBeds';
   const mulch = <MulchEstimateSummary areas={totals.mulchAreas} showLayers={scope === 'bed'} />;
   return (
     <div className="space-y-4 text-sm">
@@ -83,7 +85,7 @@ export function GardenSummary({
         {!phoneLayout && footprint}
       </dl>
       {!phoneLayout && compost}
-      <PlantTotals totals={totals} bedCount={garden.beds.length} />
+      <PlantTotals totals={totals} emptyLine={t(garden.beds.length ? 'editor.emptyRows' : noBeds)} />
       {totals.sowings.length > 0 && (
         <section aria-label={t('editor.broadcastQuantities')} className="space-y-2">
           <h3 className="font-semibold">{t('editor.broadcastQuantities')}</h3>
@@ -124,7 +126,7 @@ export function GardenSummary({
   );
 }
 
-function PlantTotals({ totals, bedCount }: { totals: GardenTotals; bedCount: number }) {
+function PlantTotals({ totals, emptyLine }: { totals: GardenTotals; emptyLine: string }) {
   const { t } = useI18n();
   if (totals.invalidBeds.length)
     return (
@@ -147,7 +149,7 @@ function PlantTotals({ totals, bedCount }: { totals: GardenTotals; bedCount: num
       </section>
     );
   if (totals.sowings.length) return null;
-  return <p className={mutedText}>{bedCount ? t('editor.emptyRows') : t('editor.noBeds')}</p>;
+  return <p className={mutedText}>{emptyLine}</p>;
 }
 
 function greenManureNote(t: Translator, scope: 'garden' | 'bed', greenManure: boolean | undefined) {

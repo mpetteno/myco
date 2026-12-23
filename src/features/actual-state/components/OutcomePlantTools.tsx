@@ -9,7 +9,10 @@ import { outcomeActionLabels } from './PlantOutcomeForm';
 
 type Props = { id: string; outcome: PlantOutcomeRecording; disabled?: boolean };
 
-/** The tools beside the bed while plants are picked: the status, the shortcuts and the actions. */
+/**
+ * The tools beside the bed while plants are picked: the status, the shortcuts and the actions. On a
+ * phone held upright they are a bar under the drawing, which keeps the width of the screen.
+ */
 export function OutcomePlantTools({ id, outcome, disabled }: Props) {
   const { t } = useI18n();
   const { area, layout, positions, positionSet, selectable } = outcome;
@@ -18,13 +21,13 @@ export function OutcomePlantTools({ id, outcome, disabled }: Props) {
       id={id}
       aria-label={t('plants.selectPlants')}
       data-canvas-side="right"
-      className="min-h-0 w-28 shrink-0 space-y-2 overflow-y-auto overscroll-contain border-l border-stone-200 bg-white p-1 sm:w-64 dark:border-stone-800 dark:bg-stone-900"
+      className="min-h-0 w-28 shrink-0 space-y-2 overflow-y-auto overscroll-contain border-l border-stone-200 bg-white p-1 sm:w-64 max-sm:portrait:max-h-1/2 max-sm:portrait:w-full max-sm:portrait:border-t max-sm:portrait:border-l-0 dark:border-stone-800 dark:bg-stone-900"
     >
       <p role="status" className="px-1 text-sm">
         {selectionStatus(t, outcome)}
       </p>
       {layout && (
-        <div className="grid gap-1">
+        <div className="grid gap-1 max-sm:portrait:grid-cols-2">
           <Button
             type="button"
             variant="secondary"
@@ -65,7 +68,7 @@ export function OutcomePlantTools({ id, outcome, disabled }: Props) {
         </div>
       )}
       {!!area && (
-        <div className="grid gap-1 border-t border-stone-200 pt-2 dark:border-stone-800">
+        <div className="grid gap-1 border-t border-stone-200 pt-2 max-sm:portrait:grid-cols-3 dark:border-stone-800">
           {plantOutcomeKinds.map((action) => (
             <Button
               key={action}

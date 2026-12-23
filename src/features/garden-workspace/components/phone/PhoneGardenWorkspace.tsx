@@ -45,7 +45,7 @@ type RecentWorkProps = {
 
 export function PhoneGardenWorkspace({ display, place, status, work, actions }: Props) {
   const { t } = useI18n();
-  const navigation = usePhoneNavigation(display);
+  const navigation = usePhoneNavigation(display, status.recordPending);
   const [completed, setCompleted] = useState(false);
   const [notesEditing, setNotesEditing] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);

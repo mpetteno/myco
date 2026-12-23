@@ -61,7 +61,8 @@ export const editorMessages = {
   'editor.sideLeft': 'left',
   'editor.mulchRecap': 'Mulch: {areas} {areas:area|areas} · {layers} {layers:layer|layers}.',
   'editor.chooseGardenTitle': 'Choose garden',
-  'editor.canvasHelp': 'Wheel or pinch to zoom · Use Pan to move the view',
+  'editor.canvasHelp': 'Wheel or pinch to zoom · Use Pan view to move the view',
+  'editor.canvasHelpTouch': 'Pinch to zoom · Pan view to move',
   'editor.addCropForRows': 'Add a crop to the catalogue before choosing plant rows.',
   'editor.addCropForBroadcast': 'Add a crop to the catalogue before choosing broadcast sowing for Harvest crop.',
   'editor.addCropForHarvest': 'Add a crop to the catalogue before choosing Harvest crop.',
@@ -386,6 +387,7 @@ export const italianEditorMessages: Record<keyof typeof editorMessages, string> 
   'editor.mulchRecap': 'Pacciamatura: {areas} {areas:area|aree} · {layers} {layers:strato|strati}.',
   'editor.chooseGardenTitle': 'Scegli orto',
   'editor.canvasHelp': 'Rotella o due dita: zoom · Sposta vista: muovi',
+  'editor.canvasHelpTouch': 'Due dita: zoom · Sposta vista: muovi',
   'editor.addCropForRows': 'Aggiungi una coltura al catalogo prima di scegliere la coltivazione in file.',
   'editor.addCropForBroadcast':
     'Aggiungi una coltura al catalogo prima di scegliere la semina a spaglio per una coltura da raccolta.',

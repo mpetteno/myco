@@ -1299,7 +1299,7 @@ Every place the review found that breaks a rule of the State part of `docs/code-
 | Small resets | Redundant, fragile or two-way resets | Tidy | done in part 6zl-2; the bed tool's stays |
 
 - **Effects that set state, or lift it to a parent.** `react/set-state-in-effect` cannot see state set inside an effect event, through a local function or a callback prop. The old list: `CatalogueLanguageDialog.tsx` refreshes the shared translations (part 6zj took the work calendar's load, which reset itself in its effect: its reads are queries). Also: `useGardenEditor.ts` sets the editor context, which `garden-workspace/hooks/useEditorReturn.ts` copies on to the shell (part 6u took out the garden editor's copy of the queue status: the session reports it; part 6za took out the bed page's four: the plan saves in its actions, a resize stops while rendering, the garden asks whether the bed's plan is unsaved, and the garden editor alone names the bed); and one effect lifts state through an `on…Change` prop: `useGardenNotes.ts` (Stage 3 deleted the catalogue panels' `onEditingChange` chain; part 6zi the language draft's `onPending`). Effects that subscribe to media queries, the clock or a photo URL are allowed; only their redundant first update can go.
-  Where: `src/features/garden-workspace/hooks/useEditorReturn.ts:19`, `src/features/notes/hooks/useGardenNotes.ts:136`, `src/features/layout-editor/garden/hooks/useGardenEditor.ts:140`.
+  Where: `src/features/garden-workspace/hooks/useEditorReturn.ts:19`, `src/features/notes/hooks/useGardenNotes.ts:138`, `src/features/layout-editor/garden/hooks/useGardenEditor.ts:140`.
   Action: work out what a parent needs while rendering, or lift the state to one owner. Part 6zl-3 tried both (question 6zl3-4); each needs more than a small change, so each stays for Stage 8 with a comment that says why: the notes' screen is the notes hook's own (focus and the browser's Back move it, and it can be open from the start), and held by the phone it would be passed down through the notes tab and kept in step on a computer too; the editor's context comes from the editor's own state (a click, an address or a bed asked for while drawing opens a bed), and the shell that names Back is beside the workspace.
   Size: M, in Stage 8.
 
@@ -1531,7 +1531,24 @@ What only a real phone shows, asked of the owner:
 
 Asked for by the owner on 23 December: once Stage 8 is done and before Stage 9, go through the whole app on an iPhone and an Android simulator, as a person would: every screen, upright and sideways, in both languages and both themes. It takes in the phone lines of the checks above, and adds what a browser made narrow cannot show: the on-screen keyboard over a form, the camera and photo picker, the system Back gesture, pinch and drag on the drawings, the browser's own bars, larger text, and VoiceOver or TalkBack as far as a simulator has them. Faults are fixed as in Stage 8: a failing test first where a test can show it, and the owner's agreement for each visible change.
 
-Seen already, to decide there: the bar at the foot of a draft on an Italian phone (390 px) breaks **Cronologia** in the middle of the word, and on a 320 px phone the work items of the planner keep only about 96 px for their text.
+Done on the branch `review/phones` (23 December); the owner agreed to each visible change, and each fault a test can show started from a failing test:
+
+- **The phone's Back goes back one step**, as the arrow at the top does, and closes an open window; it used to leave the garden. After "Discard" the person is one step back. A computer keeps its Back ([Architecture](architecture.md), "Addresses").
+- **A record that a composter blocks** names the bed and the composter and says to move the composter. The database gives the two names in the error's detail (`composter_in_the_way`). The form of a recorded composter says that it is moved by dragging it on the garden map.
+- **Work items** are a plain list where they cannot be ticked: the calendar, an activity on a phone, completed work. The boxes stay in the planner and where an activity is edited.
+- **On the drawing** a distance of 0 cm is not written, and the hint names the gestures of a phone. A recap without beds says to plan them in Drafts.
+- **Words stay whole** at 360 px and with text at 130%: the bar at the foot of a draft, the tabs, the planner's month and bed names, the hint over a drawing.
+- **Choosing plants** on a phone held upright: the buttons stand in a bar under the drawing, which keeps the screen's width. An area in focus is fitted again when the drawing gets too small to show it whole; that holds for every drawing.
+- **The summary of an activity** is left out when it says line by line what the list of its work says. One that says more, or that a person changed, stays.
+- **The strip under the iPhone's clock** has the page's colour while Account, Help or another window fills the screen.
+
+Pressed after the changes: on the Android phone, in Italian, a sowing planned, recorded and seen in the seedbed, the forms for losses and for a harvest, a picking, the correction of a record, a composter dragged out of a bed's way, and Back from each, then the main screens sideways; on the iPhone, in English, the recap, the map, an activity, a note half written, the planner, a composter and the catalogue, with Safari's Back button. The simulator's swipe from the edge does nothing even on a plain page, so that one is for a real phone.
+
+Left as they are:
+
+- **An iPhone offers a contact beside a field called Name** (a plant family, a bed). Safari goes by the word and ignores `autocomplete="off"`; only another word for the field would stop it.
+- **Safari gives a disclosure twice to a screen reader** ("Garden details, Garden details"), every `<details>` alike.
+- **Days of the calendar** are 36 to 41 px wide on narrow phones or with larger text, and at 320 px the work items of the planner keep about 96 px for their text.
 
 Safari's driver does not find the iPhone simulator; an Apple UI test does the pressing instead (part 8j). The Android emulator runs with an image of its own.
 
@@ -1620,7 +1637,7 @@ The numbers come from Node benchmarks and from request traces in jsdom against a
   | Where | Today | Action |
   | --- | --- | --- |
   | `src/features/catalogue/localization/hooks/useCatalogueTranslations.ts:29`, `src/features/planning/components/work/PositionPoint.tsx:30`, `src/domain/catalogue/catalogueTranslation.ts:115` | Each user of catalogue text builds its own lookup table: 97 call sites, one per transplant position button (500 buttons about 34 ms). | Build the lookup once, per data and language, beside the translations query. S |
-  | `src/features/garden-workspace/components/GardenWorkspacePage.tsx:39`, `src/features/garden-workspace/hooks/useWorkspaceRequests.ts:71` | A workspace state change re-renders the hidden editors, the drafts and the visited calendar. Not measured. | After the React Compiler (Stage 5) and the workspace rebuild (Stage 6), profile a large garden; add a boundary around the hidden screens only if it matters. M |
+  | `src/features/garden-workspace/components/GardenWorkspacePage.tsx:49`, `src/features/garden-workspace/hooks/useWorkspaceRequests.ts:71` | A workspace state change re-renders the hidden editors, the drafts and the visited calendar. Not measured. | After the React Compiler (Stage 5) and the workspace rebuild (Stage 6), profile a large garden; add a boundary around the hidden screens only if it matters. M |
   | `src/features/layout-editor/bed/hooks/useBedEditor.ts:180`, `src/features/garden-workspace/hooks/useWorkspaceSaves.ts:151` | Autosave has no pause, so each keystroke sends and receives the whole draft (the save queue prevents pile-ups). | Save about 500 ms after the last change, and at once on leaving. Not needed before the fresh start. S |
   | `src/features/garden-workspace/components/phone/PhoneAgenda.tsx:23`, `src/features/planning/components/work/TransplantPositionPicker.tsx:94` | The phone Completed list and the transplant position picker draw every item; a large transplant has thousands of position buttons. | Show the latest entries with "Show more"; draw positions on one canvas or group them by row. Can wait. M |
 

@@ -47,6 +47,12 @@ export function fitBoundsCamera(
   };
 }
 
+/** Whether a canvas of this size has room for the whole of `bounds` at the camera's scale. */
+export function holdsBounds(bounds: RectCm, size: CanvasSize, { pixelsPerCm, rotationDeg }: CanvasCamera): boolean {
+  const [acrossCm, downCm] = rotationDeg === 90 ? [bounds.lengthCm, bounds.widthCm] : [bounds.widthCm, bounds.lengthCm];
+  return acrossCm * pixelsPerCm <= size.widthPx && downCm * pixelsPerCm <= size.heightPx;
+}
+
 export function panCamera(camera: CanvasCamera, delta: CanvasPoint): CanvasCamera {
   return { ...camera, xPx: camera.xPx + delta.xPx, yPx: camera.yPx + delta.yPx };
 }

@@ -107,7 +107,8 @@ export type WorkspaceHeaderView = {
   readonly status: ReactNode;
   /** A new key moves the focus to the heading, unless the header is hidden. */
   readonly focusKey: string | undefined;
-  readonly back: { readonly label: string; readonly go: () => void };
+  /** `nested` when the screen was opened from another under this header, as a bed from the map. */
+  readonly back: { readonly label: string; readonly go: () => void; readonly nested: boolean };
   readonly busy: boolean;
   /** In Drafts the page selector stands beside the title. */
   readonly stateBesideTitle: boolean;

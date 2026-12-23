@@ -188,7 +188,7 @@ On Drafts, select an area and **Focus area**, or double-click it on desktop, to
 zoom within the bed. Wheel/pinch zoom follows the pointer/fingers; Pan moves the
 view; Fit bed restores it. Camera changes create no saves or Undo entries.
 The bed editor opens its controls on the right by default on desktop. On phones,
-they are pages over the drawing. **Close**, or Back on a phone, asks first when bed fields are
+they are pages over the drawing. **Close**, or the phone's Back, asks first when bed fields are
 not applied; on desktop, pressing the panel's own button again hides it and keeps them.
 Garden settings and Add bed use the sidebar, and **More**
 opens as a dialog. Advice
@@ -234,7 +234,8 @@ calculate guidance when opened. Save an activity to schedule work.
 Open today's **Actual state**, select a bed and choose **Inspect bed**. On a
 phone, open the bed from **Recap**, then choose **View bed map**. Use **Select
 plants** and choose a planted row area. Select occupied positions on the map,
-or use **Select all**, the crop selectors or **Select by row**.
+or use **Select all**, the crop selectors or **Select by row**. On a phone held
+upright these buttons are under the map; elsewhere they are beside it.
 
 | Action | What it records |
 | --- | --- |

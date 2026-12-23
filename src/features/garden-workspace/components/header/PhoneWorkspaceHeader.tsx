@@ -3,6 +3,8 @@ import type { RefObject } from 'react';
 import type { HeaderParts, WorkspaceHeaderView } from '@/features/garden-workspace/types/workspaceHeader';
 import { useSidewaysPhone } from '@/shared/hooks/useSidewaysPhone';
 import { useI18n } from '@/shared/i18n/I18nProvider';
+import { useBackStep } from '@/shared/navigation/AddressProvider';
+import { backLevels } from '@/shared/navigation/backSteps';
 import { HeaderMenu } from '@/shared/navigation/HeaderMenu';
 import { BackButton } from '@/shared/ui/BackButton';
 import { Button } from '@/shared/ui/Button';
@@ -30,6 +32,9 @@ export function PhoneWorkspaceHeader({ view, parts, headingRef, toolsOpen, onToo
   const { title, subtitle, status, back, busy } = view;
   const { stateSelector, viewSelector, planAction, draftButtons, notesAction, actions } = parts;
   const { onName } = view.controls;
+  const arrow = { onClick: back.go, disabled: busy };
+  useBackStep(backLevels.screen, arrow);
+  useBackStep(backLevels.nested, back.nested ? arrow : undefined);
   const sideways = useSidewaysPhone();
   const controls = (
     <>

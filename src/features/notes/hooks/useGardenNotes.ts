@@ -26,7 +26,8 @@ import type {
   NotesOpening,
   NoteScreen,
 } from '@/features/notes/types/gardenNotes';
-import { useOverlayEntry } from '@/shared/navigation/AddressProvider';
+import { useBackStep } from '@/shared/navigation/AddressProvider';
+import { backLevels } from '@/shared/navigation/backSteps';
 import { useGuardedBack } from '@/shared/navigation/workspaceNavigationContext';
 
 /** What the notes screen is opened with. */
@@ -72,8 +73,8 @@ export type NotesScreenState = {
   /** Reads the garden's notes again. */
   readonly reload: () => void;
   readonly openScreen: (next: NoteScreen) => void;
-  /** Leaves the open screen; a changed form is asked about first. Answers whether it left at once. */
-  readonly goBack: () => boolean;
+  /** Leaves the open screen; a changed form is asked about first. */
+  readonly goBack: () => void;
   /** Before the menu leaves the notes: closes an unchanged screen. A changed form is asked about by the
    * leave prompt the menu opens. Answers false while a save runs. */
   readonly beforeMenu: () => boolean;
@@ -111,8 +112,9 @@ export function useGardenNotes({
   const screenOpen = !!screen && screen.kind !== 'delete';
   const direct = screen?.kind === 'new' && !!screen.direct;
 
-  // On a phone a note screen covers the page: the browser's Back closes it.
-  useOverlayEntry(!!phoneLayout && active && screenOpen, goBack);
+  // On a phone the browser's Back closes a note, then the list, unless a tab of the workspace holds it.
+  useBackStep(backLevels.noteForm, active && screenOpen ? { onClick: goBack } : undefined);
+  useBackStep(backLevels.notes, active && !direct && !display.embedded ? { onClick: onClose } : undefined);
   const guardedClose = useGuardedBack(closeScreen);
   // On a computer a form takes the place of the list, so each starts at its top.
   // The refs come from the screen and never change; they are named for the hooks' lint.
@@ -164,14 +166,10 @@ export function useGardenNotes({
   }
 
   function goBack() {
-    if (pending) return false;
-    if (!dirty) {
-      closeScreen();
-      return true;
-    }
+    if (pending) return;
     // The form is registered with the leave prompt: its Save or Discard closes the screen.
-    guardedClose();
-    return false;
+    if (dirty) guardedClose();
+    else closeScreen();
   }
 
   function beforeMenu() {
