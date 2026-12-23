@@ -14,7 +14,7 @@ import { useScopedId } from '@/shared/ui/FieldScope';
 import { useInvalidFocus } from '@/shared/ui/focusFirstInvalid';
 import { Hint } from '@/shared/ui/Hint';
 import { NumberField } from '@/shared/ui/NumberField';
-import { roundedSizes, roundedText } from '@/shared/ui/savedSizes';
+import { followed, roundedSizes, roundedText } from '@/shared/ui/savedSizes';
 import type { RoundedSizes } from '@/shared/ui/savedSizes';
 import { StatusText } from '@/shared/ui/StatusText';
 
@@ -34,15 +34,18 @@ export function GardenDimensionsForm({ onApply, dimensions, onApplied }: GardenD
     errorId = useScopedId('dimension-error');
   const [width, setWidth] = useState(String(dimensions.widthCm));
   const [length, setLength] = useState(String(dimensions.lengthCm));
+  // The size the fields were last brought to.
+  const [shown, setShown] = useState(dimensions);
   const [refusal, setRefusal] = useState<Refusal>({});
   // The size of the last press that applied one, and the sides it rounded.
   const [applied, setApplied] = useState<{ size: string; rounded: RoundedSizes }>();
   const size = sizeKey(dimensions);
   // Undo, Redo or another editor can change the size while the form is open: show the size now in
-  // force, and drop the message of a size no longer in force.
+  // force, but for a side still being typed, and drop the message of a size no longer in force.
   if (useChanged([dimensions.widthCm, dimensions.lengthCm])) {
-    setWidth(String(dimensions.widthCm));
-    setLength(String(dimensions.lengthCm));
+    setWidth(followed(width, shown.widthCm, dimensions.widthCm));
+    setLength(followed(length, shown.lengthCm, dimensions.lengthCm));
+    setShown(dimensions);
     setRefusal({});
     if (applied && applied.size !== size) setApplied(undefined);
   }
@@ -76,6 +79,7 @@ export function GardenDimensionsForm({ onApply, dimensions, onApplied }: GardenD
     const rounded = roundedSizes({ widthCm: width, lengthCm: length }, next);
     setWidth(String(widthCm));
     setLength(String(lengthCm));
+    setShown(next);
     setApplied({ size: sizeKey(next), rounded });
     if (!Object.keys(rounded).length) onApplied?.();
     return true;

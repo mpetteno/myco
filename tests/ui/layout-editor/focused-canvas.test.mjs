@@ -967,27 +967,23 @@ test('an area or a bed selected on a drawing is read aloud, with what it holds',
   assert.match(spoken(), new RegExp(`^Selected bed: ${bed.name}, `));
 });
 
-test(
-  'an edit of the selected area or bed is not read aloud as a new selection',
-  { todo: 'red: found in the review of 8e' },
-  async () => {
-    globalThis.__focusSize = { widthPx: 1000, heightPx: 600 };
-    const root = createRoot(document.getElementById('root'));
-    const spoken = () => document.querySelector('[data-selection-status]').textContent;
-    const area = rows({ id: 'first', widthCm: 50 });
-    const showArea = (shown) =>
-      act(async () =>
-        root.render(
-          createElement(AreaPlanCanvas, {
-            bed,
-            plan: areaPlan(shown),
-            selection: { selectedId: 'first', onSelect() {} },
-          }),
-        ),
-      );
-    await showArea(area);
-    const first = spoken();
-    await showArea({ ...area, kind: 'unplanted' });
-    assert.equal(spoken(), first);
-  },
-);
+test('an edit of the selected area or bed is not read aloud as a new selection', async () => {
+  globalThis.__focusSize = { widthPx: 1000, heightPx: 600 };
+  const root = createRoot(document.getElementById('root'));
+  const spoken = () => document.querySelector('[data-selection-status]').textContent;
+  const area = rows({ id: 'first', widthCm: 50 });
+  const showArea = (shown) =>
+    act(async () =>
+      root.render(
+        createElement(AreaPlanCanvas, {
+          bed,
+          plan: areaPlan(shown),
+          selection: { selectedId: 'first', onSelect() {} },
+        }),
+      ),
+    );
+  await showArea(area);
+  const first = spoken();
+  await showArea({ ...area, kind: 'unplanted' });
+  assert.equal(spoken(), first);
+});

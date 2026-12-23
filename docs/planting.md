@@ -47,9 +47,9 @@ Select a bed in Drafts, then choose **Edit bed** or double-click it on desktop. 
 editor with a top bar, bed drawing and bottom command toolbar. Any garden editor can plan plants;
 catalogue administrator access is only needed to change the shared references.
 
-Desktop controls sit beside the canvas. On phones, **Areas**, **Bed** and **Summary**
-expand controls below the drawing; **Close** restores the full drawing
-area, and asks first when something typed there would be lost. These controls are part of the page, not modal dialogs. Both editor screens
+Desktop controls sit beside the canvas in a panel that **Close** closes. On phones, **Edit area**,
+Settings, **Summary** and **Advice** open a page over the drawing, and its Back returns to the
+bed. Both ask first when something was typed and not saved. Both editor screens
 follow the visual viewport so the drawing resizes when the on-screen keyboard
 opens, and keep the safe-area padding for device edges.
 

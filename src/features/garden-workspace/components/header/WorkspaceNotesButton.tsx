@@ -7,11 +7,13 @@ type Props = {
   disabled: boolean;
   /** Why the notes cannot be opened, said beside the button. */
   reason: string | undefined;
+  /** The header says the reason in a line of its own on a window too narrow for it here. */
+  reasonInLine: boolean;
   onNotes: () => void;
 };
 
 /** Opens the notes of what the screen shows. */
-export function WorkspaceNotesButton({ disabled, reason, onNotes }: Props) {
+export function WorkspaceNotesButton({ disabled, reason, reasonInLine, onNotes }: Props) {
   const { t } = useI18n();
   const reasonId = useId();
   const button = (
@@ -29,7 +31,7 @@ export function WorkspaceNotesButton({ disabled, reason, onNotes }: Props) {
   return (
     <div className="flex min-w-0 items-center gap-2">
       {button}
-      <p id={reasonId} className={`max-w-56 min-w-0 text-xs ${subduedText}`}>
+      <p id={reasonId} className={`max-w-56 min-w-0 text-xs ${subduedText} ${reasonInLine ? 'hidden lg:block' : ''}`}>
         {reason}
       </p>
     </div>

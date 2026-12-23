@@ -523,61 +523,45 @@ async function correctComposterName() {
   await change(visible('#composter-name')[0], 'Big bin');
 }
 
-test(
-  'in a correction, removing a composter asks nothing about what was typed in it',
-  { todo: 'red: found in the review of 8e' },
-  async () => {
-    await correctComposterName();
-    await click('Remove composter');
-    assert.equal(canvasProps('garden').composters.length, 0);
-    assert.equal(leaveAsked(), false);
-  },
-);
+test('in a correction, removing a composter asks nothing about what was typed in it', async () => {
+  await correctComposterName();
+  await click('Remove composter');
+  assert.equal(canvasProps('garden').composters.length, 0);
+  assert.equal(leaveAsked(), false);
+});
 
-test(
-  'in a correction, a name saved from the question of Undo is not taken back by it',
-  { todo: 'red: found in the review of 8e' },
-  async () => {
-    await correctComposterName();
-    await click('Undo');
-    assert.ok(leaveAsked());
-    await click('Save and leave');
-    const [composter] = canvasProps('garden').composters;
-    assert.deepEqual([composter.name, composter.xCm], ['Big bin', 350]);
-  },
-);
+test('in a correction, a name saved from the question of Undo is not taken back by it', async () => {
+  await correctComposterName();
+  await click('Undo');
+  assert.ok(leaveAsked());
+  await click('Save and leave');
+  const [composter] = canvasProps('garden').composters;
+  assert.deepEqual([composter.name, composter.xCm], ['Big bin', 350]);
+});
 
-test(
-  'in Actual state, whatever takes the place of a changed panel asks about it first',
-  { todo: 'red: found in the review of 8e' },
-  async () => {
-    await open();
-    for (const label of ['Summary', 'Garden settings', 'Calendar']) {
-      await click('Add composter');
-      await change(visible('#composter-name')[0], 'Big bin');
-      await click(label);
-      assert.ok(leaveAsked(), label);
-      await click('Stay');
-      assert.equal(visible('#composter-name')[0].value, 'Big bin', label);
-      await click(label);
-      await click('Discard and leave');
-      assert.equal(visible('#composter-name').length, 0, label);
-      await click(label);
-    }
-  },
-);
+test('in Actual state, whatever takes the place of a changed panel asks about it first', async () => {
+  await open();
+  for (const label of ['Summary', 'Garden settings', 'Calendar']) {
+    await click('Add composter');
+    await change(visible('#composter-name')[0], 'Big bin');
+    await click(label);
+    assert.ok(leaveAsked(), label);
+    await click('Stay');
+    assert.equal(visible('#composter-name')[0].value, 'Big bin', label);
+    await click(label);
+    await click('Discard and leave');
+    assert.equal(visible('#composter-name').length, 0, label);
+    await click(label);
+  }
+});
 
-test(
-  'in Actual state, the button of the settings leaves them closed once their form is saved',
-  { todo: 'red: found in the review of 8e' },
-  async () => {
-    await open();
-    await click('Garden settings');
-    await click('Rename garden');
-    await change(visible('#garden-identity-name')[0], 'Orchard');
-    await click('Garden settings');
-    assert.ok(leaveAsked());
-    await click('Save and leave');
-    assert.equal(visible('aside').length, 0);
-  },
-);
+test('in Actual state, the button of the settings leaves them closed once their form is saved', async () => {
+  await open();
+  await click('Garden settings');
+  await click('Rename garden');
+  await change(visible('#garden-identity-name')[0], 'Orchard');
+  await click('Garden settings');
+  assert.ok(leaveAsked());
+  await click('Save and leave');
+  assert.equal(visible('aside').length, 0);
+});

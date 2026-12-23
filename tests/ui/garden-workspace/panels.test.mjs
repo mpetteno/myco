@@ -376,21 +376,17 @@ test('a sheet that may not be dismissed is shown again when the browser closes i
   await act(async () => release());
 });
 
-test(
-  'garden size: Undo with the form open keeps the side that is still being typed',
-  { todo: 'red: found in the review of 8e' },
-  async () => {
-    await open();
-    await editDraft();
-    await click('Garden settings');
-    await click('Garden size');
-    const size = (id) => visible(`#garden-${id}`)[0];
-    const before = canvasProps('garden').dimensions;
-    await change(size('width'), '603');
-    await act(async () => size('width').form.requestSubmit());
-    await change(size('length'), '700');
-    await click('Undo');
-    assert.deepEqual(canvasProps('garden').dimensions, before);
-    assert.deepEqual([size('width').value, size('length').value], [String(before.widthCm), '700']);
-  },
-);
+test('garden size: Undo with the form open keeps the side that is still being typed', async () => {
+  await open();
+  await editDraft();
+  await click('Garden settings');
+  await click('Garden size');
+  const size = (id) => visible(`#garden-${id}`)[0];
+  const before = canvasProps('garden').dimensions;
+  await change(size('width'), '603');
+  await act(async () => size('width').form.requestSubmit());
+  await change(size('length'), '700');
+  await click('Undo');
+  assert.deepEqual(canvasProps('garden').dimensions, before);
+  assert.deepEqual([size('width').value, size('length').value], [String(before.widthCm), '700']);
+});

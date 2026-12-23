@@ -15,7 +15,7 @@ import { useScopedId } from './FieldScope';
 import { useInvalidFocus } from './focusFirstInvalid';
 import { Hint } from './Hint';
 import { NumberField } from './NumberField';
-import { roundedSizes, roundedText, sizeKeys } from './savedSizes';
+import { followed, roundedSizes, roundedText, sizeKeys } from './savedSizes';
 import type { RoundedSizes, SizeKey } from './savedSizes';
 import { StatusText } from './StatusText';
 
@@ -51,10 +51,13 @@ export function GeometryForm({ id, value, container, gridCm, size = false, onSav
   const { t, locale } = useI18n();
   const errorId = useScopedId(`${id}-error`);
   const [fields, setFields] = useState(() => asTyped(value));
+  // The geometry the fields were last brought to.
+  const [shown, setShown] = useState(value);
   const [saved, setSaved] = useState<Saved | null>(null);
   const [refusal, setRefusal] = useState<Refusal>({});
   if (useChanged([value.xCm, value.yCm, value.widthCm, value.lengthCm])) {
-    setFields(asTyped(value));
+    setFields(followedFields(fields, shown, value));
+    setShown(value);
     setRefusal({});
     // Undo or the drawing moved it since: what the form said is no longer so.
     if (saved && !sameGeometry(saved.geometry, value)) setSaved(null);
@@ -92,6 +95,7 @@ export function GeometryForm({ id, value, container, gridCm, size = false, onSav
     setRefusal(problem ? { whole: problem } : {});
     if (problem) return false;
     setFields(asTyped(geometry));
+    setShown(geometry);
     setSaved({ geometry, rounded: roundedSizes(fields, entered) });
     return true;
   }
@@ -153,6 +157,12 @@ const asTyped = (value: Geometry): Record<SizeKey, string> => ({
   widthCm: String(value.widthCm),
   lengthCm: String(value.lengthCm),
 });
+
+// What was typed and not saved stays when the geometry changes under the form.
+function followedFields(fields: Record<SizeKey, string>, before: Geometry, now: Geometry): Record<SizeKey, string> {
+  const of = (key: SizeKey) => followed(fields[key], before[key], now[key]);
+  return { xCm: of('xCm'), yCm: of('yCm'), widthCm: of('widthCm'), lengthCm: of('lengthCm') };
+}
 
 const sameGeometry = (first: Geometry, second: Geometry) => sizeKeys.every((key) => first[key] === second[key]);
 

@@ -71,6 +71,7 @@ export function WorkspacePageHeader({ page, context = {}, showsDraftList = false
       <WorkspaceNotesButton
         disabled={busy || controls.notesDisabled}
         reason={controls.notesReason}
+        reasonInLine={!view.isPhone}
         onNotes={() => {
           setToolsOpen(false);
           controls.onNotes?.();

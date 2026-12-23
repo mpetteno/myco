@@ -66,6 +66,6 @@ export function useWorkspaceHeader(
       go: headerBack(page, context.back),
     },
     stateBesideTitle: data.page === 'drafts' && !correction,
-    toolsSheet: !showsDraftList && (!correction || !!context.actions),
+    toolsSheet: !showsDraftList && !correction,
   };
 }

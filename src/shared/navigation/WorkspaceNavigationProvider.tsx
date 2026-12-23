@@ -17,6 +17,7 @@ import { WorkspaceHelp } from './WorkspaceHelp';
 import {
   type Destination,
   type Navigation,
+  type LeaveAction,
   type ScreenLeaveCheck,
   WorkspaceNavigationContext,
 } from './workspaceNavigationContext';
@@ -40,7 +41,7 @@ export function WorkspaceNavigationProvider({ destination, onNavigate, children,
   const previous = useRef(destination);
   const applyingLeave = useRef(false);
   // What the person asked to do. The forms inside `within` are asked about first; without it, all of them.
-  const [pendingLeave, setPendingLeave] = useState<{ action: () => void; within?: Element | null }>();
+  const [pendingLeave, setPendingLeave] = useState<{ action: LeaveAction; within?: Element | null; saved: boolean }>();
   // The forms already saved or discarded while this leave is asked, by guard key.
   const [answered, setAnswered] = useState<ReadonlySet<string>>(noneAnswered);
   const signOutChecks = useRef<(() => Promise<DataError | null>)[]>([]);
@@ -76,13 +77,13 @@ export function WorkspaceNavigationProvider({ destination, onNavigate, children,
     return null;
   }
   // A move that would ask while the prompt saves is dropped: the prompt goes on with the move it was asked for.
-  function requestLeave(action: () => void, within?: Element | null) {
+  function requestLeave(action: LeaveAction, within?: Element | null) {
     if (askedGuards(guards.list(), within).length && !applyingLeave.current) {
       if (saving) return;
       leaving.clear();
       setAnswered(noneAnswered);
-      setPendingLeave({ action, within });
-    } else action();
+      setPendingLeave({ action, within, saved: false });
+    } else action(false);
   }
   // The browser's Back or Forward: a form with changes is asked about first, and the move waits
   // for the leave prompt; then the screens' checks, the last added first, and one may hold it.
@@ -119,14 +120,16 @@ export function WorkspaceNavigationProvider({ destination, onNavigate, children,
     const asked = nextGuard(askedGuards(guards.list(), pendingLeave.within), answered);
     if (save && asked && !(await asked.save().catch(saveFailed))) throw dataError('leave.failed');
     if (!save) asked?.discard();
+    const saved = pendingLeave.saved || (save && !!asked);
     const nowAnswered = asked ? new Set(answered).add(asked.key) : answered;
     if (nextGuard(askedGuards(guards.list(), pendingLeave.within), nowAnswered)) {
       setAnswered(nowAnswered);
+      setPendingLeave({ ...pendingLeave, saved });
       return;
     }
     // The prompt is gone before the move, which may give the focus to the page under it.
     flushSync(() => setPendingLeave(undefined));
-    apply(pendingLeave.action);
+    apply(() => pendingLeave.action(saved));
   }
   // Runs the action the person asked for: a request it makes is not asked about again.
   function apply(action: () => void) {

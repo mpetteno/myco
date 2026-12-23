@@ -7,7 +7,7 @@ type IconButtonProps = Omit<ComponentProps<'button'>, 'aria-label' | 'className'
   label: string;
   /** The keys that do the same as the button: the tooltip shows them after its name. */
   shortcut?: Shortcut;
-  /** Writes the label beside the icon: always, or `wide` from the `sm` width up, but never in a phone's title row. Without it the button is a 44 px square. */
+  /** Writes the label beside the icon: always, or `wide` from the `md` width up, but never in a phone's title row. Without it the button is a 44 px square. */
   showLabel?: boolean | 'wide';
 };
 
@@ -34,7 +34,7 @@ export function IconButton({
     >
       {children}
       {showLabel && (
-        <span className={showLabel === 'wide' ? 'hidden sm:not-in-data-phone-top-row:inline' : 'truncate'}>
+        <span className={showLabel === 'wide' ? 'hidden md:not-in-data-phone-top-row:inline' : 'truncate'}>
           {label}
         </span>
       )}

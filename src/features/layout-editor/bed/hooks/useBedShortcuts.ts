@@ -10,6 +10,7 @@ import type { Bed } from '@/domain/layout/bed';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import type { AreaClipboard } from '@/features/layout-editor/area/hooks/useAreaClipboard';
 import type { BedPlanActions, BedPlanHistory, BedPlanView } from '@/features/layout-editor/bed/hooks/useBedEditor';
+import { useLatest } from '@/shared/hooks/useLatest';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { useEditorShortcuts } from '@/shared/keyboard/useEditorShortcuts';
 
@@ -25,6 +26,8 @@ export type BedShortcutOptions = {
   readonly canEdit: boolean;
   /** Whether Delete may remove the selected area. */
   readonly canRemove: boolean;
+  /** Runs what selects another area, after asking about a changed form of this one: maybe in a later render. */
+  readonly leaveArea: (action: () => void) => void;
 };
 
 /** What the last copy or paste did, until it is dismissed. */
@@ -48,7 +51,7 @@ type Said = {
 
 /** Listens for the shortcuts while enabled; a pasted area is selected without resize handles. */
 export function useBedShortcuts(options: BedShortcutOptions): BedShortcuts {
-  const { bed, plan, act, history, areaClipboard, enabled, canEdit, canRemove } = options;
+  const { bed, plan, act, history, areaClipboard, enabled, canEdit, canRemove, leaveArea } = options;
   const { t } = useI18n();
   const display = useCatalogueText();
   // What the last copy or paste did, and the area it named: worded on each render.
@@ -59,7 +62,7 @@ export function useBedShortcuts(options: BedShortcutOptions): BedShortcuts {
     areaClipboard.copy(selected);
     setSaid({ key: 'editor.areaCopied', area: selected });
   }
-  function pasteArea() {
+  function pasteHere() {
     const area = areaClipboard.paste(bed, plan.areaPlan);
     if (!area) {
       setSaid({ key: 'editor.areaNoSpace' });
@@ -68,6 +71,9 @@ export function useBedShortcuts(options: BedShortcutOptions): BedShortcuts {
     act.pasteArea(area);
     setSaid({ key: 'editor.areaPasted', area });
   }
+  // Pastes into the plan as it is once a changed form was saved.
+  const latest = useLatest(pasteHere);
+  const pasteArea = () => leaveArea(() => latest.current());
   useEditorShortcuts({
     enabled,
     onCopy: selected ? copyArea : undefined,

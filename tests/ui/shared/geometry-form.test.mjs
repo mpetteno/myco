@@ -31,24 +31,20 @@ async function type(key, text) {
   });
 }
 
-test(
-  'a position field being typed keeps what is typed while the others follow the saved position',
-  { todo: 'red: found in the review of 8e' },
-  async () => {
-    await render(place);
-    assert.equal(field('xCm').value, '10');
-    await type('xCm', '15');
+test('a position field being typed keeps what is typed while the others follow the saved position', async () => {
+  await render(place);
+  assert.equal(field('xCm').value, '10');
+  await type('xCm', '15');
 
-    // The same position in a new object, as after any other change to the bed.
-    await render({ ...place });
-    assert.equal(field('xCm').value, '15');
+  // The same position in a new object, as after any other change to the bed.
+  await render({ ...place });
+  assert.equal(field('xCm').value, '15');
 
-    // Moved another way: dragged on the canvas, or an undo.
-    await render({ ...place, yCm: 40 });
-    assert.equal(field('xCm').value, '15');
-    assert.equal(field('yCm').value, '40');
-  },
-);
+  // Moved another way: dragged on the canvas, or an undo.
+  await render({ ...place, yCm: 40 });
+  assert.equal(field('xCm').value, '15');
+  assert.equal(field('yCm').value, '40');
+});
 
 test('a saved position is shown as saved, and a refused one stays as typed with its reason', async () => {
   let saved;

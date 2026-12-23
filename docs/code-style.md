@@ -422,10 +422,14 @@ not add them. [lint: `file-layout/blank-lines`, which fixes it]
   the screen that closes it stops drawing it. The bed inspector alone stays
   drawn while closed on a wide window, inside a hidden wrapper of its own,
   so that what was typed in it stays (`InspectorPanel`). A panel that
-  must stay a panel on a phone uses `SidebarPanel`. Both close with "Close",
-  whose spoken name adds the panel's title; both ask first when a form inside
-  has changes, and give the focus back to what opened them, or to the drawing
-  (`useFocusReturn`). A screen that puts new
+  must stay a panel on a phone uses `SidebarPanel`. Both ask first when a form
+  inside has changes. A panel closes with "Close", whose spoken name adds the
+  panel's title, and gives the focus back to what opened it, or to the drawing
+  (`useFocusReturn`); on a phone the page has its Back. A form whose value
+  changes under it, as with Undo, keeps a field that is still being typed
+  (`followed` in `savedSizes.ts`). An action given to `requestLeave` may run
+  after a save, in a later render: it reads what it needs then (`useLatest`),
+  and closes a panel by name rather than toggling it. A screen that puts new
   content where the old was calls `scrollPanelTop(element)`, which shows the
   top of what scrolls around the element: the page, a sidebar, or a sheet
   that fills a phone. It does not find a sheet drawn as a panel. `Sheet` and

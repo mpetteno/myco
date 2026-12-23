@@ -29,6 +29,10 @@ export function CanvasNavigation({ scope, camera, focusId, composterSelected, di
   return (
     <div
       data-canvas-sidebar={scope}
+      onScroll={(event) => {
+        const column = event.currentTarget;
+        column.style.setProperty('--scrolled', `${column.scrollTop}px`);
+      }}
       className="flex min-h-0 shrink-0 flex-col overflow-x-hidden overflow-y-auto overscroll-contain border-r border-stone-200 bg-white p-1 dark:border-stone-800 dark:bg-stone-900"
     >
       {/* The margins centre the buttons, and give way before the first of them would be cut off. */}

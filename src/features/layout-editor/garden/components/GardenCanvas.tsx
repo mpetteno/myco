@@ -120,7 +120,7 @@ export function GardenCanvas({
 
   return (
     <CropColorIndexContext value={cropColors}>
-      <SelectionStatus>{selected ? selectedBedText({ t, locale }, selected) : composterText}</SelectionStatus>
+      <SelectionStatus selectedId={selectedId} text={selectionText({ t, locale }, selected, composterText)} />
       <div
         id={canvasId}
         ref={ref}
@@ -249,6 +249,9 @@ function canvasDescription(
     selected: selected ? `${selectedBedText({ t, locale }, selected)} ` : '',
   });
 }
+
+const selectionText = (i18n: I18n, bed: Bed | undefined, composterText: string): string =>
+  bed ? selectedBedText(i18n, bed) : composterText;
 
 const selectedBedText = ({ t, locale }: I18n, bed: Bed): string =>
   t('editor.canvasSelectedBed', { name: bed.name, ...formatSides(bed, locale) });

@@ -89,6 +89,8 @@ export type BedPlanHistory = {
   readonly canRedo: boolean;
   readonly undo: () => void;
   readonly redo: () => void;
+  /** Whether a step takes the selected area away. */
+  readonly dropsSelected: (direction: HistoryDirection) => boolean;
 };
 
 /** Leaving the editor: Back asks first while the plan is unsaved. */
@@ -278,6 +280,7 @@ export function useBedEditor({
       canRedo: history.future.length > 0,
       undo: () => restore('undo'),
       redo: () => restore('redo'),
+      dropsSelected: (direction) => !!selected && !holdsArea(steppedPlan(state, direction), selected.id),
     },
     leave: {
       leaving: leave.leaving,
@@ -301,3 +304,5 @@ export function useBedEditor({
     },
   };
 }
+
+const holdsArea = (plan: AreaPlan | null, id: string) => !!plan?.areas.some((area) => area.id === id);

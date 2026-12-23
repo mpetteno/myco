@@ -123,7 +123,7 @@ export function useBedPage({ bed, garden, host, frame, actions }: BedPageInput):
   const phoneLayout = usePhoneLayout();
   const historyOpen = !!draftHistory?.open;
   const inspectorRef = useRef<HTMLDivElement>(null);
-  const undoMessage = useUndoMessage(active && navigation.destination === 'gardens');
+  const undoMessage = useUndoMessage(active && navigation.destination === 'gardens' && !garden.locked);
   const core = useBedEditor({
     bed,
     // Any change after a removal makes "Undo" mean something else, so its message goes.
@@ -140,7 +140,7 @@ export function useBedPage({ bed, garden, host, frame, actions }: BedPageInput):
       initialDate: adviceOrigin?.date,
     },
   });
-  const { plan, leave, history } = core;
+  const { plan, leave } = core;
   const tools = useBedPageTools({
     plan,
     act: core.act,
@@ -151,7 +151,14 @@ export function useBedPage({ bed, garden, host, frame, actions }: BedPageInput):
     onCloseHistory: draftHistory?.onClose,
     leaveForms: (action) => navigation.requestLeave(action, inspectorRef.current),
   });
-  const act = useBedRemovals({ core, selectArea: tools.selectArea, showUndo: undoMessage.show });
+  const act = useBedRemovals({ core, restoreArea: tools.restoreArea, showUndo: undoMessage.show });
+  // A step that takes the selected area away asks about its changed form first; what is saved then is
+  // the last change, which Undo would take back.
+  const step = (direction: 'undo' | 'redo') => () => {
+    if (!core.history.dropsSelected(direction)) core.history[direction]();
+    else tools.leaveArea((saved) => !saved && core.history[direction]());
+  };
+  const history = { ...core.history, undo: step('undo'), redo: step('redo') };
   // Leaving holds the bed too; the camera keeps working.
   const canEdit = garden.canEdit && !leave.leaving;
   const destination = navigation.destination;
@@ -170,6 +177,7 @@ export function useBedPage({ bed, garden, host, frame, actions }: BedPageInput):
       !leave.asking,
     canEdit,
     canRemove: !historyOpen,
+    leaveArea: tools.leaveArea,
   });
   const reasons = bedPlanReasons(plan, tools.fieldsShown ? plan.selected : undefined, t);
   const covered = !active || historyOpen || destination !== 'gardens';

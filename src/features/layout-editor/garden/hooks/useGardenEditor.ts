@@ -11,6 +11,7 @@ import { useEffect, useImperativeHandle, useReducer, useRef } from 'react';
 import type { SavedGarden } from '@/domain/gardens/gardenDocument';
 import type { AdviceDraft } from '@/features/advice/types/gardenAdvice';
 import { useCameraHandle } from '@/features/canvas/hooks/useCameraControls';
+import { conflicted } from '@/features/gardens/utils/GardenSaveQueue';
 import { useAreaClipboard } from '@/features/layout-editor/area/hooks/useAreaClipboard';
 import type { BedPageHandle } from '@/features/layout-editor/bed/types/bedPage';
 import { gardenCanvasId } from '@/features/layout-editor/garden/components/GardenCanvas';
@@ -61,12 +62,17 @@ export function useGardenEditor(input: GardenEditorInput): GardenEditorModel {
     // Any change after a removal makes "Undo" mean something else, so its message goes.
     onEdit: undoMessage.dismiss,
     // The workspace words a draft's failed save among its own messages.
-    onStatus: (status) => draft?.onSaveError?.(status.state === 'error' ? status.error : null),
+    onStatus: (status) => {
+      draft?.onSaveError?.(status.state === 'error' ? status.error : null);
+      // Changed elsewhere: nothing may be undone until the garden is read again.
+      if (conflicted(status)) undoMessage.dismiss();
+    },
     busy: !!host.busy,
   });
   const cropColors = useGardenCropColors(layout.beds);
   const { sidebars, leaveForms } = useSidebarLeave(view);
   const viewActions = gardenViewActions({
+    view,
     send,
     layout,
     correctionBedId,

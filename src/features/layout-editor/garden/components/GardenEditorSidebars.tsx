@@ -94,7 +94,8 @@ export function GardenEditorSidebars({ editor }: Props) {
               onSave={(details) => invalidError(layout.saveComposter(details, selectedComposter.id))}
               onRemove={() => {
                 layout.deleteComposter(selectedComposter.id);
-                editor.viewActions.select(null);
+                // What was typed goes with the composter.
+                send({ type: 'selected', id: null, target: undefined, openDetails: false });
               }}
             />
           ) : (

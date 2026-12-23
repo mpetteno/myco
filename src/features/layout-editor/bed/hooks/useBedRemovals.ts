@@ -16,36 +16,34 @@ import { useScopedId } from '@/shared/ui/FieldScope';
 import { focusIfShown } from '@/shared/ui/focusIfShown';
 import type { UndoMessage } from '@/shared/ui/undoMessages';
 
-/** The editing core, how the page selects an area, and the page's Undo message. */
+/** The editing core, how the page brings something of an area back, and the page's Undo message. */
 export type BedRemovalOptions = {
   readonly core: BedPlanEditor;
-  readonly selectArea: (id: string) => void;
+  readonly restoreArea: (id: string, restore: () => void) => void;
   readonly showUndo: (message: UndoMessage) => void;
 };
 
 /** The plan's changes, with each removal saying what it removed. */
-export function useBedRemovals({ core, selectArea, showUndo }: BedRemovalOptions): BedPlanActions {
+export function useBedRemovals({ core, restoreArea, showUndo }: BedRemovalOptions): BedPlanActions {
   const { act, history, plan } = core;
   const canvasId = useScopedId('bed-area-canvas');
   // Pressed in a later render than the one that showed the message.
-  const latest = useLatest({ undo: history.undo, selectArea });
+  const latest = useLatest({ undo: history.undo, restoreArea });
   const drawing = () => document.getElementById(canvasId);
 
   // Says what was removed from `area`; `item` is the layer or the crop, when it was not the area itself.
   function said(key: TranslationKey, area: PlanArea, item?: string) {
     showUndo({
       message: { key },
-      onUndo: () => {
-        latest.current.undo();
-        latest.current.selectArea(area.id);
-      },
+      onUndo: () => latest.current.restoreArea(area.id, () => latest.current.undo()),
       focus: () => (item === undefined ? null : shownItemButton(item, 'remove')) ?? drawing(),
     });
   }
-  // The control pressed goes with what it removed, so the drawing takes the focus.
+  // The control pressed goes with what it removed, so the drawing takes the focus; or, on a phone, the
+  // title of the page that is still open over it, as the summary after every area went.
   function removeThenDrawing(remove: () => void) {
     flushSync(remove);
-    focusIfShown(drawing());
+    focusIfShown(document.querySelector<HTMLElement>('dialog[open] :is(h1, h2)') ?? drawing());
   }
   return {
     ...act,

@@ -17,11 +17,14 @@ export function AreaSelectionStatus({ areas, selectedId, totals }: Props) {
   const display = useCatalogueText();
   const index = areas.findIndex((area) => area.id === selectedId);
   const area: PlanArea | undefined = areas[index];
-  if (!area) return <SelectionStatus>{null}</SelectionStatus>;
+  if (!area) return <SelectionStatus selectedId={null} text="" />;
   const details = [display.area(area, t)];
   if (area.kind === 'rows') details.push(t('editor.rows', { count: totals.get(area.id)?.rows ?? 0 }));
   if (area.kind === 'broadcast') details.push(t('editor.broadcast'));
   return (
-    <SelectionStatus>{t('editor.areaSelected', { number: index + 1, details: details.join(', ') })}</SelectionStatus>
+    <SelectionStatus
+      selectedId={area.id}
+      text={t('editor.areaSelected', { number: index + 1, details: details.join(', ') })}
+    />
   );
 }

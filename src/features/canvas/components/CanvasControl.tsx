@@ -36,11 +36,13 @@ export function CanvasControl({
   /** Whether the panel the control opens is open: it says expanded and looks pressed. */
   open?: boolean;
 }) {
-  // Where the tooltip goes on the screen: the column scrolls, and would cut off what leaves it.
-  const [place, setPlace] = useState({ left: 0, top: 0 });
+  // Where the tooltip goes on the screen, in the column as if it were not scrolled: the column would
+  // cut off what leaves it, and says in `--scrolled` how far it is scrolled now.
+  const [place, setPlace] = useState({ left: 0, topPx: 0 });
   const putTooltip = (control: HTMLElement) => {
     const { right, top, height } = control.getBoundingClientRect();
-    setPlace({ left: right, top: top + height / 2 });
+    const scrolledPx = control.closest('[data-canvas-sidebar]')?.scrollTop ?? 0;
+    setPlace({ left: right, topPx: top + height / 2 + scrolledPx });
   };
   return (
     <div
@@ -74,7 +76,7 @@ export function CanvasControl({
       </button>
       <span
         aria-hidden="true"
-        style={place}
+        style={{ left: place.left, top: `calc(${place.topPx}px - var(--scrolled, 0px))` }}
         className="pointer-events-none invisible fixed z-20 ml-1 w-max max-w-48 -translate-y-1/2 rounded-md bg-stone-900 px-2.5 py-1.5 text-xs text-white shadow-md group-hover:visible peer-focus-visible:visible dark:bg-stone-100 dark:text-stone-900"
       >
         {label}

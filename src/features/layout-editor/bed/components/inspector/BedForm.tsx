@@ -15,7 +15,7 @@ import { useScopedId } from '@/shared/ui/FieldScope';
 import { useInvalidFocus } from '@/shared/ui/focusFirstInvalid';
 import { Hint } from '@/shared/ui/Hint';
 import { NumberField } from '@/shared/ui/NumberField';
-import { roundedSizes, roundedText } from '@/shared/ui/savedSizes';
+import { followed, roundedSizes, roundedText } from '@/shared/ui/savedSizes';
 import type { RoundedSizes } from '@/shared/ui/savedSizes';
 import { StatusText } from '@/shared/ui/StatusText';
 import { TextField } from '@/shared/ui/TextField';
@@ -41,16 +41,19 @@ export function BedForm({ bed, onSave, showHeading = true }: BedFormProps) {
   const [name, setName] = useState(bed?.name ?? '');
   const [width, setWidth] = useState(bed ? String(bed.widthCm) : '');
   const [length, setLength] = useState(bed ? String(bed.lengthCm) : '');
+  // The bed the fields were last brought to.
+  const [shown, setShown] = useState<BedDetails | undefined>(bed);
   // Why the last save was refused, and the sides the last one rounded, worded while the form draws.
   const [refusal, setRefusal] = useState<Refusal>({});
   const [saved, setSaved] = useState<{ bed: BedDetails; rounded: RoundedSizes }>();
 
-  // A bed read again or saved elsewhere replaces what the form shows.
+  // A bed read again or saved elsewhere replaces what the form shows, but for a field still being typed.
   const bedChanged = useChanged([bed?.name, bed?.widthCm, bed?.lengthCm]);
   if (bedChanged && bed) {
-    setName(bed.name);
-    setWidth(String(bed.widthCm));
-    setLength(String(bed.lengthCm));
+    setName(followed(name, shown?.name, bed.name));
+    setWidth(followed(width, shown?.widthCm, bed.widthCm));
+    setLength(followed(length, shown?.lengthCm, bed.lengthCm));
+    setShown(bed);
     setRefusal({});
     // Undo or the drawing resized it since: what the form said is no longer so.
     if (saved && (saved.bed.widthCm !== bed.widthCm || saved.bed.lengthCm !== bed.lengthCm)) setSaved(undefined);
@@ -71,6 +74,7 @@ export function BedForm({ bed, onSave, showHeading = true }: BedFormProps) {
     const problem = onSave(details);
     setRefusal(problem ? { whole: problem } : {});
     if (problem) return false;
+    setShown(details);
     setSaved({ bed: details, rounded: roundedSizes({ widthCm: width, lengthCm: length }, details) });
     setName(bed ? name.trim() : '');
     setWidth(bed ? String(widthCm) : '');

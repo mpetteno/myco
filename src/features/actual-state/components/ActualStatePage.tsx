@@ -48,7 +48,7 @@ export function ActualStatePage(props: Props) {
   const { t, locale } = useI18n();
   const today = useToday();
   const shownDay = formatDay(shownState.date, locale);
-  const { shown, commands } = useActualStatePage(props);
+  const { shown, commands, formPanels } = useActualStatePage(props);
   const { bed, settingsPending, panels, shownComposter } = shown;
   const { bedFocus } = navigation;
   const controls = {
@@ -88,14 +88,16 @@ export function ActualStatePage(props: Props) {
                 onClose={commands.closePanel}
               />
             )}
-            {shown.settingsOpen && (
-              <GardenSettingsPanel
-                settings={navigation.settings}
-                saving={commands.settingsSave}
-                onClose={commands.closePanel}
-              />
-            )}
-            {shown.composterFormOpen && <ComposterEditor />}
+            <div ref={formPanels} className="contents">
+              {shown.settingsOpen && (
+                <GardenSettingsPanel
+                  settings={navigation.settings}
+                  saving={commands.settingsSave}
+                  onClose={commands.closePanel}
+                />
+              )}
+              {shown.composterFormOpen && <ComposterEditor />}
+            </div>
             {shownComposter && <ShownComposter composter={shownComposter} />}
             {calendar.panel}
           </div>

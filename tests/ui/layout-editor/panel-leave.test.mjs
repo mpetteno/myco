@@ -105,42 +105,34 @@ test('a bed added from its panel is selected, with the focus on the drawing, sin
   assert.equal(document.activeElement, document.querySelector('[data-editor-drawing]'));
 });
 
-test(
-  'Add area, asked about a changed area first, finds its place in the plan as saved',
-  { todo: 'red: found in the review of 8e' },
-  async () => {
-    await openBed({ ...bed, areaPlan: areaPlan(rows()) });
-    await type('area-bounds-lengthCm', '50');
-    await click('Add area');
-    await click('Save and leave');
-    const [first, added] = canvasProps().plan.areas;
-    assert.equal(first.lengthCm, 50);
-    assert.equal(added?.yCm, 50, 'the room the save made');
-  },
-);
+test('Add area, asked about a changed area first, finds its place in the plan as saved', async () => {
+  await openBed({ ...bed, areaPlan: areaPlan(rows()) });
+  await type('area-bounds-lengthCm', '50');
+  await click('Add area');
+  await click('Save and leave');
+  const [first, added] = canvasProps().plan.areas;
+  assert.equal(first.lengthCm, 50);
+  assert.equal(added?.yCm, 50, 'the room the save made');
+});
 
-test(
-  'Paste asks about a changed area before the copy takes its place',
-  { todo: 'red: found in the review of 8e' },
-  async () => {
-    await openBed({ ...bed, areaPlan: areaPlan(rows({ lengthCm: 60 })) });
-    await click('Copy area');
-    await type('area-bounds-lengthCm', '100');
-    await click('Paste area');
-    assert.ok(asked());
-    assert.equal(canvasProps().plan.areas.length, 1);
-    await click('Save and leave');
-    assert.deepEqual(
-      canvasProps().plan.areas.map((area) => [area.yCm, area.lengthCm]),
-      [
-        [0, 100],
-        [100, 60],
-      ],
-    );
-  },
-);
+test('Paste asks about a changed area before the copy takes its place', async () => {
+  await openBed({ ...bed, areaPlan: areaPlan(rows({ lengthCm: 60 })) });
+  await click('Copy area');
+  await type('area-bounds-lengthCm', '100');
+  await click('Paste area');
+  assert.ok(asked());
+  assert.equal(canvasProps().plan.areas.length, 1);
+  await click('Save and leave');
+  assert.deepEqual(
+    canvasProps().plan.areas.map((area) => [area.yCm, area.lengthCm]),
+    [
+      [0, 100],
+      [100, 60],
+    ],
+  );
+});
 
-test('Undo keeps a measure that is still being typed', { todo: 'red: found in the review of 8e' }, async () => {
+test('Undo keeps a measure that is still being typed', async () => {
   await openBed({ ...bed, areaPlan: areaPlan(rows({ lengthCm: 60 })) });
   await type('area-bounds-lengthCm', '40');
   await act(async () => document.getElementById('area-bounds-lengthCm').form.requestSubmit());
@@ -152,80 +144,64 @@ test('Undo keeps a measure that is still being typed', { todo: 'red: found in th
   assert.equal(value('area-bounds-widthCm'), '35');
 });
 
-test(
-  'Undo of a resize keeps the bed’s name that is being typed',
-  { todo: 'red: found in the review of 8e' },
-  async () => {
-    await openBed({ ...bed, areaPlan: twoAreas() });
-    await click('Settings');
-    await type('bed-length', String(bed.lengthCm + 20));
-    await act(async () => document.getElementById('bed-length').form.requestSubmit());
-    await type('bed-name', 'Herbs');
-    await click('Undo');
-    assert.equal(asked(), false);
-    assert.equal(value('bed-length'), String(bed.lengthCm));
-    assert.equal(value('bed-name'), 'Herbs');
-  },
-);
+test('Undo of a resize keeps the bed’s name that is being typed', async () => {
+  await openBed({ ...bed, areaPlan: twoAreas() });
+  await click('Settings');
+  await type('bed-length', String(bed.lengthCm + 20));
+  await act(async () => document.getElementById('bed-length').form.requestSubmit());
+  await type('bed-name', 'Herbs');
+  await click('Undo');
+  assert.equal(asked(), false);
+  assert.equal(value('bed-length'), String(bed.lengthCm));
+  assert.equal(value('bed-name'), 'Herbs');
+});
 
-test(
-  'Undo that takes a new area away asks about what was typed in it, and what is saved is not undone',
-  { todo: 'red: found in the review of 8e' },
-  async () => {
-    await openBed({ ...bed, areaPlan: areaPlan(rows({ lengthCm: 60 })) });
-    await click('Add area');
-    await type('area-bounds-widthCm', '35');
-    await click('Undo');
-    assert.ok(asked());
-    assert.equal(canvasProps().plan.areas.length, 2);
-    await click('Save and leave');
-    assert.deepEqual(
-      canvasProps().plan.areas.map((area) => area.widthCm),
-      [bed.widthCm, 35],
-    );
-    await click('Undo');
-    await click('Undo');
-    assert.equal(canvasProps().plan.areas.length, 1);
-  },
-);
+test('Undo that takes a new area away asks about what was typed in it, and what is saved is not undone', async () => {
+  await openBed({ ...bed, areaPlan: areaPlan(rows({ lengthCm: 60 })) });
+  await click('Add area');
+  await type('area-bounds-widthCm', '35');
+  await click('Undo');
+  assert.ok(asked());
+  assert.equal(canvasProps().plan.areas.length, 2);
+  await click('Save and leave');
+  assert.deepEqual(
+    canvasProps().plan.areas.map((area) => area.widthCm),
+    [bed.widthCm, 35],
+  );
+  await click('Undo');
+  await click('Undo');
+  assert.equal(canvasProps().plan.areas.length, 1);
+});
 
-test(
-  'the panel’s own button, asked about its form first, leaves the panel closed after Save',
-  { todo: 'red: found in the review of 8e' },
-  async () => {
-    await openBed();
-    await click('Back to garden');
-    await deselectBed();
-    await click('Add bed');
-    await type('bed-name', 'Salads');
-    await type('bed-width', '50');
-    await type('bed-length', '50');
-    await act(async () => document.getElementById('garden-add-bed-button').click());
-    assert.ok(asked());
-    await click('Save and leave');
-    assert.equal(document.getElementById('garden-add-bed'), null);
-    const added = canvasProps('garden').beds.at(-1);
-    assert.equal(added.name, 'Salads');
-    assert.equal(canvasProps('garden').selection.selectedId, added.id);
-  },
-);
+test('the panel’s own button, asked about its form first, leaves the panel closed after Save', async () => {
+  await openBed();
+  await click('Back to garden');
+  await deselectBed();
+  await click('Add bed');
+  await type('bed-name', 'Salads');
+  await type('bed-width', '50');
+  await type('bed-length', '50');
+  await act(async () => document.getElementById('garden-add-bed-button').click());
+  assert.ok(asked());
+  await click('Save and leave');
+  assert.equal(document.getElementById('garden-add-bed'), null);
+  const added = canvasProps('garden').beds.at(-1);
+  assert.equal(added.name, 'Salads');
+  assert.equal(canvasProps('garden').selection.selectedId, added.id);
+});
 
-test(
-  'Close on a new bed, saved from the question, leaves the focus on the drawing',
-  { todo: 'red: found in the review of 8e' },
-  async () => {
-    await openBed();
-    await click('Back to garden');
-    await deselectBed();
-    await click('Add bed');
-    await type('bed-name', 'Salads');
-    await type('bed-width', '50');
-    await type('bed-length', '50');
-    for (const label of ['Close Add bed', 'Save and leave']) {
-      await act(async () => button(label).focus());
-      await click(label);
-    }
-    assert.equal(document.getElementById('garden-add-bed'), null);
-    assert.equal(document.activeElement, document.querySelector('[data-editor-drawing]'));
-  },
-);
+test('Close on a new bed, saved from the question, leaves the focus on the drawing', async () => {
+  await openBed();
+  await click('Back to garden');
+  await deselectBed();
+  await click('Add bed');
+  await type('bed-name', 'Salads');
+  await type('bed-width', '50');
+  await type('bed-length', '50');
+  for (const label of ['Close Add bed', 'Save and leave']) {
+    await act(async () => button(label).focus());
+    await click(label);
+  }
+  assert.equal(document.getElementById('garden-add-bed'), null);
+  assert.equal(document.activeElement, document.querySelector('[data-editor-drawing]'));
+});

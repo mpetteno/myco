@@ -43,7 +43,7 @@ after selecting a bed, then select an area on the drawing to open **Area details
 in place of **Summary** or **Calendar**. Details follow the layout on screen and
 show its planting method, crop or seed mix, saved spacing or seeding rate, and mulch
 layers. You can also use the arrow keys to select an area, Enter to open details, and
-Escape to clear selection. On phones, **Close** closes the panel and keeps the
+Escape to clear selection. On phones, Back closes the details and keeps the
 area highlighted. **Summary** and **Bed summary** open beside the canvas on desktop
 and below it on phones, in both **Actual state** and **Drafts**. In **Actual state**,
 open **Calendar** or **Summary** to switch between their panels. Selection, pan/zoom,

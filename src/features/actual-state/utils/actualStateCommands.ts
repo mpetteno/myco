@@ -1,8 +1,9 @@
 /*
  * What the Actual state page does on a click: open and close its panels, select and inspect
  * garden objects, pan the garden's canvas, and add, move, edit or remove composters on today's
- * record. Each command sends the panels' events; none hands out a setter. The camera's moves go
- * through the page's handle, which the commands carry.
+ * record. Each command sends the panels' events; none hands out a setter. What closes a panel or puts
+ * another in its place asks about the panel's changed form first. The camera's moves go through the
+ * page's handle, which the commands carry.
  */
 
 import type { ComponentProps, Dispatch } from 'react';
@@ -11,6 +12,7 @@ import { composterBounds, composterMovePosition, saveComposterInLayout } from '@
 import type { PointCm } from '@/domain/layout/geometry';
 import type { NoteTarget } from '@/domain/notes/notes';
 import type { ActualStateNavigation, ActualStateShown } from '@/features/actual-state/types/actualStatePage';
+import { actualStatePanelsReducer } from '@/features/actual-state/utils/actualStatePanels';
 import type { BedTool, ActualStatePanelsEvent } from '@/features/actual-state/utils/actualStatePanels';
 import type { CameraHandle } from '@/features/canvas/utils/cameraHandle';
 import type { ComposterForm } from '@/features/composters/components/ComposterForm';
@@ -56,16 +58,26 @@ export type ActualStateCommands = {
 // What the commands send their events with.
 type Send = Dispatch<ActualStatePanelsEvent>;
 
+/** What the commands use beside what the page shows. */
+export type ActualStateCommandScope = {
+  readonly settingsSave: SettingsSave;
+  readonly camera: CameraHandle;
+  /** Runs what closes or replaces the open panel, after asking about its changed form. */
+  readonly leavePanel: (action: () => void) => void;
+};
+
+type LeavePanel = ActualStateCommandScope['leavePanel'];
+
 /** Builds the page's commands for the render that shows `shown`. */
 export function actualStateCommands(
   shown: ActualStateShown,
   send: Send,
-  { settingsSave, camera }: { readonly settingsSave: SettingsSave; readonly camera: CameraHandle },
+  { settingsSave, camera, leavePanel }: ActualStateCommandScope,
 ): ActualStateCommands {
   return {
-    ...panelCommands(shown, send),
-    ...gardenCommands(shown, send),
-    ...composterCommands(shown, send),
+    ...panelCommands(shown, send, leavePanel),
+    ...gardenCommands(shown, send, leavePanel),
+    ...composterCommands(shown, send, leavePanel),
     settingsSave,
     camera,
   };
@@ -82,28 +94,33 @@ function showBedTool({ bedKey }: ActualStateShown, send: Send) {
 }
 
 // The page's panels and sheets: the calendar, the summaries, settings, More and its actions.
-function panelCommands(shown: ActualStateShown, send: Send) {
+function panelCommands(shown: ActualStateShown, send: Send, leavePanel: LeavePanel) {
   const { props, bed } = shown;
   const { navigation, calendar } = props;
   return {
     closeCalendar: () => closeCalendar(props),
-    toggleCalendar: () => {
-      send({ type: 'panelClosed' });
-      calendar.onToggle();
-    },
-    showSummary: () => {
-      closeCalendar(props);
-      if (bed) showBedTool(shown, send)({ tool: 'summary', open: !shown.summaryActive });
-      else send({ type: 'summaryToggled' });
-    },
-    toggleSettings: () => {
-      closeCalendar(props);
-      send({ type: 'settingsToggled' });
-    },
-    openMore: () => {
-      closeCalendar(props);
-      send({ type: 'moreOpened' });
-    },
+    toggleCalendar: () =>
+      leavePanel(() => {
+        send({ type: 'panelClosed' });
+        calendar.onToggle();
+      }),
+    showSummary: () =>
+      leavePanel(() => {
+        closeCalendar(props);
+        if (bed) showBedTool(shown, send)({ tool: 'summary', open: !shown.summaryActive });
+        else send({ type: 'summaryToggled' });
+      }),
+    toggleSettings: () =>
+      leavePanel(() => {
+        closeCalendar(props);
+        // Closing is named, not toggled: saving the panel's form may have closed it already.
+        send({ type: shown.settingsOpen ? 'panelClosed' : 'settingsToggled' });
+      }),
+    openMore: () =>
+      leavePanel(() => {
+        closeCalendar(props);
+        send({ type: 'moreOpened' });
+      }),
     closePanel: () => send({ type: 'panelClosed' }),
     openDrafts: () => {
       send({ type: 'panelClosed' });
@@ -117,20 +134,26 @@ function panelCommands(shown: ActualStateShown, send: Send) {
 }
 
 // The garden and the bed in focus: selecting, opening, the bed's tool, the camera, the seedbed crop.
-function gardenCommands(shown: ActualStateShown, send: Send) {
+function gardenCommands(shown: ActualStateShown, send: Send, leavePanel: LeavePanel) {
   const { props, scene, bedKey } = shown;
   const { navigation, calendar } = props;
   return {
     selectGardenObject: (id, { openDetails }) => {
       const opensComposter =
         openDetails && !!id && !!scene?.composters?.some((composter) => composter.id === id) && !calendar.reviewing;
-      if (opensComposter) closeCalendar(props);
-      send({ type: 'objectSelected', id, openDetails, opensComposter });
+      const event = { type: 'objectSelected', id, openDetails, opensComposter } as const;
+      const select = () => {
+        if (opensComposter) closeCalendar(props);
+        send(event);
+      };
+      if (actualStatePanelsReducer(shown.panels, event).panel === shown.panels.panel) select();
+      else leavePanel(select);
     },
-    inspectBed: (id) => {
-      send({ type: 'panelClosed' });
-      navigation.onBedFocus(scene?.beds.find((item) => item.id === id));
-    },
+    inspectBed: (id) =>
+      leavePanel(() => {
+        send({ type: 'panelClosed' });
+        navigation.onBedFocus(scene?.beds.find((item) => item.id === id));
+      }),
     selectBedArea: (id) => {
       if (id !== null) {
         closeCalendar(props);
@@ -145,11 +168,11 @@ function gardenCommands(shown: ActualStateShown, send: Send) {
 }
 
 // Today's composters: adding, saving, moving, editing and removing one, and closing its panels.
-function composterCommands(shown: ActualStateShown, send: Send) {
+function composterCommands(shown: ActualStateShown, send: Send, leavePanel: LeavePanel) {
   const { props, scene, panels } = shown;
   const { composters } = props;
   return {
-    startComposter: () => send({ type: 'composterStarted', id: crypto.randomUUID() }),
+    startComposter: () => leavePanel(() => send({ type: 'composterStarted', id: crypto.randomUUID() })),
     saveComposter: (details) => {
       const { editingComposter, saveComposters } = shown;
       const id = editingComposter?.id ?? panels.newComposterId;

@@ -10,10 +10,16 @@ import { flushSync } from 'react-dom';
 
 import type { GardenViewActions } from '@/features/layout-editor/garden/types/gardenEditor';
 import type { GardenLayout } from '@/features/layout-editor/garden/types/gardenLayout';
-import type { GardenViewEvent, SelectionTarget } from '@/features/layout-editor/garden/utils/gardenView';
+import type {
+  GardenViewEvent,
+  GardenViewState,
+  SelectionTarget,
+} from '@/features/layout-editor/garden/utils/gardenView';
+import type { LeaveAction } from '@/shared/navigation/workspaceNavigationContext';
 
 /** What the actions change. */
 export type ViewActionScope = {
+  readonly view: GardenViewState;
   readonly send: (event: GardenViewEvent) => void;
   readonly layout: GardenLayout;
   readonly correctionBedId: string | undefined;
@@ -21,23 +27,25 @@ export type ViewActionScope = {
    * Runs `action`, which sends `event`, after asking about a changed form of a panel the event
    * closes or replaces.
    */
-  readonly leaveForms: (event: GardenViewEvent, action: () => void) => void;
+  readonly leaveForms: (event: GardenViewEvent, action: LeaveAction) => void;
   /** Told once a bed was removed and the garden is drawn without it, with its id. */
   readonly onBedRemoved: (id: string) => void;
 };
 
 /** Every action of the editor's controls that the view alone cannot take, for this render. */
 export function gardenViewActions({
+  view,
   send,
   layout,
   correctionBedId,
   leaveForms,
   onBedRemoved,
 }: ViewActionScope): GardenViewActions {
-  const askThen = (event: GardenViewEvent, change: () => void) =>
-    leaveForms(event, () => {
-      send(event);
-      change();
+  // Undo or Redo; what the leave prompt has just saved is the last change, which Undo would take back.
+  const step = (change: () => void) =>
+    leaveForms({ type: 'historyStepped' }, (saved) => {
+      send({ type: 'historyStepped' });
+      if (!saved) change();
     });
   const ask = (event: GardenViewEvent) => leaveForms(event, () => send(event));
   const isBed = (id: string) => layout.beds.some((bed) => bed.id === id);
@@ -52,12 +60,17 @@ export function gardenViewActions({
     editBed: (id) => {
       if (!correctionBedId || correctionBedId === id) ask({ type: 'bedShown', id });
     },
-    undo: () => askThen({ type: 'historyStepped' }, layout.undo),
-    redo: () => askThen({ type: 'historyStepped' }, layout.redo),
-    togglePanel: (panel) => ask({ type: 'panelToggled', panel }),
+    undo: () => step(layout.undo),
+    redo: () => step(layout.redo),
+    // Closing is named, not toggled: saving the panel's form may have closed it already.
+    togglePanel: (panel) => ask(view.panel === panel ? { type: 'panelClosed' } : { type: 'panelToggled', panel }),
     toggleHistory: () => ask({ type: 'historyToggled' }),
     toggleResize: () => ask({ type: 'resizeToggled' }),
-    pasteWith: (paste) => askThen({ type: 'pasted' }, paste),
+    pasteWith: (paste) =>
+      leaveForms({ type: 'pasted' }, () => {
+        send({ type: 'pasted' });
+        paste();
+      }),
     removeBed: (id) => {
       if (correctionBedId || !isBed(id)) return;
       // Drawn at once: the control pressed goes with the bed, and the focus with it.

@@ -33,6 +33,7 @@ export function PhoneWorkspaceHeader({ view, parts, headingRef, toolsOpen, onToo
   const sideways = useSidewaysPhone();
   const controls = (
     <>
+      {view.isCorrection && subtitle && <p className="min-w-0 text-sm">{subtitle}</p>}
       {planAction ?? notesAction}
       {draftButtons}
       {view.toolsSheet && (
@@ -66,8 +67,8 @@ export function PhoneWorkspaceHeader({ view, parts, headingRef, toolsOpen, onToo
           {sideways && (
             <>
               <div className="phone-title-controls">
-                {controls}
                 {statusText}
+                {controls}
               </div>
               {actions}
             </>
