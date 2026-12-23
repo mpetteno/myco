@@ -200,28 +200,24 @@ const leaveField = (id) =>
     await new Promise((done) => setTimeout(done));
   });
 
-test(
-  'a side of a new garden is rounded on leaving its field, which says so',
-  { todo: 'red: nothing is said' },
-  async () => {
-    const created = [];
-    await open(CreateFormWithSave, { onCreate: async (document) => created.push(document) }, {});
-    const width = () => document.getElementById('new-garden-width');
-    await change('new-garden-width', '83');
-    assert.doesNotMatch(document.body.textContent, /rounded/);
-    await leaveField('new-garden-width');
-    assert.equal(width().value, '85');
-    assert.match(document.body.textContent, /Width rounded to 85 cm\./);
-    await change('new-garden-width', '86');
-    assert.doesNotMatch(document.body.textContent, /rounded/, 'it goes when the side is typed again');
-    await change('new-garden-width', '90');
-    await leaveField('new-garden-width');
-    assert.doesNotMatch(document.body.textContent, /rounded/, 'a side on the step is as typed');
-    await change('new-garden-width', '3');
-    await leaveField('new-garden-width');
-    assert.equal(width().value, '3', 'a side that cannot be stays for its error');
-  },
-);
+test('a side of a new garden is rounded on leaving its field, which says so', async () => {
+  const created = [];
+  await open(CreateFormWithSave, { onCreate: async (document) => created.push(document) }, {});
+  const width = () => document.getElementById('new-garden-width');
+  await change('new-garden-width', '83');
+  assert.doesNotMatch(document.body.textContent, /rounded/);
+  await leaveField('new-garden-width');
+  assert.equal(width().value, '85');
+  assert.match(document.body.textContent, /Width rounded to 85 cm\./);
+  await change('new-garden-width', '86');
+  assert.doesNotMatch(document.body.textContent, /rounded/, 'it goes when the side is typed again');
+  await change('new-garden-width', '90');
+  await leaveField('new-garden-width');
+  assert.doesNotMatch(document.body.textContent, /rounded/, 'a side on the step is as typed');
+  await change('new-garden-width', '3');
+  await leaveField('new-garden-width');
+  assert.equal(width().value, '3', 'a side that cannot be stays for its error');
+});
 
 test('Create garden shows each error under its field and focuses the first of them', async () => {
   const created = [];

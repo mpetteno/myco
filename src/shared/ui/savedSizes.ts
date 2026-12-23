@@ -4,7 +4,7 @@
  * the form, as with Undo, a field still being typed keeps what was typed.
  */
 
-import type { TranslationKey, Translator } from '@/shared/i18n/i18n';
+import type { I18n, TranslationKey } from '@/shared/i18n/i18n';
 import { formatLength } from '@/shared/units/length';
 
 /** The measures of a bed, an area or the garden, in the order a form asks for them. */
@@ -39,11 +39,16 @@ export function roundedSizes(
   return Object.fromEntries(changed.map((key) => [key, saved[key]]));
 }
 
+/** "Length rounded to 85 cm." */
+export function roundedSideText(key: SizeKey, sizeCm: number, { t, locale }: I18n): string {
+  return t(roundedTexts[key], { size: formatLength(sizeCm, locale, FIELD_UNIT) });
+}
+
 /** "Saved. Length rounded to 85 cm.", or nothing when no measure was rounded. */
-export function roundedText(rounded: RoundedSizes, { t, locale }: { t: Translator; locale: string }): string {
+export function roundedText(rounded: RoundedSizes, i18n: I18n): string {
   const texts = sizeKeys.flatMap((key) => {
     const sizeCm = rounded[key];
-    return sizeCm === undefined ? [] : [t(roundedTexts[key], { size: formatLength(sizeCm, locale, FIELD_UNIT) })];
+    return sizeCm === undefined ? [] : [roundedSideText(key, sizeCm, i18n)];
   });
-  return texts.length ? t('editor.savedRounded', { rounded: texts.join(' ') }) : '';
+  return texts.length ? i18n.t('editor.savedRounded', { rounded: texts.join(' ') }) : '';
 }

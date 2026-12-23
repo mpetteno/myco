@@ -16,7 +16,7 @@ import { Button } from '@/shared/ui/Button';
 import { ErrorText } from '@/shared/ui/ErrorText';
 import { useInvalidFocus } from '@/shared/ui/focusFirstInvalid';
 import { Hint } from '@/shared/ui/Hint';
-import { NumberField } from '@/shared/ui/NumberField';
+import { SideField } from '@/shared/ui/SideField';
 import { TextField } from '@/shared/ui/TextField';
 
 import { GardenLocationFields } from './GardenLocationFields';
@@ -108,27 +108,29 @@ export function GardenCreateForm({ create }: { create: Save<NewGarden, void> }) 
         error={problems.name && t(problems.name)}
         onChange={(event) => setFields((fields) => ({ ...fields, name: event.target.value }))}
       />
-      <NumberField
+      <SideField
         id="new-garden-width"
-        label={t('editor.width')}
+        side="widthCm"
         min={GRID_SIZE_CM}
         step={GRID_SIZE_CM}
         required
         disabled={pending}
         value={width}
+        rounded={parseDimensionCm}
         error={problems.width && t(problems.width)}
-        onChange={(event) => setFields((fields) => ({ ...fields, width: event.target.value }))}
+        onValue={(width) => setFields((fields) => ({ ...fields, width }))}
       />
-      <NumberField
+      <SideField
         id="new-garden-length"
-        label={t('editor.length')}
+        side="lengthCm"
         min={GRID_SIZE_CM}
         step={GRID_SIZE_CM}
         required
         disabled={pending}
         value={length}
+        rounded={parseDimensionCm}
         error={problems.length && t(problems.length)}
-        onChange={(event) => setFields((fields) => ({ ...fields, length: event.target.value }))}
+        onValue={(length) => setFields((fields) => ({ ...fields, length }))}
       />
       <Hint>{t('gardens.newDimensions')}</Hint>
       <GardenLocationFields

@@ -15,9 +15,9 @@ import { ErrorText } from '@/shared/ui/ErrorText';
 import { useScopedId } from '@/shared/ui/FieldScope';
 import { useInvalidFocus } from '@/shared/ui/focusFirstInvalid';
 import { Hint } from '@/shared/ui/Hint';
-import { NumberField } from '@/shared/ui/NumberField';
 import { followed, roundedSizes, roundedText } from '@/shared/ui/savedSizes';
 import type { RoundedSizes } from '@/shared/ui/savedSizes';
+import { SideField } from '@/shared/ui/SideField';
 import { StatusText } from '@/shared/ui/StatusText';
 import { TextField } from '@/shared/ui/TextField';
 
@@ -121,31 +121,33 @@ export function BedForm({ bed, onSave, showHeading = true }: BedFormProps) {
         }}
         aria-describedby={errorId}
       />
-      <NumberField
+      <SideField
         id="bed-width"
-        label={t('editor.width')}
+        side="widthCm"
         min={GRID_SIZE_CM}
         step={GRID_SIZE_CM}
         required
         value={width}
+        rounded={bed ? undefined : parseDimensionCm}
         error={refusal.width ? t(dimensionProblem(width)) : undefined}
-        onChange={(event) => {
-          setWidth(event.target.value);
+        onValue={(typed) => {
+          setWidth(typed);
           setSaved(undefined);
           setRefusal({ ...refusal, width: false });
         }}
         aria-describedby={`${helpId} ${errorId}`}
       />
-      <NumberField
+      <SideField
         id="bed-length"
-        label={t('editor.length')}
+        side="lengthCm"
         min={GRID_SIZE_CM}
         step={GRID_SIZE_CM}
         required
         value={length}
+        rounded={bed ? undefined : parseDimensionCm}
         error={refusal.length ? t(dimensionProblem(length)) : undefined}
-        onChange={(event) => {
-          setLength(event.target.value);
+        onValue={(typed) => {
+          setLength(typed);
           setSaved(undefined);
           setRefusal({ ...refusal, length: false });
         }}
