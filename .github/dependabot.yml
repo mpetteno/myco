@@ -19,6 +19,9 @@ updates:
       # The Edge Functions pin the same version in their deno.json: updated by hand, both together.
       - dependency-name: '@supabase/server'
       - dependency-name: '@supabase/supabase-js'
+      # A new minor version can bring the tests a newer Postgres (0.6 has 19), further from production's 17.
+      - dependency-name: '@electric-sql/pglite'
+        update-types: ['version-update:semver-minor']
       - dependency-name: '*'
         update-types: ['version-update:semver-major']
 
