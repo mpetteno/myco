@@ -2,22 +2,15 @@ import { referenceSections } from '@/domain/catalogue/referenceTables';
 import type { ReferenceField } from '@/domain/catalogue/referenceTables';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import type { CropEditorActions, CropEditorView } from '@/features/catalogue/plants/types/cropEditorView';
+import { inheritedDetail } from '@/features/catalogue/plants/utils/cropInheritance';
 import { useI18n } from '@/shared/i18n/I18nProvider';
+import { inTextOrder } from '@/shared/i18n/textOrder';
 import { PhotoField } from '@/shared/photos/PhotoField';
 import type { PhotoDraft } from '@/shared/photos/usePhotoDraft';
 import { SelectField } from '@/shared/ui/SelectField';
 
 import { CropEditorSection } from './CropEditorSection';
 import { CropField } from './CropField';
-
-// Details a cultivar takes from its crop when left empty.
-const inheritableDetails = [
-  'plant_spacing_cm',
-  'row_spacing_cm',
-  'border_distance_cm',
-  'living_mulch_enabled',
-  'moon_preference',
-];
 
 const cropOnlyFields: ReferenceField[] = [
   { key: 'family_id', label: 'catalogue.label.family', required: true, choices: [] },
@@ -31,14 +24,15 @@ type Props = {
 };
 
 export function CropDetailsSection({ view, actions, photo }: Props) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const display = useCatalogueText();
-  const { draft, catalogue, cultivarId, owner, admin, locked } = view;
+  const { draft, catalogue, cultivarId, owner, locked } = view;
   const detailFields: ReferenceField[] = [
     { key: 'name', label: 'catalogue.label.name', required: true },
     ...(cultivarId ? [] : cropOnlyFields),
     ...referenceSections.plant_cultivars.fields.filter((item) => !['name', 'crop_id'].includes(item.key)),
   ];
+  const families = inTextOrder(catalogue.families, (row) => display.name('plant_families', row), locale);
   return (
     <CropEditorSection id="crop-details-heading" title={t('catalogue.details')}>
       <div className="grid gap-4 sm:grid-cols-2">
@@ -51,11 +45,11 @@ export function CropDetailsSection({ view, actions, photo }: Props) {
                 label={t('catalogue.label.family')}
                 value={draft.details.family_id}
                 required
-                disabled={!admin || locked}
+                disabled={locked}
                 onChange={(e) => actions.changeDetail(field.key, e.target.value)}
               >
                 <option value="">{t('catalogue.label.choose')}</option>
-                {catalogue.families.map((row) => (
+                {families.map((row) => (
                   <option key={row.id} value={row.id}>
                     {display.name('plant_families', row)}
                   </option>
@@ -69,7 +63,7 @@ export function CropDetailsSection({ view, actions, photo }: Props) {
               values={draft.details}
               onChange={actions.changeDetail}
               rowKey="details"
-              inherited={detailInherited(view, field.key)}
+              inherited={inheritedDetail(view, field.key)}
               view={view}
             />
           );
@@ -82,7 +76,6 @@ export function CropDetailsSection({ view, actions, photo }: Props) {
           onChange={actions.changePhoto}
           onBlocked={photo.setBlocked}
           name={display.name('plant_cultivars', { ...owner, name: String(owner.name) })}
-          readOnly={!admin}
           disabled={locked}
         />
       )}
@@ -95,10 +88,4 @@ function detailSpec(field: ReferenceField, cultivarId: string | undefined): Refe
   return ['border_distance_cm', 'living_mulch_enabled'].includes(field.key)
     ? { ...field, required: !cultivarId }
     : field;
-}
-
-// What a detail inherits: a cultivar takes the crop's value, a crop its family's spacing.
-function detailInherited({ cultivarId, crop, family }: CropEditorView, key: string): unknown {
-  if (cultivarId) return inheritableDetails.includes(key) ? crop[key] : undefined;
-  return key.endsWith('_spacing_cm') ? family?.[key] : undefined;
 }

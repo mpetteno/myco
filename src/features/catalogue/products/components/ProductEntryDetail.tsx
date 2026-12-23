@@ -6,6 +6,7 @@ import { entriesBeside } from '@/features/catalogue/utils/catalogueList';
 import { useWorkspaceNavigation } from '@/shared/navigation/workspaceNavigationContext';
 
 import { ProductCatalogueForm } from './ProductCatalogueForm';
+import { ProductReading } from './ProductReading';
 
 type Props = {
   section: ProductSection;
@@ -17,7 +18,7 @@ type Props = {
   onSaved: (entry: ProductEntry) => void;
 };
 
-/** The form of a product or a category, with links to the previous and next entry of its group. */
+/** The page of a product or a category, the form for an administrator and text for a reader, with links to the previous and next entry of its group. */
 export function ProductEntryDetail({ section, catalogue, detail, readOnly, onOpen, onBack, onSaved }: Props) {
   const navigation = useWorkspaceNavigation();
   const entries: readonly ProductEntry[] = section === 'products' ? catalogue.products : catalogue.categories;
@@ -26,23 +27,28 @@ export function ProductEntryDetail({ section, catalogue, detail, readOnly, onOpe
     const action = () => onOpen({ current: item, sequence: detail.sequence, key: item.id });
     navigation.requestLeave(action);
   }
+  const links =
+    detail.current && detail.sequence.length ? (
+      <CatalogueSiblingNavigation
+        onPrevious={previous ? () => open(previous) : undefined}
+        onNext={next ? () => open(next) : undefined}
+      />
+    ) : undefined;
+  if (readOnly)
+    return (
+      detail.current && (
+        <ProductReading catalogue={catalogue} entry={detail.current} onBack={onBack} navigation={links} />
+      )
+    );
   return (
     <ProductCatalogueForm
       key={detail.key}
       section={section}
       current={detail.current}
-      readOnly={readOnly}
       catalogue={catalogue}
       onBack={onBack}
       onSaved={onSaved}
-      navigation={
-        detail.current && detail.sequence.length ? (
-          <CatalogueSiblingNavigation
-            onPrevious={previous ? () => open(previous) : undefined}
-            onNext={next ? () => open(next) : undefined}
-          />
-        ) : undefined
-      }
+      navigation={links}
     />
   );
 }

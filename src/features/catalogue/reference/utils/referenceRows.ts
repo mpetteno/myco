@@ -11,6 +11,7 @@ import { formText } from '@/features/catalogue/plants/utils/cropEditor';
 import { referencedRows } from '@/features/catalogue/utils/catalogueColumns';
 import type { ReferencedTable } from '@/features/catalogue/utils/catalogueColumns';
 import type { Translator } from '@/shared/i18n/i18n';
+import { inTextOrder } from '@/shared/i18n/textOrder';
 
 import type { SharedReferenceTable } from './referenceSections';
 import { storedOptionText } from './storedOptionText';
@@ -46,10 +47,9 @@ export function visibleReferenceRows(view: ReferenceListView, search: string): R
       .toLocaleLowerCase(locale)
       .includes(query),
   );
-  if (fields.some((field) => field.key === 'name')) {
-    rows.sort((a, b) => referenceRowTitle(view, a).localeCompare(referenceRowTitle(view, b), locale));
-  }
-  return rows;
+  return fields.some((field) => field.key === 'name')
+    ? inTextOrder(rows, (row) => referenceRowTitle(view, row), locale)
+    : rows;
 }
 
 // The rows a section lists, under their column names: its cultivars come from the plant catalogue.

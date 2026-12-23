@@ -5,6 +5,7 @@
  */
 
 import type { CatalogueDetail } from '@/features/catalogue/types/catalogueView';
+import { inTextOrder } from '@/shared/i18n/textOrder';
 
 /** A search of a list: its text, the reader's language, the name shown and the other texts it looks in. */
 export type EntrySearch<Entry> = {
@@ -25,15 +26,14 @@ export function searchEntries<Entry>(
   { search, locale, name, texts }: EntrySearch<Entry>,
 ): Entry[] {
   const query = search.trim().toLocaleLowerCase(locale);
-  return entries
-    .filter((entry) =>
-      texts(entry)
-        .map((text) => text ?? '')
-        .join(' ')
-        .toLocaleLowerCase(locale)
-        .includes(query),
-    )
-    .sort((a, b) => name(a).localeCompare(name(b), locale));
+  const found = entries.filter((entry) =>
+    texts(entry)
+      .map((text) => text ?? '')
+      .join(' ')
+      .toLocaleLowerCase(locale)
+      .includes(query),
+  );
+  return inTextOrder(found, name, locale);
 }
 
 /** The entries before and after the one open, in the order its list showed them. */

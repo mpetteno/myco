@@ -17,13 +17,9 @@ import {
   I18nProvider,
   open,
   showCatalogueSection,
+  shownAll,
   unmount,
 } from '../../support/ui/catalogue.mjs';
-
-const red = { todo: 'red: a reader gets the form with every field off' };
-
-// The elements of `selector` in what is shown: a section left is kept, hidden.
-const shownAll = (selector) => [...document.querySelectorAll(selector)].filter((item) => !item.closest('[hidden]'));
 
 // The values an entry's page shows, each by its label.
 const values = () =>
@@ -51,7 +47,7 @@ async function read(data, section, name) {
   await click(`View ${name}`);
 }
 
-test('a crop reads as text under the six headings of the form', red, async () => {
+test('a crop reads as text under the six headings of the form', async () => {
   const data = fixture(false);
   const [crop] = data.catalogue.crops;
   Object.assign(crop, { notes: 'Rich soil.\nLots of sun.', scientificName: 'Citrullus lanatus', plantSpacingCm: 80.5 });
@@ -75,7 +71,7 @@ test('a crop reads as text under the six headings of the form', red, async () =>
   assert.equal(shown.Months, 'Apr–Jun');
 });
 
-test('what is not recorded of a crop is left out', red, async () => {
+test('what is not recorded of a crop is left out', async () => {
   await read(fixture(false), 'plants', 'Watermelon');
   const shown = values();
   for (const label of ['Scientific name', 'Notes', 'Tolerates shade', 'Crown', 'Watering notes'])
@@ -83,7 +79,7 @@ test('what is not recorded of a crop is left out', red, async () => {
   assert.doesNotMatch(document.body.textContent, /Unknown|\(optional\)/);
 });
 
-test('a part of a crop with nothing recorded says so', red, async () => {
+test('a part of a crop with nothing recorded says so', async () => {
   const data = fixture(false);
   data.references.plant_guidance = [];
   data.references.plant_calendar_entries = [];
@@ -96,7 +92,7 @@ test('a part of a crop with nothing recorded says so', red, async () => {
   assert.match(part('Growing calendar'), /No entries yet/);
 });
 
-test('a cultivar shows what it takes from its crop, and says so', red, async () => {
+test('a cultivar shows what it takes from its crop, and says so', async () => {
   const data = fixture(false);
   data.catalogue.cultivars[0].rowSpacingCm = 90;
   await open(CataloguePage, { onBack() {} }, data);
@@ -111,7 +107,7 @@ test('a cultivar shows what it takes from its crop, and says so', red, async () 
   assert.match(shown['Moon preference'], /Inherited$/);
 });
 
-test('the reason a plant is linked for is read beside its name', red, async () => {
+test('the reason a plant is linked for is read beside its name', async () => {
   const data = fixture(false);
   data.references.rotation_rules = [
     {
@@ -129,7 +125,7 @@ test('the reason a plant is linked for is read beside its name', red, async () =
   assert.equal(item.querySelector('button'), null);
 });
 
-test('a family, a mixture, a material and a product read as text', red, async () => {
+test('a family, a mixture, a material and a product read as text', async () => {
   const data = fixture(false);
   data.catalogue.families[0].notes = 'Hungry plants.';
   data.seedMixtures[0].components = [
@@ -167,7 +163,7 @@ test('a family, a mixture, a material and a product read as text', red, async ()
   assert.equal(values()['Label rate per square metre'], '2.5 kg');
 });
 
-test('numbers and words of an entry follow the language', red, async () => {
+test('numbers and words of an entry follow the language', async () => {
   const data = fixture(false);
   data.catalogue.crops[0].plantSpacingCm = 80.5;
   const Italian = () => createElement(I18nProvider, { locale: 'it' }, createElement(CataloguePage, { onBack() {} }));

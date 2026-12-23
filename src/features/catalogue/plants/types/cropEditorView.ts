@@ -5,8 +5,12 @@
 
 import type { PlantCatalogue } from '@/domain/catalogue/catalogue';
 import type { CareGuidance, ReferenceTablesWithCrops, ReferenceRow } from '@/domain/catalogue/referenceTables';
-import type { CropDraftState } from '@/features/catalogue/plants/utils/cropDraftReducer';
-import type { EditorRow, RelationshipLink, RelationshipTable } from '@/features/catalogue/plants/utils/cropEditor';
+import type {
+  CropDraftState,
+  EditorRow,
+  RelationshipLink,
+  RelationshipTable,
+} from '@/features/catalogue/plants/utils/cropEditor';
 
 /** The catalogue as read for the editor. */
 export type LoadedCrop = { readonly references: ReferenceTablesWithCrops; readonly catalogue: PlantCatalogue };

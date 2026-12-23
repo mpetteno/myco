@@ -3,12 +3,12 @@ import type { RefObject } from 'react';
 import { CatalogueBack } from '@/features/catalogue/components/CatalogueBack';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import type { CropEditorView } from '@/features/catalogue/plants/types/cropEditorView';
-import { formText } from '@/features/catalogue/plants/utils/cropEditor';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { faintText } from '@/shared/ui/classNames';
 
 type Props = {
   view: CropEditorView;
+  /** The entry's name in the reader's language. */
   name: string;
   headingRef: RefObject<HTMLHeadingElement | null>;
   onBack: () => void;
@@ -17,7 +17,7 @@ type Props = {
 export function CropEditorHeading({ view, name, headingRef, onBack }: Props) {
   const { t } = useI18n();
   const display = useCatalogueText();
-  const { cultivarId, crop, family, owner, admin, pending } = view;
+  const { cultivarId, crop, family, admin, pending } = view;
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -30,12 +30,7 @@ export function CropEditorHeading({ view, name, headingRef, onBack }: Props) {
       </div>
       <div>
         <h3 ref={headingRef} tabIndex={-1} className="text-2xl font-semibold tracking-tight">
-          {display.field(
-            cultivarId ? 'plant_cultivars' : 'crops',
-            { id: owner.id },
-            'name',
-            formText(owner.name ?? name),
-          )}
+          {name}
         </h3>
         <p className="mt-1 text-sm text-stone-600 dark:text-stone-400">
           {admin ? t('catalogue.editPageHint') : t('catalogue.readPageHint')}

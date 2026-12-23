@@ -13,7 +13,6 @@ export const translationMessages = {
   'translation.useOriginal': 'Use original text as fallback',
   'translation.reviewSource':
     'The original entry changed since this translation was saved. Review the text before saving.',
-  'translation.readOnly': 'Catalogue administrators can edit these translations.',
   'translation.save': 'Save translations',
   'translation.permission': 'Only catalogue administrators can edit translations.',
   'translation.invalid': 'Check the language, fields and text lengths.',
@@ -47,7 +46,6 @@ export const italianTranslationMessages: Record<keyof typeof translationMessages
   'translation.useOriginal': 'Usa il testo originale',
   'translation.reviewSource':
     'La voce originale è cambiata dopo il salvataggio della traduzione. Controlla il testo prima di salvare.',
-  'translation.readOnly': 'Gli amministratori del catalogo possono modificare queste traduzioni.',
   'translation.save': 'Salva traduzioni',
   'translation.permission': 'Solo gli amministratori del catalogo possono modificare le traduzioni.',
   'translation.invalid': 'Controlla la lingua, i campi e la lunghezza dei testi.',

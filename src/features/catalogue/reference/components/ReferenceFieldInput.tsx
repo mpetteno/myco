@@ -1,4 +1,5 @@
 import { moonPreferenceLabels, moonPreferences } from '@/domain/catalogue/catalogue';
+import { MAX_CALENDAR_CODE_LENGTH } from '@/domain/catalogue/referenceTables';
 import type { ReferenceField, ReferenceTablesWithCrops, ReferenceRow } from '@/domain/catalogue/referenceTables';
 import { MAX_NAME_LENGTH, MAX_NOTES_LENGTH } from '@/domain/fieldLimits';
 import { CatalogueLanguageField } from '@/features/catalogue/localization/components/CatalogueLanguageField';
@@ -9,6 +10,7 @@ import type { SharedReferenceTable } from '@/features/catalogue/reference/utils/
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { NumberField } from '@/shared/ui/NumberField';
 import { SelectField } from '@/shared/ui/SelectField';
+import { TextAreaField } from '@/shared/ui/TextAreaField';
 import { TextField } from '@/shared/ui/TextField';
 
 type Props = {
@@ -20,6 +22,8 @@ type Props = {
   /** The entry as last saved, whose translations a text field edits. */
   editedEntry?: ReferenceRow;
   disabled: boolean;
+  /** What is wrong with the value. */
+  error?: string;
   onChange: (field: ReferenceField, value: string) => void;
 };
 
@@ -30,9 +34,10 @@ export function ReferenceFieldInput({
   values,
   editedEntry: savedEntry,
   disabled,
+  error,
   onChange,
 }: Props) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const display = useCatalogueText();
   const inputProps = {
     id: `reference-${field.key}`,
@@ -52,7 +57,7 @@ export function ReferenceFieldInput({
         ))}
       </SelectField>
     );
-  const choices = referenceFieldChoices(field, { references, t, display });
+  const choices = referenceFieldChoices(field, { references, t, locale, display });
   if (choices)
     return (
       <SelectField {...inputProps} onChange={(e) => onChange(field, e.target.value)}>
@@ -83,11 +88,21 @@ export function ReferenceFieldInput({
     sourceValue: values[field.key],
     disabled,
   };
+  if (field.key === 'notes')
+    return (
+      <CatalogueLanguageField target={languageTarget}>
+        <TextAreaField {...inputProps} maxLength={MAX_NOTES_LENGTH} onChange={(e) => onChange(field, e.target.value)} />
+      </CatalogueLanguageField>
+    );
+  // The other fields typed in are names and a calendar's code.
+  const code = field.key === 'code';
   return (
     <CatalogueLanguageField target={languageTarget}>
       <TextField
         {...inputProps}
-        maxLength={field.key === 'name' ? MAX_NAME_LENGTH : MAX_NOTES_LENGTH}
+        hint={code && !error ? t('catalogue.codeHint') : undefined}
+        error={error}
+        maxLength={code ? MAX_CALENDAR_CODE_LENGTH : MAX_NAME_LENGTH}
         onChange={(e) => onChange(field, e.target.value)}
       />
     </CatalogueLanguageField>

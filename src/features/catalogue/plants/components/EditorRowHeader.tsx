@@ -8,7 +8,7 @@ type Props = {
   row: EditorRow;
   label: string;
   initialDraft: CropDraft;
-  /** Whether the row can be removed: the person is an administrator and the row is the entry's own. */
+  /** Whether the row can be removed: the row is the entry's own. */
   removable: boolean;
   disabled: boolean;
   onRemove: () => void;

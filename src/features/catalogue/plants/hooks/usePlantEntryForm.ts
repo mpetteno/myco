@@ -21,7 +21,6 @@ export type PlantEntry = PlantFamily | Crop;
 export type PlantEntryFormOptions = {
   readonly kind: 'family' | 'crop';
   readonly current: PlantEntry | undefined;
-  readonly readOnly: boolean;
   readonly onCancel: () => void;
   /** Called with the entry as saved, and whether the catalogue was read again after it. */
   readonly onSaved?: (entry: PlantEntry, readAgain: boolean) => void;
@@ -31,7 +30,6 @@ export type PlantEntryFormOptions = {
 export function usePlantEntryForm({
   kind,
   current,
-  readOnly,
   onCancel,
   onSaved,
 }: PlantEntryFormOptions): CatalogueForm<PlantEntryFields, PlantEntry> {
@@ -47,7 +45,6 @@ export function usePlantEntryForm({
       'familyId' in details
         ? saveCrop(details, saved && 'familyId' in saved ? saved : undefined, created)
         : saveFamily(details, saved, created),
-    readOnly,
     onRefused: focusFirstInvalid,
     onDiscard: onCancel,
     onSaved,

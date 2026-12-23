@@ -96,6 +96,7 @@ const rows = {
       m.saveCropEditor(
         { cropId: 'crop-a', entryVersion: 1, cropVersion: 1 },
         { draft: { details: {}, rows: [] }, initialDraft: { details: {}, rows: [] } },
+        { requestId: 'request-a' },
       ),
   },
   productRepository: {

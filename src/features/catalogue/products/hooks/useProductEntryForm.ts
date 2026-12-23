@@ -40,7 +40,6 @@ export type ProductFields = {
 export type ProductEntryFormOptions = {
   readonly section: ProductSection;
   readonly current: ProductEntry | undefined;
-  readonly readOnly: boolean;
   readonly onBack: () => void;
   /** Called with the entry as saved, and whether the catalogue was read again after it. */
   readonly onSaved: (entry: ProductEntry, readAgain: boolean) => void;
@@ -68,13 +67,7 @@ export type ProductEntryForm = {
 type ProductFormDetails = Omit<ProductDetails, 'photoPath'>;
 
 /** The edited product or category and its save. */
-export function useProductEntryForm({
-  section,
-  current,
-  readOnly,
-  onBack,
-  onSaved,
-}: ProductEntryFormOptions): ProductEntryForm {
+export function useProductEntryForm({ section, current, onBack, onSaved }: ProductEntryFormOptions): ProductEntryForm {
   const { t } = useI18n();
   const client = useQueryClient();
   const photo = usePhotoDraft();
@@ -92,7 +85,6 @@ export function useProductEntryForm({
       return saveProduct({ ...details, photoPath: await photo.resolve(stage) }, saved, created);
     },
     saved: (entry, fields) => ({ ...fields, name: entry.name, ...(isProduct(entry) && { notes: entry.notes }) }),
-    readOnly,
     unsaved: photo.dirty,
     blocked: photo.blocked,
     onDiscard: onBack,

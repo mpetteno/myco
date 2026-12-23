@@ -18,6 +18,7 @@ import { SuccessText } from '@/shared/ui/SuccessText';
 import { TextField } from '@/shared/ui/TextField';
 
 import { SeedMixtureForm } from './SeedMixtureForm';
+import { SeedMixtureReading } from './SeedMixtureReading';
 
 /** The seed mixtures: the list that a search finds, or a mixture's form. */
 export function SeedMixturePanel() {
@@ -34,10 +35,17 @@ export function SeedMixturePanel() {
   });
   if (!data) return <CatalogueLoadState loading="catalogue.loadingMixtures" error={error} onRetry={reload} />;
   const { catalogue, mixtures } = data;
-  if (view.kind === 'editor')
+  if (view.kind === 'editor' && !isAdmin && view.editor.current)
+    return (
+      <SeedMixtureReading
+        catalogue={catalogue}
+        mixture={view.editor.current}
+        onBack={() => setView({ kind: 'list' })}
+      />
+    );
+  if (view.kind === 'editor' && isAdmin)
     return (
       <SeedMixtureForm
-        readOnly={!isAdmin}
         catalogue={catalogue}
         current={view.editor.current}
         onCancel={() => setView({ kind: 'list' })}

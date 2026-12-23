@@ -1,6 +1,6 @@
 /*
- * Catalogue rules the app and the database each write down: the supported regions and the
- * fields an entry can be translated in. A change on one side only fails here.
+ * Catalogue rules the app and the database each write down: the supported regions, the
+ * code of a calendar and the fields an entry can be translated in. A change on one side only fails here.
  */
 
 import assert from 'node:assert/strict';
@@ -41,6 +41,28 @@ test('the database covers exactly the regions the app supports', async () => {
     app.supportedRegions.every((code) => codes.includes(code)),
     'every app region is an IT-nn code',
   );
+});
+
+test('the database takes exactly the calendar codes the app accepts', async () => {
+  const codes = [
+    'a',
+    'north-italy_2',
+    'a'.repeat(64),
+    'a'.repeat(65),
+    '',
+    '1north',
+    '-a',
+    '_a',
+    'North',
+    'a b',
+    'à',
+    'a\n',
+  ];
+  for (const code of codes) {
+    const write = db.query('insert into public.calendar_profiles(code,name) values ($1,$2)', [code, 'Calendar']);
+    if (app.isCalendarCode(code)) await write;
+    else await assert.rejects(write, JSON.stringify(code));
+  }
 });
 
 test('the test catalogue lists the regions the app supports', () => {

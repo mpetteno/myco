@@ -11,7 +11,6 @@ export function RateInput({
   onUnit,
   label,
   required,
-  readOnly,
 }: {
   amount: string;
   unit: ProductUnit;
@@ -19,7 +18,6 @@ export function RateInput({
   onUnit: (value: ProductUnit) => void;
   label: string;
   required?: boolean;
-  readOnly?: boolean;
 }) {
   const { t } = useI18n();
   return (
@@ -29,21 +27,13 @@ export function RateInput({
         label={label}
         unit=""
         required={required}
-        disabled={readOnly}
         min={Number.MIN_VALUE}
         max={Number.MAX_SAFE_INTEGER}
         step="any"
         value={amount}
         onChange={(e) => onAmount(e.target.value)}
       />
-      <SelectField
-        id="ground-rate-unit"
-        label={t('product.unit')}
-        value={unit}
-        disabled={readOnly}
-        values={productUnits}
-        onChoose={onUnit}
-      >
+      <SelectField id="ground-rate-unit" label={t('product.unit')} value={unit} values={productUnits} onChoose={onUnit}>
         {productUnits.map((value) => (
           <option key={value}>{value}</option>
         ))}

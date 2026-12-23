@@ -14,9 +14,8 @@ import {
   I18nProvider,
   navigationFixture,
   open,
+  shownAll,
 } from '../../support/ui/catalogue.mjs';
-
-const red = { todo: 'red: the order and the search follow the stored English names' };
 
 // An Italian name, for the entry `id` of `entity`.
 const inItalian = (entity, id, name) => ({
@@ -52,14 +51,14 @@ const Italian = () => createElement(I18nProvider, { locale: 'it' }, createElemen
 const offered = (id) =>
   [...document.getElementById(id).options].filter((option) => option.value).map((option) => option.textContent);
 
-test('the families of a new crop follow the alphabet of the language', red, async () => {
+test('the families of a new crop follow the alphabet of the language', async () => {
   await open(Italian, {}, italianFixture());
   await click('Colture');
   await click('Aggiungi coltura');
   assert.deepEqual(offered('catalogue-family'), ['Asteracee', 'Zucche']);
 });
 
-test("the crop editor's families and linked plants follow the alphabet of the language", red, async () => {
+test("the crop editor's families and linked plants follow the alphabet of the language", async () => {
   await open(Italian, {}, italianFixture());
   await click('Colture');
   await click('Modifica Anguria');
@@ -75,7 +74,7 @@ test("the crop editor's families and linked plants follow the alphabet of the la
   ]);
 });
 
-test('the crops and cultivars of a mixture follow the alphabet of the language', red, async () => {
+test('the crops and cultivars of a mixture follow the alphabet of the language', async () => {
   await open(Italian, {}, italianFixture());
   await click('Miscugli di semi');
   await click('Modifica Cover mix');
@@ -83,18 +82,18 @@ test('the crops and cultivars of a mixture follow the alphabet of the language',
   assert.deepEqual(offered('mixture-cultivar-0'), ['Dolce', 'Zebrata']);
 });
 
-test('the crops of a new cultivar follow the alphabet of the language', red, async () => {
+test('the crops of a new cultivar follow the alphabet of the language', async () => {
   await open(Italian, {}, italianFixture());
   await click('Varietà');
   await click('Aggiungi voce');
   assert.deepEqual(offered('reference-crop_id'), ['Anguria', 'Pomodoro', 'Zucchetta']);
 });
 
-test('a search of the crops finds them by the family name shown', red, async () => {
+test('a search of the crops finds them by the family name shown', async () => {
   await open(Italian, {}, italianFixture());
   await click('Colture');
   await change('catalogue-search', 'Asteracee');
-  const found = [...document.querySelectorAll('[data-detail-entry]')].filter((item) => !item.closest('[hidden]'));
+  const found = shownAll('[data-detail-entry]');
   assert.deepEqual(
     found.map((item) => item.dataset.detailEntry),
     ['tomato'],

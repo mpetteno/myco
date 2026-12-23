@@ -76,13 +76,12 @@ export function LanguageForm({ entry, draft, initialField, readOnly, sourceChang
           />
         ))}
       <ErrorText role="alert">{error}</ErrorText>
-      {!draft.isAdmin && <p className="text-sm">{t('translation.readOnly')}</p>}
       {draft.conflict && (
         <Button type="button" variant="secondary" disabled={pending} onClick={() => void onReload()}>
           {t('translation.reloadDiscard')}
         </Button>
       )}
-      {!readOnly && draft.isAdmin && (
+      {!readOnly && (
         <div data-phone-form-actions>
           <Button type="submit" disabled={pending || !dirty}>
             {t('translation.save')}

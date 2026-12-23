@@ -39,7 +39,6 @@ export type CatalogueFormOptions<Fields, Details, Entry extends Versioned> = {
   readonly save: (details: Details, current: Entry | undefined, created: string | undefined) => Promise<Entry>;
   /** The fields once `entry` was saved from them; the fields as they are unless given. */
   readonly saved?: (entry: Entry, fields: Fields) => Fields;
-  readonly readOnly: boolean;
   /** Something besides the fields is unsaved, such as a photo. */
   readonly unsaved?: boolean;
   /** Something besides the fields stops a save for now, such as a photo being prepared. */
@@ -84,7 +83,7 @@ type Versioned = { readonly id: string; readonly version: number };
 export function useCatalogueForm<Fields extends object, Details, Entry extends Versioned>(
   options: CatalogueFormOptions<Fields, Details, Entry>,
 ): CatalogueForm<Fields, Entry> {
-  const { readOnly, unsaved = false, blocked = false } = options;
+  const { unsaved = false, blocked = false } = options;
   const compared = options.compared ?? itself;
   const { t } = useI18n();
   const client = useQueryClient();
@@ -113,7 +112,7 @@ export function useCatalogueForm<Fields extends object, Details, Entry extends V
   // The newer of what this form wrote and what the screen hands it, as another save of the
   // screen (a product's archive) may have written the entry since.
   const entry = newer(written, options.current);
-  const dirty = !readOnly && (unsaved || JSON.stringify(compared(fields)) !== JSON.stringify(compared(baseline)));
+  const dirty = unsaved || JSON.stringify(compared(fields)) !== JSON.stringify(compared(baseline));
   const formRef = useFormLeave({ dirty, pending: write.pending, submit, discard: options.onDiscard });
   function change(values: Partial<Fields>) {
     setSaid(undefined);
@@ -121,7 +120,7 @@ export function useCatalogueForm<Fields extends object, Details, Entry extends V
   }
   async function submit(event?: FormEvent<HTMLFormElement>): Promise<boolean> {
     event?.preventDefault();
-    if (readOnly || blocked || write.pending) return false;
+    if (blocked || write.pending) return false;
     const details = options.details(fields, formRef.current);
     const problem = options.check?.(details) ?? null;
     setRefusal(problem ?? undefined);

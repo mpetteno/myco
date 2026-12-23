@@ -102,7 +102,7 @@ export function SeasonalGuidance({ garden, onPlan }: Props) {
       <CalendarProfileSummary
         profile={profile}
         regional={regional}
-        profileChosen={!!profileId}
+        profileChosen={!!profileId && profileId !== regional?.id}
         location={contextLocation}
       />
       {references.calendar_profiles.length > 0 && (!regional || references.calendar_profiles.length > 1) && (

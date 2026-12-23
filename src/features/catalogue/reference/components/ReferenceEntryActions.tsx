@@ -9,7 +9,7 @@ type Props = {
   row: ReferenceRow;
   section: ReferenceTable;
   isAdmin: boolean;
-  /** The row's title, for the remove button's name. */
+  /** The row's title, for the buttons' names. */
   title: string;
   /** Opens a cultivar's detail. */
   onOpen: (row: ReferenceRow) => void;
@@ -22,12 +22,21 @@ export function ReferenceEntryActions({ row, section, isAdmin, title, onOpen, on
   return (
     <>
       {section === 'plant_cultivars' ? (
-        <Button variant="secondary" data-detail-entry={row.id} onClick={() => onOpen(row)}>
+        <Button
+          variant="secondary"
+          data-detail-entry={row.id}
+          aria-label={t(isAdmin ? 'catalogue.editNamed' : 'catalogue.viewNamed', { name: title })}
+          onClick={() => onOpen(row)}
+        >
           {t(isAdmin ? 'catalogue.edit' : 'catalogue.view')}
         </Button>
       ) : (
         isAdmin && (
-          <Button variant="secondary" onClick={() => onEdit(row)}>
+          <Button
+            variant="secondary"
+            aria-label={t('catalogue.editNamed', { name: title })}
+            onClick={() => onEdit(row)}
+          >
             {t('catalogue.edit')}
           </Button>
         )

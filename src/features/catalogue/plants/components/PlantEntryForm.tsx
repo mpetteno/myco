@@ -11,11 +11,14 @@ import { usePlantEntryForm } from '@/features/catalogue/plants/hooks/usePlantEnt
 import type { PlantEntry } from '@/features/catalogue/plants/hooks/usePlantEntryForm';
 import { newEntryHeading } from '@/features/catalogue/plants/utils/plantEntryFields';
 import { useI18n } from '@/shared/i18n/I18nProvider';
+import { inTextOrder } from '@/shared/i18n/textOrder';
 import { Button } from '@/shared/ui/Button';
 import { ErrorText } from '@/shared/ui/ErrorText';
 import { Hint } from '@/shared/ui/Hint';
 import { NumberField } from '@/shared/ui/NumberField';
 import { SelectField } from '@/shared/ui/SelectField';
+import { StatusText } from '@/shared/ui/StatusText';
+import { TextAreaField } from '@/shared/ui/TextAreaField';
 import { TextField } from '@/shared/ui/TextField';
 
 import { CropTraitFields } from './CropTraitFields';
@@ -28,7 +31,6 @@ type PlantEntryFormProps = {
   onSaved?: (entry: PlantEntry, readAgain: boolean) => void;
   cancelLabel?: string;
   onCancel: () => void;
-  readOnly?: boolean;
   navigation?: ReactNode;
 };
 
@@ -39,12 +41,11 @@ export function PlantEntryForm({
   onSaved,
   onCancel,
   cancelLabel,
-  readOnly = false,
   navigation,
 }: PlantEntryFormProps) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const display = useCatalogueText();
-  const save = usePlantEntryForm({ kind, current: given, readOnly, onCancel, onSaved });
+  const save = usePlantEntryForm({ kind, current: given, onCancel, onSaved });
   // The entry as saved last, which the catalogue may not show yet.
   const current = save.entry;
   const { fields, change, pending, formRef } = save;
@@ -58,22 +59,21 @@ export function PlantEntryForm({
     label,
     sourceValue,
     disabled: pending,
-    readOnly,
   });
   return (
     <form ref={formRef} noValidate onSubmit={save.submit} className="space-y-4">
       <CatalogueBack onBack={onCancel} disabled={pending} label={cancelLabel} />
-      <h3 className="font-semibold">{current ? display.name(table, current) : t(newEntryHeading(kind, readOnly))}</h3>
+      <h3 className="font-semibold">{current ? display.name(table, current) : t(newEntryHeading(kind))}</h3>
       {navigation && <fieldset disabled={pending}>{navigation}</fieldset>}
-      {!readOnly && <Hint size="sm">{t('translation.editHint')}</Hint>}
+      <Hint size="sm">{t('translation.editHint')}</Hint>
       <CatalogueLanguageField target={languageTarget('name', t('catalogue.label.name'), name)}>
         <TextField
           id="catalogue-entry-name"
           label={t('catalogue.label.name')}
           required
           maxLength={MAX_NAME_LENGTH}
-          value={readOnly && current ? display.name(table, current) : name}
-          disabled={pending || readOnly}
+          value={name}
+          disabled={pending}
           onChange={(event) => change({ name: event.target.value })}
         />
       </CatalogueLanguageField>
@@ -83,24 +83,24 @@ export function PlantEntryForm({
           label={t('catalogue.label.family')}
           required
           value={familyId}
-          disabled={pending || readOnly}
+          disabled={pending}
           onChange={(event) => change({ familyId: event.target.value })}
         >
           <option value="">{t('catalogue.chooseFamily')}</option>
-          {families.map((family) => (
+          {inTextOrder(families, (family) => display.name('plant_families', family), locale).map((family) => (
             <option key={family.id} value={family.id}>
               {display.name('plant_families', family)}
             </option>
           ))}
         </SelectField>
       )}
-      {kind === 'crop' && <CropTraitFields fields={fields} disabled={pending || readOnly} onChange={change} />}
+      {kind === 'crop' && <CropTraitFields fields={fields} disabled={pending} onChange={change} />}
       <SpacingFields
         plantSpacingCm={plant}
         rowSpacingCm={row}
         onPlantSpacing={(value) => change({ plantSpacingCm: value })}
         onRowSpacing={(value) => change({ rowSpacingCm: value })}
-        disabled={pending || readOnly}
+        disabled={pending}
         inherits={kind === 'crop'}
       />
       {kind === 'crop' && (
@@ -111,31 +111,27 @@ export function PlantEntryForm({
           step={GRID_SIZE_CM}
           required
           value={border}
-          disabled={pending || readOnly}
+          disabled={pending}
           onChange={(event) => change({ borderDistanceCm: event.target.value })}
         />
       )}
       <CatalogueLanguageField target={languageTarget('notes', t('catalogue.notesOptional'), notes)}>
-        <TextField
+        <TextAreaField
           id="catalogue-entry-notes"
           label={t('catalogue.notesOptional')}
           maxLength={MAX_NOTES_LENGTH}
-          value={readOnly && current ? display.field(table, { id: current.id }, 'notes', notes) : notes}
-          disabled={pending || readOnly}
+          value={notes}
+          disabled={pending}
           onChange={(event) => change({ notes: event.target.value })}
         />
       </CatalogueLanguageField>
       <ErrorText role="alert">{save.error}</ErrorText>
-      <p role="status" className="text-sm empty:hidden">
-        {save.message}
-      </p>
-      {!readOnly && (
-        <div data-phone-form-actions>
-          <Button type="submit" disabled={pending || readOnly}>
-            {pending ? t('catalogue.savingEntry') : t('catalogue.saveEntry')}
-          </Button>
-        </div>
-      )}
+      <StatusText>{save.message}</StatusText>
+      <div data-phone-form-actions>
+        <Button type="submit" disabled={pending}>
+          {pending ? t('catalogue.savingEntry') : t('catalogue.saveEntry')}
+        </Button>
+      </div>
     </form>
   );
 }

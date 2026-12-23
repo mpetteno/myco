@@ -16,39 +16,33 @@ type Props = {
 
 export function CropCalendarSection({ view, rows, actions }: Props) {
   const { t } = useI18n();
-  const { admin, locked } = view;
+  const { locked } = view;
   return (
     <CropEditorSection id="crop-calendar-heading" title={t('catalogue.label.growing_calendar')}>
       <div className="space-y-4">
-        {rows.map((row, index) =>
-          row.removed ? (
-            <div key={row.key} className="flex items-center justify-between text-sm">
-              <span>{t('catalogue.willRemove')}</span>
+        {rows.map((row, index) => {
+          const name = t('catalogue.activityNumber', { number: index + 1 });
+          return row.removed ? (
+            <div key={row.key} className="flex items-center justify-between gap-2 text-sm">
+              <span>{t('catalogue.willRemove', { name })}</span>
               <Button
                 type="button"
                 variant="link"
                 disabled={locked}
+                aria-label={t('catalogue.undoRemoval', { name })}
                 onClick={() => actions.changeRow(row.key, { removed: false })}
               >
                 {t('catalogue.undo')}
               </Button>
             </div>
           ) : (
-            <CalendarEntryEditor
-              key={row.key}
-              row={row}
-              label={`${t('catalogue.label.activity')} ${index + 1}`}
-              view={view}
-              actions={actions}
-            />
-          ),
-        )}
+            <CalendarEntryEditor key={row.key} row={row} label={name} view={view} actions={actions} />
+          );
+        })}
         {!rows.length && <Hint size="sm">{t('catalogue.noEntries')}</Hint>}
-        {admin && (
-          <Button type="button" variant="secondary" disabled={locked} onClick={actions.addCalendarActivity}>
-            {t('catalogue.addCalendarActivity')}
-          </Button>
-        )}
+        <Button type="button" variant="secondary" disabled={locked} onClick={actions.addCalendarActivity}>
+          {t('catalogue.addCalendarActivity')}
+        </Button>
       </div>
     </CropEditorSection>
   );

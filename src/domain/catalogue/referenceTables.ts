@@ -72,6 +72,9 @@ export type CareValues = Omit<CareGuidance, keyof Revision | keyof GuidanceOwner
 export type PlantDepth = Revision &
   GuidanceOwner & { readonly planting_method: PlantingMethod; readonly depth_cm: number; readonly notes: string };
 
+/** How long a calendar's code may be. */
+export const MAX_CALENDAR_CODE_LENGTH = 64;
+
 export type CalendarProfile = Revision & { readonly name: string; readonly code: string; readonly notes: string };
 
 export type CalendarCoverage = Revision & {
@@ -281,6 +284,11 @@ export const referenceSections: Record<ReferenceTable, { label: TranslationKey; 
     ],
   },
 };
+
+/** Whether the database takes `code` for a calendar: small letters, numbers, _ and -, starting with a letter. */
+export function isCalendarCode(code: string): boolean {
+  return code.length <= MAX_CALENDAR_CODE_LENGTH && /^[a-z][a-z0-9_-]*$/.test(code);
+}
 
 function yesOrNo(key: string, label: TranslationKey): ReferenceField {
   return { key, label, type: 'boolean' };

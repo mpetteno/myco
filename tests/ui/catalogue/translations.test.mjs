@@ -379,13 +379,7 @@ test('the language form’s Close with changes opens the shared leave prompt: St
   assert.equal(document.querySelector('dialog'), null);
 });
 
-test('readers can view field languages without write controls; a failed load leaves original fields intact', async () => {
-  setup(false);
-  await render();
-  await openName();
-  assert.equal(element('translation-name').disabled, true);
-  assert.equal(button('Salva traduzioni'), undefined);
-  await unmount();
+test('a failed load of the translations leaves original fields intact', async () => {
   setup();
   fixture.loadError = { code: 'PGRST205' };
   await render('it', { unread: true });

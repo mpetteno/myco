@@ -25,12 +25,11 @@ type Props = {
   /** What the photo is of. Without it, the photo is a note's. */
   name?: string;
   disabled?: boolean;
-  readOnly?: boolean;
   cameraFallback?: boolean;
 };
 
 /** The photo of a form: the one it has, a file or the camera to choose another, and why a file was refused. */
-export function PhotoField({ path, value, onChange, onBlocked, name, disabled, readOnly, cameraFallback }: Props) {
+export function PhotoField({ path, value, onChange, onBlocked, name, disabled, cameraFallback }: Props) {
   const { t } = useI18n();
   const [refusal, setRefusal] = useState<TranslationKey | null>(null);
   // The photo before the last file chosen, to go back to when the browser cannot open that one.
@@ -71,7 +70,6 @@ export function PhotoField({ path, value, onChange, onBlocked, name, disabled, r
     if (next) selectPhoto(next);
   }
 
-  if (readOnly) return savedPath ? <PhotoPreview path={savedPath} name={name} /> : null;
   return (
     <fieldset className="min-w-0 space-y-3 rounded-xl border border-stone-200 bg-white p-4 dark:border-stone-700 dark:bg-stone-900">
       <legend className="px-1 text-sm font-medium">{t('photo.label')}</legend>

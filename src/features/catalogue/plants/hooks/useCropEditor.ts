@@ -3,30 +3,24 @@
  * Crops list shows, the draft built from the first answer and changed through named actions
  * (cropDraftReducer), the cultivar's photo, the leave prompt and the save. What the editor works
  * on is that answer until a save reads it again: a change elsewhere does not move the draft. The
- * save (save_crop, on useSave) reads the catalogue again; when that read fails the draft counts
- * as saved, so Back asks nothing, and shows what it wrote (the photo too) while the next save
- * waits for Refresh saved entry, since save_crop answers no versions. An entry no longer in the data is missing, which no retry changes. The
- * heading takes the focus once, when the editor is ready.
+ * save (useCropSave) reads the catalogue again; when that read fails the draft counts as saved,
+ * so Back asks nothing, and shows what it wrote (the photo too) while the next save waits for
+ * Refresh saved entry. A press whose answer was lost and that turns out written moves the draft on
+ * to what it wrote. An entry no longer in the data is missing, which no retry changes. The heading
+ * takes the focus once, when the editor is ready.
  */
 
 import { useQueryClient } from '@tanstack/react-query';
-import type { QueryClient } from '@tanstack/react-query';
 import { useEffect, useEffectEvent, useReducer, useRef, useState } from 'react';
 import type { FormEvent, RefObject } from 'react';
 
 import { validSeedbedGrowingDays, validSeedbedSurvival } from '@/domain/catalogue/cropGuidance';
 import type { ReferenceTablesWithCrops, ReferenceRow } from '@/domain/catalogue/referenceTables';
-import {
-  fetchWithPlantCatalogue,
-  readCatalogueAgain,
-  referenceRead,
-  reloadCatalogue,
-} from '@/features/catalogue/api/queries';
+import { fetchWithPlantCatalogue, referenceRead, reloadCatalogue } from '@/features/catalogue/api/queries';
 import { useCatalogueAdmin } from '@/features/catalogue/hooks/useCatalogueAdmin';
 import { useWithPlantCatalogue } from '@/features/catalogue/hooks/useWithPlantCatalogue';
-import { stageCataloguePhoto } from '@/features/catalogue/photos/api/cataloguePhotoRepository';
-import { saveCropEditor } from '@/features/catalogue/plants/api/cropEditorRepository';
-import type { CropEdit, CropEntry } from '@/features/catalogue/plants/api/cropEditorRepository';
+import type { CropEntry } from '@/features/catalogue/plants/api/cropEditorRepository';
+import { useCropSave } from '@/features/catalogue/plants/hooks/useCropSave';
 import type {
   CropEditorActions,
   CropEditorRows,
@@ -88,9 +82,6 @@ export type CropEditorState = {
   readonly discard: () => void;
 };
 
-// What one press sends: the entry at its loaded versions, and the draft beside the one loaded.
-type Press = { readonly entry: CropEntry; readonly edit: CropEdit };
-
 // What a save wrote that the editor has not read back: the cultivar's photo path, when it changed.
 type Written = { readonly photoPath?: string | null };
 
@@ -107,6 +98,8 @@ export function useCropEditor({ cropId, cultivarId, onReady }: CropEditorTarget)
   const [drafts, dispatch] = useReducer(cropDraftReducer, undefined);
   const [missing, setMissing] = useState(false);
   const [written, setWritten] = useState<Written>();
+  // The entry at the versions a press whose answer was lost wrote, until the catalogue is read again.
+  const [standing, setStanding] = useState<CropEntry>();
   const [said, setSaid] = useState<TranslationKey>();
   const [refusal, setRefusal] = useState<TranslationKey>();
   const headingRef = useRef<HTMLHeadingElement>(null);
@@ -114,18 +107,15 @@ export function useCropEditor({ cropId, cultivarId, onReady }: CropEditorTarget)
     const initialDraft = createCropDraft(references, references.plantCatalogue, cropId, cultivarId);
     if (!initialDraft) return setMissing(true);
     setLoaded({ references, catalogue: references.plantCatalogue });
+    setStanding(undefined);
     dispatch({ type: 'loaded', initialDraft });
   }
   // What the editor works on is the first answer that is not being read again, once the flag is
   // known: a copy the store holds out of date is not edited.
   if (!loaded && !missing && !referenceLoad.isFetching && referenceLoad.data && admin.known) adopt(referenceLoad.data);
-  const write = useSave({
-    name: 'crop',
-    save: async ({ entry, edit }: Press) => {
-      const photoPath = entry.cultivarId ? await photo.resolve(stageCataloguePhoto) : undefined;
-      await saveCropEditor(entry, edit, photoPath);
-      return { references: await readSaved(client), photoPath };
-    },
+  const write = useCropSave(photo, ({ entry, edit }) => {
+    setStanding(entry);
+    dispatch({ type: 'rebased', state: edit });
   });
   const reading = useSave({
     name: 'crop reading',
@@ -159,7 +149,7 @@ export function useCropEditor({ cropId, cultivarId, onReady }: CropEditorTarget)
     }
     const { owner, crop, draft, initialDraft } = view;
     const outcome = await write.run({
-      entry: { cropId, cultivarId, entryVersion: owner.version, cropVersion: crop.version },
+      entry: standing ?? { cropId, cultivarId, entryVersion: owner.version, cropVersion: crop.version },
       edit: { draft, initialDraft },
     });
     if (outcome.status === 'saved') saved(outcome.result.references, outcome.result.photoPath);
@@ -235,12 +225,6 @@ export function useCropEditor({ cropId, cultivarId, onReady }: CropEditorTarget)
 // The entry with the photo a save wrote, shown until the entry is read again.
 function writtenOwner(owner: ReferenceRow, written: Written | undefined): ReferenceRow {
   return written?.photoPath === undefined ? owner : { ...owner, photo_path: written.photoPath };
-}
-
-// The reference data once the catalogue was read again after a save; none when a read failed.
-async function readSaved(client: QueryClient): Promise<ReferenceTablesWithCrops | undefined> {
-  if (!(await readCatalogueAgain(client))) return undefined;
-  return fetchWithPlantCatalogue(client, referenceRead).catch(() => undefined);
 }
 
 function statusOf(missing: boolean, ready: boolean, readError: string): CropEditorStatus {

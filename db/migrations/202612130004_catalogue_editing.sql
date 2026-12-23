@@ -354,6 +354,18 @@ language sql immutable set search_path = '' as $$
   end, false)
 $$;
 
+-- The last request that saved each crop or cultivar, with what it was answered: a retry after
+-- a lost answer gets the same answer (private.replayed). Kept for a day, as a retry comes from
+-- the editor that lost its answer.
+create table private.crop_saves (
+  owner_id uuid primary key,
+  request_id uuid not null,
+  actor_id uuid not null,
+  request_hash text not null,
+  answer jsonb not null,
+  saved_at timestamptz not null default now()
+);
+
 -- Saves the crop editor: the details of a crop (or of one cultivar when
 -- p_cultivar_id is set) together with the guidance, depth, rule and calendar
 -- rows the administrator changed, all or nothing.
@@ -362,10 +374,15 @@ $$;
 --   source_id?, source_version? }. id is null for a new row. source_* names the
 -- inherited row a cultivar override was based on, and must be unchanged.
 -- Optional columns keep their value when the payload leaves them out.
+--
+-- Answers { version, crop_version, rows }: the versions of the entry and of its crop, and for
+-- each change in order the { id, version } of its row, null for a row removed. The same request
+-- sent again under its p_request_id writes nothing and gets the same answer.
 create function public.save_crop(
   p_crop_id uuid, p_cultivar_id uuid, p_expected_version bigint, p_expected_crop_version bigint,
-  p_details jsonb, p_changes jsonb, p_photo_path text default null, p_set_photo boolean default false
-) returns void
+  p_details jsonb, p_changes jsonb, p_photo_path text default null, p_set_photo boolean default false,
+  p_request_id uuid default null
+) returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare
   crop public.crops;
@@ -381,8 +398,12 @@ declare
   columns_sql text;
   values_sql text;
   entry_id uuid;
-  owner_id uuid := coalesce(p_cultivar_id, p_crop_id);
-  owned boolean;
+  entry_owner_id uuid := coalesce(p_cultivar_id, p_crop_id);
+  written_row jsonb;
+  written_rows jsonb := '[]';
+  hash text;
+  last_save private.crop_saves;
+  answer jsonb;
 begin
   perform private.require_catalogue_admin();
   if p_crop_id is null or p_expected_version is null or p_expected_crop_version is null
@@ -392,6 +413,13 @@ begin
   end if;
   select * into crop from public.crops where id = p_crop_id for update;
   if not found then raise exception 'Crop was removed' using errcode = 'P0002'; end if;
+  hash := private.request_hash(jsonb_build_object('crop', p_crop_id, 'cultivar', p_cultivar_id,
+    'version', p_expected_version, 'crop_version', p_expected_crop_version, 'details', p_details,
+    'changes', p_changes, 'photo', p_photo_path, 'set_photo', p_set_photo));
+  select * into last_save from private.crop_saves where owner_id = entry_owner_id;
+  if private.replayed(p_request_id, hash, last_save.request_id, last_save.actor_id, last_save.request_hash) then
+    return last_save.answer;
+  end if;
   if crop.version <> p_expected_crop_version then
     raise exception 'Crop changed; refresh before saving' using errcode = '40001';
   end if;
@@ -421,7 +449,7 @@ begin
   select string_agg(format('%I', key), ','), string_agg(format('v.%I', key), ',')
   into columns_sql, values_sql from unnest(written) key;
   execute format('update public.%I set (%s) = (select %s from jsonb_populate_record(null::public.%I, $1) v) where id = $2',
-    table_name, columns_sql, values_sql, table_name) using p_details, owner_id;
+    table_name, columns_sql, values_sql, table_name) using p_details, entry_owner_id;
 
   if exists (select 1 from jsonb_array_elements(p_changes) c where c->>'id' is not null
     group by c->>'table', c->>'id' having count(*) > 1) then
@@ -483,29 +511,47 @@ begin
       end if;
     end if;
 
+    written_row := null;
     if coalesce((item->>'remove')::boolean, false) then
       if entry_id is null then raise exception 'Missing guidance entry' using errcode = '22023'; end if;
       -- A calendar entry's windows go by foreign key, and its profile changes version.
       execute format('delete from public.%I where id = $1', table_name) using entry_id;
     elsif table_name = 'plant_calendar_entries' then
-      perform private.save_calendar_entry(entry_id, (item->>'version')::bigint, payload, item->'windows');
+      select jsonb_build_object('id', saved.id, 'version', saved.version) into written_row
+      from private.save_calendar_entry(entry_id, (item->>'version')::bigint, payload, item->'windows') saved;
     else
       select string_agg(format('%I', key), ','), string_agg(format('v.%I', key), ',')
       into columns_sql, values_sql from unnest(written) key;
       if entry_id is null then
-        execute format('insert into public.%I (%s) select %s from jsonb_populate_record(null::public.%I, $1) v',
-          table_name, columns_sql, values_sql, table_name) using payload;
+        execute format('insert into public.%I (%s) select %s from jsonb_populate_record(null::public.%I, $1) v
+            returning jsonb_build_object(''id'', id, ''version'', version)',
+          table_name, columns_sql, values_sql, table_name) into written_row using payload;
       else
-        execute format('update public.%I set (%s) = (select %s from jsonb_populate_record(null::public.%I, $1) v) where id = $2',
-          table_name, columns_sql, values_sql, table_name) using payload, entry_id;
+        execute format('update public.%I set (%s) = (select %s from jsonb_populate_record(null::public.%I, $1) v) where id = $2
+            returning jsonb_build_object(''id'', id, ''version'', version)',
+          table_name, columns_sql, values_sql, table_name) into written_row using payload, entry_id;
       end if;
     end if;
+    written_rows := written_rows || jsonb_build_array(written_row);
   end loop;
 
   if p_set_photo then
     update public.plant_cultivars set photo_path = p_photo_path
     where id = p_cultivar_id and photo_path is distinct from p_photo_path;
   end if;
+
+  -- Read last: a row that describes the entry raises its version.
+  answer := jsonb_build_object(
+    'version', coalesce((select version from public.plant_cultivars where id = p_cultivar_id),
+      (select version from public.crops where id = p_crop_id)),
+    'crop_version', (select version from public.crops where id = p_crop_id),
+    'rows', written_rows);
+  delete from private.crop_saves where saved_at < now() - interval '1 day' or owner_id = entry_owner_id;
+  if p_request_id is not null then
+    insert into private.crop_saves(owner_id, request_id, actor_id, request_hash, answer)
+    values (entry_owner_id, p_request_id, (select auth.uid()), hash, answer);
+  end if;
+  return answer;
 end;
 $$;
 
@@ -517,5 +563,5 @@ grant execute on function
   public.delete_seed_mixture(uuid, bigint),
   public.save_seed_mixture(uuid, bigint, jsonb, jsonb),
   public.save_catalogue_translations(text, uuid, bigint, jsonb),
-  public.save_crop(uuid, uuid, bigint, bigint, jsonb, jsonb, text, boolean)
+  public.save_crop(uuid, uuid, bigint, bigint, jsonb, jsonb, text, boolean, uuid)
 to authenticated;
