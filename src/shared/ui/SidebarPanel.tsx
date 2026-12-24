@@ -42,7 +42,6 @@ export function SidebarPanel({ id, title, children, onClose, focusTarget, closeD
     <aside
       ref={panel}
       id={panelId}
-      data-editor-sidebar=""
       aria-label={title}
       className="flex max-h-[min(50%,max(6rem,calc(100%-13rem)))] min-h-0 min-w-0 shrink-0 flex-col border-t border-stone-200 bg-white lg:static lg:max-h-none lg:w-80 lg:border-t-0 lg:border-l xl:w-96 dark:border-stone-800 dark:bg-stone-900"
     >

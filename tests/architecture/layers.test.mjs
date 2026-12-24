@@ -358,17 +358,20 @@ test('no feature area is part of an import cycle', () => {
   assert.deepEqual(areasInCycles(edges), [], `Pairs on a circle: ${pairsOnCycle(edges).join(', ')}.`);
 });
 
-test('the seedbed, the calendar and the planner no longer import the areas moves M7 to M9 took them off', () => {
+test('the seedbed, the calendar and the planner import neither the layout editor, the planner nor advice', () => {
   const edges = areaEdges();
   assert.ok(
     !edges.seedbed.includes('layout-editor'),
-    'The seedbed takes the crop fields from the catalogue (move M7).',
+    'The seedbed takes the crop fields from the catalogue, not from the layout editor.',
   );
   assert.ok(
     !edges.calendar.includes('planning'),
-    "The calendar draws an activity's work preview of its own (move M8).",
+    "The calendar draws an activity's work preview of its own, not the planner's.",
   );
-  assert.ok(!edges.planning.includes('advice'), 'The planner reads its references with a hook of its own (move M9).');
+  assert.ok(
+    !edges.planning.includes('advice'),
+    'The planner reads its references with a hook of its own, not with advice.',
+  );
 });
 
 test('every allowed pair of areas carries its reason', () => {

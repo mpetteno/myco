@@ -111,12 +111,12 @@ function isScene(value: unknown): value is GardenDocument {
 
 // A record's outcome as stored: record_garden_plant_outcome always writes its groups.
 function storedOutcome(value: unknown): PlantOutcome {
-  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the database writes the outcome whole from the checked input; a guard would be a second model of it (question 6zm-3)
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the database writes the outcome whole from the checked input; a guard would be a second model of it
   return value as PlantOutcome;
 }
 
 // What happened to a composter as stored: save_garden_composters works it out from the two layouts.
 function storedComposterChange(value: unknown): RecordedComposterChange {
-  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the database writes the change whole from checked layouts; a guard would be a second model of it (question 6zm-3)
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the database writes the change whole from checked layouts; a guard would be a second model of it
   return value as RecordedComposterChange;
 }

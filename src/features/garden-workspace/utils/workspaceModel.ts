@@ -223,7 +223,7 @@ export function startingView(place: Place, previous: Place | undefined, gardenId
   return viewOf(place, gardenId) ?? (previous && viewOf(previous, gardenId));
 }
 
-/** The model a workspace opens with. On a phone the seedbed's address opens its screen; any other, the recap. */
+/** The model a workspace opens with. On a phone the seedbed's address opens its screen, and any other address of Actual state the recap. */
 export function startingModel(
   view: StartingView | undefined,
   { phoneLayout, today }: { phoneLayout: boolean; today: string },
