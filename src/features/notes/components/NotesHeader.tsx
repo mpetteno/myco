@@ -2,6 +2,7 @@ import type { RefObject } from 'react';
 
 import type { NotesScreenState } from '@/features/notes/hooks/useGardenNotes';
 import type { NoteScreen } from '@/features/notes/types/gardenNotes';
+import { usePhoneLayout } from '@/shared/hooks/usePhoneLayout';
 import type { TranslationKey } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { HeaderMenu } from '@/shared/navigation/HeaderMenu';
@@ -28,22 +29,14 @@ type Props = {
   subtitle: string;
   /** Names where Back goes from the list. */
   backLabel: string | undefined;
-  phoneLayout: boolean | undefined;
   onClose: () => void;
   onChooseGardens: (() => void) | undefined;
 };
 
 /** The notes screen's header: its title, Back, and the add button or the phone's menu. */
-export function NotesHeader({
-  notesScreen,
-  heading,
-  subtitle,
-  backLabel,
-  phoneLayout,
-  onClose,
-  onChooseGardens,
-}: Props) {
+export function NotesHeader({ notesScreen, heading, subtitle, backLabel, onClose, onChooseGardens }: Props) {
   const { t } = useI18n();
+  const phoneLayout = usePhoneLayout();
   const { direct, pending, screenOpen, goBack } = notesScreen;
   const kind = notesScreen.screen?.kind;
   const form = kind === 'delete' ? undefined : kind;

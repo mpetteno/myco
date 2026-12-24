@@ -20,7 +20,7 @@ export function PhoneNoteOverlay({ view, notes, active, backLabel, onClose, onSa
         target: view.mode === 'view' ? view.target : undefined,
         backLabel,
       }}
-      display={{ phoneLayout: true, active }}
+      display={{ active }}
       onClose={onClose}
       events={{ onSaved, onChooseGardens: notes.onChooseGardens }}
     />

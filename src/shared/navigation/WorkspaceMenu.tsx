@@ -64,7 +64,7 @@ export function WorkspaceMenu({
         className="inline-flex min-h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center rounded-lg px-2 text-sm font-medium hover:bg-stone-100 focus-visible:outline-2 focus-visible:outline-green-600 disabled:opacity-40 in-data-phone-top-row:min-h-[44px] in-data-phone-top-row:min-w-[44px] dark:hover:bg-stone-800"
         onClick={() => setOpen(true)}
       >
-        <MenuButtonContent phoneLayout={phoneLayout} compact={compact} label={title} />
+        <MenuButtonContent compact={compact} label={title} />
       </button>
       {open && (
         <Sheet title={title} onClose={() => setOpen(false)}>
@@ -141,7 +141,8 @@ export function WorkspaceMenu({
 }
 
 // Three dots on a phone; dots or the word Menu by width when the header asks for it.
-function MenuButtonContent({ phoneLayout, compact, label }: { phoneLayout: boolean; compact: boolean; label: string }) {
+function MenuButtonContent({ compact, label }: { compact: boolean; label: string }) {
+  const phoneLayout = usePhoneLayout();
   if (phoneLayout) return <MenuDots />;
   if (!compact) return label;
   return (

@@ -165,7 +165,6 @@ export function Sheet({
                 back={back}
                 dismissible={dismissible}
                 onClose={close}
-                phoneLayout={phoneLayout}
                 question={role === 'alertdialog'}
               />
             )}

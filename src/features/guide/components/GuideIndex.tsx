@@ -1,6 +1,7 @@
 import { useRef } from 'react';
 
 import type { GuideSearch } from '@/features/guide/types/guideSearch';
+import { usePhoneLayout } from '@/shared/hooks/usePhoneLayout';
 import type { Translator } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
@@ -10,10 +11,9 @@ import { TextField } from '@/shared/ui/TextField';
 
 import { GuideTopicList } from './GuideTopicList';
 
-type Props = { search: GuideSearch; phoneLayout: boolean };
-
-export function GuideIndex({ search, phoneLayout }: Props) {
+export function GuideIndex({ search }: { search: GuideSearch }) {
   const { t } = useI18n();
+  const phoneLayout = usePhoneLayout();
   const searchField = useRef<HTMLInputElement>(null);
   const { query, indexOpen, updateSearch } = search;
   return (

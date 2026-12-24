@@ -9,14 +9,12 @@ import { useState } from 'react';
 import type { GuideEntry, GuideSearch } from '@/features/guide/types/guideSearch';
 import type { GuideTopic } from '@/features/guide/utils/guideContent.en';
 import { showTopic } from '@/features/guide/utils/showTopic';
+import { usePhoneLayout } from '@/shared/hooks/usePhoneLayout';
 import { searchText, searchWords } from '@/shared/i18n/searchText';
 
 /** `onSearch` is called when the search text changes: the screen shows the top of what is found. */
-export function useGuideSearch(
-  guideTopics: Record<string, GuideTopic>,
-  phoneLayout: boolean,
-  onSearch: () => void,
-): GuideSearch {
+export function useGuideSearch(guideTopics: Record<string, GuideTopic>, onSearch: () => void): GuideSearch {
+  const phoneLayout = usePhoneLayout();
   const [query, setQuery] = useState('');
   const [indexOpen, setIndexOpen] = useState(false);
   const terms = searchWords(query);

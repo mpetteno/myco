@@ -3,6 +3,7 @@ import type { Note, NoteTarget } from '@/domain/notes/notes';
 import { useNoteForm } from '@/features/notes/hooks/useNoteForm';
 import type { NoteFormEvents } from '@/features/notes/hooks/useNoteForm';
 import type { NotesGarden } from '@/features/notes/types/gardenNotes';
+import { usePhoneLayout } from '@/shared/hooks/usePhoneLayout';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { PhotoField } from '@/shared/photos/PhotoField';
 import { Button } from '@/shared/ui/Button';
@@ -21,13 +22,13 @@ type Props = {
   /** A field was changed since the form opened. */
   dirty: boolean;
   events: NoteFormEvents;
-  phoneLayout?: boolean;
 };
 
-export function NoteForm({ garden, note, initialTarget, pending, dirty, events, phoneLayout }: Props) {
+export function NoteForm({ garden, note, initialTarget, pending, dirty, events }: Props) {
   // The React Compiler cannot compile this: it reads, while rendering, an object that holds a ref.
   'use no memo';
   const { t, locale } = useI18n();
+  const phoneLayout = usePhoneLayout();
   const draft = useNoteForm({ gardenId: garden.id, note, initialTarget, pending, dirty, events });
   const { values, edit, photo, error, submit } = draft;
 

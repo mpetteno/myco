@@ -49,10 +49,8 @@ its screen is changed for another reason.
   whose rules live in other hooks, and three counters pick the latest of
   several answers. Fold each into the hook that owns its rules.
 - **The two counted lint rules:** 6 components with more than eight props and
-  63 objects built as props (`lint-baseline.json`). When both are zero, both
+  62 objects built as props (`lint-baseline.json`). When both are zero, both
   rules become errors and that file goes.
-- **The phone flag** is passed down as a prop to parts that can ask
-  `usePhoneLayout()`, which costs nothing.
 - **Effects that tell a parent what is on the screen:** `useEditorReturn.ts`,
   `useGardenNotes.ts` and `useGardenEditor.ts`. Comments in the last two say
   why each stays.

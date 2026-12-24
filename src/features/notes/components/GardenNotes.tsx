@@ -3,6 +3,7 @@ import { useRef } from 'react';
 import { noteTargetKindLabels, noteTargetKey } from '@/domain/notes/notes';
 import { useGardenNotes } from '@/features/notes/hooks/useGardenNotes';
 import type { NotesDisplay, NotesEvents, NotesGarden, NotesOpening } from '@/features/notes/types/gardenNotes';
+import { usePhoneLayout } from '@/shared/hooks/usePhoneLayout';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { ScreenNavigationScope } from '@/shared/navigation/ScreenNavigationScope';
 
@@ -30,7 +31,7 @@ export function GardenNotes({ garden, opening = {}, display = {}, onClose, event
   const { screen, filters, pending } = notesScreen;
   const { location, kind, category } = filters.applied;
   const { target } = opening;
-  const { phoneLayout } = display;
+  const phoneLayout = usePhoneLayout();
   const subtitle = target
     ? `${garden.name} · ${'label' in target ? target.label : t(noteTargetKindLabels[target.kind])}`
     : garden.name;
@@ -41,7 +42,6 @@ export function GardenNotes({ garden, opening = {}, display = {}, onClose, event
       heading={heading}
       subtitle={subtitle}
       backLabel={opening.backLabel}
-      phoneLayout={phoneLayout}
       onClose={onClose}
       onChooseGardens={events.onChooseGardens}
     />
@@ -54,7 +54,6 @@ export function GardenNotes({ garden, opening = {}, display = {}, onClose, event
       pending={pending}
       dirty={notesScreen.dirty}
       events={notesScreen.formEvents}
-      phoneLayout={phoneLayout}
     />
   );
   const deletion = screen?.kind === 'delete' && (
@@ -65,7 +64,6 @@ export function GardenNotes({ garden, opening = {}, display = {}, onClose, event
       filters={filters}
       targets={garden.targets}
       fixedTarget={!!target}
-      phoneLayout={phoneLayout}
       onRefresh={notesScreen.reload}
     />
   );
@@ -76,7 +74,6 @@ export function GardenNotes({ garden, opening = {}, display = {}, onClose, event
       filters={notesScreen.feedFilters}
       onAction={notesScreen.openScreen}
       asked={notesScreen.listRead}
-      phoneLayout={phoneLayout}
     />
   );
 

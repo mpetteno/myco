@@ -1,6 +1,7 @@
 import { noteTargetKey, noteTargetKindLabels, noteCategoryLabels } from '@/domain/notes/notes';
 import { useNotesList } from '@/features/notes/hooks/useNotesList';
 import type { NoteListFilters, NotesGarden, NotesListRead, NoteScreen } from '@/features/notes/types/gardenNotes';
+import { usePhoneLayout } from '@/shared/hooks/usePhoneLayout';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { subduedText } from '@/shared/ui/classNames';
@@ -13,14 +14,14 @@ type Props = {
   garden: NotesGarden;
   filters: NoteListFilters;
   onAction: (screen: NoteScreen) => void;
-  phoneLayout?: boolean;
   /** The reads of the notes the screen asked for. */
   asked: NotesListRead;
 };
 
 /** One list of the notes: each note with its place, its day and what can be done with it. */
-export function NotesFeed({ garden, filters, onAction, phoneLayout, asked }: Props) {
+export function NotesFeed({ garden, filters, onAction, asked }: Props) {
   const { t, locale } = useI18n();
+  const phoneLayout = usePhoneLayout();
   const { id: gardenId, targets, locationsUnavailable } = garden;
   const { notes: items, hasMore, loading, error, more } = useNotesList(gardenId, filters, asked);
 

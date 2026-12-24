@@ -67,7 +67,6 @@ export function GardenWorkspacePage(props: WorkspaceProps) {
               key={garden.id}
               garden={data.notesGarden}
               opening={notes}
-              display={{ phoneLayout }}
               onClose={commands.closeNotes}
               events={{ onChooseGardens: commands.chooseGardens }}
             />

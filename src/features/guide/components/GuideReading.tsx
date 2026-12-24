@@ -1,18 +1,19 @@
 import type { Ref } from 'react';
 
 import type { GuideEntry, GuideIntro } from '@/features/guide/types/guideSearch';
+import { usePhoneLayout } from '@/shared/hooks/usePhoneLayout';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
 type Props = {
   intro: GuideIntro;
   /** The topics to read: all of them, or the ones the search found. */
   topics: readonly GuideEntry[];
-  phoneLayout: boolean;
   paneRef: Ref<HTMLDivElement>;
 };
 
-export function GuideReading({ intro, topics, phoneLayout, paneRef }: Props) {
+export function GuideReading({ intro, topics, paneRef }: Props) {
   const { t } = useI18n();
+  const phoneLayout = usePhoneLayout();
   return (
     <div
       ref={paneRef}

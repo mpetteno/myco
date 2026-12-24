@@ -39,7 +39,7 @@ export function GuidePage({ onBack, backLabel, topic }: Props) {
     if (phoneLayout) scrollPanelTop(readingPane.current);
     else if (readingPane.current) readingPane.current.scrollTop = 0;
   }
-  const search = useGuideSearch(guide.topics, phoneLayout, showTop);
+  const search = useGuideSearch(guide.topics, showTop);
 
   const showFirst = useEffectEvent(() => {
     if (topic) showTopic(topic);
@@ -58,13 +58,13 @@ export function GuidePage({ onBack, backLabel, topic }: Props) {
           : 'flex min-h-0 flex-1 flex-col md:grid md:grid-cols-[clamp(15rem,22vw,21rem)_minmax(0,1fr)]'
       }
     >
-      <GuideIndex search={search} phoneLayout={phoneLayout} />
+      <GuideIndex search={search} />
       {phoneLayout && search.indexOpen && (
         <Sheet title={t('guide.index')} onClose={search.closeIndex}>
           <GuideTopicList search={search} />
         </Sheet>
       )}
-      <GuideReading intro={guide.intro} topics={search.topics} phoneLayout={phoneLayout} paneRef={readingPane} />
+      <GuideReading intro={guide.intro} topics={search.topics} paneRef={readingPane} />
     </div>
   );
   if (phoneLayout)
