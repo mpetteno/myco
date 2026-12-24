@@ -4,8 +4,7 @@
   "jsPlugins": ["./scripts/lint/react-budgets.mjs", "./scripts/lint/file-layout.mjs"],
   "options": { "typeAware": true, "reportUnusedDisableDirectives": "error" },
   "ignorePatterns": ["/dist/", "/db/", "/docs/"],
-  // Errors fail the lint job. Warnings are counted per rule against
-  // lint-baseline.json by scripts/lint/baseline.mjs: a count may only go down.
+  // Every rule is an error: a rule the code does not keep is not switched on (a test holds this).
   "categories": { "correctness": "error" },
   "rules": {
     // Guardrails: none of these has a violation, so each is an error.
@@ -34,11 +33,10 @@
     "max-params": ["error", { "max": 4 }],
     "max-depth": ["error", { "max": 3 }],
     "no-nested-ternary": "error",
-    // Counted, not errors yet: the props a component takes once groups, rest elements and imported
-    // types are read, and the props packed into an object written in the JSX. What both still find
-    // is in the five large screens (docs/code-style.md, "Errors, and counts that only go down").
-    "react-budgets/max-props": ["warn", { "max": 8 }],
-    "react-budgets/no-object-literal-props": "warn",
+    // The props a component takes once groups, rest elements and imported types are read, and the
+    // props packed into an object written in the JSX (docs/code-style.md, "Props").
+    "react-budgets/max-props": ["error", { "max": 8 }],
+    "react-budgets/no-object-literal-props": "error",
     "react-budgets/max-use-state": ["error", { "max": 6 }],
 
     // Correctness rules from the React Compiler and type-aware sets.

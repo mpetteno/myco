@@ -62,5 +62,4 @@ export type NotesEvents = {
   readonly onScreenChange?: (open: boolean) => void;
   /** A note opened directly on the phone was saved. */
   readonly onSaved?: () => void;
-  readonly onChooseGardens?: () => void;
 };

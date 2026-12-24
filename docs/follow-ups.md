@@ -48,9 +48,6 @@ its screen is changed for another reason.
   `useCorrection`, `useWorkspaceRequests` and `useWorkspaceNotes` hold state
   whose rules live in other hooks, and three counters pick the latest of
   several answers. Fold each into the hook that owns its rules.
-- **The two counted lint rules:** 2 components with more than eight props and
-  29 objects built as props (`lint-baseline.json`). When both are zero, both
-  rules become errors and that file goes.
 
 ## Before sign-up is opened
 

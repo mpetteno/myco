@@ -36,8 +36,8 @@ import { ChangeRecordFields } from './ChangeRecordFields';
 import { ChangeReviseFields } from './ChangeReviseFields';
 import { TransplantRecordFields } from './TransplantRecordFields';
 
-// What the dialog opens with: the date, title and notes, and the bed of new work.
-type DialogStart = { date: string; title: string; notes?: string; bedId?: string };
+/** What the dialog opens with: the date, title and notes, and the bed of new work. */
+export type DialogStart = { date: string; title: string; notes?: string; bedId?: string };
 
 type Props = {
   action: DialogAction;

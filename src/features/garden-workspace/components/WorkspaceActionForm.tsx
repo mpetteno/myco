@@ -1,5 +1,6 @@
 import { GardenChangeDialog } from '@/features/actual-state/components/GardenChangeDialog';
 import type { ActionFormScreen } from '@/features/garden-workspace/types/workspaceScreens';
+import { dialogStart, planSource, recordStart } from '@/features/garden-workspace/utils/dialogProps';
 import { DraftPlanPage } from '@/features/planning/components/DraftPlanPage';
 import type { RecordDialogProps } from '@/features/planning/types/draftPlan';
 
@@ -14,7 +15,7 @@ export function WorkspaceActionForm({ model, shown, data, commands }: Props) {
     return (
       <DraftPlanPage
         key={`${draft.id}:${action.garden.version}`}
-        source={{ draftId: draft.id, version: action.garden.version, title: draft.title, garden: action.garden }}
+        source={planSource(draft, action)}
         openedFor={action}
         seedbedEvents={seedbedEvents}
         showHeading={!shown.draftPlanVisible}
@@ -36,7 +37,7 @@ export function WorkspaceActionForm({ model, shown, data, commands }: Props) {
       ])}
       action={action.kind}
       garden={action.garden}
-      start={{ title: action.title, date: action.date, notes: action.notes, bedId: action.bedId }}
+      start={dialogStart(action)}
       activity={action.activity}
       inline={!!shown.inlineDialogSurface}
       onClose={commands.close}
@@ -52,7 +53,7 @@ function planRecordDialog({ garden, activity, date, onClose, onSubmit }: RecordD
       action="done"
       garden={garden}
       activity={activity}
-      start={{ date, title: activity.title, notes: activity.notes }}
+      start={recordStart(activity, date)}
       onClose={onClose}
       onSubmit={({ recordDetails, actual }) => onSubmit(recordDetails, actual)}
     />

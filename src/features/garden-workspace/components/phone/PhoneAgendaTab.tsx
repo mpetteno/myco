@@ -1,42 +1,31 @@
 import type { ReactNode, RefObject } from 'react';
 
-import type { CalendarEntry } from '@/domain/calendar/calendarEntries';
 import type { PhoneStatus } from '@/features/garden-workspace/types/phoneWorkspace';
-import { phoneScrollClass, showsWork } from '@/features/garden-workspace/utils/phoneTabs';
+import { phoneScrollClass } from '@/features/garden-workspace/utils/phoneTabs';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { StatusText } from '@/shared/ui/StatusText';
-
-import { PhoneAgenda } from './PhoneAgenda';
 
 type Props = {
   shown: boolean;
   scrollRef: RefObject<HTMLDivElement | null>;
   status: PhoneStatus;
-  entries: readonly CalendarEntry[];
-  /** Whether the agenda lists the completed work, and the way to switch. */
-  filter: { completed: boolean; onFilter: (completed: boolean) => void };
+  /** The work retry, when the work could not be read. */
   retry: ReactNode;
-  onOpen: (entry: CalendarEntry) => void;
   onRefresh: () => void;
+  /** The agenda, once there is work to list. */
+  children: ReactNode;
 };
 
-export function PhoneAgendaTab({ shown, scrollRef, status, entries, filter, retry, onOpen, onRefresh }: Props) {
+/** The phone's Activities tab: what is being read and Refresh, around the agenda the workspace places inside. */
+export function PhoneAgendaTab({ shown, scrollRef, status, retry, onRefresh, children }: Props) {
   const { t } = useI18n();
   return (
     <div ref={scrollRef} hidden={!shown} inert={!shown} className={phoneScrollClass}>
       <div className="phone-content space-y-6">
         {retry}
         {!status.workLoaded && <StatusText>{t('common.loading')}</StatusText>}
-        {showsWork(status, entries) && (
-          <PhoneAgenda
-            entries={entries}
-            today={status.today}
-            completed={filter.completed}
-            onFilter={filter.onFilter}
-            onOpen={onOpen}
-          />
-        )}
+        {children}
         <Button variant="secondary" width="auto" disabled={status.refreshing} onClick={onRefresh}>
           {t('phone.refresh')}
         </Button>

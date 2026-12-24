@@ -14,7 +14,6 @@ new and changed code.
 | `npm run format:check` | Fails when a file is not in that format. Changes nothing. |
 | `npm run lint` | Runs Oxlint (`.oxlintrc.json`), including the rules that read types and the project's own rules in `scripts/lint/react-budgets.mjs` and `scripts/lint/file-layout.mjs`. |
 | `npx oxlint --fix` | Fixes what a rule can fix by itself, such as the comment style and the blank lines of `file-layout`. |
-| `npm run lint:baseline` | Records the warning counts after a clean-up lowered them. |
 | `npm run test:architecture` | Runs the rules that are written as tests. |
 
 Two things run them, so nobody has to remember:
@@ -31,33 +30,13 @@ Two things run them, so nobody has to remember:
   `lint` and `validate` pass. CI never
   rewrites code: the fix is `npm run format` on your machine.
 
-### Errors, and counts that only go down
+### Every rule is an error
 
-A lint **error** fails the check. Every rule the code already keeps everywhere
-is an error.
-
-A lint **warning** is a rule the code does not keep everywhere yet.
-`scripts/lint/baseline.mjs` counts the warnings of each rule and compares them
-with `lint-baseline.json`:
-
-- a count above the recorded one fails, because the change added a violation;
-- a count below it fails too, until `npm run lint:baseline` records the lower
-  number, so a clean-up cannot be undone unnoticed.
-
-Two rules are counted today, `react-budgets/max-props` and
-`react-budgets/no-object-literal-props`. What they still find is in the five
-screens (the workspace, the planner, Actual state, the garden editor and the
-bed editor): most are groups of values a screen packs for a part, so that the
-part stays under eight props. Every other part of the app keeps both.
-
-When a rule reaches zero, make it an error in `.oxlintrc.json`. A rule newly
-set to `"warn"` is recorded with
-`npm run lint:baseline -- --add-rule="<plugin>(<rule>)"`, the name as Oxlint
-prints it and as the file keeps it (`react-budgets(max-props)`), and a test
-holds the file to exactly the rules set to warn. [`lint-tooling.test.mjs`]
-
-The pre-commit hook stops on errors only, so a new warning is first seen by
-`npm run lint`.
+A lint finding fails the check: every rule that is switched on is an error,
+and `npm run lint` fails on a warning too. A rule the code does not keep yet
+is not switched on as a warning: clean the code first, then make the rule an
+error in `.oxlintrc.json`. A test holds that file to no rule and no category
+set to warn. [`lint-tooling.test.mjs`]
 
 To switch a rule off for one line, write the reason after two dashes:
 `// oxlint-disable-next-line no-magic-numbers -- months of the year`. A disable
@@ -254,7 +233,10 @@ not add them. [lint: `file-layout/blank-lines`, which fixes it]
     not an object built in the JSX (`handlers={{ … }}`): each value is a prop
     of its own. Values that belong together are one value of a named type,
     built once where its members come from: by a function of the domain
-    (`writtenWork`), or by the part's own hook (`useTransplantCard`).
+    (`writtenWork`), by the part's own hook (`useTransplantCard`), or, for
+    what a screen hands to another feature's page, by a builder beside the
+    screen (`actualStatePage` in the workspace's `utils/actualStateProps.ts`),
+    which takes what is drawn as an argument.
     [lint: `react-budgets/no-object-literal-props`]
   - A kit control that passes a browser element's own attributes through
     (`ComponentProps<'button'>`) is measured by the props it adds. A part
@@ -269,7 +251,9 @@ not add them. [lint: `file-layout/blank-lines`, which fixes it]
     or for controls (a subtitle takes its look from where the slot stands, a
     panel's header or a page's row of tools, not from the window's width); `MonthGrid` has `MonthSteps` or `RecordSteps`,
     `MonthDays` and the legend inside; `GardenToolbar` has the garden's tools
-    inside (`GardenEditorTools`). A part that shows one of two sets of
+    inside (`GardenEditorTools`); the phone's `PhoneRecapTab` has
+    `PhoneRecapGarden`, the places and `PhoneRecapButtons` inside, and
+    `PhoneAgendaTab` the agenda. A part that shows one of two sets of
     controls is two parts, and the screen draws the one it needs
     (`SelectedBedTools`, `AddBedTools`). An option nobody uses is deleted,
     not passed along.

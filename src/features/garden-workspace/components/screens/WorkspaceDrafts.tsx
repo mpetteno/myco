@@ -10,6 +10,7 @@ import type {
   DraftsScreen,
 } from '@/features/garden-workspace/types/draftScreens';
 import type { HeaderPage } from '@/features/garden-workspace/types/workspaceHeader';
+import { draftListActions, listedDrafts } from '@/features/garden-workspace/utils/draftProps';
 import { messageText } from '@/shared/i18n/i18n';
 import type { TranslationKey } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
@@ -51,21 +52,10 @@ export function WorkspaceDrafts({ model, shown, data, commands, header, draftEdi
           }
         >
           <DraftList
-            list={{
-              drafts: data.drafts,
-              loaded: data.loaded,
-              error: data.listError,
-              onRetry: commands.retryList,
-              closableIds: data.closableIds,
-            }}
+            list={listedDrafts(data, commands)}
             busy={data.pending}
             form={shown.inlineDialogSurface === 'draftList' ? form : undefined}
-            actions={{
-              onSetClosed: commands.setClosed,
-              onChoose: commands.choose,
-              onNew: commands.newDraft,
-              newLabel: phoneBedEdit && draftListOpen ? t('draft.fromRecorded') : undefined,
-            }}
+            actions={draftListActions(commands, phoneBedEdit && draftListOpen ? t('draft.fromRecorded') : undefined)}
             selectionError={
               model.bedDraftError
                 ? messageText(t, model.bedDraftError)

@@ -75,8 +75,7 @@ jobs:
           [ "$RESULTS" = "success success" ]
 
   # Style checks in their own job, so they report without waiting for the tests.
-  # CI never rewrites code: fix locally with `npm run format`, and see
-  # docs/deployment.md, "Continuous deployment", for the lint baseline.
+  # CI never rewrites code: fix locally with `npm run format`.
   lint:
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -89,8 +88,8 @@ jobs:
       - run: npm ci
       - name: Formatting (fix with npm run format)
         run: npm run format:check
-      - name: Lint (errors fail; a rule's warning count may only go down)
-        run: npm run lint
+      - name: Lint (every finding fails, and is an annotation on the pull request)
+        run: npm run lint -- --format=github
 
   deploy:
     needs: [validate, lint]

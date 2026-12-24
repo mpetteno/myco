@@ -1,3 +1,4 @@
+import { bedAsGarden } from '@/domain/gardens/gardenDocument';
 import type { SavedGarden } from '@/domain/gardens/gardenDocument';
 import { bedNoteTarget } from '@/domain/notes/notes';
 import type { NoteTarget } from '@/domain/notes/notes';
@@ -25,7 +26,7 @@ export function PhoneBedDetail({ bed, garden, renderPlantStatistics, onNotes, on
     <>
       <PhoneNoteActions target={bedNoteTarget(bed)} onOpen={onNotes} />
       <GardenSummary
-        garden={{ ...garden, name: bed.name, dimensions: bed, beds: [bed] }}
+        garden={bedAsGarden(garden, bed)}
         scope="bed"
         phoneLayout
         afterCrops={

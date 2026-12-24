@@ -68,7 +68,7 @@ export function GardenWorkspacePage(props: WorkspaceProps) {
               garden={data.notesGarden}
               opening={notes}
               onClose={commands.closeNotes}
-              events={{ onChooseGardens: commands.chooseGardens }}
+              onChooseGardens={commands.chooseGardens}
             />
           )}
           <WorkspaceDrafts

@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 
+import { bedAsGarden } from '@/domain/gardens/gardenDocument';
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
 import type { Bed } from '@/domain/layout/bed';
 import { InspectorPanel } from '@/features/layout-editor/bed/components/inspector/InspectorPanel';
@@ -30,7 +31,7 @@ export function GardenSummaryPanel({
       <GardenSummary
         scope={bed ? 'bed' : 'garden'}
         afterCrops={afterCrops}
-        garden={bed ? { ...garden, name: bed.name, dimensions: bed, beds: [bed] } : garden}
+        garden={bed ? bedAsGarden(garden, bed) : garden}
       />
     </InspectorPanel>
   );

@@ -32,10 +32,15 @@ export type DraftSource = {
   readonly garden: SavedGarden;
 };
 
+/** The garden with the design of `draft`, at the draft's version: what its editor and its planner work on. */
+export function draftGarden(draft: GardenDraft, garden: SavedGarden): SavedGarden {
+  return { ...garden, ...draft.document, version: draft.version };
+}
+
 /** The source of `draft` as it was loaded or saved, for the planner: the garden with the draft's design. */
 export function savedDraftSource(draft: GardenDraft, garden: SavedGarden): DraftSource {
-  const { id, title, version, document } = draft;
-  return { draftId: id, title, version, garden: { ...garden, ...document, version } };
+  const { id, title, version } = draft;
+  return { draftId: id, title, version, garden: draftGarden(draft, garden) };
 }
 
 /**
