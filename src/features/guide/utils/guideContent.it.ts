@@ -172,14 +172,14 @@ export const italianGuide = {
         'lavori calendario promemoria programma completamento lista checklist data irrigazione raccolta scadenze task',
     },
     preparation: {
-      title: 'Pianificare la preparazione della proda',
+      title: 'Pianificare la preparazione del terreno',
       summary:
-        'In Pianifica bozza, apri l’attività di preparazione della proda per controllare i tempi, la cronologia del terreno e l’eventuale suggerimento per un ammendante.',
+        'Il terreno si prepara con i Lavori di preparazione che creano una proda o ne cambiano le aree. Aprili in Pianifica bozza per controllare i tempi, la cronologia del terreno e l’eventuale apporto consigliato.',
       details: [
-        'La data di preparazione vale per tutta la proda. Myco propone date da 10 a 15 giorni prima del primo trapianto con piante assegnate o, se non ci sono trapianti, della prima semina diretta con una data.',
-        'Controlla l’ammendante proposto e la quantità stimata per la proda o l’area. Applica il suggerimento per aggiungere una voce modificabile alla lista delle operazioni, oppure scegli una categoria e inserisci la quantità.',
+        'Non c’è un’attività di preparazione a parte, e la data dei Lavori di preparazione vale per le aree che cambiano. Myco propone date da 10 a 15 giorni prima del primo trapianto con piante assegnate in quelle aree o, se non ci sono trapianti, della prima semina diretta con una data.',
+        'Controlla l’apporto consigliato e la quantità stimata per la proda o l’area. Usa Applica il consiglio per aggiungere una voce modificabile alla checklist, oppure apri Pianifica un prodotto manualmente per scegliere una categoria e inserire la quantità.',
       ],
-      keywords: 'terreno preparazione ammendante compost letame concime dose operazioni',
+      keywords: 'terreno proda preparazione lavori ammendante apporto compost letame concime dose checklist',
     },
     calendar: {
       title: 'Consultare il calendario e i periodi di raccolta',

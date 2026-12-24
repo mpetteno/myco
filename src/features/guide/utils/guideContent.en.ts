@@ -169,14 +169,14 @@ export const englishGuide = {
         'tasks reminders schedule unschedule unplan completion log done watering care harvest checklist snapshot overdue',
     },
     preparation: {
-      title: 'Plan bed preparation',
+      title: 'Plan the preparation of the ground',
       summary:
-        'Open the bed preparation activity in Plan draft to review timing, ground history and any amendment suggestion.',
+        'The ground is prepared by the Layout work that creates a bed or changes its areas. Open it in Plan draft to review timing, ground history and any amendment suggestion.',
       details: [
-        'The bed preparation date covers the whole bed. Myco suggests dates 10–15 days before the earliest assigned transplant, or before the earliest chosen direct sowing if the bed has no transplants.',
-        'Review the amendment suggestion and its amount for the bed or area. Apply it to add an editable checklist item, or enter a category and amount yourself.',
+        'There is no separate preparation activity, and the date of Layout work covers the areas it changes. Myco suggests dates 10–15 days before the earliest transplant with plants assigned in those areas, or before the earliest direct sowing with a date if they have no transplants.',
+        'Review the suggested amendment and its amount for the bed or area. Use Apply suggestion to add an editable checklist item, or open Plan a product manually to choose a category and enter an amount yourself.',
       ],
-      keywords: 'soil preparation amendment compost manure fertilizer rate dose feed checklist',
+      keywords: 'soil bed preparation layout work amendment compost manure fertilizer rate dose feed checklist',
     },
     calendar: {
       title: 'Browse the calendar and harvest guidance',
