@@ -142,11 +142,13 @@ composition and calculated weights. A changed catalogue does not update saved
 snapshots; selecting a catalogue entry again adopts the current revision.
 
 **Focus area** or a desktop double-click enlarges an area within the bed page.
-Neighbouring areas remain visible and selectable. Use the mouse wheel, pinch,
-or **Zoom in** and **Zoom out** to zoom; wheel zoom follows the pointer and pinch
-follows the fingers. Turn on **Pan view** to drag the view with a mouse or one finger;
-two fingers can zoom and pan together. **Fit bed** restores the full bed.
-These view changes never save geometry or add undo steps.
+Neighbouring areas remain visible and selectable. Scrolling, with two fingers on a
+trackpad or with the mouse wheel, moves the view. A pinch, the wheel with Ctrl or
+Cmd held, or **Zoom in** and **Zoom out** zoom; wheel zoom follows the pointer and
+pinch follows the fingers. Turn on **Pan view** to drag the view with a mouse or one
+finger; on a touch screen two fingers can zoom and pan together. With the focus on
+the drawing, Shift and the arrow keys move the view and + and - zoom. **Fit bed**
+restores the full bed. These view changes never save geometry or add undo steps.
 
 **Area position & size** edits the rectangle in bed coordinates. **Plant
 clearances** sets minimum distances from that rectangle’s edges to plant centres.

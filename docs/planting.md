@@ -8,7 +8,9 @@ areas.
 
 In **Drafts**, add a rectangular bed with a name, width and length. New beds
 occupy the first free grid position scanned from the top left. Drag to move a
-bed, or enter a numeric position in its settings. The position snaps to 5 cm
+bed, or enter a numeric position in its settings. With the focus on the drawing,
+Alt and an arrow key move the selected bed one 5 cm step the arrow's way on the
+screen; each step can be undone. The position snaps to 5 cm
 and is bounded by the garden and neighbouring beds. Guides show the gap on each
 side to the nearest bed, composter or border, and exact alignments during editing.
 A side of a new bed, or of a new garden, is brought to the 5 cm step when its field
@@ -20,6 +22,9 @@ opposite edge or corner fixed. Resizing scales the areas with the bed and
 commits bed and area changes together. Garden size changes must still contain
 all beds. The camera fits and may rotate the view to the available space.
 Zoom, pan, fit and focus preserve the underlying centimetre coordinates.
+Scrolling moves the view and a pinch, or the wheel with Ctrl or Cmd, zooms; on
+the drawing, Shift and the arrow keys move the view and + and - zoom
+([areas.md](areas.md#editor)).
 A button beside the drawing shows its name under a mouse, with the keyboard's
 focus, and while a finger is held on it; letting go then presses nothing.
 

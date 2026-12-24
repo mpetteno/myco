@@ -197,8 +197,8 @@ explicit correction mode. **Save correction** changes only that record; **Cancel
 requires confirmation for local changes. Later records and drafts stay unchanged.
 
 On Drafts, select an area and **Focus area**, or double-click it on desktop, to
-zoom within the bed. Wheel/pinch zoom follows the pointer/fingers; Pan moves the
-view; Fit bed restores it. Camera changes create no saves or Undo entries.
+zoom within the bed. Scrolling moves the view; a pinch, or the wheel with Ctrl or Cmd,
+zooms at the fingers or the pointer; Pan view drags the view; Fit bed restores it. Camera changes create no saves or Undo entries.
 The bed editor opens its controls on the right by default on desktop. On phones,
 they are pages over the drawing. **Close**, or the phone's Back, asks first when bed fields are
 not applied; on desktop, pressing the panel's own button again hides it and keeps them.

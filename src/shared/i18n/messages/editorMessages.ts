@@ -61,7 +61,7 @@ export const editorMessages = {
   'editor.sideLeft': 'left',
   'editor.mulchRecap': 'Mulch: {areas} {areas:area|areas} · {layers} {layers:layer|layers}.',
   'editor.chooseGardenTitle': 'Choose garden',
-  'editor.canvasHelp': 'Wheel or pinch to zoom · Use Pan view to move the view',
+  'editor.canvasHelp': 'Scroll to move the view · Pinch or {key} + wheel to zoom',
   'editor.canvasHelpTouch': 'Pinch to zoom · Pan view to move',
   'editor.addCropForRows': 'Add a crop to the catalogue before choosing plant rows.',
   'editor.addCropForBroadcast': 'Add a crop to the catalogue before choosing broadcast sowing for Harvest crop.',
@@ -300,9 +300,10 @@ export const editorMessages = {
   'editor.canvasSelectedBed': 'Selected bed: {name}, {width} by {length}.',
   'editor.canvasInspect': 'Choose Inspect bed to see its areas.',
   'editor.canvasGardenReadOnly':
-    'Recorded garden, {width} wide and {length} long, with a 5 cm grid and {count} {count:bed|beds}. {selected}Use arrow keys to select a bed and Escape to deselect. {inspect}Wheel or pinch to zoom; use Pan to move the view.',
+    'Recorded garden, {width} wide and {length} long, with a 5 cm grid and {count} {count:bed|beds}. {selected}Use arrow keys to select a bed and Escape to deselect. {inspect}{view}',
   'editor.canvasGarden':
-    'Garden, {width} wide and {length} long, with a 5 cm grid and {count} {count:bed|beds}. {selected}Use arrow keys to select a bed, Enter to edit, and Escape to deselect. Wheel or pinch to zoom; use Pan to move the view.',
+    'Garden, {width} wide and {length} long, with a 5 cm grid and {count} {count:bed|beds}. {selected}Use arrow keys to select a bed, Enter to edit, and Escape to deselect. Alt with the arrow keys moves the selected bed by 5 cm. {view}',
+  'editor.canvasViewKeys': 'Shift with the arrow keys moves the view; plus and minus zoom.',
   'editor.unknownCompanions':
     'Some combinations have no companion information. Missing information is treated as unknown.',
   'editor.caution': 'Caution',
@@ -386,7 +387,7 @@ export const italianEditorMessages: Record<keyof typeof editorMessages, string> 
   'editor.sideLeft': 'sinistro',
   'editor.mulchRecap': 'Pacciamatura: {areas} {areas:area|aree} · {layers} {layers:strato|strati}.',
   'editor.chooseGardenTitle': 'Scegli orto',
-  'editor.canvasHelp': 'Rotella o due dita: zoom · Sposta vista: muovi',
+  'editor.canvasHelp': 'Scorri: muovi la vista · Pizzico o {key} + rotella: zoom',
   'editor.canvasHelpTouch': 'Due dita: zoom · Sposta vista: muovi',
   'editor.addCropForRows': 'Aggiungi una coltura al catalogo prima di scegliere la coltivazione in file.',
   'editor.addCropForBroadcast':
@@ -632,9 +633,10 @@ export const italianEditorMessages: Record<keyof typeof editorMessages, string> 
   'editor.canvasSelectedBed': 'Proda selezionata: {name}, {width} per {length}.',
   'editor.canvasInspect': 'Scegli Esamina proda per vederne le aree.',
   'editor.canvasGardenReadOnly':
-    'Orto registrato largo {width} e lungo {length}, con griglia di 5 cm e {count} {count:proda|prode}. {selected}Usa le frecce per selezionare una proda ed Esc per deselezionare. {inspect}Rotella o pizzico per lo zoom; usa Sposta per muovere la vista.',
+    'Orto registrato largo {width} e lungo {length}, con griglia di 5 cm e {count} {count:proda|prode}. {selected}Usa le frecce per selezionare una proda ed Esc per deselezionare. {inspect}{view}',
   'editor.canvasGarden':
-    'Orto largo {width} e lungo {length}, con griglia di 5 cm e {count} {count:proda|prode}. {selected}Usa le frecce per selezionare una proda, Invio per modificarla ed Esc per deselezionare. Rotella o pizzico per lo zoom; usa Sposta per muovere la vista.',
+    'Orto largo {width} e lungo {length}, con griglia di 5 cm e {count} {count:proda|prode}. {selected}Usa le frecce per selezionare una proda, Invio per modificarla ed Esc per deselezionare. Alt con le frecce sposta la proda selezionata di 5 cm. {view}',
+  'editor.canvasViewKeys': 'Maiusc con le frecce muove la vista; più e meno cambiano lo zoom.',
   'editor.unknownCompanions':
     'Per alcune combinazioni mancano informazioni sulle consociazioni. L’assenza di informazioni non implica compatibilità.',
   'editor.caution': 'Attenzione',

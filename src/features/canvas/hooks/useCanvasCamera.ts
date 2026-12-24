@@ -1,7 +1,8 @@
 /*
- * The camera of a plan canvas and the gestures that move it: wheel and pinch zoom, pan by mouse
- * or touch, and the moves of the screen's camera handle, which the canvas takes while it is
- * drawn. A gesture cancels any drag on the canvas; the canvas commits geometry only when
+ * The camera of a plan canvas and the gestures that move it: scrolling moves the view, a pinch or
+ * the wheel with Ctrl or Cmd zooms, a drag pans by mouse or touch, and with the focus on the
+ * drawing Shift and an arrow move the view and plus and minus zoom. The canvas also takes the
+ * moves of the screen's camera handle while it is drawn. A gesture cancels any drag on the canvas; the canvas commits geometry only when
  * `canCommit()`, and acts on a click only when `canInteract()`, which a click right after a
  * gesture is not. See docs/areas.md, "Editor".
  */
@@ -22,6 +23,17 @@ type CameraState = { camera: CanvasCamera; size: CanvasSize; focused?: RectCm };
 
 // How long after a gesture ends a click still belongs to it.
 const CLICK_WINDOW_MS = 350;
+
+// How far Shift and an arrow move the view.
+const KEY_PAN_PX = 64;
+
+// Which way the drawing goes for each arrow: the view moves the arrow's way, so the drawing the other.
+const arrowPans: Record<string, readonly [number, number]> = {
+  ArrowLeft: [1, 0],
+  ArrowRight: [-1, 0],
+  ArrowUp: [0, 1],
+  ArrowDown: [0, -1],
+};
 
 type Gesture = { camera: CanvasCamera; center: CanvasPoint; distancePx: number };
 
@@ -151,17 +163,24 @@ function movedCamera(now: CameraNow, move: CameraMove): CanvasCamera | null | un
     const target = focusTarget(now, move);
     return target && fitBoundsCamera(target, size, camera, fit.pixelsPerCm);
   }
-  const zoom = move.action === 'zoom-in' ? 1.25 : 0.8;
-  return zoomCamera(camera, { xPx: size.widthPx / 2, yPx: size.heightPx / 2 }, zoom, fit.pixelsPerCm);
+  return zoomedAboutMiddle(now, move.action === 'zoom-in' ? 1.25 : 0.8);
 }
 
-// Adds the wheel, touch and mouse listeners; the cleanup removes them and ends any gesture.
+// One step of the zoom buttons and keys, about the middle of the canvas.
+function zoomedAboutMiddle({ camera, fit, size }: CameraNow, factor: number): CanvasCamera | undefined {
+  if (!fit || !camera) return undefined;
+  return zoomCamera(camera, { xPx: size.widthPx / 2, yPx: size.heightPx / 2 }, factor, fit.pixelsPerCm);
+}
+
+// Adds the wheel, key, touch and mouse listeners; the cleanup removes them and ends any gesture.
 function listenToGestures(scope: GestureScope): () => void {
   const { surface, blocked, setGesturing } = scope;
   const wheel = wheelHandler(scope);
+  const key = keyHandler(scope);
   const { touchStart, touchMove, touchEnd } = touchHandlers(scope);
   const { mouseDown, mouseMove, mouseUp } = mouseHandlers(scope);
   surface.addEventListener('wheel', wheel, { passive: false });
+  surface.addEventListener('keydown', key);
   surface.addEventListener('touchstart', touchStart, { capture: true, passive: false });
   surface.addEventListener('touchmove', touchMove, { capture: true, passive: false });
   surface.addEventListener('touchend', touchEnd, { capture: true, passive: false });
@@ -172,6 +191,7 @@ function listenToGestures(scope: GestureScope): () => void {
   window.addEventListener('blur', mouseUp);
   return () => {
     surface.removeEventListener('wheel', wheel);
+    surface.removeEventListener('keydown', key);
     surface.removeEventListener('touchstart', touchStart, { capture: true });
     surface.removeEventListener('touchmove', touchMove, { capture: true });
     surface.removeEventListener('touchend', touchEnd, { capture: true });
@@ -207,16 +227,51 @@ function wheelHandler(scope: GestureScope): (event: WheelEvent) => void {
     if (!camera || !fit || blocked.current || stage.current?.find((node: Konva.Node) => node.isDragging()).length)
       return;
     event.preventDefault();
-    const delta = event.deltaY * wheelUnit(event.deltaMode, current.current.size.heightPx);
+    const unit = wheelUnit(event.deltaMode, current.current.size.heightPx);
+    // A pinch on a trackpad arrives as a wheel with Ctrl held, in small steps.
+    if (event.ctrlKey || event.metaKey) {
+      update(zoomCamera(camera, canvasPoint(surface, event), wheelZoom(event, unit), fit.pixelsPerCm));
+      return;
+    }
+    // A mouse wheel with Shift scrolls sideways; some browsers still report it as a scroll down.
+    const sideways = event.shiftKey && !event.deltaX;
     update(
-      zoomCamera(
-        camera,
-        canvasPoint(surface, event),
-        Math.exp(-Math.max(-160, Math.min(160, delta)) * 0.005),
-        fit.pixelsPerCm,
-      ),
+      panCamera(camera, {
+        xPx: -(sideways ? event.deltaY : event.deltaX) * unit,
+        yPx: sideways ? 0 : -event.deltaY * unit,
+      }),
     );
   };
+}
+
+// How much one wheel event zooms: a pinch's small steps count double, and one event never more
+// than about twice.
+function wheelZoom(event: WheelEvent, unit: number): number {
+  const delta = event.deltaY * unit;
+  const [limit, strength] = event.ctrlKey ? [60, 0.01] : [160, 0.005];
+  return Math.exp(-Math.max(-limit, Math.min(limit, delta)) * strength);
+}
+
+// With the focus on the drawing: Shift and an arrow move the view, plus and minus zoom as the
+// buttons do. A key with another modifier is left to the drawing and the browser.
+function keyHandler({ surface, current, blocked, update }: GestureScope): (event: KeyboardEvent) => void {
+  return (event) => {
+    const { camera } = current.current;
+    if (event.target !== surface || !camera || blocked.current || event.altKey || event.ctrlKey || event.metaKey)
+      return;
+    const next = keyCamera(current.current, camera, event);
+    if (!next) return;
+    event.preventDefault();
+    update(next);
+  };
+}
+
+function keyCamera(now: CameraNow, camera: CanvasCamera, event: KeyboardEvent): CanvasCamera | undefined {
+  const pan = event.shiftKey ? arrowPans[event.key] : undefined;
+  if (pan) return panCamera(camera, { xPx: pan[0] * KEY_PAN_PX, yPx: pan[1] * KEY_PAN_PX });
+  // Plus is Shift and = on many keyboards, so = zooms in too.
+  if (event.key === '+' || event.key === '=') return zoomedAboutMiddle(now, 1.25);
+  return event.key === '-' ? zoomedAboutMiddle(now, 0.8) : undefined;
 }
 
 // Pixels per wheel step: lines are 16 px, pages the canvas height, pixels themselves.

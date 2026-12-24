@@ -75,7 +75,8 @@ export const italianGuide = {
       details: [
         'In una bozza, scegli Aggiungi proda. Trascinala per spostarla o scegli Ridimensiona proda per mostrare le maniglie. Le prode seguono la griglia di 5 cm e devono rimanere entro l’orto senza sovrapporsi.',
         'Apri Modifica proda. In Impostazioni puoi immettere nome, dimensioni e posizione. In Altre azioni della proda puoi copiarla o eliminarla. Deselezionala per usare Incolla proda.',
-        'Usa la rotella o due dita per lo zoom e attiva Sposta per spostare la vista. Usa Inquadra selezione o Inquadra area per ingrandire un elemento, oppure Inquadra orto o Inquadra proda per tornare alla vista completa. Le misure seguono gli assi originali anche se la vista ruota.',
+        'Scorri con due dita o con la rotella per muovere la vista. Per lo zoom pizzica, oppure tieni premuto Ctrl o Cmd e gira la rotella. Con Sposta vista puoi trascinare la vista. Usa Inquadra selezione o Inquadra area per ingrandire un elemento, oppure Inquadra orto o Inquadra proda per tornare alla vista completa. Le misure seguono gli assi originali anche se la vista ruota.',
+        'Dalla tastiera, sul disegno, Maiusc e le frecce muovono la vista, + e - cambiano lo zoom e, in una bozza, Alt e le frecce spostano di 5 cm la proda selezionata.',
         'Riepilogo mostra il numero di prode, la loro superficie e il totale delle piante. Il riepilogo della proda mostra anche misure delle aree, file, quantità di seme, pacciamatura e consociazioni. I totali seguono la disposizione visualizzata.',
         'In Stato attuale, scegli Esamina proda e seleziona un’area per consultarne coltivazione e pacciamatura. Sul computer, puoi aprire una proda o inquadrare un’area con un doppio clic.',
       ],

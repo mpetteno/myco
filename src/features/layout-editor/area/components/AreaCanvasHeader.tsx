@@ -4,6 +4,7 @@ import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCat
 import { AreaCanvasInfo } from '@/features/layout-editor/planting/components/AreaCanvasInfo';
 import { usePhoneLayout } from '@/shared/hooks/usePhoneLayout';
 import { useI18n } from '@/shared/i18n/I18nProvider';
+import { wheelZoomKey } from '@/shared/keyboard/editorShortcutKeys';
 import { formatSize } from '@/shared/units/length';
 
 type Props = {
@@ -17,6 +18,7 @@ export function AreaCanvasHeader({ row, index, measurements, selected }: Props) 
   const { t, locale } = useI18n();
   const display = useCatalogueText();
   const phoneLayout = usePhoneLayout();
+  const help = phoneLayout ? t('editor.canvasHelpTouch') : t('editor.canvasHelp', { key: wheelZoomKey() });
   if (row)
     return (
       <AreaCanvasInfo
@@ -32,7 +34,7 @@ export function AreaCanvasHeader({ row, index, measurements, selected }: Props) 
       <p className={`text-xs text-stone-600 dark:text-stone-400 ${selected ? 'h-4 truncate' : ''}`}>
         {selected
           ? `${formatSize(selected, locale)} · ${selected.kind === 'broadcast' ? t('editor.broadcast') : t('editor.unplanted')}${selected.purpose === 'green_manure' ? ` · ${t('editor.greenManure')}` : ''}`
-          : t(phoneLayout ? 'editor.canvasHelpTouch' : 'editor.canvasHelp')}
+          : help}
       </p>
     </div>
   );

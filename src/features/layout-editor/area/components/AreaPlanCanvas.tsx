@@ -209,7 +209,7 @@ export function AreaPlanCanvas({
         id={keyboardEnabled ? canvasId : undefined}
         role={keyboardEnabled ? 'region' : 'img'}
         tabIndex={keyboardEnabled ? 0 : undefined}
-        aria-label={`${t('editor.canvasArea', { name: bed.name, ...formatSides(bed, locale), areas: plan.areas.length, plants: preview.points.length })}${keysSelect ? ` ${t(enterOpens ? 'editor.canvasAreaKeys' : 'editor.canvasAreaKeysSelect')}` : ''}`}
+        aria-label={`${t('editor.canvasArea', { name: bed.name, ...formatSides(bed, locale), areas: plan.areas.length, plants: preview.points.length })}${keysSelect ? ` ${t(enterOpens ? 'editor.canvasAreaKeys' : 'editor.canvasAreaKeysSelect')}` : ''}${keyboardEnabled ? ` ${t('editor.canvasViewKeys')}` : ''}`}
         onKeyDown={keysSelect ? (event) => selectAreaByKey(event, areaRectangles, selectedId, onSelect) : undefined}
         className={`min-h-0 flex-1 touch-none overflow-hidden bg-stone-100 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-green-600 dark:bg-stone-950 ${panCursor(panning, gesturing)}`}
       >

@@ -73,7 +73,8 @@ export const englishGuide = {
       details: [
         'Use Add bed in a draft. Drag a bed to move it, or use Resize bed to reveal its handles. Beds snap to the 5 cm grid and must stay inside the garden without overlapping.',
         'Choose Edit bed to open the bed editor. Its Settings controls let you enter the bed’s name, size and position. More bed actions contains Copy bed and Delete bed. Clear the selection to use Paste bed.',
-        'Wheel or pinch to zoom, enable Pan to move the view, and use Focus bed or Focus area to zoom to a selection. Fit garden or Fit bed restores the full drawing. The view can rotate to fit while positions still follow the original axes.',
+        'Scroll with two fingers or the mouse wheel to move the view. To zoom, pinch, or hold Ctrl or Cmd and turn the wheel. Pan view lets you drag the view, and Focus bed or Focus area zooms to a selection. Fit garden or Fit bed restores the full drawing. The view can rotate to fit while positions still follow the original axes.',
+        'With the keyboard, on the drawing, Shift and the arrow keys move the view, + and - zoom, and in a draft Alt and the arrow keys move the selected bed by 5 cm.',
         'Summary shows total plants, number of beds and their footprint. Bed summary shows area sizes, plant and row counts, seed quantities, mulch and companion guidance. Totals follow the layout you are viewing.',
         'In Actual state, use Inspect bed and select an area to read its saved planting and mulch details. On desktop, double-click a bed to open it or an area to focus it.',
       ],
