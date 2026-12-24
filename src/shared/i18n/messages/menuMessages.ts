@@ -9,6 +9,9 @@ export const menuMessages = {
   'menu.themeLight': 'Light',
   'menu.themeDark': 'Dark',
   'menu.themeDevice': 'Same as device',
+  'menu.todaysWork': 'Today’s work',
+  'menu.todaysWorkNone': 'Nothing is planned for today and nothing is overdue.',
+  'menu.todaysWorkUnread': 'The activities could not be read.',
 } as const;
 
 export const italianMenuMessages: Record<keyof typeof menuMessages, string> = {
@@ -20,4 +23,7 @@ export const italianMenuMessages: Record<keyof typeof menuMessages, string> = {
   'menu.themeLight': 'Chiaro',
   'menu.themeDark': 'Scuro',
   'menu.themeDevice': 'Come il dispositivo',
+  'menu.todaysWork': 'Lavori di oggi',
+  'menu.todaysWorkNone': 'Nessun lavoro in programma per oggi e nessuno in ritardo.',
+  'menu.todaysWorkUnread': 'Non è stato possibile leggere le attività.',
 };

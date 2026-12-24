@@ -9,6 +9,7 @@ import { Button } from '@/shared/ui/Button';
 import { Sheet } from '@/shared/ui/Sheet';
 
 import { SheetPanelScope } from './SheetMenuScope';
+import { TodaysWorkOpenerScope } from './TodaysWorkOpenerScope';
 import { useWorkspaceMenuActions } from './useWorkspaceMenuActions';
 import type { WorkspaceMenuOptions } from './useWorkspaceMenuActions';
 import { WorkspacePanelsScope } from './WorkspacePanelsScope';
@@ -31,6 +32,7 @@ export function WorkspaceMenu({
   const phoneLayout = usePhoneLayout();
   const AccountPanel = useContext(WorkspacePanelsScope)?.Account;
   const showShortcuts = useShortcutsList();
+  const showTodaysWork = useContext(TodaysWorkOpenerScope);
   const menu = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
@@ -89,6 +91,11 @@ export function WorkspaceMenu({
                 onClick={choose(openCalendar)}
               >
                 {t('editor.calendar')}
+              </Button>
+            )}
+            {showTodaysWork && (
+              <Button variant="secondary" onClick={choose(showTodaysWork)}>
+                {t('menu.todaysWork')}
               </Button>
             )}
             {help && (

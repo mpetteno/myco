@@ -5,6 +5,7 @@
  * and a bed carried over opens in the draft when the draft has it.
  */
 
+import type { CalendarEntry } from '@/domain/calendar/calendarEntries';
 import type { BedFocus } from '@/features/actual-state/utils/shownState';
 import type { WorkspaceState, WorkspaceSteps } from '@/features/garden-workspace/types/workspaceTypes';
 import { firstPage } from '@/shared/navigation/address';
@@ -22,8 +23,10 @@ type Parts = Pick<
   | 'bedOpened'
   | 'clearError'
   | 'draftEditor'
+  | 'fullCalendarOpen'
   | 'leaveFullCalendar'
   | 'openFullCalendar'
+  | 'openFullCalendarAt'
   | 'page'
   | 'props'
   | 'savedDraft'
@@ -44,6 +47,8 @@ export type WorkspaceMoves = {
   /** Plans on a day of the full calendar, in the open draft or in one chosen first. */
   planFromFullCalendar: (date: string, title?: string) => void;
   openCalendarFromMenu: () => void;
+  /** Opens an activity chosen in today's work: over the full calendar, after the page's own steps. */
+  openEntryFromMenu: (entry: CalendarEntry) => void;
 };
 
 type MoveSteps = { actualState: ActualStateMoves; choice: DraftChoice };
@@ -125,6 +130,11 @@ export function useWorkspaceMoves(workspace: Parts, { actualState, choice }: Mov
     leave('calendar', workspace.openFullCalendar);
   }
 
+  function openEntryFromMenu(entry: CalendarEntry) {
+    if (workspace.fullCalendarOpen) workspace.openFullCalendarAt(entry);
+    else leave('calendar', () => workspace.openFullCalendarAt(entry));
+  }
+
   return {
     editPhoneBed,
     returnToPhoneRecap,
@@ -133,5 +143,6 @@ export function useWorkspaceMoves(workspace: Parts, { actualState, choice }: Mov
     chooseGardens,
     planFromFullCalendar,
     openCalendarFromMenu,
+    openEntryFromMenu,
   };
 }

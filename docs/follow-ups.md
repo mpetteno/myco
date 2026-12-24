@@ -38,14 +38,6 @@ held on a button beside a drawing, and VoiceOver on a drawing (one element to
 it, so a swipe does not reach the beds), on the questions, on "Note saved" and
 on the inside of the planner's summaries.
 
-## Ideas
-
-Small additions to the product, not faults.
-
-| Idea | What it would take | Size |
-| --- | --- | --- |
-| "Today's work" in the app menu | An entry that opens today's and overdue work of the open garden, as phones have in Activities | M |
-
 ## Tidying inside the five screens
 
 The garden workspace, the planner, Actual state, the garden editor and the bed

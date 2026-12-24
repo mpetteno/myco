@@ -186,6 +186,7 @@ export const englishGuide = {
       details: [
         'In Actual state, open Calendar and choose a date in the field or on the month. Select an entry to review that planned or completed version. A bed’s calendar includes whole-garden work as well as work for that bed.',
         'Use Open full calendar or Menu → Calendar. In Activities, filter by garden, bed, status or activity. Use All dates, view a month or select one day. The list shows the newest dates first. In harvest season flags crops to check for ripeness.',
+        'On a computer, Menu → Today’s work lists the garden’s overdue activities and those planned for today. Choose one to open it over the full calendar.',
         'In Activities, use Plan activity to start planning for the selected date. Pick a draft if you have none open, then review the proposed work or add your own activity.',
         'In Seasonal guidance, browse the monthly or annual view and filter by crop, cultivar or activity. In this garden limits the list to its crops. If local coverage is missing, choose an available reference calendar.',
         'Garden owners can enable Calendar sync in Activities and add the read-only link to Google Calendar or Apple Calendar. On phones, find Calendar sync under Tools. Use Reset link to replace the URL or Disable sync to revoke it.',

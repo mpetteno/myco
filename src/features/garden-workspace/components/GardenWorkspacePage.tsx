@@ -19,6 +19,7 @@ import { WorkspaceActualState } from './screens/WorkspaceActualState';
 import { WorkspaceDraftPlan } from './screens/WorkspaceDraftPlan';
 import { WorkspaceDrafts } from './screens/WorkspaceDrafts';
 import { WorkspaceFullCalendar } from './screens/WorkspaceFullCalendar';
+import { TodaysWork } from './TodaysWork';
 import { WorkspaceActionForm } from './WorkspaceActionForm';
 import { WorkspaceError } from './WorkspaceError';
 
@@ -47,59 +48,61 @@ export function GardenWorkspacePage(props: WorkspaceProps) {
 
   return (
     <CalendarOpenerScope value={commands.openCalendar}>
-      <div
-        style={{ height: viewport.heightPx, ...(phoneLayout ? { position: 'relative', top: viewport.topPx } : {}) }}
-        className="flex min-h-0 flex-col overflow-hidden bg-stone-50 text-stone-900 [--editor-top:0px] dark:bg-stone-950 dark:text-stone-100"
-      >
-        {!phoneLayout && <WorkspaceError notices={header.notices} />}
-        {(phoneLayout || data.phoneVisited) && (
-          <BackStepsScope value={stepsCount && !data.fullCalendarOpen}>
-            <WorkspacePhoneRecap {...screens.phoneRecap} />
-          </BackStepsScope>
-        )}
-        {(!phoneLayout || model.phoneFocus) && (
-          <WorkspaceActualState {...screens.actualState} header={header} form={form} />
-        )}
-        {notes && (
-          <GardenNotes
-            key={garden.id}
-            garden={data.notesGarden}
-            opening={notes}
-            display={{ phoneLayout }}
-            onClose={commands.closeNotes}
-            events={{ onChooseGardens: commands.chooseGardens }}
-          />
-        )}
-        <WorkspaceDrafts
-          {...screens.drafts}
-          header={header}
-          draftEditor={screens.draftEditor}
-          correctionEditor={screens.correctionEditor}
-          form={form}
-        />
-        {(data.fullCalendarOpen || data.fullCalendarVisited) && (
-          <WorkspaceFullCalendar
-            {...screens.fullCalendar}
-            fullCalendarSelection={screens.fullCalendarSelection}
+      <TodaysWork entries={data.entries} work={data.work} offered={!phoneLayout} onOpen={commands.openWorkEntry}>
+        <div
+          style={{ height: viewport.heightPx, ...(phoneLayout ? { position: 'relative', top: viewport.topPx } : {}) }}
+          className="flex min-h-0 flex-col overflow-hidden bg-stone-50 text-stone-900 [--editor-top:0px] dark:bg-stone-950 dark:text-stone-100"
+        >
+          {!phoneLayout && <WorkspaceError notices={header.notices} />}
+          {(phoneLayout || data.phoneVisited) && (
+            <BackStepsScope value={stepsCount && !data.fullCalendarOpen}>
+              <WorkspacePhoneRecap {...screens.phoneRecap} />
+            </BackStepsScope>
+          )}
+          {(!phoneLayout || model.phoneFocus) && (
+            <WorkspaceActualState {...screens.actualState} header={header} form={form} />
+          )}
+          {notes && (
+            <GardenNotes
+              key={garden.id}
+              garden={data.notesGarden}
+              opening={notes}
+              display={{ phoneLayout }}
+              onClose={commands.closeNotes}
+              events={{ onChooseGardens: commands.chooseGardens }}
+            />
+          )}
+          <WorkspaceDrafts
+            {...screens.drafts}
+            header={header}
+            draftEditor={screens.draftEditor}
+            correctionEditor={screens.correctionEditor}
             form={form}
           />
-        )}
-        {shown.draftVisible && !data.correction && draft && model.draftActionsOpen && (
-          <DraftActionsSheet {...screens.draftActions} draft={draft} />
-        )}
-        {shown.draftPlanVisible && action && draft ? (
-          <WorkspaceDraftPlan
-            {...screens.draftPlanVisible}
-            action={action}
-            draft={draft}
-            form={form}
-            notices={header.notices}
-          />
-        ) : (
-          action && !shown.inlineDialogSurface && form
-        )}
-        {discard && <DiscardSheet onDiscard={commands.discard} onStay={commands.stay} />}
-      </div>
+          {(data.fullCalendarOpen || data.fullCalendarVisited) && (
+            <WorkspaceFullCalendar
+              {...screens.fullCalendar}
+              fullCalendarSelection={screens.fullCalendarSelection}
+              form={form}
+            />
+          )}
+          {shown.draftVisible && !data.correction && draft && model.draftActionsOpen && (
+            <DraftActionsSheet {...screens.draftActions} draft={draft} />
+          )}
+          {shown.draftPlanVisible && action && draft ? (
+            <WorkspaceDraftPlan
+              {...screens.draftPlanVisible}
+              action={action}
+              draft={draft}
+              form={form}
+              notices={header.notices}
+            />
+          ) : (
+            action && !shown.inlineDialogSurface && form
+          )}
+          {discard && <DiscardSheet onDiscard={commands.discard} onStay={commands.stay} />}
+        </div>
+      </TodaysWork>
     </CalendarOpenerScope>
   );
 }

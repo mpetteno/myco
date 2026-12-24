@@ -189,6 +189,7 @@ export const italianGuide = {
       details: [
         'In Stato attuale, apri il Calendario e scegli una data nel campo o nel mese. Seleziona una voce per esaminare la versione pianificata o registrata. Il calendario di una proda include anche i lavori per tutto l’orto.',
         'Scegli Apri il calendario completo o Menu → Calendario. In Attività puoi filtrare per orto, proda, stato o attività. Usa Tutte le date, consulta il mese o scegli un giorno. L’elenco parte dalle date più recenti. In stagione di raccolta indica quali colture controllare per verificare la maturità.',
+        'Sul computer, Menu → Lavori di oggi elenca le attività dell’orto in ritardo e quelle in programma per oggi. Scegline una per aprirla sul calendario completo.',
         'Nella scheda Attività, usa Pianifica attività per partire dalla data selezionata. Se non hai una bozza aperta, scegline una. Puoi rivedere il lavoro proposto o aggiungere un’attività.',
         'In Indicazioni stagionali, passa dalla vista mensile a quella annuale e filtra per coltura, varietà o attività. In questo orto limita l’elenco alle colture dell’orto. Se la tua regione non è coperta, scegli un calendario di riferimento disponibile.',
         'Chi possiede l’orto può attivare la sincronizzazione da Attività e aggiungere il link di sola lettura a Google Calendar o Apple Calendar. Sul telefono, la sincronizzazione è nel menu Strumenti. Puoi sostituire il link o disattivare la sincronizzazione.',

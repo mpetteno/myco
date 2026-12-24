@@ -186,7 +186,11 @@ lets you enter an activity with its own scope, title, notes and checklist
 alongside the proposed layout work.
 On phones, **Filters** and **Tools** group the full calendar's controls,
 and the garden's [Activities tab](actual-state.md#phone-workspace) provides a
-shorter agenda for the current garden. Every filter sheet on a phone (the
+shorter agenda for the current garden. On a computer, **Menu** → **Today's work**
+is that shorter agenda: inside a garden it lists the garden's overdue work and the
+work planned for today, and an activity chosen there opens over the full calendar,
+after the steps the menu's **Calendar** takes (the open draft saved, a dialog
+closed, a correction ended). Looking at the list moves nothing. Every filter sheet on a phone (the
 full calendar's, Actual state's agenda's, the notes') works one way: it opens
 on the filters in use, its changes wait until **Apply filters**, **Clear filters** empties
 the sheet alone, and closing it keeps the filters as they were.

@@ -1,10 +1,11 @@
 /*
  * The full calendar of the workspace: opened and closed by the app, with the entry selected in it.
  * An entry is read when it is chosen, and the answer is dropped once another is chosen, the
- * calendar has closed or the workspace has gone.
+ * calendar has closed or the workspace has gone. An entry chosen on another page, in today's work,
+ * is read once the calendar is open.
  */
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 
 import type { CalendarEntry } from '@/domain/calendar/calendarEntries';
 import type { SavedGarden } from '@/domain/gardens/gardenDocument';
@@ -36,6 +37,8 @@ export function useFullCalendar(
   const fullCalendarOpen = props.fullCalendar.active;
   const fullCalendarOpenRef = useLatest(fullCalendarOpen);
   const latestEntryRead = useRef(0);
+  // The entry to select once the calendar is open: the one chosen on another page.
+  const entryToOpen = useRef<CalendarEntry>(undefined);
 
   if (useChanged([fullCalendarOpen]) && !fullCalendarOpen) {
     send({ type: 'fullCalendarClosed' });
@@ -51,6 +54,7 @@ export function useFullCalendar(
   );
 
   function openFullCalendar() {
+    entryToOpen.current = undefined;
     setFullCalendarVisited(true);
     navigation.navigate('calendar');
   }
@@ -83,6 +87,21 @@ export function useFullCalendar(
     if (selection) setFullCalendarSelection(selection);
   }
 
+  function openFullCalendarAt(entry: CalendarEntry) {
+    if (fullCalendarOpen) {
+      void openFullCalendarEntry(entry);
+      return;
+    }
+    openFullCalendar();
+    entryToOpen.current = entry;
+  }
+
+  const openAwaitedEntry = useEffectEvent(() => {
+    const entry = entryToOpen.current;
+    entryToOpen.current = undefined;
+    if (entry) void openFullCalendarEntry(entry);
+  });
+
   async function readWorkToRecord(entry: CalendarEntry) {
     const selection = await readSelection(entry);
     // Help, a menu, a plan or another view opened while it was read stays as it is.
@@ -96,6 +115,7 @@ export function useFullCalendar(
   useEffect(() => {
     // An entry still being read must not be selected in a calendar that has been closed.
     if (!fullCalendarOpen) latestEntryRead.current++;
+    else openAwaitedEntry();
   }, [fullCalendarOpen]);
 
   return {
@@ -108,6 +128,7 @@ export function useFullCalendar(
     closeFullCalendar,
     leaveFullCalendar,
     openFullCalendarEntry,
+    openFullCalendarAt,
     readWorkToRecord,
   };
 }
