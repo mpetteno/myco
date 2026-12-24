@@ -116,6 +116,9 @@ the new dev project before production is made.
 - The two Edge Functions on a hosted project: that they answer without a
   session, as `supabase/config.jsonc` says, and that a browser's permission
   request is answered once every two hours.
+- The import of a garden's file: that a hosted project takes one as large as the
+  real garden's, photos included, and how long it needs. Import it on dev before
+  production, and delete that copy afterwards.
 - The release smoke checks by hand, on a computer and on a phone.
 - The first monthly pull request of Dependabot.
 
