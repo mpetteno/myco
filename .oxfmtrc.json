@@ -17,6 +17,7 @@
     "/index.html",
     "*.md",
     "moonPhases.json",
-    "plan-corpus.*.json"
+    "plan-corpus.*.json",
+    "garden-file-*.json"
   ]
 }
