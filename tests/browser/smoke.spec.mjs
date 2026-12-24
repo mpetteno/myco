@@ -200,6 +200,44 @@ test('the actual state shows recorded work without a reload', async ({ page, acc
   await expect(gardenDrawing(page)).toHaveAccessibleName(/^Recorded garden, .* 1 bed\./, { timeout: 5000 });
 });
 
+test('the question mark lists the keyboard shortcuts, and closing the list gives the drawing its focus back', async ({
+  page,
+  account,
+}) => {
+  await signIn(page, account);
+  await createGarden(page);
+  await newDraft(page);
+  await addBed(page);
+  await gardenDrawing(page).focus();
+  await page.keyboard.press('?');
+  const list = page.getByRole('dialog', { name: 'Keyboard shortcuts' });
+  await expect(list.getByText('Move the selected bed by 5 cm')).toBeVisible();
+  await expect(list.getByText('Shift + arrow keys')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(list).toBeHidden();
+  await expect(gardenDrawing(page)).toBeFocused();
+  await page.getByRole('button', { name: 'Menu' }).click();
+  await page.getByRole('button', { name: 'Keyboard shortcuts' }).click();
+  await expect(list).toBeVisible();
+});
+
+test("today's work, from the menu, opens work scheduled for today over the calendar", async ({ page, account }) => {
+  await signIn(page, account);
+  await createGarden(page);
+  await newDraft(page);
+  await addBed(page);
+  await openPlanner(page);
+  await scheduleLayoutToday(page);
+  await page.getByRole('button', { name: 'Menu' }).click();
+  await page.getByRole('button', { name: 'Today’s work' }).click();
+  const work = page.getByRole('dialog', { name: 'Today’s work' });
+  await expect(work.getByRole('heading', { name: 'Today', exact: true })).toBeVisible();
+  await work.getByRole('button', { name: /^Layout work/ }).click();
+  await expect(work).toBeHidden();
+  await expect(page.getByRole('button', { name: 'Back to activities calendar' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Record done' })).toBeVisible();
+});
+
 test('a day typed in two steps in a date field is applied once it is whole', async ({ page, account }) => {
   await signIn(page, account);
   await createGarden(page);

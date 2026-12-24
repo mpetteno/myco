@@ -62,7 +62,7 @@ function ShortcutsSheet({ onClose }: { onClose: () => void }) {
               {rows.map(({ label, keys }) => (
                 <div key={label} className="col-span-2 grid grid-cols-subgrid items-baseline">
                   <dt>{label}</dt>
-                  <dd>
+                  <dd className="text-right">
                     <kbd className="rounded border border-stone-300 bg-stone-50 px-1.5 py-0.5 font-sans text-xs whitespace-nowrap dark:border-stone-700 dark:bg-stone-800">
                       {keys}
                     </kbd>
