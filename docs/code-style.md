@@ -268,7 +268,10 @@ not add them. [lint: `file-layout/blank-lines`, which fixes it]
     inside; `EditorSidebar` has one `header` slot, for a `SidebarSubtitle`
     or for controls (a subtitle takes its look from where the slot stands, a
     panel's header or a page's row of tools, not from the window's width); `MonthGrid` has `MonthSteps` or `RecordSteps`,
-    `MonthDays` and the legend inside. An option nobody uses is deleted,
+    `MonthDays` and the legend inside; `GardenToolbar` has the garden's tools
+    inside (`GardenEditorTools`). A part that shows one of two sets of
+    controls is two parts, and the screen draws the one it needs
+    (`SelectedBedTools`, `AddBedTools`). An option nobody uses is deleted,
     not passed along.
   - The rule reads types by their text, through aliases, `@/` and relative
     imports, parts joined with `&` and alternatives written with `|` (a name
@@ -596,7 +599,11 @@ A few places in the large screens do not keep all of these rules;
     `ScreenShownScope`) states it where the context is made. A frame may also share the
     values it is given with the parts placed inside it, through a context
     that only those parts read (`MonthGrid`, `monthGridContext.ts`): the
-    screen then says each value once.
+    screen then says each value once. A screen may likewise place around a
+    drawing what may be changed on it, once, where the default means
+    "nothing": `GardenCanvas` takes the garden and the selection, and is
+    read-only unless `GardenEditingContext` around it says what moves, what
+    opens and who hears of it.
 11. **No store library without a measured need.** A store comes only where a
     profile shows readers rendering too often after the rules above. It is
     then scoped to that screen and reached through context.

@@ -8,12 +8,13 @@ import { GardenBedEditor } from './GardenBedEditor';
 import { GardenEditorCanvas } from './GardenEditorCanvas';
 import { GardenEditorHeader } from './GardenEditorHeader';
 import { GardenEditorSidebars } from './GardenEditorSidebars';
+import { GardenEditorTools } from './GardenEditorTools';
 import { GardenMoreSheet } from './GardenMoreSheet';
 import { GardenToolbar } from './GardenToolbar';
 
 export function GardenEditor(input: GardenEditorInput) {
   const editor = useGardenEditor(input);
-  const { persistence, view, send, viewActions, flags, shownSelection, draft, correction, sidebars } = editor;
+  const { persistence, view, send, correction, sidebars } = editor;
   const { status } = persistence;
   const feedback =
     status.state === 'error' ? (
@@ -40,25 +41,12 @@ export function GardenEditor(input: GardenEditorInput) {
         header={<GardenEditorHeader editor={editor} />}
         toolbar={
           <GardenToolbar
-            workflow={{ primary: correction?.primaryAction, secondary: correction?.secondaryAction }}
-            hasSelection={!!shownSelection}
-            onOpen={viewActions.togglePanel}
-            open={{
-              history: view.historyOpen,
-              summary: flags.summaryOpen,
-              advice: flags.adviceOpen,
-              settings: flags.settingsOpen,
-            }}
-            tools={{
-              advice: !!draft?.advice,
-              showMore: flags.showMore,
-              onHistory: draft?.draftHistory ? viewActions.toggleHistory : undefined,
-              onGardenSettings: editor.onGardenSettings,
-              onEditSelection:
-                editor.phoneLayout && shownSelection ? () => viewActions.editBed(shownSelection.id) : undefined,
-            }}
+            primary={correction?.primaryAction}
+            secondary={correction?.secondaryAction}
             disabled={editor.host.busy || editor.settingsPending}
-          />
+          >
+            <GardenEditorTools editor={editor} />
+          </GardenToolbar>
         }
       >
         <div className="relative flex min-h-0 w-full flex-1 flex-col lg:flex-row">
@@ -74,14 +62,9 @@ export function GardenEditor(input: GardenEditorInput) {
             onClose={() => send({ type: 'panelClosed' })}
             selected={editor.selectedBed}
             clipboard={editor.clipboard}
-            garden={{ correctionBedId: editor.correctionBedId, locked: editor.locked }}
-            actions={{
-              onReloadVersion: correction?.onReloadVersion,
-              onEditBed: viewActions.editBed,
-              onDelete: () => {
-                if (view.selectedId) viewActions.removeBed(view.selectedId);
-              },
-            }}
+            bedScope={editor.correctionBedId}
+            locked={editor.locked}
+            actions={editor.moreActions}
           />
         }
       </EditorScreen>

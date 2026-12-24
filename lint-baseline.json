@@ -1,4 +1,4 @@
 {
-  "react-budgets(max-props)": 5,
-  "react-budgets(no-object-literal-props)": 48
+  "react-budgets(max-props)": 2,
+  "react-budgets(no-object-literal-props)": 29
 }

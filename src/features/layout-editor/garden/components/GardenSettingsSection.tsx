@@ -10,19 +10,20 @@ import type {
 
 import { GardenDimensionsForm } from './GardenDimensionsForm';
 import { GardenNameForm } from './GardenNameForm';
-import type { TypedGardenName } from './GardenNameForm';
 
 type Props = {
   section: Exclude<SettingsSection, 'menu' | 'share'>;
   settings: GardenSettingsOptions | undefined;
   size: SettingsSize | undefined;
-  name: TypedGardenName;
+  /** The name typed in the rename form, and how it changes. */
+  name: string;
+  onName: (name: string) => void;
   saving: SettingsSave;
   onMenu: () => void;
   onClose: () => void;
 };
 
-export function GardenSettingsSection({ section, settings, size, name, saving, onMenu, onClose }: Props) {
+export function GardenSettingsSection({ section, settings, size, name, onName, saving, onMenu, onClose }: Props) {
   const { pending, hold, closeIfOpen } = saving;
   const garden = settings?.garden;
   return (
@@ -33,9 +34,10 @@ export function GardenSettingsSection({ section, settings, size, name, saving, o
       {section === 'name' && garden && (
         <GardenNameForm
           name={name}
+          onName={onName}
           saved={garden.name}
           pending={pending}
-          onSave={() => saving.saveName(garden, name.value)}
+          onSave={() => saving.saveName(garden, name)}
         />
       )}
       {section === 'location' && garden && (

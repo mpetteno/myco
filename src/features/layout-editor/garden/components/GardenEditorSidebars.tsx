@@ -17,7 +17,7 @@ type Props = { editor: GardenEditorModel };
 /** The side panels beside the garden canvas: summary, advice, settings, new bed, composters and history. */
 export function GardenEditorSidebars({ editor }: Props) {
   const { t } = useI18n();
-  const { layout, view, send, flags, draft, garden, correctionBedId, selectedComposter, advicePlanning } = editor;
+  const { layout, view, send, flags, draft, correctionBedId, selectedComposter, advicePlanning } = editor;
   const close = () => send({ type: 'panelClosed' });
   // Someone who may not edit composters reads one in a panel, on a phone too.
   const ComposterPanel = flags.canEditComposters ? EditorSidebar : SidebarPanel;
@@ -26,8 +26,8 @@ export function GardenEditorSidebars({ editor }: Props) {
       {flags.summaryOpen && <GardenSummaryPanel garden={layout} bed={editor.summaryBed} onClose={close} />}
       {flags.adviceOpen && advicePlanning && (
         <GardenAdvice
-          garden={{ ...layout, location: garden.location }}
-          requester={{ gardenId: garden.id, recordsRevision: draft?.recordsRevision ?? '' }}
+          garden={editor.adviceGarden}
+          requester={editor.adviceRequester}
           selectedBedId={view.selectedId}
           selection={view.adviceSelection}
           draft={advicePlanning}

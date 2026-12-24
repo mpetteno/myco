@@ -6,11 +6,10 @@ import { useFormLeave } from '@/shared/navigation/workspaceNavigationContext';
 import { Button } from '@/shared/ui/Button';
 import { TextField } from '@/shared/ui/TextField';
 
-/** The name typed in the rename form, and how it changes. */
-export type TypedGardenName = { readonly value: string; readonly onChange: (name: string) => void };
-
 type Props = {
-  name: TypedGardenName;
+  /** The name typed, and how it changes. */
+  name: string;
+  onName: (name: string) => void;
   /** The garden's name now. */
   saved: string;
   pending: boolean;
@@ -18,13 +17,13 @@ type Props = {
   onSave: () => Promise<boolean>;
 };
 
-export function GardenNameForm({ name, saved, pending, onSave }: Props) {
+export function GardenNameForm({ name, onName, saved, pending, onSave }: Props) {
   const { t } = useI18n();
   const form = useFormLeave({
-    dirty: name.value !== saved,
+    dirty: name !== saved,
     pending,
     submit,
-    discard: () => name.onChange(saved),
+    discard: () => onName(saved),
   });
 
   function submit(event?: FormEvent<HTMLFormElement>): Promise<boolean> {
@@ -39,9 +38,9 @@ export function GardenNameForm({ name, saved, pending, onSave }: Props) {
         label={t('workspace.identityName')}
         required
         maxLength={MAX_NAME_LENGTH}
-        value={name.value}
+        value={name}
         disabled={pending}
-        onChange={(event) => name.onChange(event.target.value)}
+        onChange={(event) => onName(event.target.value)}
       />
       <div data-phone-form-actions>
         <Button busy={pending} busyLabel={t('common.saving')}>

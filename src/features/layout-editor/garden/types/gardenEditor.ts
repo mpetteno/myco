@@ -2,14 +2,16 @@
 
 import type { RefObject } from 'react';
 
-import type { SavedGarden } from '@/domain/gardens/gardenDocument';
+import type { GardenDocument, SavedGarden } from '@/domain/gardens/gardenDocument';
 import type { Bed } from '@/domain/layout/bed';
 import type { Composter } from '@/domain/layout/composter';
 import type { CropColorMap } from '@/domain/layout/cropColors';
-import type { AdviceDraft } from '@/features/advice/types/gardenAdvice';
+import type { AdviceDraft, AdviceRequester } from '@/features/advice/types/gardenAdvice';
 import type { CameraHandle } from '@/features/canvas/utils/cameraHandle';
 import type { AreaClipboard } from '@/features/layout-editor/area/hooks/useAreaClipboard';
 import type { BedPageHandle } from '@/features/layout-editor/bed/types/bedPage';
+import type { GardenPanelActions } from '@/features/layout-editor/garden/components/GardenActions';
+import type { GardenEditing } from '@/features/layout-editor/garden/hooks/GardenEditingContext';
 import type { BedClipboard } from '@/features/layout-editor/garden/hooks/useBedClipboard';
 import type { SettingsSave } from '@/features/layout-editor/garden/hooks/useSettingsSave';
 import type {
@@ -100,6 +102,15 @@ export type GardenEditorModel = GardenEditorInput & {
   /** The advice planning the draft's bed and garden panels show, built once. */
   readonly advicePlanning: AdviceDraft | undefined;
   readonly flags: GardenEditorFlags;
+  /** Whether the selected bed shows its resize handles. */
+  readonly resizing: boolean;
+  /** What the garden drawing may change, and what it reports. */
+  readonly drawing: GardenEditing;
+  /** What the More sheet does. */
+  readonly moreActions: GardenPanelActions;
+  /** The garden the advice reads, with its place, and who asks for it. */
+  readonly adviceGarden: GardenDocument;
+  readonly adviceRequester: AdviceRequester;
   readonly onGardenSettings: (() => void) | undefined;
   readonly viewActions: GardenViewActions;
   /** The element around the side panels, whose changed forms are asked about before a panel goes. */

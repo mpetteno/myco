@@ -19,6 +19,7 @@ import { useBedClipboard } from '@/features/layout-editor/garden/hooks/useBedCli
 import type { GardenEditorInput, GardenEditorModel } from '@/features/layout-editor/garden/types/gardenEditor';
 import type { DraftEditorHost } from '@/features/layout-editor/garden/types/gardenEditorHost';
 import type { GardenPersistence } from '@/features/layout-editor/garden/types/gardenLayout';
+import { editorDrawing } from '@/features/layout-editor/garden/utils/editorDrawing';
 import { editorSelection } from '@/features/layout-editor/garden/utils/editorSelection';
 import { gardenViewReducer, startGardenView } from '@/features/layout-editor/garden/utils/gardenView';
 import { gardenViewActions } from '@/features/layout-editor/garden/utils/gardenViewActions';
@@ -141,6 +142,7 @@ export function useGardenEditor(input: GardenEditorInput): GardenEditorModel {
   }, [active, showsBed, onEditorContextChange]);
 
   const savedGarden = (): SavedGarden => ({ ...persistence.lastSavedGarden(), location: garden.location });
+  const resizing = !!view.resizingId && view.resizingId === view.selectedId;
   return {
     ...input,
     ...selection,
@@ -168,6 +170,17 @@ export function useGardenEditor(input: GardenEditorInput): GardenEditorModel {
       draft?.settings || (correction && !correctionBedId) ? () => viewActions.togglePanel('settings') : undefined,
     viewActions,
     sidebars,
+    resizing,
+    drawing: editorDrawing({ layout, send, viewActions, flags, correctionBedId, locked: persistence.locked, resizing }),
+    moreActions: {
+      onReloadVersion: correction?.onReloadVersion,
+      onEditBed: viewActions.editBed,
+      onDelete: () => {
+        if (view.selectedId) viewActions.removeBed(view.selectedId);
+      },
+    },
+    adviceGarden: { ...layout, location: garden.location },
+    adviceRequester: { gardenId: garden.id, recordsRevision: draft?.recordsRevision ?? '' },
   };
 }
 
