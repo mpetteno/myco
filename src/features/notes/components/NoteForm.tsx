@@ -49,7 +49,7 @@ export function NoteForm({ garden, note, initialTarget, pending, dirty, events }
     <PhotoField
       path={note?.photoPath}
       value={photo.value}
-      onBlocked={photo.setBlocked}
+      onBlocked={photo.reportBlocked}
       disabled={pending}
       cameraFallback={phoneLayout}
       onChange={edit.photo}

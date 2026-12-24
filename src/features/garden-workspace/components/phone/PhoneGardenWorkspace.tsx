@@ -87,7 +87,7 @@ export function PhoneGardenWorkspace({ display, place, status, work, actions }: 
   }
 
   function noteSaved() {
-    navigation.setNoteSaved(true);
+    navigation.showNoteSaved();
     navigation.closeNotes();
   }
 

@@ -6,7 +6,6 @@
  */
 
 import { useRef, useState } from 'react';
-import type { Dispatch, SetStateAction } from 'react';
 
 import { dataError } from '@/shared/errors/dataError';
 
@@ -16,7 +15,8 @@ import { preparePhoto } from './preparePhoto';
 export type PhotoDraft = {
   value: File | null | undefined;
   blocked: boolean;
-  setBlocked: Dispatch<SetStateAction<boolean>>;
+  /** The field says whether it holds a photo that cannot be saved as it is. */
+  reportBlocked: (blocked: boolean) => void;
   dirty: boolean;
   change: (next?: File | null) => void;
   /** Prepares the chosen photo once and uploads it as `id`, or the id it gave it; resolves to what `upload` returns. */
@@ -45,5 +45,12 @@ export function usePhotoDraft(): PhotoDraft {
     return upload(id ?? prepared.current.id, prepared.current.file);
   }
 
-  return { value, blocked, setBlocked, dirty: value !== undefined, change, resolve };
+  return {
+    value,
+    blocked,
+    reportBlocked: (next) => setBlocked(next),
+    dirty: value !== undefined,
+    change,
+    resolve,
+  };
 }

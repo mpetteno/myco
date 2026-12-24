@@ -73,6 +73,6 @@ export function useDraftListView(drafts: readonly DraftListItem[], closableIds: 
     viewDrafts,
     showActive: () => setShowClosed(false),
     chooseAuthor,
-    choose: setChoice,
+    choose: (id) => setChoice(id),
   };
 }

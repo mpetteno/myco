@@ -2,14 +2,14 @@
 
 import { useState } from 'react';
 
-/** The fields of the form, their setters, and a way to empty both password fields. */
+/** The fields of the form, what is typed into each, and a way to empty both password fields. */
 export type Credentials = {
   email: string;
   password: string;
   confirmation: string;
-  setEmail: (value: string) => void;
-  setPassword: (value: string) => void;
-  setConfirmation: (value: string) => void;
+  typeEmail: (value: string) => void;
+  typePassword: (value: string) => void;
+  typeConfirmation: (value: string) => void;
   clearPasswords: () => void;
 };
 
@@ -23,5 +23,13 @@ export function useCredentials(): Credentials {
     setConfirmation('');
   }
 
-  return { email, password, confirmation, setEmail, setPassword, setConfirmation, clearPasswords };
+  return {
+    email,
+    password,
+    confirmation,
+    typeEmail: (value) => setEmail(value),
+    typePassword: (value) => setPassword(value),
+    typeConfirmation: (value) => setConfirmation(value),
+    clearPasswords,
+  };
 }

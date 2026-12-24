@@ -64,7 +64,7 @@ export function useAreaCanvasPlan(
   const selectedRow: PatternRowArea | undefined = rows[rowIndex],
     measurements = selectedRow ? rowAreaGapGuides(selectedRow, preview, shown.areas) : [];
   return {
-    previewArea: setDraggedArea,
+    previewArea: (dragged) => setDraggedArea(dragged),
     shown,
     resized,
     preview,

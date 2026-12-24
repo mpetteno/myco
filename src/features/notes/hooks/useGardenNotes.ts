@@ -213,7 +213,7 @@ export function useGardenNotes({
     listRead: { pending: reads.running > 0, failed: reads.failed, retry: () => void readAgain() },
     // Discard drops the form's changes and shows the list.
     formEvents: {
-      onPending: setPending,
+      onPending: (saving) => setPending(saving),
       onDirty: () => setDirty(true),
       onSaved: noteSaved,
       onCancel: goBack,

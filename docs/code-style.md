@@ -245,9 +245,7 @@ not add them. [lint: `file-layout/blank-lines`, which fixes it]
   does not hand out its setters, also not through a variable or a private
   hook it returns, and no type carries one: a member or a parameter, of a
   function or a function's type, is never typed `Dispatch<SetStateAction<…>>`
-  (with `React.` or without) or `(value: SetStateAction<…>) => void`. The
-  hooks and the one type that still do are on two lists in
-  `setters.test.mjs` that may only get shorter. [lint:
+  (with `React.` or without) or `(value: SetStateAction<…>) => void`. [lint:
   `react-budgets/max-props`, `react-budgets/max-use-state`;
   `setters.test.mjs`]
   - Every value counts, however it is passed: a prop typed as an object

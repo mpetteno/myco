@@ -60,6 +60,6 @@ export function useAmendmentAmount(grams: number | undefined): AmendmentAmount {
     edit,
     changeUnit,
     refuse: () => setInvalid(true),
-    markAdded: setAdded,
+    markAdded: (value) => setAdded(value),
   };
 }

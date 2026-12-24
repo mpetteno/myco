@@ -28,7 +28,8 @@ export type PhoneNavigation = {
   /** The notes tab has been opened once, so its list stays mounted. */
   readonly notesVisited: boolean;
   readonly noteSaved: boolean;
-  readonly setNoteSaved: (saved: boolean) => void;
+  /** Says that a note was saved, until the person moves on. */
+  readonly showNoteSaved: () => void;
   readonly refs: {
     readonly heading: RefObject<HTMLHeadingElement | null>;
     readonly detailHeading: RefObject<HTMLHeadingElement | null>;
@@ -129,7 +130,7 @@ export function usePhoneNavigation({ active, visible }: PhoneDisplay, recordPend
     noteView,
     notesVisited,
     noteSaved,
-    setNoteSaved,
+    showNoteSaved: () => setNoteSaved(true),
     refs: { heading, detailHeading, recapScroll, agendaScroll, detailScroll },
     chooseTab,
     openDetail,

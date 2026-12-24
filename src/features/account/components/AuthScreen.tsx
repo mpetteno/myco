@@ -93,7 +93,7 @@ export function AuthScreen({ signUp }: { signUp: boolean }) {
           disabled={pending}
           aria-describedby="auth-error"
           value={email}
-          onChange={(event) => credentials.setEmail(event.target.value)}
+          onChange={(event) => credentials.typeEmail(event.target.value)}
         />
         {signingUp ? (
           <NewPasswordFields
@@ -102,8 +102,8 @@ export function AuthScreen({ signUp }: { signUp: boolean }) {
             password={password}
             confirmation={confirmation}
             disabled={pending}
-            onPassword={credentials.setPassword}
-            onConfirmation={credentials.setConfirmation}
+            onPassword={credentials.typePassword}
+            onConfirmation={credentials.typeConfirmation}
           />
         ) : (
           <TextField
@@ -115,7 +115,7 @@ export function AuthScreen({ signUp }: { signUp: boolean }) {
             autoComplete="current-password"
             aria-describedby="auth-error"
             value={password}
-            onChange={(event) => credentials.setPassword(event.target.value)}
+            onChange={(event) => credentials.typePassword(event.target.value)}
           />
         )}
         <ErrorText id="auth-error" role="alert">
