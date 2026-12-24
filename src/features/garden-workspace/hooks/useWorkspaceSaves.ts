@@ -101,6 +101,8 @@ export function useWorkspaceSaves(
         }))
         .sort((a, b) => a.cropKey.localeCompare(b.cropKey)),
     };
+    // Outcomes are recorded from today's garden, which stays on screen: the record may be of an earlier day.
+    const { date } = shownState;
     const dayMark = dayRead.mark();
     const sent = await sendChange({
       key: JSON.stringify(['plant outcome', layout.id, layout.version, bedId, title, selection]),
@@ -108,8 +110,7 @@ export function useWorkspaceSaves(
         const record = await recordPlantOutcome(layout, { bedId, outcome: selection, title }, requestId);
         if (!isAlive()) return;
         const stillOnTheDay = !dayRead.movedSince(dayMark);
-        if (stillOnTheDay)
-          workspace.send({ type: 'outcomeRecorded', shownState: { kind: 'recorded', date: record.date, record } });
+        if (stillOnTheDay) workspace.send({ type: 'outcomeRecorded', shownState: { kind: 'recorded', date, record } });
         recordSaved({ ...record, deleted: false, bedName: record.scene.beds.find((bed) => bed.id === bedId)?.name });
         void refresh(stillOnTheDay ? 'todaysGarden' : 'keepDay');
       },

@@ -55,12 +55,12 @@ export const recordPlantOutcome: typeof Real.recordPlantOutcome = async (layout,
     area.occupiedPlantPositions = points
       .filter((point) => !selected.has(point.positionId))
       .map((point) => point.positionId);
-  const date = new Date().toLocaleDateString('sv-SE');
   const record = addRecord({
     id,
     title,
     scene,
-    date,
+    // Its own day, or the day of the layout it follows when that is later.
+    date: outcome.occurredOn > layout.date ? outcome.occurredOn : layout.date,
     bedId,
     notes: outcome.notes ?? '',
     gardenId: layout.gardenId,
@@ -69,7 +69,7 @@ export const recordPlantOutcome: typeof Real.recordPlantOutcome = async (layout,
     order: (data.records?.length ?? 0) + 1,
     version: 1,
     sourceVersion: 1,
-    recordedAt: date,
+    recordedAt: new Date().toLocaleDateString('sv-SE'),
     actorId: null,
     plantOutcome: { areaId: outcome.areaId, kind: outcome.kind, occurredOn: outcome.occurredOn, groups },
   });

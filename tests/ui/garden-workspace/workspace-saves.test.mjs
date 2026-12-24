@@ -145,6 +145,31 @@ test('a plant outcome whose answer was lost, sent again, is one record', async (
   assert.equal(f().records[1].plantOutcome.kind, 'dead');
 });
 
+test('after an outcome of an earlier day the page stays on today, ready for the next one', async () => {
+  const area = patternArea('single', { lengthCm: 100, occupiedPlantPositions: ['0:0:0', '0:0:1'] });
+  const recorded = { ...garden, beds: [{ ...garden.beds[0], areaPlan: patternPlan(area) }] };
+  await open({ records: [record('plants', addDays(day(), -9), recorded)] });
+  await click('Select fixture bed');
+  await click('Inspect bed');
+  for (const { position, days } of [
+    { position: '0:0:0', days: -5 },
+    { position: '0:0:1', days: -3 },
+  ]) {
+    await act(async () => canvasProps().selection.onSelect(area.id));
+    await click('Select plants');
+    await act(async () => canvasProps().plantSelection.onToggle(position));
+    await click('Mark dead');
+    await change(field('Date of harvest or loss'), addDays(day(), days));
+    // The day shown does not wait for the read that follows the last save, which fails.
+    if (position === '0:0:1') f().failing('loadTimeline');
+    await submit();
+    assert.equal(f().records.at(-1).date, addDays(day(), days));
+    assert.match(document.body.textContent, /Current state · /);
+  }
+  assert.equal(f().records.length, 3);
+  assert.deepEqual(f().records.at(-1).scene.beds[0].areaPlan.areas[0].occupiedPlantPositions, []);
+});
+
 test('a workspace error shown before a language switch shows in the new language', async () => {
   const composter = { id: crypto.randomUUID(), name: 'Bin', shape: 'cube', sideCm: 50, xCm: 450, yCm: 450 };
   await open({ records: [record('current', day(), { ...garden, composters: [composter] })] });

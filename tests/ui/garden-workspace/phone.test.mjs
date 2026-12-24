@@ -684,7 +684,7 @@ test('phone bed map records mixed-crop picking, dated comments, and death, with 
       [475, 325],
     );
     assert.equal(picked.plantOutcome.occurredOn, addDays(day(), -1));
-    assert.equal(picked.date, day());
+    assert.equal(picked.date, addDays(day(), -1));
     assert.equal(picked.notes, 'Picked before the rain.');
     assert.deepEqual(picked.scene.beds[0].areaPlan.areas[0].occupiedPlantPositions, ['0:0:0', '0:0:1', '1:1:0']);
     assert.equal(plantSelectionPanel(), undefined);

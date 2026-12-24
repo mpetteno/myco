@@ -382,7 +382,7 @@ test('recorded outcomes remove occupied positions once and retain harvest weight
 
 test('outcome batches save backdated picking and mixed yields without rewriting earlier layouts', async () => {
   await db.as(owner);
-  const { today, yesterday, tomorrow } = await row(`select to_char(now() at time zone 'UTC','YYYY-MM-DD') as today,
+  const { yesterday, tomorrow } = await row(`select
     to_char((now() at time zone 'UTC')-interval '1 day','YYYY-MM-DD') as yesterday,
     to_char((now() at time zone 'UTC')+interval '1 day','YYYY-MM-DD') as tomorrow`);
   const area = patternArea('alternating', { occupiedPlantPositions: ['0:0:0', '1:1:0'] });
@@ -421,7 +421,7 @@ test('outcome batches save backdated picking and mixed yields without rewriting 
   const request = crypto.randomUUID();
   const picked = await record(initial, groups, 'picked', yesterday, request);
   assert.equal(picked.plant_outcome.occurredOn, yesterday);
-  assert.equal(picked.record_date.toISOString().slice(0, 10), today);
+  assert.equal(picked.record_date.toISOString().slice(0, 10), yesterday);
   assert.equal(picked.notes, 'Before rain');
   assert.deepEqual(picked.scene, document);
   assert.equal((await record(initial, groups, 'picked', yesterday, request)).id, picked.id);
@@ -442,6 +442,38 @@ test('outcome batches save backdated picking and mixed yields without rewriting 
     picked.id,
   ]);
   assert.ok(compact.groups.every((group) => !('positions' in group) && !('cropKey' in group)));
+});
+
+test('an outcome is recorded on its day, or on the day of the latest record when that is later', async () => {
+  await db.as(owner);
+  const area = patternArea('alternating', { occupiedPlantPositions: ['0:0:0', '1:1:0'] });
+  const id = await createGarden('Outcomes of the past');
+  const planted = await recordScene(id, '2026-04-12', {
+    ...gardenDocument,
+    beds: [{ ...bed, areaPlan: patternPlan(area) }],
+  });
+  const lose = (layout, date, cropKey, position) =>
+    row("select * from public.record_garden_plant_outcome($1,$2,$3,$4,$5,'UTC',$6,$7,$8,'dead','Loss','')", [
+      id,
+      layout.id,
+      layout.version,
+      crypto.randomUUID(),
+      date,
+      bed.id,
+      area.id,
+      JSON.stringify([{ cropKey, positions: [position], weightGrams: null }]),
+    ]);
+  const dates = (record) => [record.record_date.toISOString().slice(0, 10), record.plant_outcome.occurredOn];
+
+  const first = await lose(planted, '2026-07-20', 'crop-a', '0:0:0');
+  assert.deepEqual(dates(first), ['2026-07-20', '2026-07-20']);
+  // Told late: it follows the record already there, so the plants it frees stay free.
+  const toldLate = await lose(first, '2026-06-01', 'crop-b', '1:1:0');
+  assert.deepEqual(dates(toldLate), ['2026-07-20', '2026-06-01']);
+  assert.deepEqual(toldLate.scene.beds[0].areaPlan.areas[0].occupiedPlantPositions, []);
+  // Later work of the past still finds the garden as those outcomes left it.
+  const next = await recordScene(id, '2026-09-05', toldLate.scene);
+  assert.equal(next.record_date.toISOString().slice(0, 10), '2026-09-05');
 });
 
 test('a draft whose seedbed link points to a bed, area or crop it no longer has is refused', async () => {

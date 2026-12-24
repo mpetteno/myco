@@ -171,7 +171,7 @@ folder names the place from `src`: `@/domain/layout/garden`. Lint refuses
 | Crop ideas | `useBedSuggestions` loads reference data and recorded history. `suggest` evaluates the current draft and advice date in the browser. The ranked shortlist, reasons and advice date are temporary. Applying a suggestion uses the normal draft save path. |
 | Scheduling review | `review_garden_draft` compares the saved draft revision with recorded state. The browser builds proposals and timing guidance from that review. Saved unscheduled dates, instructions and planner rows are stored with the draft (`garden_draft_activities`, written by `save_garden_draft_activities` with the version it read). Scheduling persists the reviewed activities and frozen arrangement. Unplanning returns work to the stored rows. |
 | Scheduled and recorded work | Planned activities and their frozen snapshots live in `garden_activities`. Completion and direct recording create records through transactional RPCs. `garden_records` stores dated scenes, including bed-scoped records. A scene is the whole garden document a record holds. Inspection uses the effective scene at the selected date. |
-| Plant outcomes | `garden_records.plant_outcome` holds the occurrence date and crop-grouped positions, counts and optional weights. Removal snapshots apply at the current layout date. Activity lists use the occurrence date. Statistics combine active outcome records, completed transplants and seedbed events. |
+| Plant outcomes | `garden_records.plant_outcome` holds the occurrence date and crop-grouped positions, counts and optional weights. The record is dated the occurrence date, or the latest record's date when that is later, and builds on the latest layout. Activity lists use the occurrence date. Statistics combine active outcome records, completed transplants and seedbed events. |
 | Seedbed | Draft demand is derived from linked areas plus manual sowing. Actual balances follow dated sowing, transplant, loss and discard events. Completion of a transplant records both the garden change and seedbed deductions. |
 | Calendar views and sync | Activities reads saved activities and records. Harvest hints are calculated from snapshots and catalogue windows. `garden_calendar_subscriptions` stores the owner’s filters and the feed id. The Edge Function generates the feed when requested. |
 | Catalogue and locale | The server stores canonical entries, language-specific translations and photo attachments. Saved plans contain canonical snapshots with stable IDs and measurements. Interface locale is user Auth metadata, exposed to the app as `AppUser.language`; theme is per device. |
@@ -740,7 +740,8 @@ this is the work, in the order it would be done:
 - Completing scheduled work uses its frozen change and applicable recorded scene.
   Keep the frozen scope stable through later draft edits. Corrections target one
   record and retain a recovery copy. Plant outcomes validate against the current
-  layout revision and retain the occurrence date separately from the snapshot date.
+  layout revision. Their record takes the occurrence date, or the date of the layout
+  it builds on when that is later; the outcome always keeps the occurrence date.
 - Use stable catalogue and geometry identifiers, including in mixed patterns and
   when a catalogue row is removed. Apply translations at display time.
   A locale change should preserve current fields, selection and Undo.
