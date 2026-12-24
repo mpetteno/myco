@@ -163,6 +163,17 @@ test('garden Notes stays in the top bar when reviewing the calendar or working i
   assert.equal(f().noteQueries.at(-1).target, undefined);
 });
 
+test('the notes closed give the focus back to the button that opened them', async () => {
+  await open();
+  const topBarNotes = () =>
+    visible('header[data-page-header] button').find((item) => item.textContent.trim() === 'Notes');
+  topBarNotes().focus();
+  await click('Notes');
+  assert.notEqual(document.activeElement, topBarNotes(), 'the notes took the focus');
+  await click('Back to garden');
+  assert.equal(document.activeElement, topBarNotes());
+});
+
 test('Notes preselects the map selection and the selected recorded seedbed crop', async () => {
   const area = patternArea('single');
   const crop = area.pattern.crop;

@@ -23,17 +23,15 @@ import type { WorkspaceRefresh } from './useWorkspaceRefresh';
 // The parts of the workspace this hook reads.
 type Parts = Pick<
   WorkspaceState,
-  | 'bedOpened'
   | 'draftListed'
   | 'drafts'
   | 'draftEditor'
   | 'records'
   | 'garden'
-  | 'openDraftGone'
   | 'phoneBedEdit'
   | 'bedForNextDraft'
   | 'requestedPlan'
-  | 'savedDraft'
+  | 'now'
   | 'send'
 > &
   Pick<WorkspaceSteps, 'adoptDraft' | 'saveDraftThen'>;
@@ -94,7 +92,7 @@ export function useDraftChoice(workspace: Parts, { refresh }: WorkspaceRefresh):
   ) {
     saveDraftThen(async (inFront) => {
       const current = draftEditor.current?.lastSavedGarden();
-      const selected = workspace.savedDraft();
+      const selected = workspace.now().openDraft?.saved;
       if (!current || !selected) return;
       // The plan is a page of the drafts; the others are dialogs, which would open over what is in front.
       if (kind !== 'plan' && !inFront()) return;
@@ -118,12 +116,12 @@ export function useDraftChoice(workspace: Parts, { refresh }: WorkspaceRefresh):
   function chooseDraft(id: string) {
     if (!id) return;
     if (drafts.some((value) => value.id === id && value.closedAt)) return;
-    const selected = workspace.savedDraft();
+    const selected = workspace.now().openDraft?.saved;
     if (id === selected?.id) {
       const bedId = bedForNextDraft();
       if (bedId) {
         const document = draftEditor.current?.lastSavedGarden() ?? selected.document;
-        if (document.beds.some((bed) => bed.id === bedId)) workspace.bedOpened(bedId);
+        if (document.beds.some((bed) => bed.id === bedId)) send({ type: 'bedOpened', id: bedId });
         else if (phoneBedEdit?.id === bedId) return missingBed('draft.missingBed', phoneBedEdit.name);
       }
       send({ type: 'draftChosen' });
@@ -154,11 +152,11 @@ export function useDraftChoice(workspace: Parts, { refresh }: WorkspaceRefresh):
 
   function changeDraftClosed(target: DraftListItem, closed: boolean) {
     saveDraftThen(async () => {
-      const selected = workspace.savedDraft();
+      const selected = workspace.now().openDraft?.saved;
       const current = closed && selected?.id === target.id ? selected : target;
       const updated = await setDraftClosed(current, closed);
-      if (closed && workspace.savedDraft()?.id === updated.id) {
-        workspace.openDraftGone();
+      if (closed && workspace.now().openDraft?.saved?.id === updated.id) {
+        send({ type: 'openDraftGone' });
       }
       workspace.draftListed(updated);
       void refresh('keepDay');
@@ -196,7 +194,7 @@ export function useDraftChoice(workspace: Parts, { refresh }: WorkspaceRefresh):
         kind: 'copy',
         surface: duplicate ? undefined : 'draftList',
         garden: { ...garden, ...documentOf(document) },
-        title: duplicate ? (workspace.savedDraft()?.title ?? garden.name) : garden.name,
+        title: duplicate ? (workspace.now().openDraft?.saved?.title ?? garden.name) : garden.name,
         date: selection?.date ?? localDay(),
       };
       send({ type: 'copyStarted', action, inDraftList: !duplicate });

@@ -1,13 +1,16 @@
 /*
- * Where the garden workspace stands, and the events that move it. utils/workspaceModel.ts
+ * Where the garden workspace stands (the page, what Actual state shows, the open draft, the
+ * correction, the notes, the dialogs), and the events that move it. utils/workspaceModel.ts
  * holds the reducer, the starting model and what shows; the types live here so that
  * workspaceTypes.ts can name them without importing the reducer.
  */
 
 import type { Activity } from '@/domain/activities/activities';
+import type { GardenDraft } from '@/domain/activities/drafts';
 import type { SavedGarden } from '@/domain/gardens/gardenDocument';
+import type { NoteTarget } from '@/domain/notes/notes';
 import type { ChangeAction } from '@/features/actual-state/types/gardenChange';
-import type { BedFocus, ShownState } from '@/features/actual-state/utils/shownState';
+import type { BedFocus, GardenCorrection, ShownState } from '@/features/actual-state/utils/shownState';
 import type { Message } from '@/shared/i18n/i18n';
 import type { GardenPlace, WorkspacePage, GardenWorkspaceView } from '@/shared/navigation/address';
 
@@ -37,6 +40,17 @@ export type StartingView = Pick<GardenPlace, 'page' | 'view' | 'draftId'>;
 /** A plan asked for from the full calendar, waiting for a draft to be chosen. */
 export type RequestedPlan = { date: string; title?: string };
 
+/** The open draft as the editor opened it (a rename shows its new title), and as it was last saved. */
+export type OpenDraft = { readonly opened: GardenDraft; readonly saved: GardenDraft };
+
+/** Where the notes open: on a place's notes or on the form of a new one, and what Back says. */
+export type NotesLocation = {
+  target?: NoteTarget;
+  defaultTarget?: NoteTarget;
+  startInForm?: boolean;
+  backLabel?: string;
+};
+
 export type WorkspaceModel = {
   readonly page: WorkspacePage;
   readonly gardenView: GardenWorkspaceView;
@@ -61,6 +75,18 @@ export type WorkspaceModel = {
   readonly draftActionsOpen: boolean;
   /** Asks whether to give up a correction; `run` goes on once it is. */
   readonly discard: { readonly run: () => void } | undefined;
+  /** The draft open in the editor. */
+  readonly openDraft: OpenDraft | undefined;
+  /** The bed the editor of the open draft opens on: a new value each time, so the same bed opens again. */
+  readonly bedToOpen: { readonly id: string } | undefined;
+  /** Counts the drafts opened: the editor starts again on each. */
+  readonly editorRevision: number;
+  /** The recorded layout being corrected, under a key of its own, so its editor starts afresh. */
+  readonly correction: GardenCorrection | undefined;
+  /** The correction differs from its record: leaving it asks first. */
+  readonly correctionDirty: boolean;
+  /** The notes panel is open, on this place. */
+  readonly notes: NotesLocation | undefined;
 };
 
 type WithShownState = { readonly shownState: ShownState };
@@ -110,6 +136,22 @@ export type WorkspacePayloads = {
   draftActionsClosed: object;
   discardAsked: { run: () => void };
   discardAnswered: object;
+  /** `draft` opens in a new editor, on the bed `bedId` when the draft has it. */
+  draftOpened: { draft: GardenDraft; bedId?: string };
+  /** The open draft was saved as `draft`; a save of another draft changes nothing. */
+  openDraftSaved: { draft: GardenDraft };
+  /** The open draft was closed or removed: the editor closes. */
+  openDraftGone: object;
+  /** The editor opens the bed `id` of the open draft, or the garden with none. */
+  bedOpened: { id?: string };
+  /** A correction starts, or its record was read again, with nothing changed yet. */
+  correctionOpened: { correction: GardenCorrection };
+  /** The correction ended: it was saved or given up. */
+  correctionCleared: object;
+  /** The correction's editor saved `garden`: it has changes when that differs from the record. */
+  correctionSaved: { garden: SavedGarden };
+  notesOpened: { location: NotesLocation };
+  notesClosed: object;
 };
 
 /** A move of the workspace, named for what happened. */
@@ -122,12 +164,8 @@ export type WorkspaceAround = {
   readonly phoneLayout: boolean;
   /** No other screen covers the workspace. */
   readonly active: boolean;
-  readonly notes: boolean;
   readonly fullCalendarOpen: boolean;
   readonly busy: boolean;
-  /** The id of the draft open in the editor. */
-  readonly draftId: string | undefined;
-  readonly correcting: boolean;
 };
 
 export type WorkspaceShown = {

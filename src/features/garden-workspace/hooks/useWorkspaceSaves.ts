@@ -36,9 +36,8 @@ type Parts = Pick<
   | 'shownState'
   | 'isAlive'
   | 'garden'
-  | 'openDraftSaved'
   | 'phoneFocus'
-  | 'savedDraft'
+  | 'now'
   | 'send'
   | 'sendChange'
   | 'activitiesSaved'
@@ -150,7 +149,7 @@ export function useWorkspaceSaves(
   };
 
   const draftSave: GardenEditorHost['save'] = async (current, document) => {
-    const selected = workspace.savedDraft();
+    const selected = workspace.now().openDraft?.saved;
     if (!selected) throw dataError('draft.none');
     const snapshot = documentOf(document);
     const saved = await drafts.run({
@@ -160,14 +159,18 @@ export function useWorkspaceSaves(
     if (saved.status === 'busy') throw dataError('workspace.busy');
     if (saved.status === 'failed') throw saved.failure;
     const value = saved.result;
-    workspace.openDraftSaved(value);
+    workspace.send({ type: 'openDraftSaved', draft: value });
     workspace.draftListed(value);
     return { ...current, ...value.document, version: value.version };
   };
 
   function draftSaved(current: SavedGarden) {
-    const selected = workspace.savedDraft();
-    if (selected) workspace.openDraftSaved({ ...selected, document: documentOf(current), version: current.version });
+    const selected = workspace.now().openDraft?.saved;
+    if (selected)
+      workspace.send({
+        type: 'openDraftSaved',
+        draft: { ...selected, document: documentOf(current), version: current.version },
+      });
   }
 
   return { saveSeedbedAdjustment, savePlantOutcome, saveComposters: sendComposters, draftSave, draftSaved };

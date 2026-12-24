@@ -31,8 +31,8 @@ import type {
   PhoneStatus,
   PhoneWork,
 } from '@/features/garden-workspace/types/phoneWorkspace';
-import type { WorkspaceModel, WorkspaceShown } from '@/features/garden-workspace/types/workspaceModel';
-import type { FullCalendarSelection, NotesLocation } from '@/features/garden-workspace/types/workspaceTypes';
+import type { NotesLocation, WorkspaceModel, WorkspaceShown } from '@/features/garden-workspace/types/workspaceModel';
+import type { FullCalendarSelection } from '@/features/garden-workspace/types/workspaceTypes';
 import type { GardenSettingsOptions } from '@/features/layout-editor/garden/types/gardenSettings';
 import type { NotesGarden } from '@/features/notes/types/gardenNotes';
 import type { SaveSeedbedAdjustment } from '@/features/seedbed/types/seedbedAdjustment';

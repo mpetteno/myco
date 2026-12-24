@@ -44,10 +44,9 @@ The garden workspace, the planner, Actual state, the garden editor and the bed
 editor. Nothing here changes what a person sees or loses data; take an item when
 its screen is changed for another reason.
 
-- **The workspace's state hooks.** `useDraftList`, `useDraftSelection`,
-  `useCorrection`, `useWorkspaceRequests` and `useWorkspaceNotes` hold state
-  whose rules live in other hooks, and three counters pick the latest of
-  several answers. Fold each into the hook that owns its rules.
+- **"Newest only", three times.** Three counters of the workspace pick the
+  latest of several answers (two in `useWorkspaceRefresh.ts`, one in
+  `useDayRead.ts`), each written out. One helper would do.
 
 ## Before sign-up is opened
 

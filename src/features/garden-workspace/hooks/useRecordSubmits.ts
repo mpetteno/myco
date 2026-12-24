@@ -20,14 +20,14 @@ import type { DialogChange, SubmitInput } from './useDraftSubmits';
 // The parts of the workspace this hook reads.
 type Parts = Pick<
   WorkspaceState,
-  | 'clearCorrection'
-  | 'correctionRef'
+  | 'now'
   | 'recordRemoved'
   | 'recordSaved'
   | 'recordsNow'
   | 'fullCalendarSelectionClosed'
   | 'garden'
   | 'activityChanged'
+  | 'send'
 >;
 
 export type RecordSubmits = {
@@ -63,7 +63,7 @@ export function useRecordSubmits(workspace: Parts, { showResult, showDate }: Act
   }
 
   function correct({ current, recordDetails }: SubmitInput): WorkspaceChange {
-    const old = workspace.correctionRef.current?.record;
+    const old = workspace.now().correction?.record;
     const scene = documentOf(current);
     const composters = scene.composters ?? [];
     const shown = old && correctedWords(old, composters, { t, locale });
@@ -77,7 +77,7 @@ export function useRecordSubmits(workspace: Parts, { showResult, showDate }: Act
       send: async ([requestId]) => {
         if (!old) return;
         const recorded = await saveRecord(garden.id, old, { scene, details, wordsByApp: unchanged }, requestId);
-        workspace.clearCorrection();
+        workspace.send({ type: 'correctionCleared' });
         showResult({ kind: 'recorded', date: recorded.date, record: recorded });
         // The work on screen takes the new version at once, so it stays the latest record meanwhile.
         const listed = workspace.recordsNow().find((item) => item.id === old.id);

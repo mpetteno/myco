@@ -36,7 +36,7 @@ type Parts = Pick<
   | 'draftListOpen'
   | 'correction'
   | 'discard'
-  | 'draft'
+  | 'openDraft'
   | 'draftError'
   | 'error'
   | 'records'
@@ -84,18 +84,14 @@ export function useWorkspaceDisplay(workspace: Parts): WorkspaceDisplay {
   const display = useCatalogueText();
   const draftPlanHeading = useRef<HTMLHeadingElement>(null);
   const { place, navigate } = useAddress();
-  const { props, phoneLayout, page, draft, correction, restoreDraftId } = workspace;
-  const { activities, records, today, seedbedEvents, workLoaded, workError, shownState, notes, fullCalendarOpen } =
-    workspace;
+  const { props, phoneLayout, page, restoreDraftId } = workspace;
+  const { activities, records, today, seedbedEvents, workLoaded, workError, shownState, fullCalendarOpen } = workspace;
   const { actualGarden, actualRecord } = workspace;
   const around = {
     phoneLayout,
     active: props.active !== false,
-    notes: !!notes,
     fullCalendarOpen,
     busy: workspace.busy,
-    draftId: draft?.id,
-    correcting: !!correction,
   };
   const screen = shown(workspace, around);
   const address = addressParts(workspace, around);

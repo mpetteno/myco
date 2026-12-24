@@ -23,6 +23,7 @@ import { useCorrectionFlow } from './useCorrectionFlow';
 import type { CorrectionFlow } from './useCorrectionFlow';
 import { useDraftChoice } from './useDraftChoice';
 import type { DraftChoice } from './useDraftChoice';
+import { useDraftList } from './useDraftList';
 import { useDraftSubmits } from './useDraftSubmits';
 import { useEditorReturn } from './useEditorReturn';
 import { useFullCalendar } from './useFullCalendar';
@@ -30,11 +31,9 @@ import { useRecordSubmits } from './useRecordSubmits';
 import { useWorkspaceData } from './useWorkspaceData';
 import { useWorkspaceDisplay } from './useWorkspaceDisplay';
 import type { WorkspaceDisplay } from './useWorkspaceDisplay';
-import { useCorrection, useDraftList, useDraftSelection } from './useWorkspaceDrafts';
 import { useWorkspaceModel } from './useWorkspaceModel';
 import { useWorkspaceMoves } from './useWorkspaceMoves';
 import type { WorkspaceMoves } from './useWorkspaceMoves';
-import { useWorkspaceNotes } from './useWorkspaceNotes';
 import { useWorkspaceRefresh } from './useWorkspaceRefresh';
 import type { WorkspaceRefresh } from './useWorkspaceRefresh';
 import { useWorkspaceHistory, useWorkspaceRequests } from './useWorkspaceRequests';
@@ -76,13 +75,10 @@ export function useWorkspaceController(props: WorkspaceProps): WorkspaceView {
   const requests = useWorkspaceRequests();
   const state: WorkspaceState = {
     props,
-    ...useWorkspaceNotes(),
     ...navigation,
     ...data,
     today,
     ...useDraftList(props.garden.id, navigation.initialView?.draftId),
-    ...useDraftSelection(),
-    ...useCorrection(),
     ...requests,
     ...useFullCalendar(props, {
       phoneLayout,
@@ -109,7 +105,7 @@ export function useWorkspaceController(props: WorkspaceProps): WorkspaceView {
 
   // The open draft saved, and no correction left half done: what the garden stores is what is on screen.
   async function saveOpenDraft() {
-    if (workspace.correctionRef.current && workspace.correctionUnsaved()) throw dataError('workspace.discardHelp');
+    if (workspace.now().correction && workspace.correctionUnsaved()) throw dataError('workspace.discardHelp');
     await workspace.flushDraft();
   }
   const settings: GardenSettingsOptions = {

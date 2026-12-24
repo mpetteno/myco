@@ -39,7 +39,7 @@ type Parts = Pick<
   | 'reportUnopenedDraft'
   | 'restoreDone'
   | 'restoreDraftId'
-  | 'savedDraft'
+  | 'now'
   | 'send'
   | 'showStoredWork'
 > &
@@ -80,12 +80,12 @@ export function useWorkspaceRefresh(
   // load, Try again, a refresh, or the store on a focus. A failed read is no answer, and a draft
   // the person opens meanwhile wins; the list says why the remembered one did not open.
   async function restoreDraft(summaries: readonly DraftListItem[], draftId: string) {
-    const restored = workspace.savedDraft()
+    const restored = workspace.now().openDraft?.saved
       ? undefined
       : await rememberedDraft(summaries, { draftId, gardenId: garden.id });
     if (!isAlive()) return;
-    if (!workspace.savedDraft() && typeof restored === 'object') workspace.adoptDraft(restored);
-    else if (!workspace.savedDraft() && typeof restored === 'string') workspace.reportUnopenedDraft(restored);
+    if (!workspace.now().openDraft?.saved && typeof restored === 'object') workspace.adoptDraft(restored);
+    else if (!workspace.now().openDraft?.saved && typeof restored === 'string') workspace.reportUnopenedDraft(restored);
     // Only the first answer restores: a later one must not open it over the person's choice.
     workspace.restoreDone();
   }
