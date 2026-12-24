@@ -1,3 +1,4 @@
+import { wholeSeedbed } from '@/domain/notes/notes';
 import { useActualStateCommands, useActualStateShown } from '@/features/actual-state/hooks/actualStateContext';
 import type { ActualStateControls } from '@/features/actual-state/types/actualStatePage';
 import { PhoneNoteActions } from '@/features/notes/components/PhoneNoteActions';
@@ -26,7 +27,7 @@ export function SeedbedStage({ controls }: Props) {
     : undefined;
   const noteActions = screen.phoneLayout && !calendar.reviewing && onNotes && (
     <PhoneNoteActions
-      target={{ kind: 'seedbed' }}
+      target={wholeSeedbed}
       onOpen={(target, mode, origin) => onNotes(target, mode === 'create' ? 'new' : undefined, origin)}
     />
   );

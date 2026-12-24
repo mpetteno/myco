@@ -1,4 +1,5 @@
 import type { SavedGarden } from '@/domain/gardens/gardenDocument';
+import { bedNoteTarget } from '@/domain/notes/notes';
 import type { NoteTarget } from '@/domain/notes/notes';
 import type { PhoneWork } from '@/features/garden-workspace/types/phoneWorkspace';
 import { GardenSummary } from '@/features/layout-editor/garden/components/GardenSummary';
@@ -22,7 +23,7 @@ export function PhoneBedDetail({ bed, garden, renderPlantStatistics, onNotes, on
   const { t } = useI18n();
   return (
     <>
-      <PhoneNoteActions target={{ kind: 'bed', id: bed.id, label: bed.name }} onOpen={onNotes} />
+      <PhoneNoteActions target={bedNoteTarget(bed)} onOpen={onNotes} />
       <GardenSummary
         garden={{ ...garden, name: bed.name, dimensions: bed, beds: [bed] }}
         scope="bed"

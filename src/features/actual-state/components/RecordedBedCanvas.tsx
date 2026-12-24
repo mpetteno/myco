@@ -5,18 +5,14 @@ import type { Bed } from '@/domain/layout/bed';
 import { CanvasNavigation } from '@/features/canvas/components/CanvasNavigation';
 import type { CameraControls } from '@/features/canvas/hooks/useCameraControls';
 import { AreaPlanCanvas } from '@/features/layout-editor/area/components/AreaPlanCanvas';
-import type { AreaFocus } from '@/features/layout-editor/area/components/AreaPlanCanvas';
+import type { AreaCanvasSelection, AreaFocus } from '@/features/layout-editor/area/components/AreaPlanCanvas';
 import type { PlantCanvasSelection } from '@/features/layout-editor/planting/utils/plantSelection';
 
 type Props = {
   bed: Bed;
   plan: AreaPlan;
-  selection: {
-    readonly selectedId: string | null;
-    /** Arrow keys move between areas, as in the workspace inspector. */
-    readonly keyboard: boolean;
-    readonly onSelect: (id: string | null, options?: { openDetails?: boolean }) => void;
-  };
+  /** The selected area, as the drawing takes it; with `keyboard`, arrow keys move between areas. */
+  selection: AreaCanvasSelection;
   camera: CameraControls;
   plantSelection?: PlantCanvasSelection;
   /** Controls below the camera buttons; nothing is drawn for them when absent. */
