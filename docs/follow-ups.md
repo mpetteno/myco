@@ -49,7 +49,7 @@ its screen is changed for another reason.
   whose rules live in other hooks, and three counters pick the latest of
   several answers. Fold each into the hook that owns its rules.
 - **The two counted lint rules:** 6 components with more than eight props and
-  62 objects built as props (`lint-baseline.json`). When both are zero, both
+  54 objects built as props (`lint-baseline.json`). When both are zero, both
   rules become errors and that file goes.
 
 ## Before sign-up is opened

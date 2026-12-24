@@ -238,6 +238,15 @@ test('work validation enforces lengths and unique checklist identities while emp
   assert.ok(model.validateActivity(activity({ workRecap: 'x'.repeat(4001), workItems: [] })));
 });
 
+test('the work written for an activity is its recap and list, each empty where none is written', () => {
+  const item = { id: 'item', text: 'Water', done: false };
+  assert.deepEqual(model.writtenWork({}), { workRecap: '', workItems: [] });
+  assert.deepEqual(model.writtenWork({ title: 'Sow', workRecap: 'Recap', workItems: [item] }), {
+    workRecap: 'Recap',
+    workItems: [item],
+  });
+});
+
 test('completed activity work and unchecked progress survive history correction and removal', () => {
   const done = activity({
     status: 'completed',

@@ -1,3 +1,4 @@
+import { writtenWork } from '@/domain/activities/activityWork';
 import type { DraftActivity } from '@/domain/activities/draftActivities';
 import { rowProposal } from '@/domain/activities/draftActivities';
 import { greenManureCutWork } from '@/domain/activities/greenManurePlan';
@@ -45,7 +46,7 @@ export function DraftRowDetails({ row }: { row: DraftActivity }) {
           <SeedbedLinesPreview type={seedbed} lines={row.seedbedLines ?? []} />
         ) : (
           <ActivityWorkFields
-            work={{ workRecap: row.workRecap ?? '', workItems: row.workItems ?? [] }}
+            work={writtenWork(row)}
             busy={busy}
             recapId={`activity-recap-${row.id}`}
             onChange={(work) => changeRow(row.id, work)}

@@ -25,13 +25,18 @@ type AreaPositions = {
   readonly unavailable: ReadonlySet<string>;
 };
 
-/** An area's positions as one transplant card sees them, and the counts its summary shows. */
-export type CardPositions = {
+/** The positions of an area that a transplant cannot take, by what holds them. */
+export type TakenPositions = {
   readonly planted: readonly string[];
   /** Reserved by scheduled transplants, without the one being edited. */
   readonly scheduled: readonly string[];
   /** Taken by the card's draft days other than the active one. */
   readonly assigned: readonly string[];
+};
+
+/** An area's positions as one transplant card sees them, and the counts its summary shows. */
+export type CardPositions = {
+  readonly taken: TakenPositions;
   /** Free for the day being edited. */
   readonly available: readonly string[];
   readonly counts: { readonly scheduled: number; readonly planted: number; readonly remaining: number };
@@ -104,9 +109,7 @@ export function transplantCardPositions(
   const allReserved = positionReservations(review, scope).positions;
   const occupied = new Set([...planted, ...allReserved, ...drafts.flatMap((draft) => draft.positions)]);
   return {
-    planted,
-    scheduled: reserved.positions,
-    assigned,
+    taken: { planted, scheduled: reserved.positions, assigned },
     available,
     counts: {
       scheduled: allReserved.filter((position) => targetSet.has(position)).length,

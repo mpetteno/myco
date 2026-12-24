@@ -252,7 +252,10 @@ not add them. [lint: `file-layout/blank-lines`, which fixes it]
     written in place counts as its members, a rest element as what lies
     behind it, and a props type from another file is read there. A prop is
     not an object built in the JSX (`handlers={{ … }}`): each value is a prop
-    of its own. [lint: `react-budgets/no-object-literal-props`]
+    of its own. Values that belong together are one value of a named type,
+    built once where its members come from: by a function of the domain
+    (`writtenWork`), or by the part's own hook (`useTransplantCard`).
+    [lint: `react-budgets/no-object-literal-props`]
   - A kit control that passes a browser element's own attributes through
     (`ComponentProps<'button'>`) is measured by the props it adds. A part
     that passes on only some names them

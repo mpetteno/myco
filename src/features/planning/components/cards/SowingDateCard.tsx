@@ -7,6 +7,7 @@ import { MonthDays } from '@/features/calendar/components/MonthDays';
 import { MonthGrid } from '@/features/calendar/components/MonthGrid';
 import { MonthSteps } from '@/features/calendar/components/MonthSteps';
 import { ActivityWindow } from '@/features/planning/components/timing/ActivityWindow';
+import type { SowingDate, SowingDateActions } from '@/features/planning/types/sowingDates';
 import { adviceLegend, dayAdvice, toneLabels } from '@/features/planning/utils/dayAdvice';
 import { statusLabels } from '@/features/planning/utils/statusLabels';
 import { useChanged } from '@/shared/hooks/useChanged';
@@ -14,21 +15,6 @@ import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { Hint } from '@/shared/ui/Hint';
 import { entriesByDate, formatDay, monthOf } from '@/shared/units/days';
-
-export type SowingDate = {
-  id: string;
-  date: string;
-  count: number;
-  actual?: number;
-  status: 'draft' | 'scheduled' | 'completed' | 'cancelled';
-};
-
-/** What the sowing calendar can change: which sowing is chosen, its date, and a new sowing. */
-export type SowingDateActions = {
-  onSelect: (id: string) => void;
-  onDate: (id: string, date: string) => void;
-  onAdd: (date: string) => void;
-};
 
 type Props = {
   today: string;
