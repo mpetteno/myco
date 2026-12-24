@@ -8,6 +8,7 @@ import { catalogueFileName } from '@/domain/catalogue/catalogueTransfer';
 import type { CatalogueExport } from '@/domain/catalogue/catalogueTransfer';
 import { exportCatalogue } from '@/features/catalogue/transfer/api/catalogueTransferRepository';
 import type { DataError } from '@/shared/errors/dataError';
+import { downloadJson } from '@/shared/files/downloadFile';
 import { useSave } from '@/shared/hooks/useSave';
 import { utcDay } from '@/shared/units/days';
 
@@ -30,11 +31,7 @@ export function useCatalogueExport(): CatalogueExportState {
     if (outcome.status !== 'saved') return undefined;
     const data = outcome.result;
     const file = catalogueFileName(data.exportedAt, utcDay(new Date()));
-    const link = document.createElement('a');
-    link.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
-    link.download = file;
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(link.href), 0);
+    downloadJson(file, JSON.stringify(data, null, 2));
     return file;
   }
   return { download, pending: exporting.pending, failure: exporting.failure, clear: exporting.clear };

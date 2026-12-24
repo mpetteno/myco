@@ -18,6 +18,7 @@ import { italianEditorMessages } from './messages/editorMessages';
 import { italianErrorMessages } from './messages/errorMessages';
 import { italianFiltersMessages } from './messages/filtersMessages';
 import { italianGardensMessages } from './messages/gardensMessages';
+import { italianGardenTransferMessages } from './messages/gardenTransferMessages';
 import { italianGreenManureMessages } from './messages/greenManureMessages';
 import { italianGuideMessages } from './messages/guideMessages';
 import { italianHarvestMessages } from './messages/harvestMessages';
@@ -58,6 +59,7 @@ export const it: Record<TranslationKey, string> = {
   ...italianErrorMessages,
   ...italianFiltersMessages,
   ...italianGardensMessages,
+  ...italianGardenTransferMessages,
   ...italianGreenManureMessages,
   ...italianGuideMessages,
   ...italianHarvestMessages,

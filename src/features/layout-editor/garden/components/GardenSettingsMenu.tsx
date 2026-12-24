@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react';
+
 import type { SavedGarden } from '@/domain/gardens/gardenDocument';
 import type { SettingsSection } from '@/features/layout-editor/garden/types/gardenSettings';
 import { useI18n } from '@/shared/i18n/I18nProvider';
@@ -11,9 +13,11 @@ type Props = {
   owner: boolean;
   onSection: (section: SettingsSection) => void;
   onRename: (garden: SavedGarden) => void;
+  /** The export of the garden, which its owner and its editors may make. */
+  exportAction: ReactNode;
 };
 
-export function GardenSettingsMenu({ canResize, garden, owner, onSection, onRename }: Props) {
+export function GardenSettingsMenu({ canResize, garden, owner, onSection, onRename, exportAction }: Props) {
   const { t } = useI18n();
   return (
     <div className="space-y-3">
@@ -37,6 +41,7 @@ export function GardenSettingsMenu({ canResize, garden, owner, onSection, onRena
           <Button variant="secondary" onClick={() => onSection('share')}>
             {t('editor.shareGarden')}
           </Button>
+          {exportAction}
           {owner ? (
             <Button variant="danger" onClick={() => onSection('delete')}>
               {t('editor.deleteGarden')}

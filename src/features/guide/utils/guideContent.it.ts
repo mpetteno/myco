@@ -24,8 +24,11 @@ export const italianGuide = {
         'In Stato attuale, seleziona il nome dell’orto per aprirne un altro o crearne uno nuovo. Usa Aggiorna gli orti per trovare gli orti appena condivisi con te e Ricarica questo orto per vedere le modifiche degli altri in quello aperto.',
         'Il proprietario apre Impostazioni dell’orto per rinominare l’orto, aggiornarne la posizione o condividerlo. Modifica le dimensioni in Dimensioni orto dalla bozza. Tutte le prode devono rimanere entro il nuovo perimetro.',
         'Il proprietario può scegliere Elimina orto nelle impostazioni. L’eliminazione è definitiva, vale per tutti quelli con cui l’orto è condiviso e comprende bozze, lavori, note e foto.',
+        'Per trasferire un orto o tenerne una copia, scegli Impostazioni dell’orto → Esporta orto. Viene scaricato un solo file con bozze, lavori, semenzaio, note e foto. Nell’elenco degli orti, Importa un orto crea da quel file un nuovo orto di tua proprietà. Gli orti già presenti non cambiano mai.',
+        'Il file non comprende le persone con cui l’orto è condiviso né il link del calendario. Se l’importazione elenca colture assenti da questo catalogo, l’orto si apre comunque, ma senza consigli né note di cura per quelle voci.',
       ],
-      keywords: 'nuovo orto terreno rinomina misure posizione regione città elimina cancellare garden',
+      keywords:
+        'nuovo orto terreno rinomina misure posizione regione città elimina cancellare esporta importa file copia trasferire garden',
     },
     phone: {
       title: 'Orientarsi nell’app sul telefono',
@@ -44,7 +47,7 @@ export const italianGuide = {
         'Il proprietario può concedere l’accesso in modifica tramite email. Myco salva automaticamente le modifiche valide e segnala eventuali conflitti se un’altra persona ha salvato una versione più recente.',
       details: [
         'Apri Impostazioni dell’orto → Condividi orto e inserisci l’indirizzo email confermato di un utente Myco già registrato. L’accesso è immediato. Il destinatario può aprire o aggiornare l’elenco degli orti per trovarlo.',
-        'I collaboratori possono modificare le bozze dell’orto e registrarne i lavori. Il proprietario rinomina l’orto, ne cambia la posizione, gestisce l’elenco dei collaboratori e può revocarne l’accesso. Per caricare le modifiche più recenti degli altri, apri l’elenco degli orti e scegli Ricarica questo orto.',
+        'I collaboratori possono modificare le bozze dell’orto, registrarne i lavori ed esportarlo. Il proprietario rinomina l’orto, ne cambia la posizione, gestisce l’elenco dei collaboratori e può revocarne l’accesso. Per caricare le modifiche più recenti degli altri, apri l’elenco degli orti e scegli Ricarica questo orto.',
         'Per smettere di modificare un orto condiviso con te, scegli Impostazioni dell’orto → Lascia orto. L’orto esce dal tuo elenco; le bozze che hai creato restano nell’orto e il proprietario può condividerlo di nuovo con te.',
         'Se il salvataggio fallisce, scegli Riprova a salvare. Se Myco segnala una versione più recente, ricaricala e controllala prima di continuare. Se l’accesso è stato revocato, scarta le modifiche locali e ricarica l’elenco degli orti.',
         'Completa o scarta i campi incompleti se richiesto. Myco attende la fine dei salvataggi prima di cambiare orto o disconnetterti.',

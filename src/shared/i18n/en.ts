@@ -20,6 +20,7 @@ import { editorMessages } from './messages/editorMessages';
 import { errorMessages } from './messages/errorMessages';
 import { filtersMessages } from './messages/filtersMessages';
 import { gardensMessages } from './messages/gardensMessages';
+import { gardenTransferMessages } from './messages/gardenTransferMessages';
 import { greenManureMessages } from './messages/greenManureMessages';
 import { guideMessages } from './messages/guideMessages';
 import { harvestMessages } from './messages/harvestMessages';
@@ -60,6 +61,7 @@ export const en = {
   ...errorMessages,
   ...filtersMessages,
   ...gardensMessages,
+  ...gardenTransferMessages,
   ...greenManureMessages,
   ...guideMessages,
   ...harvestMessages,

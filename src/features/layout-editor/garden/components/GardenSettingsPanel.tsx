@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 
 import { GardenSharingPanel } from '@/features/gardens/components/GardenSharingPanel';
+import { GardenExportAction } from '@/features/gardens/transfer/components/GardenExportAction';
 import type { SettingsSave } from '@/features/layout-editor/garden/hooks/useSettingsSave';
 import type {
   SettingsSection,
@@ -86,6 +87,19 @@ export function GardenSettingsPanel({ settings, size, saving, onClose, openedFro
             setName(current.name);
             setSection('name');
           }}
+          exportAction={
+            settings && (
+              <GardenExportAction
+                garden={settings.garden}
+                onExport={(action) =>
+                  saving.hold(async () => {
+                    await settings.onSaveOpenDraft();
+                    await action();
+                  })
+                }
+              />
+            )
+          }
         />
       )}
       {section !== 'menu' && (

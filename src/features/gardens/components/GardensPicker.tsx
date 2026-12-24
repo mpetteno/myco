@@ -1,8 +1,9 @@
 import { useEffect, useEffectEvent, useState } from 'react';
 import type { ReactNode } from 'react';
 
-import type { GardenDocument, GardenListItem } from '@/domain/gardens/gardenDocument';
+import type { GardenDocument, GardenListItem, SavedGarden } from '@/domain/gardens/gardenDocument';
 import { useCoveredRegions } from '@/features/gardens/hooks/useCoveredRegions';
+import { GardenImportAction } from '@/features/gardens/transfer/components/GardenImportAction';
 import type { NewGarden } from '@/features/gardens/types/newGarden';
 import { useSignedInUser } from '@/shared/account/SessionProvider';
 import { errorText, toDataError } from '@/shared/errors/dataError';
@@ -20,6 +21,16 @@ import { formatSize } from '@/shared/units/length';
 
 import { GardenCreateForm } from './GardenCreateForm';
 
+/** The ways to open a garden from the list. Each closes the list once the garden is open. */
+export type GardenWays = {
+  /** Opens a garden, or loads the open one again. */
+  readonly onChoose: (id: string) => Promise<void>;
+  /** Creates the garden under `id`, which a retry of the same form repeats. */
+  readonly onCreate: (document: GardenDocument, id: string) => Promise<void>;
+  /** Opens the garden an import made. */
+  readonly onImported: (garden: SavedGarden) => void;
+};
+
 type GardensPickerProps = {
   gardens: readonly GardenListItem[];
   currentId?: string;
@@ -27,10 +38,7 @@ type GardensPickerProps = {
   list: 'gardens' | 'newGarden';
   /** Shows the gardens or the form, or closes the list. */
   onList: (next: 'gardens' | 'newGarden' | 'closed') => void;
-  /** Opens a garden, or loads the open one again. */
-  onChoose: (id: string) => Promise<void>;
-  /** Creates the garden under `id`, which a retry of the same form repeats. */
-  onCreate: (document: GardenDocument, id: string) => Promise<void>;
+  ways: GardenWays;
   onRefresh: () => Promise<void>;
   /** What the list shows in place of the way to the form while no region has a planting calendar: then the form never opens. */
   withoutCalendars?: ReactNode;
@@ -53,8 +61,7 @@ export function GardensPicker({
   currentId,
   list,
   onList,
-  onChoose,
-  onCreate,
+  ways: { onChoose, onCreate, onImported },
   onRefresh,
   withoutCalendars,
 }: GardensPickerProps) {
@@ -134,9 +141,12 @@ export function GardensPicker({
       {noRegion ? (
         withoutCalendars
       ) : (
-        <Button disabled={pending} onClick={() => onList('newGarden')}>
-          {t('gardens.createAnother')}
-        </Button>
+        <>
+          <Button disabled={pending} onClick={() => onList('newGarden')}>
+            {t('gardens.createAnother')}
+          </Button>
+          <GardenImportAction disabled={pending} onImported={onImported} />
+        </>
       )}
       {currentId !== undefined && (
         <Button variant="secondary" disabled={pending} onClick={() => void choosing.run(currentId)}>

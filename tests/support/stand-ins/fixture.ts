@@ -17,6 +17,7 @@ import type { MulchCatalogue } from '@/domain/catalogue/mulchCatalogue';
 import type { ProductCatalogue } from '@/domain/catalogue/productCatalogue';
 import type { ReferenceTables } from '@/domain/catalogue/referenceTables';
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
+import type { CatalogueIds } from '@/domain/gardens/gardenTransfer';
 import type { Note } from '@/domain/notes/notes';
 import type { RecordWithScene } from '@/domain/records/records';
 import type { SeedbedEvent } from '@/domain/seedbed/recordedSeedbed';
@@ -24,6 +25,7 @@ import type { FeedSubscription } from '@/features/calendar/types/calendarFeed';
 import type * as SeedMixtures from '@/features/catalogue/seed-mixtures/api/seedMixtureRepository';
 import type { ComposterReading } from '@/features/composters/types/composterReadings';
 import type * as Gardens from '@/features/gardens/api/gardenRepository';
+import type { ExportedGarden } from '@/features/gardens/transfer/api/gardenTransferRepository';
 import type * as Activities from '@/features/records/api/activityRepository';
 import type { SavedDraftActivities } from '@/features/records/api/draftRepository';
 import type { Mutable } from '@/shared/types/mutable';
@@ -78,6 +80,20 @@ export type StandInFixture = {
   gardenRename?: Gate;
   /** The regions `loadCoveredRegions` leaves out: none, so every supported region is covered. */
   uncoveredRegions?: string[];
+
+  // A garden's file (gardenTransferRepository).
+  /** What an export writes: `{}` with no photo left out unless given. */
+  gardenExport?: ExportedGarden;
+  /** Held or refused before an export answers. */
+  gardenExportWait?: Gate;
+  /** The id of every garden exported. */
+  gardenExports?: string[];
+  /** Held or refused before an import answers. */
+  gardenImportWait?: Gate;
+  /** Every import asked for: the id of the new garden, and the name in the file. */
+  gardenImports?: { id: string; name: string }[];
+  /** The entries the catalogue has, by kind; none when left out. */
+  catalogueIds?: Partial<Record<keyof CatalogueIds, readonly string[]>>;
 
   // The catalogue (catalogueRepository, referenceRepository, productRepository,
   // mulchCatalogueRepository, seedMixtureRepository, translationRepository,

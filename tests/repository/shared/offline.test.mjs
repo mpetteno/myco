@@ -130,6 +130,11 @@ const rows = {
         { expected: null, requestId: 'request-a', percent: 40, day: '2026-05-01' },
       ),
   },
+  gardenTransferRepository: {
+    exportGarden: (m) => m.exportGarden('garden-a'),
+    importGarden: (m) => m.importGarden('garden-b', { notes: [], photos: {} }),
+    loadCatalogueIds: (m) => m.loadCatalogueIds(),
+  },
   gardenRepository: {
     listGardens: (m) => m.listGardens(),
     loadGarden: (m) => m.loadGarden('garden-a'),
@@ -138,6 +143,7 @@ const rows = {
     saveGardenLocation: (m) => m.saveGardenLocation(garden, location),
     deleteGarden: (m) => m.deleteGarden(garden),
     saveGardenName: (m) => m.saveGardenName(garden, 'Plot'),
+    savedGardenFromRow: asksNothing,
   },
   sharingRepository: {
     listGardenMembers: (m) => m.listGardenMembers('garden-a'),

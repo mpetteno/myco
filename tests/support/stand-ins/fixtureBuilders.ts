@@ -21,6 +21,12 @@ const gardenKeys = [
   'gardenDelete',
   'gardenRename',
   'uncoveredRegions',
+  'gardenExport',
+  'gardenExportWait',
+  'gardenExports',
+  'gardenImportWait',
+  'gardenImports',
+  'catalogueIds',
 ] as const satisfies readonly (keyof StandInFixture)[];
 
 const catalogueKeys = [

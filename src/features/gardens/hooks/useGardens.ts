@@ -51,6 +51,8 @@ export type GardenList = {
   updateListed: (garden: SavedGarden) => void;
   choose: (id: string) => Promise<void>;
   create: (document: GardenDocument, id: string) => Promise<void>;
+  /** Opens a garden just made elsewhere, as from a file. */
+  open: (garden: SavedGarden) => void;
   remove: (garden: SavedGarden) => Promise<void>;
   /** The signed-in editor leaves a garden someone shared with them. */
   leave: (garden: SavedGarden) => Promise<void>;
@@ -203,6 +205,7 @@ export function useGardens(userId: string): GardenList {
     updateListed,
     choose,
     create,
+    open,
     remove,
     leave,
     refresh,
