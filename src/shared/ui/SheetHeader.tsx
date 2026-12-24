@@ -25,7 +25,6 @@ export function SheetHeader({ title, titleId, headingRef, back, dismissible, onC
   const phoneLayout = usePhoneLayout();
   return (
     <header
-      data-dialog-header
       data-phone-top-row={phoneLayout || undefined}
       className={`${phoneLayout ? 'phone-top-row grid-cols-[44px_minmax(0,1fr)_44px]' : 'min-h-18 grid-cols-[2.75rem_minmax(0,1fr)_2.75rem] gap-3 px-4 py-2'} grid shrink-0 items-center border-b border-stone-200 dark:border-stone-800`}
     >

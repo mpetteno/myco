@@ -27,7 +27,6 @@ export function UndoToast({ page = false }: { page?: boolean }) {
   return (
     <div className="pointer-events-none fixed inset-x-0 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-3 flex justify-center px-4">
       <div
-        data-undo-toast={shown ? '' : undefined}
         className={
           shown
             ? 'pointer-events-auto flex max-w-full items-center gap-2 rounded-lg border border-stone-300 bg-white py-1 pr-1 pl-4 text-stone-900 shadow-lg dark:border-stone-700 dark:bg-stone-900 dark:text-stone-100'

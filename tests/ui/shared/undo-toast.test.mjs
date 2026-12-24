@@ -8,16 +8,13 @@ import assert from 'node:assert/strict';
 import { after, test } from 'node:test';
 
 import { cleanupModules, loadModule } from '../../support/loader.mjs';
-import { act, createElement as h } from '../../support/ui/dom.mjs';
+import { act, createElement as h, undoToast as toast } from '../../support/ui/dom.mjs';
 import { renderInWorkspace } from '../../support/ui/navigation.mjs';
 
 const external = { external: ['react', 'react-dom', 'react/jsx-runtime'] };
 
 // The parts are loaded by the test that needs them: this file was written before them.
 const kit = () => loadModule('tests/ui/shared/undo-toast-modules.ts', 'undo-toast', external);
-
-// The message as a person sees it, or null when none shows.
-const toast = () => document.querySelector('[data-undo-toast]');
 
 // What a screen reader is told: the text of the live regions, which are in the page before it arrives.
 const announced = () => [...document.querySelectorAll('[aria-live="polite"]')].map((item) => item.textContent).join('');

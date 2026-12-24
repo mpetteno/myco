@@ -518,8 +518,8 @@ test('on a phone, typing in the Help search scrolls the sheet body back to the t
   await click('Menu');
   await click('Help');
   const search = document.getElementById('guide-search');
-  const body = search.closest('[data-phone-overlay] [data-page-scroll]');
-  const pane = document.querySelector('[data-phone-overlay] [data-page-scroll] [data-page-scroll]');
+  const body = search.closest('dialog [data-page-scroll]');
+  const pane = document.querySelector('dialog [data-page-scroll] [data-page-scroll]');
   assert.ok(body && pane && body !== pane);
   body.scrollTop = 200;
   await change(search, 'catalogue');

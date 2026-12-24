@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { after, afterEach, test } from 'node:test';
 
 import { cleanupModules, loadModule } from '../../support/loader.mjs';
-import { act, createElement as h } from '../../support/ui/dom.mjs';
+import { act, createElement as h, shownAsPage } from '../../support/ui/dom.mjs';
 import { renderInWorkspace } from '../../support/ui/navigation.mjs';
 
 const m = await loadModule('tests/ui/shared/sidebar-modules.ts', 'sidebar', {
@@ -103,7 +103,7 @@ test('a sidebar that may not be closed has its control off, on a wide screen and
   await render(null);
   await render(sidebar);
   const page = document.querySelector('dialog[open]');
-  assert.equal(page.dataset.phoneOverlay, 'full', 'a phone shows the sidebar as a page');
+  assert.ok(shownAsPage(page), 'a phone shows the sidebar as a page');
   assert.ok(page.querySelector('#panel'));
   assert.equal(page.querySelector('aside'), null, 'the page has its title: no landmark repeats it');
   assert.equal(labelled('Close', page).disabled, true, 'Back carries the words of the control');
@@ -221,7 +221,7 @@ test('a sidebar is a page on a phone, and a panel that must stay a panel says so
   showOn('phone');
   const props = { id: 'panel', title: 'Compost A', focusTarget: 'opener', onClose() {} };
   await render(h(m.EditorSidebar, props, 'text'));
-  assert.equal(document.querySelector('dialog[open]').dataset.phoneOverlay, 'full');
+  assert.ok(shownAsPage(document.querySelector('dialog[open]')));
 
   let closed = 0;
   await render(null);

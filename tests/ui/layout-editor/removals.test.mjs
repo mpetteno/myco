@@ -10,6 +10,7 @@ import { areaPlan, rows } from '../../support/fixtures/areas.mjs';
 import { chips, straw } from '../../support/fixtures/mulch.mjs';
 import { patternArea, patternPlan } from '../../support/fixtures/patterns.mjs';
 import { bed } from '../../support/fixtures/planting.mjs';
+import { undoToast } from '../../support/ui/dom.mjs';
 import {
   act,
   button,
@@ -20,8 +21,6 @@ import {
   openBed,
   type,
 } from '../../support/ui/layout-editor.mjs';
-
-const undoToast = () => document.querySelector('[data-undo-toast]');
 
 const said = () => undoToast()?.querySelector('[aria-live]').textContent;
 

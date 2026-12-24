@@ -13,6 +13,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
+import { undoToast } from '../../support/ui/dom.mjs';
 import {
   act,
   button,
@@ -357,7 +358,6 @@ test("Discard and leave on the browser's Back closes the sheet of the form it le
 });
 
 test('the Undo message of a removed bed goes when the editor is left for another screen or page', async () => {
-  const undoToast = () => document.querySelector('[data-undo-toast]');
   const removeBed = async () => {
     await act(async () => canvasProps('garden').selection.onSelect('bed-a', {}));
     await act(async () =>

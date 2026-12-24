@@ -8,7 +8,7 @@ import { test } from 'node:test';
 
 import { patternArea, patternPlan } from '../../support/fixtures/patterns.mjs';
 import { bed, snapshot } from '../../support/fixtures/planting.mjs';
-import { cropOptions, readAgain } from '../../support/ui/dom.mjs';
+import { cropOptions, readAgain, shownAsPage } from '../../support/ui/dom.mjs';
 import {
   act,
   button,
@@ -175,7 +175,7 @@ test('on a phone the crops fill the screen, and choosing one goes back to the ar
   const page = () => [...document.querySelectorAll('dialog[open]')].at(-1);
   const rows = () => [...page().querySelectorAll('ul button')].map((row) => row.textContent);
   assert.equal(page().querySelector('h2').textContent, 'Crop or cultivar');
-  assert.equal(page().dataset.phoneOverlay, 'full');
+  assert.ok(shownAsPage(page()));
   assert.deepEqual(rows(), ['CarrotApiaceae', 'PepperSolanaceae', 'TomatoSolanaceae']);
   assert.equal(page().querySelector('[aria-current="true"]').textContent, 'TomatoSolanaceae');
   await type('planting-crop-search', 'emer');

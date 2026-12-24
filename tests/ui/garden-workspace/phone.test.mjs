@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { patternArea, patternPlan } from '../../support/fixtures/patterns.mjs';
-import { queries } from '../../support/ui/dom.mjs';
+import { queries, shownAsPage } from '../../support/ui/dom.mjs';
 import { settle } from '../../support/ui/work-calendar.mjs';
 import {
   canvasProps,
@@ -348,7 +348,7 @@ test('phone notes filters apply only when confirmed and clear together', async (
     await click('Notes');
     await click('Filters');
     const select = () => document.querySelector('dialog[open] #notes-category-filter');
-    assert.equal(document.querySelector('dialog[open]').dataset.phoneOverlay, 'compact');
+    assert.equal(shownAsPage(document.querySelector('dialog[open]')), false);
     await change(select(), 'uncategorized');
     await click('Close');
     await click('Filters');
@@ -565,7 +565,7 @@ test('phone bed editing rejects a draft without that bed, then opens and reuses 
     await closeDialog();
     assert.ok(button('Add area'));
     await click('Add area');
-    assert.equal(document.querySelector('dialog[open]').dataset.phoneOverlay, 'full');
+    assert.ok(shownAsPage(document.querySelector('dialog[open]')));
     assert.ok(button('Back to bed').closest('[data-phone-top-row]'));
     assert.equal(
       visible('footer nav button').some((item) => item.textContent === 'Edit area'),
@@ -574,7 +574,7 @@ test('phone bed editing rejects a draft without that bed, then opens and reuses 
     await click('Back to bed');
     assert.ok(button('Edit area'));
     await click('Edit area');
-    assert.equal(document.querySelector('dialog[open]').dataset.phoneOverlay, 'full');
+    assert.ok(shownAsPage(document.querySelector('dialog[open]')));
     await click('Back to bed');
     await click('History');
     const historyScope = document.getElementById('bed-history-area');

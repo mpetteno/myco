@@ -206,6 +206,14 @@ export function labelled(text, within = document) {
   return control;
 }
 
+/** Whether a sheet shows as a page of its own, under a page's header, as a full one does on a phone. */
+export const shownAsPage = (dialog) => !!dialog.querySelector(':scope > div > section > [data-page-header]');
+
+/** The Undo message as a person sees it, the text with its Undo button, or null when none shows. */
+export const undoToast = () =>
+  [...document.querySelectorAll('[aria-live="polite"] ~ button')].find((item) => item.textContent === 'Undo')
+    ?.parentElement ?? null;
+
 /**
  * Whether a shown live region (`aria-live`, `status` or `alert`) says something matching `pattern`:
  * what a screen reader announces, including text shown only to it.

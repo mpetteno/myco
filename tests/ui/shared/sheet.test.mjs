@@ -10,7 +10,7 @@ import { useState } from 'react';
 
 import { cleanupModules, loadModule } from '../../support/loader.mjs';
 import { account, signedIn } from '../../support/session.mjs';
-import { act, createElement as h } from '../../support/ui/dom.mjs';
+import { act, createElement as h, shownAsPage } from '../../support/ui/dom.mjs';
 import { renderInWorkspace } from '../../support/ui/navigation.mjs';
 
 const m = await loadModule('tests/ui/shared/sheet-modules.ts', 'sheet', {
@@ -126,8 +126,7 @@ test('a sheet that fills a phone closes with a Back that carries its label, and 
 
   showOn('phone');
   await render(sheet({ full: true, backLabel: 'Back to garden' }));
-  assert.equal(dialog().dataset.phoneOverlay, 'full');
-  assert.ok(dialog().querySelector('[data-page-header]'));
+  assert.ok(shownAsPage(dialog()));
   await press(labelled('Back to garden'));
   assert.equal(closed, 1);
 
@@ -138,15 +137,14 @@ test('a sheet that fills a phone closes with a Back that carries its label, and 
 
   await render(null);
   await render(sheet({}));
-  assert.equal(dialog().dataset.phoneOverlay, 'compact');
-  assert.equal(dialog().querySelector('[data-page-header]'), null);
-  await press(labelled('Close', dialog().querySelector('[data-dialog-header]')));
+  assert.equal(shownAsPage(dialog()), false);
+  await press(labelled('Close', dialog().querySelector('header')));
   assert.equal(closed, 3);
 
   showOn('wide');
   await render(null);
   await render(sheet({ full: true, backLabel: 'Back to garden' }));
-  assert.equal(dialog().dataset.phoneOverlay, undefined, 'a wide screen shows every sheet as a panel');
+  assert.equal(shownAsPage(dialog()), false, 'a wide screen shows every sheet as a panel');
   assert.equal(labelled('Back to garden'), undefined);
   await press(labelled('Close'));
   assert.equal(closed, 4);

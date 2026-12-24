@@ -20,7 +20,6 @@ export function OutcomePlantTools({ id, outcome, disabled }: Props) {
     <aside
       id={id}
       aria-label={t('plants.selectPlants')}
-      data-canvas-side="right"
       className="min-h-0 w-28 shrink-0 space-y-2 overflow-y-auto overscroll-contain border-l border-stone-200 bg-white p-1 sm:w-64 max-sm:portrait:max-h-1/2 max-sm:portrait:w-full max-sm:portrait:border-t max-sm:portrait:border-l-0 dark:border-stone-800 dark:bg-stone-900"
     >
       <p role="status" className="px-1 text-sm">

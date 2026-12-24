@@ -531,7 +531,7 @@ export function plantingProposalsFor({ garden: { beds } }) {
   );
 }
 
-export const plantSelectionPanel = () => visible('aside[data-canvas-side="right"][aria-label="Select plants"]')[0];
+export const plantSelectionPanel = () => visible('aside[aria-label="Select plants"]')[0];
 
 // The fixture `open` starts from: one draft, one record and an empty catalogue, then the
 // options that are fixture keys. `garden` and `locale` are the harness's own.
