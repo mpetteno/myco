@@ -37,6 +37,11 @@ active editor and use normal draft autosave. Each editor keeps up to 20 recent
 steps. Ctrl/Cmd+Z undoes and Ctrl/Cmd+Shift+Z or Ctrl+Y redoes. Text inputs keep native keyboard
 behavior. Inspection and inactive editors do not process editing shortcuts.
 
+On a computer, **?** opens **Keyboard shortcuts**, the list of all these keys as the
+keyboard in use marks them (⌘ on a Mac, Ctrl elsewhere), and so does **Menu** →
+**Keyboard shortcuts**. A field that is being typed in and an open dialog keep the
+key. A phone, and the pages before sign-in, have neither the key nor the entry.
+
 A bed removed from the garden is gone at once, and "Bed removed · Undo" shows
 at the bottom for eight seconds, longer while it is pointed at or holds the
 focus. Its Undo is the editor's Undo: it brings the bed back, selects it and

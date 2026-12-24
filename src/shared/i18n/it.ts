@@ -36,6 +36,7 @@ import { italianProductMessages } from './messages/productMessages';
 import { italianRecordMessages } from './messages/recordMessages';
 import { italianSeasonalMessages } from './messages/seasonalMessages';
 import { italianSeedbedMessages } from './messages/seedbedMessages';
+import { italianShortcutsMessages } from './messages/shortcutsMessages';
 import { italianSuggestionsMessages } from './messages/suggestionsMessages';
 import { italianTranslationMessages } from './messages/translationMessages';
 import { italianWorkMessages } from './messages/workMessages';
@@ -77,6 +78,7 @@ export const it: Record<TranslationKey, string> = {
   ...italianRecordMessages,
   ...italianSeasonalMessages,
   ...italianSeedbedMessages,
+  ...italianShortcutsMessages,
   ...italianSuggestionsMessages,
   ...italianTranslationMessages,
   ...italianWorkMessages,

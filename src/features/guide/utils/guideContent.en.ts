@@ -247,8 +247,8 @@ export const englishGuide = {
       details: [
         'Sign in with the email and password you were given; Myco asks for a password of your own the first time. If you forget it, ask the person who gave you access. Open Account to see the signed-in email, change your password or sign out.',
         'Choose English, Italiano or Use browser language under Interface language. This choice follows your account. The theme follows your device until you choose Light or Dark in Menu or press the theme button. Same as device makes it follow your device again.',
-        'Use Ctrl/Cmd+Z to undo and Ctrl/Cmd+Shift+Z or Ctrl+Y to redo. Garden and bed editors keep up to 20 local edits each while open. A new edit clears redo.',
-        'With the drawing focused, use the arrow keys to select, Enter to open and Escape to deselect. Use Ctrl/Cmd+C and Ctrl/Cmd+V to copy and paste a selected bed or area. Areas can be pasted into another bed in the same garden if there is space. Delete or Backspace removes the selected bed in the garden editor. Among the plants of a transplant, the arrow keys move from one to the next.',
+        'On a computer, press ? or choose Menu → Keyboard shortcuts to see every key. Use Ctrl/Cmd+Z to undo and Ctrl/Cmd+Shift+Z or Ctrl+Y to redo. Garden and bed editors keep up to 20 local edits each while open. A new edit clears redo.',
+        'With the drawing focused, use the arrow keys to select, Enter to open and Escape to deselect; Shift and the arrow keys move the view, + and - zoom, and Alt and the arrow keys move the selected bed. Use Ctrl/Cmd+C and Ctrl/Cmd+V to copy and paste a selected bed or area. Areas can be pasted into another bed in the same garden if there is space. Delete or Backspace removes the selected bed in the garden editor. Among the plants of a transplant, the arrow keys move from one to the next.',
       ],
       keywords:
         'login signup email forgot reset password logout settings translation Italian appearance dark light hotkeys keyboard undo redo copy paste',

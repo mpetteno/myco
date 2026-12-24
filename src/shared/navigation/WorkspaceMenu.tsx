@@ -3,6 +3,7 @@ import { useContext, useRef, useState } from 'react';
 import { useSession } from '@/shared/account/SessionProvider';
 import { usePhoneLayout } from '@/shared/hooks/usePhoneLayout';
 import { useI18n } from '@/shared/i18n/I18nProvider';
+import { useShortcutsList } from '@/shared/keyboard/KeyboardShortcuts';
 import { ThemeOptions } from '@/shared/theme/ThemeOptions';
 import { Button } from '@/shared/ui/Button';
 import { Sheet } from '@/shared/ui/Sheet';
@@ -29,6 +30,7 @@ export function WorkspaceMenu({
   const { t } = useI18n();
   const phoneLayout = usePhoneLayout();
   const AccountPanel = useContext(WorkspacePanelsScope)?.Account;
+  const showShortcuts = useShortcutsList();
   const menu = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
@@ -96,6 +98,11 @@ export function WorkspaceMenu({
                 onClick={choose(openHelp)}
               >
                 {t('guide.open')}
+              </Button>
+            )}
+            {showShortcuts && (
+              <Button variant="secondary" onClick={choose(showShortcuts)}>
+                {t('shortcuts.title')}
               </Button>
             )}
             {accountOffered && AccountPanel && (

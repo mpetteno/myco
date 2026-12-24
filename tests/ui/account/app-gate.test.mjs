@@ -172,7 +172,7 @@ test('a signed-in session gives the menu its Account entry, with no user handed 
   await act(async () => fake.observers[0].onSession({ user: { ...user, mustChangePassword: true } }));
   assert.equal((await entries()).includes('Account'), false, 'no Account before the password is changed');
   await act(async () => fake.observers[0].onSession({ user }));
-  assert.deepEqual(await entries(), ['Gardens', 'Catalogue', 'Help', 'Account']);
+  assert.deepEqual(await entries(), ['Gardens', 'Catalogue', 'Help', 'Keyboard shortcuts', 'Account']);
 });
 
 const gardener = { id: 'gardener', email: 'gardener@example.test', language: 'en', mustChangePassword: false };

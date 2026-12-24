@@ -6,6 +6,7 @@ import { dataError } from '@/shared/errors/dataError';
 import type { DataError } from '@/shared/errors/dataError';
 import { useSave } from '@/shared/hooks/useSave';
 import type { TranslationKey } from '@/shared/i18n/i18n';
+import { KeyboardShortcuts } from '@/shared/keyboard/KeyboardShortcuts';
 import { watchFocus } from '@/shared/ui/focusHolder';
 
 import { useLeaveCheck } from './AddressProvider';
@@ -189,7 +190,10 @@ export function WorkspaceNavigationProvider({
   };
   return (
     <WorkspaceNavigationContext value={navigation}>
-      <WorkspaceHelp back={helpBack}>{children}</WorkspaceHelp>
+      {/* Over Help too, so its menu offers the list; the pages before the workspace have no keys to list. */}
+      <KeyboardShortcuts offered={destination !== null}>
+        <WorkspaceHelp back={helpBack}>{children}</WorkspaceHelp>
+      </KeyboardShortcuts>
       {pendingLeave && (
         <LeavePrompt
           guard={guard}
