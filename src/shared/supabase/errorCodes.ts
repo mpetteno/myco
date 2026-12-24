@@ -20,6 +20,10 @@ export const errorCodes = {
   numberOutOfRange: '22003',
   textTooLong: '22001',
   malformedValue: '22P02',
+  malformedDate: '22007',
+  dateOutOfRange: '22008',
+  /** A value the row cannot be without. */
+  missingValue: '23502',
   duplicate: '23505',
   /** Other rows still point to this one, or it points to a row that is gone. */
   brokenReference: '23503',
@@ -77,6 +81,9 @@ const errorKinds: Readonly<Record<ErrorCodeName, ErrorKind>> = {
   numberOutOfRange: 'invalid',
   textTooLong: 'invalid',
   malformedValue: 'invalid',
+  malformedDate: 'invalid',
+  dateOutOfRange: 'invalid',
+  missingValue: 'invalid',
   duplicate: 'refused',
   brokenReference: 'refused',
   importDisabled: 'refused',

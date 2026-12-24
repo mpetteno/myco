@@ -11,6 +11,8 @@ export type GardenSettingsOptions = {
   /** The signed-in editor leaves the shared garden, after its open draft is saved. */
   onLeave: (garden: SavedGarden) => Promise<void>;
   onReload: () => Promise<void>;
+  /** Saves the open draft, as before anything that reads or leaves the garden as it is stored. */
+  onSaveOpenDraft: () => Promise<void>;
 };
 
 /** The settings menu, or one of the settings it opens. */

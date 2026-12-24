@@ -63,6 +63,11 @@ export const saveGardenLocation: typeof Real.saveGardenLocation = async (current
   version: current.version + 1,
 });
 
+/** No screen reads a row: the import's own stand-in answers a garden. */
+export const savedGardenFromRow: typeof Real.savedGardenFromRow = () => {
+  throw new Error('Reading a garden row is outside the stand-in fixture');
+};
+
 standsInFor<typeof Real>({
   listGardens,
   loadCoveredRegions,
@@ -71,4 +76,5 @@ standsInFor<typeof Real>({
   deleteGarden,
   saveGardenName,
   saveGardenLocation,
+  savedGardenFromRow,
 });

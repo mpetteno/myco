@@ -6,6 +6,7 @@ import { CatalogueContent } from '@/features/catalogue/components/CatalogueConte
 import { GardenWorkspacePage } from '@/features/garden-workspace/components/GardenWorkspacePage';
 import type { FullCalendarFrame, ShellActions } from '@/features/garden-workspace/types/workspaceTypes';
 import { GardensPicker } from '@/features/gardens/components/GardensPicker';
+import type { GardenWays } from '@/features/gardens/components/GardensPicker';
 import { useGardens } from '@/features/gardens/hooks/useGardens';
 import { useSignedInUser } from '@/shared/account/SessionProvider';
 import { usePhoneLayout } from '@/shared/hooks/usePhoneLayout';
@@ -65,6 +66,20 @@ export function AppShell() {
     onDeleteGarden: (garden) => closeActiveGarden(garden, store.remove),
     onLeaveGarden: (garden) => closeActiveGarden(garden, store.leave),
   };
+  const ways: GardenWays = {
+    onChoose: async (id) => {
+      await store.choose(id);
+      closeList();
+    },
+    onCreate: async (document, id) => {
+      await store.create(document, id);
+      closeList();
+    },
+    onImported: (garden) => {
+      store.open(garden);
+      closeList();
+    },
+  };
   const fullCalendar: FullCalendarFrame = { active: calendarOpen, onBack: back, onShowGarden: showGarden, backLabel };
   return (
     <WorkspaceNavigationProvider
@@ -97,6 +112,7 @@ export function AppShell() {
                 onRetry={store.retry}
                 onChoose={showList}
                 onCreate={() => openList('newGarden')}
+                onImported={ways.onImported}
               />
             </CardScreen>
           )}
@@ -108,14 +124,7 @@ export function AppShell() {
               onList={(next) => (next === 'closed' ? closeList() : openList(next))}
               withoutCalendars={<NoCalendarNotice />}
               onRefresh={store.refresh}
-              onChoose={async (id) => {
-                await store.choose(id);
-                closeList();
-              }}
-              onCreate={async (document, id) => {
-                await store.create(document, id);
-                closeList();
-              }}
+              ways={ways}
             />
           )}
         </ScreenShownScope>

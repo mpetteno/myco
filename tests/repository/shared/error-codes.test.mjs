@@ -57,6 +57,8 @@ const areas = {
   gardens: wordedBy(m.gardenTexts),
   gardenDelete: wordedBy(m.gardenDeleteTexts),
   gardenSettings: wordedBy(m.gardenSettingsTexts),
+  gardenExport: wordedBy(m.gardenExportTexts),
+  gardenImport: wordedBy(m.gardenImportTexts),
   sharing: wordedBy(m.sharingTexts),
   account: wordedBy(m.authTexts),
   catalogue: wordedBy(m.catalogueTexts),
@@ -137,6 +139,25 @@ const expected = {
   // Who may do it.
   gardenDelete: { ...everywhere, 42501: 'editor.deleteOwner', 23514: 'editor.invalidStorage' },
   gardenSettings: { ...everywhere, 42501: 'editor.settingsOwner', P0002: 'editor.gardenGone' },
+  // An editor who was removed meanwhile, and a garden that takes too long to read.
+  gardenExport: { ...everywhere, 42501: 'error.accessRemoved', 57014: 'gardenTransfer.exportTooLarge' },
+  // The browser checked the file first, so rows the database refuses were changed by hand.
+  gardenImport: {
+    ...everywhere,
+    22023: 'gardenTransfer.damaged',
+    23514: 'gardenTransfer.damaged',
+    22001: 'gardenTransfer.damaged',
+    22007: 'gardenTransfer.damaged',
+    22008: 'gardenTransfer.damaged',
+    '22P02': 'gardenTransfer.damaged',
+    23502: 'gardenTransfer.damaged',
+    23503: 'gardenTransfer.damaged',
+    23505: 'gardenTransfer.damaged',
+    P4522: 'gardenTransfer.damaged',
+    42501: 'error.unknown',
+    57014: 'gardenTransfer.tooLarge',
+    P4631: 'gardenTransfer.photosExpired',
+  },
   sharing: {
     ...everywhere,
     P0002: 'editor.unknownEmail',

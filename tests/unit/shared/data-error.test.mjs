@@ -36,7 +36,10 @@ test('each database code gives its kind, and a code without a name is unknown', 
     P4510: 'refused',
     P4631: 'refused',
     PGRST301: 'unknown',
-    23502: 'unknown',
+    22007: 'invalid',
+    22008: 'invalid',
+    23502: 'invalid',
+    '23P01': 'unknown',
   };
   for (const [code, kind] of Object.entries(kinds))
     assert.equal(toDataError({ code, message: 'Refused' }).kind, kind, code);

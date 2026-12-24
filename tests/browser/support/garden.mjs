@@ -17,9 +17,17 @@ function refusals(context) {
   return found;
 }
 
+// A new confirmed account, deleted with its gardens after the test.
+// oxlint-disable-next-line no-empty-pattern -- Playwright reads the fixtures a test asks for from this pattern
+async function throwaway({}, provide) {
+  const account = await createAccount();
+  await provide(account);
+  await deleteAccount(account);
+}
+
 /**
- * A test with `account`: a new confirmed account, deleted with its gardens afterwards. It fails when
- * the app does something its security headers forbid.
+ * A test with `account`, a new account of its own, and `friend`, another one. It fails when the app
+ * does something its security headers forbid.
  */
 export const test = base.extend({
   context: async ({ context }, provide) => {
@@ -27,12 +35,8 @@ export const test = base.extend({
     await provide(context);
     expect(refused).toEqual([]);
   },
-  // oxlint-disable-next-line no-empty-pattern -- Playwright reads the fixtures a test asks for from this pattern
-  account: async ({}, provide) => {
-    const account = await createAccount();
-    await provide(account);
-    await deleteAccount(account);
-  },
+  account: throwaway,
+  friend: throwaway,
 });
 
 export { expect };

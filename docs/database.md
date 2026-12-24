@@ -24,7 +24,8 @@ table or function is closed until a migration grants it. The rules:
   tables, which use column grants and policies.
 - A function in `private` is granted to `authenticated` only when it runs under
   the caller's rights: in a policy (`is_catalogue_admin`, `my_garden_ids`,
-  `can_upload_note_photo`, `can_upload_catalogue_photo`), or in the check of a
+  `can_upload_note_photo`, `can_upload_catalogue_photo`,
+  `can_upload_import_photo`), or in the check of a
   shared column type (`max_safe_integer`, `valid_name`, `valid_title`,
   `valid_notes`; see [Limits](#limits)).
 - A function in `private` runs with raised rights (`security definer`) only
@@ -82,6 +83,7 @@ repository or an Edge Function. A helper belongs in `private`.
 | `…0014_completion` | Completing and directly recording activities |
 | `…0015_notes` | Notes and their photos |
 | `…0016_calendar_sync` | Calendar subscriptions and the feed |
+| `…0017_garden_transfer` | Garden export and import, and the checks of an imported row |
 
 Nothing refers to an object defined later: a file uses only what an earlier
 file, or an earlier part of the same file, defines.
@@ -177,6 +179,10 @@ Function removes staged photos that were never attached and retired ones, and
 the row goes with the file. A photo waits for cleanup exactly when it is not
 attached.
 
+The photos of a garden being imported are staged before the garden exists, under
+its future id (`stage_import_photo`). Only the person who staged one may upload it
+and make the garden of that id with it.
+
 ## Functions the app calls
 
 Every one checks that the caller may act on the garden or the catalogue.
@@ -184,6 +190,7 @@ Every one checks that the caller may act on the garden or the catalogue.
 | Area | Functions |
 | --- | --- |
 | Gardens | `save_garden_name`, `save_garden_location`, `delete_garden`, `share_garden`, `unshare_garden`, `leave_garden`, `list_garden_members` |
+| Garden transfer | `export_garden`, `stage_import_photo`, `import_garden` ([Moving a garden](saved-gardens.md#moving-a-garden)) |
 | Drafts | `save_garden_draft`, `delete_garden_draft`, `set_garden_draft_closed`, `list_garden_draft_creators` |
 | Planning | `review_garden_draft`, `save_garden_draft_activities`, `schedule_garden_activities`, `revise_garden_activity`, `revise_garden_transplant`, `unplan_garden_activity` |
 | Completing | `complete_garden_activity`, `record_garden_activity` (schedule and complete in one step) |
@@ -286,7 +293,7 @@ the app explains with a specific message.
 | `40001` | conflict | The row changed since the user loaded it |
 | `P0002` | gone | No such row in this garden, or a catalogue entry someone removed. Deleting a row that is gone succeeds quietly instead |
 | `22023`, `23514` | invalid | Invalid input or document, or a request id used for another request |
-| `22003`, `22001`, `22P02` | invalid | A number out of range, a text too long, a value in the wrong form |
+| `22003`, `22001`, `22P02`, `22007`, `22008`, `23502` | invalid | A number out of range, a text too long, a value in the wrong form, a date that is none, a value missing |
 | `23505` | refused | A duplicate: a name the catalogue already has, or work already planned |
 | `23503` | refused | Other rows still use this one, such as a catalogue entry in use, or it points to a row that is gone |
 | `55000` | refused | The catalogue import is switched off in this environment |

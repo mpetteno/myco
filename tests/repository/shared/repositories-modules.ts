@@ -13,6 +13,7 @@ export * as catalogueTransferRepository from '@/features/catalogue/transfer/api/
 export * as composterRepository from '@/features/composters/api/composterRepository';
 export * as gardenRepository from '@/features/gardens/api/gardenRepository';
 export * as sharingRepository from '@/features/gardens/api/sharingRepository';
+export * as gardenTransferRepository from '@/features/gardens/api/gardenTransferRepository';
 export * as noteRepository from '@/features/notes/api/noteRepository';
 export * as plannedActivityRepository from '@/features/planning/api/plannedActivityRepository';
 export * as activityRepository from '@/features/records/api/activityRepository';

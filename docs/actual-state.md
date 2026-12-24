@@ -79,7 +79,8 @@ ground covered by its draft position. Completed work follows the bed it was
 recorded against, and includes whole-garden work. In the Seedbed draft view,
 **History** shows the recorded balance and recent sowings, transplants, losses
 and discards. Use **Actual state → Calendar** to browse records by date or
-inspect an activity's frozen arrangement.
+inspect an activity's frozen arrangement. Within a day the calendar lists what was
+recorded first, in the order it was recorded, then the work still planned.
 
 Use **Actual state / Drafts** in the bed header to switch between the recorded
 bed and its draft. If you haven't opened a matching draft yet, choose one from

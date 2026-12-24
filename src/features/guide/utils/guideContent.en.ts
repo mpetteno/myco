@@ -24,8 +24,11 @@ export const englishGuide = {
         'In Actual state, select the garden name to switch gardens or create another. Use Refresh gardens to look for newly shared gardens, and Reload this garden to see what others changed in the open one.',
         'The owner opens Garden settings to rename the garden, change its location or share it. Change the layout dimensions under Garden size in a draft. The new boundary must contain every bed.',
         'An owner can use Delete garden in Garden settings. This permanently removes the garden for everyone who shares it, with its drafts, work, notes and photos.',
+        'To move a garden or keep a copy, choose Garden settings → Export garden. It downloads one file with the drafts, work, seedbed, notes and photos. In the list of gardens, Import a garden makes a new garden of yours from that file. It never changes a garden that is already there.',
+        'The file leaves out the people the garden is shared with and its calendar link. If the import names crops that are not in this catalogue, the garden still opens, without advice or care notes for them.',
       ],
-      keywords: 'new vegetable plot rename dimensions location region city delete remove',
+      keywords:
+        'new vegetable plot rename dimensions location region city delete remove export import file copy backup move',
     },
     phone: {
       title: 'Find your way around on a phone',
@@ -43,7 +46,7 @@ export const englishGuide = {
         'Owners can grant editing access by email. Myco autosaves valid draft edits and asks you to review conflicts when someone else has saved a newer version.',
       details: [
         'Open Garden settings → Share garden and enter the confirmed email address of an existing Myco user. Access starts immediately. The other person can open or refresh their garden list to find it.',
-        'Shared editors can change the garden’s drafts and record its work. Owners rename the garden, change its location, manage the editor list and can remove access. To load someone else’s latest edits, open the list of gardens and choose Reload this garden.',
+        'Shared editors can change the garden’s drafts, record its work and export it. Owners rename the garden, change its location, manage the editor list and can remove access. To load someone else’s latest edits, open the list of gardens and choose Reload this garden.',
         'To stop editing a garden someone shared with you, choose Garden settings → Leave garden. It leaves your list; the drafts you made stay in it, and the owner can share it with you again.',
         'Use Retry save after a failed save. If Myco reports a newer version, reload and review it before editing again. If sharing access was removed, discard your local changes and reload the garden list.',
         'Fix or discard incomplete fields when a navigation prompt appears. Switching gardens and signing out wait for pending saves.',

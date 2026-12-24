@@ -11,5 +11,6 @@ export { productSaveTexts } from '@/features/catalogue/products/api/productError
 export { saveEntryTranslations } from '@/features/catalogue/localization/api/translationRepository';
 export { importCatalogue } from '@/features/catalogue/transfer/api/catalogueTransferRepository';
 export { gardenDeleteTexts, gardenSettingsTexts, gardenTexts, sharingTexts } from '@/features/gardens/api/gardenErrors';
+export { gardenExportTexts, gardenImportTexts } from '@/features/gardens/api/gardenTransferErrors';
 export { dataError, errorText, toDataError } from '@/shared/errors/dataError';
 export { english } from '@/shared/i18n/i18n';

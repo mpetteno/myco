@@ -110,6 +110,11 @@ export function useWorkspaceController(props: WorkspaceProps): WorkspaceView {
   const screens = useWorkspaceDisplay(workspace);
   const reportEditorContext = useEditorReturn(screens.editorUnderneath, props.shell.onEditorContextChange);
 
+  // The open draft saved, and no correction left half done: what the garden stores is what is on screen.
+  async function saveOpenDraft() {
+    if (workspace.correctionRef.current && workspace.correctionUnsaved()) throw dataError('workspace.discardHelp');
+    await workspace.flushDraft();
+  }
   const settings: GardenSettingsOptions = {
     garden: workspace.garden,
     onSaved: (value) => {
@@ -117,18 +122,16 @@ export function useWorkspaceController(props: WorkspaceProps): WorkspaceView {
       props.shell.onSaved(value);
     },
     onDelete: async (value) => {
-      if (workspace.correctionRef.current && workspace.correctionUnsaved()) throw dataError('workspace.discardHelp');
-      await workspace.flushDraft();
+      await saveOpenDraft();
       await props.shell.onDeleteGarden(value);
     },
     onLeave: async (value) => {
-      if (workspace.correctionRef.current && workspace.correctionUnsaved()) throw dataError('workspace.discardHelp');
-      await workspace.flushDraft();
+      await saveOpenDraft();
       await props.shell.onLeaveGarden(value);
     },
+    onSaveOpenDraft: saveOpenDraft,
     onReload: async () => {
-      if (workspace.correctionRef.current && workspace.correctionUnsaved()) throw dataError('workspace.discardHelp');
-      await workspace.flushDraft();
+      await saveOpenDraft();
       await props.shell.onReload();
     },
   };

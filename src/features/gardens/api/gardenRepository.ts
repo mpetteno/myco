@@ -58,7 +58,7 @@ export async function loadGarden(id: string): Promise<SavedGarden> {
     ...gardenTexts,
     gone: 'editor.gardenGone',
   });
-  return saved(row);
+  return savedGardenFromRow(row);
 }
 
 /**
@@ -74,7 +74,7 @@ export async function createGarden(document: GardenDocument, id: string): Promis
     .select(columns)
     .single();
   try {
-    return saved(rowOf(await dataOf(insert, gardenCreateTexts)));
+    return savedGardenFromRow(rowOf(await dataOf(insert, gardenCreateTexts)));
   } catch (problem) {
     if (toDataError(problem).refusal === 'duplicate') return loadGarden(id);
     throw problem;
@@ -88,7 +88,7 @@ export async function saveGardenLocation(current: SavedGarden, location: GardenL
     { p_garden_id: current.id, p_expected_version: current.version, p_location: location },
     { texts: gardenLocationTexts },
   );
-  return saved(rowOf(row));
+  return savedGardenFromRow(rowOf(row));
 }
 
 export async function deleteGarden(current: SavedGarden): Promise<void> {
@@ -106,7 +106,12 @@ export async function saveGardenName(current: SavedGarden, name: string): Promis
     { p_garden_id: current.id, p_expected_version: current.version, p_name: name.trim() },
     { texts: gardenSettingsTexts },
   );
-  return saved(rowOf(row));
+  return savedGardenFromRow(rowOf(row));
+}
+
+/** A garden's own row as the database answers it: without its layout, so without beds. */
+export function savedGardenFromRow(row: DatabaseRow): SavedGarden {
+  return { ...summary(row), beds: [] };
 }
 
 // The location is JSON the database checked when it was saved; one that fails the app's check is left out.
@@ -119,10 +124,6 @@ const summary = (row: DatabaseRow): GardenListItem => ({
   updatedAt: text(row, 'updated_at'),
   ...(validGardenLocation(row.location) ? { location: row.location } : {}),
 });
-
-function saved(row: DatabaseRow): SavedGarden {
-  return { ...summary(row), beds: [] };
-}
 
 function payload(document: GardenDocument) {
   const problem = invalidError(validateGarden(document));

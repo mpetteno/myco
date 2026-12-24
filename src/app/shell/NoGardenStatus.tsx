@@ -1,3 +1,5 @@
+import type { SavedGarden } from '@/domain/gardens/gardenDocument';
+import { GardenImportAction } from '@/features/gardens/components/GardenImportAction';
 import { useCoveredRegions } from '@/features/gardens/hooks/useCoveredRegions';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
@@ -17,6 +19,8 @@ type NoGardenStatusProps = {
   onRetry: () => void;
   onChoose: () => void;
   onCreate: () => void;
+  /** Opens the garden an import made. */
+  onImported: (garden: SavedGarden) => void;
 };
 
 /**
@@ -31,6 +35,7 @@ export function NoGardenStatus({
   onRetry,
   onChoose,
   onCreate,
+  onImported,
 }: NoGardenStatusProps) {
   const { t } = useI18n();
   const noCalendar = useCoveredRegions().none;
@@ -70,6 +75,7 @@ export function NoGardenStatus({
         <>
           <Hint size="sm">{t('gardens.first')}</Hint>
           <Button onClick={onCreate}>{t('gardens.createFirst')}</Button>
+          <GardenImportAction onImported={onImported} />
         </>
       )}
       <Button variant="secondary" onClick={onRetry}>

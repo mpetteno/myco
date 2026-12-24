@@ -32,7 +32,7 @@ export type SettingsSave = {
   readonly pending: boolean;
   readonly error: string;
   readonly clearError: () => void;
-  /** Runs Delete garden, its Reload or Leave garden, which their own dialog asks for, holding the screen meanwhile. */
+  /** Runs Delete garden, its Reload, Leave garden or Export garden, which each say how they ended, holding the screen meanwhile. */
   readonly hold: (action: () => Promise<void>) => Promise<void>;
   /** Saves the name, then closes the panel. Answers whether it saved, as a form's leave prompt asks. */
   readonly saveName: (garden: SavedGarden, name: string) => Promise<boolean>;
@@ -49,7 +49,7 @@ export function useSettingsSave({ settings, open, onClose }: SettingsSaveScope):
     name: 'garden settings',
     save: async (action) => settings?.onSaved(await action()),
   });
-  // Delete garden, its Reload and Leave garden, which their own dialog asks for and words.
+  // Delete garden, its Reload and Leave garden, which their own dialog asks for and words, and Export garden.
   const answering = useSave<() => Promise<void>, void>({
     name: 'garden settings dialog',
     key: () => 'dialog',
@@ -71,7 +71,7 @@ export function useSettingsSave({ settings, open, onClose }: SettingsSaveScope):
 
   async function hold(action: () => Promise<void>) {
     const outcome = await answering.run(action);
-    // The dialog says why its action failed.
+    // Whoever asked says why it failed.
     if (outcome.status === 'failed') throw outcome.failure;
   }
 

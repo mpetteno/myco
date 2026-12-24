@@ -165,7 +165,7 @@ Rules for migration files:
   and to the lists in `tests/database/catalogue-transfer/transfer.test.mjs`. That test
   fails for any unclassified `public` table.
 
-The schema starts from a baseline of 16 files dated 13 December 2026, in the
+The schema starts from a baseline of 17 files dated 13 December 2026, in the
 order they depend on each other. [Database](database.md) maps what each file
 holds, the tables, the functions the app calls and the error codes.
 
@@ -202,7 +202,8 @@ node scripts/db/migrate.mjs setting catalogue_import_enabled true
 Never turn it on in production, apart from the one-time load when the database
 is rebuilt. There the section offers export only.
 
-- Import before creating gardens in a fresh database. A garden keeps working
+- Import before creating gardens in a fresh database, and before
+  [importing one](saved-gardens.md#moving-a-garden). A garden keeps working
   across imports, but entries missing from the file show as unknown.
 - Export again after production gets new data migrations or catalogue edits.
 - A file from an older database version imports with the missing tables

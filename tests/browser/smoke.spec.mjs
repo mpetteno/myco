@@ -1,3 +1,5 @@
+import { readFile } from 'node:fs/promises';
+
 import {
   addBed,
   createGarden,
@@ -50,6 +52,47 @@ test('a photo of a note is shown again after a reload', async ({ page, account }
   await page.getByRole('button', { name: 'Notes' }).first().click();
   await expect(shown).toHaveJSProperty('complete', true);
   await expect(shown).not.toHaveJSProperty('naturalWidth', 0);
+});
+
+test('a garden exported by one person is imported by another, with its drafts and photos', async ({
+  page,
+  browser,
+  baseURL,
+  account,
+  friend,
+}) => {
+  await signIn(page, account);
+  await createGarden(page, 'Moving garden');
+  await page.getByRole('button', { name: 'Add note' }).first().click();
+  await page.getByRole('textbox', { name: 'Note', exact: true }).fill('First tomato');
+  const chooser = page.waitForEvent('filechooser');
+  await page.getByRole('button', { name: 'Choose photo' }).click();
+  await (await chooser).setFiles({ name: 'tomato.png', mimeType: 'image/png', buffer: photo });
+  await page.getByRole('button', { name: 'Save note' }).click();
+  await expect(page.getByRole('heading', { name: 'Add note' })).toBeHidden();
+  await page.getByRole('button', { name: 'Back to garden' }).click();
+  await newDraft(page);
+  await addBed(page);
+  await page.getByRole('button', { name: 'Garden settings' }).click();
+  const download = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Export garden' }).click();
+  const file = await (await download).path();
+
+  await onComputer(browser, baseURL, async (computer) => {
+    await signIn(computer, friend);
+    const files = computer.waitForEvent('filechooser');
+    await computer.getByRole('button', { name: 'Import a garden' }).click();
+    await (await files).setFiles({ name: 'garden.json', mimeType: 'application/json', buffer: await readFile(file) });
+    const question = computer.getByRole('alertdialog', { name: 'Import this garden?' });
+    await expect(question).toContainText('1 draft, 0 records, 0 activities, 1 note, 1 photo');
+    await question.getByRole('button', { name: 'Import garden' }).click();
+    await expect(computer.getByRole('button', { name: /Current garden: Moving garden/ })).toBeVisible();
+    await computer.getByRole('button', { name: 'Notes' }).first().click();
+    await expect(computer.getByText('First tomato')).toBeVisible();
+    const shown = computer.getByRole('img', { name: 'Photo attached to note' });
+    await expect(shown).toHaveJSProperty('complete', true);
+    await expect(shown).not.toHaveJSProperty('naturalWidth', 0);
+  });
 });
 
 test('a new garden opens on its actual state, with nothing recorded', async ({ page, account }) => {
