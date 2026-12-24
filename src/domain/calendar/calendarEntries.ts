@@ -69,12 +69,7 @@ export function combineWork(
   const result: CalendarEntry[] = activities.map((activity) => activityEntry(activity, byId, today));
   for (const record of records)
     if (!record.deleted && !record.layoutOnly && !linked.has(record.id)) result.push(recordEntry(record));
-  return result.sort(
-    (a, b) =>
-      a.date.localeCompare(b.date) ||
-      (a.record?.order ?? a.activity?.order ?? 0) - (b.record?.order ?? b.activity?.order ?? 0) ||
-      a.id.localeCompare(b.id),
-  );
+  return result.sort((a, b) => a.date.localeCompare(b.date) || comparePlaceInDay(a, b) || a.id.localeCompare(b.id));
 }
 
 /** Whether the work is planned for today or an earlier day, so it may have been done. */
@@ -92,6 +87,14 @@ export function filterWork(entries: readonly CalendarEntry[], filters: WorkFilte
       (!filters.day || entry.date === filters.day) &&
       (filters.allDates || entry.date.startsWith(filters.month)),
   );
+}
+
+// Records first, in the order recorded, then the work that has none, in the order scheduled: the
+// database numbers the two apart, so a record's number says nothing beside an activity's.
+function comparePlaceInDay(a: CalendarEntry, b: CalendarEntry): number {
+  if (a.record && b.record) return a.record.order - b.record.order;
+  if (a.record || b.record) return a.record ? -1 : 1;
+  return (a.activity?.order ?? 0) - (b.activity?.order ?? 0);
 }
 
 // An activity as an entry; once completed, it shows what its record says.

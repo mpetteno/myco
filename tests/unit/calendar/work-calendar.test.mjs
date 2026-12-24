@@ -59,6 +59,21 @@ test('work calendar derives overdue status without changing activity status or a
   assert.equal(model.combineWork([activity()], [], '2026-11-24')[0].status, 'planned');
 });
 
+test('a day lists its records in the order recorded, then the work without one, whatever their numbers', () => {
+  const day = '2026-11-25';
+  const work = (id, order, values) =>
+    activity({ id, order, plannedDate: day, completedDate: day, status: 'completed', ...values });
+  const entries = model.combineWork(
+    [work('sowing', 1), work('linked', 9, { completionRecordId: 'later' }), work('loss', 40)],
+    [record({ id: 'earlier', order: 20 }), record({ id: 'later', order: 21 })],
+    day,
+  );
+  assert.deepEqual(
+    entries.map((entry) => entry.id),
+    ['record:earlier', 'work:linked', 'work:sowing', 'work:loss'],
+  );
+});
+
 test('linked activity completion appears once and uses corrected frozen history metadata, preserving planned date', () => {
   const completed = activity({
     status: 'completed',
