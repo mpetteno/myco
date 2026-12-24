@@ -17,7 +17,7 @@ import {
 } from '@/domain/gardens/gardenTransfer';
 import type { GardenFile, GardenFileSummary } from '@/domain/gardens/gardenTransfer';
 import { loadCoveredRegions } from '@/features/gardens/api/gardenRepository';
-import { importGarden, loadCatalogueIds } from '@/features/gardens/transfer/api/gardenTransferRepository';
+import { importGarden, loadCatalogueIds } from '@/features/gardens/api/gardenTransferRepository';
 import { dataError } from '@/shared/errors/dataError';
 import type { DataError } from '@/shared/errors/dataError';
 import { useSave } from '@/shared/hooks/useSave';

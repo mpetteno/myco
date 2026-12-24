@@ -25,7 +25,7 @@ import type { FeedSubscription } from '@/features/calendar/types/calendarFeed';
 import type * as SeedMixtures from '@/features/catalogue/seed-mixtures/api/seedMixtureRepository';
 import type { ComposterReading } from '@/features/composters/types/composterReadings';
 import type * as Gardens from '@/features/gardens/api/gardenRepository';
-import type { ExportedGarden } from '@/features/gardens/transfer/api/gardenTransferRepository';
+import type { ExportedGarden } from '@/features/gardens/api/gardenTransferRepository';
 import type * as Activities from '@/features/records/api/activityRepository';
 import type { SavedDraftActivities } from '@/features/records/api/draftRepository';
 import type { Mutable } from '@/shared/types/mutable';

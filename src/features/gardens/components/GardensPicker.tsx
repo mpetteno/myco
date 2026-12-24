@@ -3,7 +3,6 @@ import type { ReactNode } from 'react';
 
 import type { GardenDocument, GardenListItem, SavedGarden } from '@/domain/gardens/gardenDocument';
 import { useCoveredRegions } from '@/features/gardens/hooks/useCoveredRegions';
-import { GardenImportAction } from '@/features/gardens/transfer/components/GardenImportAction';
 import type { NewGarden } from '@/features/gardens/types/newGarden';
 import { useSignedInUser } from '@/shared/account/SessionProvider';
 import { errorText, toDataError } from '@/shared/errors/dataError';
@@ -20,6 +19,7 @@ import { StatusText } from '@/shared/ui/StatusText';
 import { formatSize } from '@/shared/units/length';
 
 import { GardenCreateForm } from './GardenCreateForm';
+import { GardenImportAction } from './GardenImportAction';
 
 /** The ways to open a garden from the list. Each closes the list once the garden is open. */
 export type GardenWays = {

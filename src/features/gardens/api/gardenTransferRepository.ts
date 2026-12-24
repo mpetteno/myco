@@ -15,7 +15,6 @@ import {
   withOnlyPhotos,
 } from '@/domain/gardens/gardenTransfer';
 import type { CatalogueIds, FilePhoto, GardenFile } from '@/domain/gardens/gardenTransfer';
-import { savedGardenFromRow } from '@/features/gardens/api/gardenRepository';
 import { dataError, toDataError } from '@/shared/errors/dataError';
 import { base64Of, bytesOfBase64 } from '@/shared/files/base64';
 import { downloadPhoto, uploadStagedPhoto } from '@/shared/photos/photoRepository';
@@ -26,6 +25,7 @@ import { readAll } from '@/shared/supabase/paging';
 import { rowOf, text } from '@/shared/supabase/rows';
 import { browserTimeZone } from '@/shared/supabase/timeZone';
 
+import { savedGardenFromRow } from './gardenRepository';
 import { gardenExportTexts, gardenImportTexts } from './gardenTransferErrors';
 
 // How many photos travel at once.

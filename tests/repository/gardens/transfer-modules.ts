@@ -1,1 +1,1 @@
-export * from '@/features/gardens/transfer/api/gardenTransferRepository';
+export * from '@/features/gardens/api/gardenTransferRepository';

@@ -6,8 +6,8 @@
 
 import type { SavedGarden } from '@/domain/gardens/gardenDocument';
 import { validGardenLocation } from '@/domain/gardens/gardenLocation';
-import { gardenExportTexts, gardenImportTexts } from '@/features/gardens/transfer/api/gardenTransferErrors';
-import type * as Real from '@/features/gardens/transfer/api/gardenTransferRepository';
+import { gardenExportTexts, gardenImportTexts } from '@/features/gardens/api/gardenTransferErrors';
+import type * as Real from '@/features/gardens/api/gardenTransferRepository';
 
 import { wordedBy } from './failures';
 import { clone, fixture, logTo, passGate, standsInFor } from './fixture';

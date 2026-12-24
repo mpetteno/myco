@@ -1,6 +1,6 @@
 import type { SavedGarden } from '@/domain/gardens/gardenDocument';
+import { GardenImportAction } from '@/features/gardens/components/GardenImportAction';
 import { useCoveredRegions } from '@/features/gardens/hooks/useCoveredRegions';
-import { GardenImportAction } from '@/features/gardens/transfer/components/GardenImportAction';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { ErrorText } from '@/shared/ui/ErrorText';

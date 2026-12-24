@@ -6,7 +6,7 @@
 import { useState } from 'react';
 
 import { gardenFileName } from '@/domain/gardens/gardenTransfer';
-import { exportGarden } from '@/features/gardens/transfer/api/gardenTransferRepository';
+import { exportGarden } from '@/features/gardens/api/gardenTransferRepository';
 import type { DataError } from '@/shared/errors/dataError';
 import { downloadJson } from '@/shared/files/downloadFile';
 import { useSave } from '@/shared/hooks/useSave';

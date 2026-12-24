@@ -1,5 +1,5 @@
-import { useGardenExport } from '@/features/gardens/transfer/hooks/useGardenExport';
-import type { ExportScope } from '@/features/gardens/transfer/hooks/useGardenExport';
+import { useGardenExport } from '@/features/gardens/hooks/useGardenExport';
+import type { ExportScope } from '@/features/gardens/hooks/useGardenExport';
 import { errorText } from '@/shared/errors/dataError';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';

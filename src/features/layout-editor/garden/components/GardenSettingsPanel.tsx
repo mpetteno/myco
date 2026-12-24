@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 
+import { GardenExportAction } from '@/features/gardens/components/GardenExportAction';
 import { GardenSharingPanel } from '@/features/gardens/components/GardenSharingPanel';
-import { GardenExportAction } from '@/features/gardens/transfer/components/GardenExportAction';
 import type { SettingsSave } from '@/features/layout-editor/garden/hooks/useSettingsSave';
 import type {
   SettingsSection,

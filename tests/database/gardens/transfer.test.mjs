@@ -14,7 +14,7 @@ import { seedCatalogue } from '../../support/fixtures/catalogue.mjs';
 import { composterId, fullGarden } from '../../support/fixtures/full-garden.mjs';
 import { cleanupModules, loadModule } from '../../support/loader.mjs';
 
-const app = await loadModule('tests/database/garden-transfer/transfer-modules.ts', 'garden-transfer');
+const app = await loadModule('tests/database/gardens/transfer-modules.ts', 'garden-transfer');
 
 // What each table holds that the file does not carry: the garden's own id, who and which request
 // wrote a row, the order columns the rows' own order stands for, and what the database works out.

@@ -94,8 +94,8 @@ notes, with their photos, all with their dates and in their order. It leaves out
 The file is not encrypted: keep it as you would the garden's notes and photos.
 
 `src/domain/gardens/gardenTransfer.ts` describes the format and checks a chosen
-file, and `src/features/gardens/transfer` holds both screens. `export_garden`
-answers the rows. An import first uploads each photo under the id of the garden to
+file; `useGardenExport.ts` and `useGardenImport.ts` in
+`src/features/gardens/hooks` run the two. `export_garden` answers the rows. An import first uploads each photo under the id of the garden to
 come (`stage_import_photo`), then `import_garden` writes everything in one
 transaction, or nothing. Every row gets a new id, worked out from the new garden's
 id and the old one, so a copy can stand beside its original, and an import sent

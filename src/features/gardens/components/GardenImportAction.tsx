@@ -1,7 +1,7 @@
 import { useRef } from 'react';
 
 import type { SavedGarden } from '@/domain/gardens/gardenDocument';
-import { useGardenImport } from '@/features/gardens/transfer/hooks/useGardenImport';
+import { useGardenImport } from '@/features/gardens/hooks/useGardenImport';
 import { errorText } from '@/shared/errors/dataError';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';

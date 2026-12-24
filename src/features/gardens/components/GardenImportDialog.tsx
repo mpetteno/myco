@@ -1,4 +1,4 @@
-import type { CheckedGarden } from '@/features/gardens/transfer/hooks/useGardenImport';
+import type { CheckedGarden } from '@/features/gardens/hooks/useGardenImport';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { ConfirmSheet } from '@/shared/ui/ConfirmSheet';
 import { ValueList } from '@/shared/ui/ValueList';
