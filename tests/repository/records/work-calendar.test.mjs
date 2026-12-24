@@ -31,6 +31,7 @@ const record = {
   bed_id: null,
   bed_name: null,
   activity_planned_date: null,
+  source_draft_id: null,
   version: 1,
   updated_at: '2026-11-25T09:00:00Z',
   deleted_at: null,
@@ -50,6 +51,7 @@ test('work reads are permission-checked and paginated independently, retaining d
         : [
             { ...record, id: 'record', record_order: 1, kind: 'layout', title: 'Removed', deleted_at: '2026-11-26' },
             { ...record, id: 'move', record_order: 2, kind: 'bed', bed_id: 'bed', title: 'Moved', layout_only: true },
+            { ...record, id: 'whole', record_order: 3, kind: 'layout', title: 'Recorded', source_draft_id: 'draft' },
           ],
   }));
   const result = await api.loadGardensWork(['garden']);
@@ -58,6 +60,8 @@ test('work reads are permission-checked and paginated independently, retaining d
   assert.equal(result.records[1].layoutOnly, true);
   assert.equal(result.records[1].kind, 'bed');
   assert.equal(result.records[0].date, '2026-11-25');
+  assert.equal(result.records[1].sourceDraftId, undefined);
+  assert.equal(result.records[2].sourceDraftId, 'draft', 'a record names the draft it was made from');
   assert.ok(requests.some((r) => r.url.searchParams.get('activity_order') === 'gt.1000'));
   assert.ok(
     requests

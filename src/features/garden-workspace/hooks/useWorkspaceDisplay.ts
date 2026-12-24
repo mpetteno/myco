@@ -103,11 +103,16 @@ export function useWorkspaceDisplay(workspace: Parts): WorkspaceDisplay {
   const pendingDraftIds = new Set(
     activities.filter((activity) => activity.status === 'planned').map((activity) => activity.sourceDraftId),
   );
+  // A draft can be closed once something from it is recorded, by a completed activity or by
+  // recording it without scheduling, and nothing from it is still planned.
   const closableDraftIds = new Set<string>();
   if (workLoaded && !workError) {
-    for (const activity of activities) {
-      if (activity.status === 'completed' && activity.sourceDraftId && !pendingDraftIds.has(activity.sourceDraftId))
-        closableDraftIds.add(activity.sourceDraftId);
+    const recorded = [
+      ...activities.filter((activity) => activity.status === 'completed'),
+      ...records.filter((record) => !record.deleted),
+    ];
+    for (const { sourceDraftId } of recorded) {
+      if (sourceDraftId && !pendingDraftIds.has(sourceDraftId)) closableDraftIds.add(sourceDraftId);
     }
   }
   const currentRecord = latestRecorded(records, today);

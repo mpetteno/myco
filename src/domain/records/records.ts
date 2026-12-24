@@ -36,8 +36,15 @@ export type GardenRecord = RecordDetails & {
 
 export type RecordWithScene = GardenRecord & { readonly scene: GardenDocument };
 
-/** A record as the calendars list it: with the name of its bed, and marked when it was deleted. */
-export type ListedRecord = GardenRecord & { readonly bedName?: string; readonly deleted: boolean };
+/**
+ * A record as the calendars list it: with the name of its bed, the draft it was made from, by an
+ * activity or by recording the draft without scheduling, and marked when it was deleted.
+ */
+export type ListedRecord = GardenRecord & {
+  readonly bedName?: string;
+  readonly sourceDraftId?: string;
+  readonly deleted: boolean;
+};
 
 /** A record as the workspace tells it apart: its id and its version. */
 export type RecordVersion = { readonly id: string; readonly version: number };

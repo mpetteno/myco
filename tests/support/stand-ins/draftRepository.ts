@@ -79,11 +79,10 @@ export const setDraftClosed: typeof Real.setDraftClosed = async (current, closed
   const draft = data.drafts?.find((value) => value.id === current.id);
   if (!draft) throw activityFailure(refusal(errorCodes.notAllowed));
   const activities = (data.activities ?? []).filter((value) => value.sourceDraftId === draft.id);
-  if (
-    closed &&
-    (!activities.some((value) => value.status === 'completed') ||
-      activities.some((value) => value.status === 'planned'))
-  )
+  const recorded =
+    activities.some((value) => value.status === 'completed') ||
+    (data.records ?? []).some((value) => value.sourceDraftId === draft.id && !value.deleted);
+  if (closed && (!recorded || activities.some((value) => value.status === 'planned')))
     throw activityFailure(refusal(errorCodes.draftHasOpenActivities));
   draft.closedAt = closed ? new Date().toISOString() : undefined;
   return alone(draft);

@@ -28,7 +28,7 @@ const activityColumns =
   'id,garden_id,activity_order,bed_id,bed_name,activity_type,planned_date,title,notes,status,version,completed_date,completed_notes,completion_record_id,work_recap,work_items,area_id,area_number,activity_changes,seedbed_lines,green_manure_sowing,green_manure_cut,source_draft_id,source_draft_version,completed_transplant_count';
 
 const recordColumns =
-  'id,garden_id,record_order,record_date,title,notes,recorded_at,actor_id,kind,bed_id,bed_name,activity_planned_date,version,updated_at,deleted_at,layout_only,plant_outcome,composter_change';
+  'id,garden_id,record_order,record_date,title,notes,recorded_at,actor_id,kind,bed_id,bed_name,activity_planned_date,source_draft_id,version,updated_at,deleted_at,layout_only,plant_outcome,composter_change';
 
 const isActivityType = oneOf(activityTypes);
 const isActivityStatus = oneOf(activityStatuses);
@@ -127,7 +127,13 @@ function listedActivityFromRow(row: DatabaseRow): Activity {
   };
 }
 
-// A record as the calendars show it: with the name of its bed, and marked when it was deleted.
+// A record as the calendars show it: with the name of its bed and the draft it was made from, and
+// marked when it was deleted.
 function listedRecordFromRow(row: DatabaseRow): ListedRecord {
-  return { ...recordFromRow(row), bedName: optionalText(row, 'bed_name'), deleted: !!row.deleted_at };
+  return {
+    ...recordFromRow(row),
+    bedName: optionalText(row, 'bed_name'),
+    sourceDraftId: optionalText(row, 'source_draft_id') || undefined,
+    deleted: !!row.deleted_at,
+  };
 }
