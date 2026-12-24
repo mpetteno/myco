@@ -330,13 +330,9 @@ not add them. [lint: `file-layout/blank-lines`, which fixes it]
   keep one]
 - Every component and hook compiles. The build and the tests stop on one the
   compiler cannot compile, with the line and the reason: write it in a shape
-  the compiler takes. The functions it cannot compile yet say so in their
-  first lines, `'use no memo'` under its reason, written
-  `// The React Compiler cannot compile this: ….` (a comment after the
-  directive leaves it out all the same, and counts), and their list only
-  gets shorter. In such a function a
-  hand-written memo is the only memo. [`compiler-opt-outs.test.mjs`,
-  `test-loader.test.mjs`]
+  the compiler takes. No function is left out with `'use no memo'` (a comment
+  after the directive leaves it out all the same, and counts).
+  [`compiler-opt-outs.test.mjs`, `test-loader.test.mjs`]
 - The compiler keeps a value only between hook calls: a costly value read after
   a hook call is made after it. It keeps a lookup apart from what reads it only
   when it knows the reads change nothing: a `Map` or `Set` made in the

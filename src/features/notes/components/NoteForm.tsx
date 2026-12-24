@@ -25,12 +25,10 @@ type Props = {
 };
 
 export function NoteForm({ garden, note, initialTarget, pending, dirty, events }: Props) {
-  // The React Compiler cannot compile this: it reads, while rendering, an object that holds a ref.
-  'use no memo';
   const { t, locale } = useI18n();
   const phoneLayout = usePhoneLayout();
   const draft = useNoteForm({ gardenId: garden.id, note, initialTarget, pending, dirty, events });
-  const { values, edit, photo, error, submit } = draft;
+  const { values, edit, photo, error, submit, form } = draft;
 
   const details = <NoteDetailsFields draft={draft} garden={garden} pending={pending} />;
   const bodyField = (
@@ -68,7 +66,7 @@ export function NoteForm({ garden, note, initialTarget, pending, dirty, events }
   );
   if (phoneLayout)
     return (
-      <form ref={draft.form} onSubmit={submit} className="flex min-h-0 flex-1 flex-col">
+      <form ref={form} onSubmit={submit} className="flex min-h-0 flex-1 flex-col">
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-3">
           <div className="mx-auto max-w-xl space-y-4">
             {bodyField}
@@ -92,7 +90,7 @@ export function NoteForm({ garden, note, initialTarget, pending, dirty, events }
     );
 
   return (
-    <form ref={draft.form} onSubmit={submit} className="space-y-5">
+    <form ref={form} onSubmit={submit} className="space-y-5">
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(16rem,1fr)_minmax(0,2fr)]">
         {details}
         <div className="space-y-5">

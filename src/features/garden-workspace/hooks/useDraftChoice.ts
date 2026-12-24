@@ -64,8 +64,6 @@ export type DraftChoice = {
 
 /** Chooses and starts drafts. */
 export function useDraftChoice(workspace: Parts, { refresh }: WorkspaceRefresh): DraftChoice {
-  // The React Compiler cannot compile this: it refers to a function above its declaration.
-  'use no memo';
   const { garden, drafts, draftEditor, phoneBedEdit, requestedPlan, saveDraftThen, bedForNextDraft, send } = workspace;
 
   // The plan asked for before a draft was chosen, opened in `value`.
@@ -88,6 +86,33 @@ export function useDraftChoice(workspace: Parts, { refresh }: WorkspaceRefresh):
 
   function missingBed(key: 'draft.missingBed' | 'record.missingBed', name: string) {
     send({ type: 'bedMissing', message: { key, values: { name } } });
+  }
+
+  function openDraftDialog(
+    kind: ChangeAction,
+    { date = localDay(), bedId, title, surface, manualDate, activityFocus }: DraftStart = {},
+  ) {
+    saveDraftThen(async (inFront) => {
+      const current = draftEditor.current?.lastSavedGarden();
+      const selected = workspace.savedDraft();
+      if (!current || !selected) return;
+      // The plan is a page of the drafts; the others are dialogs, which would open over what is in front.
+      if (kind !== 'plan' && !inFront()) return;
+      send({
+        type: 'dialogOpened',
+        action: {
+          kind,
+          garden: { ...current, location: garden.location },
+          title: title ?? selected.title,
+          date,
+          bedId,
+          surface,
+          manualTitle: title,
+          manualDate,
+          activityFocus,
+        },
+      });
+    });
   }
 
   function chooseDraft(id: string) {
@@ -147,6 +172,11 @@ export function useDraftChoice(workspace: Parts, { refresh }: WorkspaceRefresh):
       : { name: garden.name, dimensions: garden.dimensions, beds: [] };
   }
 
+  // The layout shown, or else the open draft.
+  function shownDocument(selection: ShownState | undefined) {
+    return selection ? shownScene(selection) : draftEditor.current?.lastSavedGarden();
+  }
+
   function beginCopy(
     selection?: ShownState,
     { duplicate = false, onStart }: { duplicate?: boolean; onStart?: () => void } = {},
@@ -170,38 +200,6 @@ export function useDraftChoice(workspace: Parts, { refresh }: WorkspaceRefresh):
         date: selection?.date ?? localDay(),
       };
       send({ type: 'copyStarted', action, inDraftList: !duplicate });
-    });
-  }
-
-  // The layout shown, or else the open draft.
-  function shownDocument(selection: ShownState | undefined) {
-    return selection ? shownScene(selection) : draftEditor.current?.lastSavedGarden();
-  }
-
-  function openDraftDialog(
-    kind: ChangeAction,
-    { date = localDay(), bedId, title, surface, manualDate, activityFocus }: DraftStart = {},
-  ) {
-    saveDraftThen(async (inFront) => {
-      const current = draftEditor.current?.lastSavedGarden();
-      const selected = workspace.savedDraft();
-      if (!current || !selected) return;
-      // The plan is a page of the drafts; the others are dialogs, which would open over what is in front.
-      if (kind !== 'plan' && !inFront()) return;
-      send({
-        type: 'dialogOpened',
-        action: {
-          kind,
-          garden: { ...current, location: garden.location },
-          title: title ?? selected.title,
-          date,
-          bedId,
-          surface,
-          manualTitle: title,
-          manualDate,
-          activityFocus,
-        },
-      });
     });
   }
 

@@ -56,8 +56,6 @@ its screen is changed for another reason.
   why each stays.
 - **Parts drawn by hand:** 23 files with a `<button>`, 18 with a `<details>`
   and 30 with a status line of their own (`tests/architecture/kit.test.mjs`).
-- **Functions the React Compiler leaves out:** 5
-  (`tests/architecture/compiler-opt-outs.test.mjs`).
 - **Attributes only the tests read,** such as `data-notes-page` and
   `data-editor-mode`: each to become a labelled region.
 

@@ -33,33 +33,30 @@ type Props = {
 };
 
 export function PhoneDetailScreen({ navigation, subject, place, status, work, actions, savedNotice, onMap }: Props) {
-  // The React Compiler cannot compile this: it reads, while rendering, an object that holds a ref.
-  'use no memo';
   const { t } = useI18n();
+  const { noteView, tab, closeDetail, openNotes, returnFocusTo } = navigation;
+  const { detailHeading, detailScroll } = navigation.refs;
   const { bed, entry } = subject;
   const { recordPending } = status;
   return (
     <div
-      hidden={!!navigation.noteView}
-      inert={!!navigation.noteView}
-      className={`${navigation.noteView ? 'hidden' : 'flex'} min-h-0 flex-1 flex-col pt-[env(safe-area-inset-top)]`}
+      hidden={!!noteView}
+      inert={!!noteView}
+      className={`${noteView ? 'hidden' : 'flex'} min-h-0 flex-1 flex-col pt-[env(safe-area-inset-top)]`}
     >
       <PageHeader
         back={
           <BackButton
-            label={t(navigation.tab === 'activities' ? 'phone.backToActivities' : 'phone.backToRecap')}
-            onClick={navigation.closeDetail}
+            label={t(tab === 'activities' ? 'phone.backToActivities' : 'phone.backToRecap')}
+            onClick={closeDetail}
             disabled={recordPending}
           />
         }
         actions={<HeaderMenu phoneMenu onChooseGardens={actions.onChooseGarden} disabled={recordPending} />}
       >
-        <PageTitle ref={navigation.refs.detailHeading} title={bed?.name ?? entry?.title ?? t('phone.activities')} />
+        <PageTitle ref={detailHeading} title={bed?.name ?? entry?.title ?? t('phone.activities')} />
       </PageHeader>
-      <div
-        ref={navigation.refs.detailScroll}
-        className={`${phoneScrollClass} pb-[max(1rem,env(safe-area-inset-bottom))]`}
-      >
+      <div ref={detailScroll} className={`${phoneScrollClass} pb-[max(1rem,env(safe-area-inset-bottom))]`}>
         <div className="phone-content space-y-6">
           {savedNotice}
           {bed && (
@@ -67,9 +64,9 @@ export function PhoneDetailScreen({ navigation, subject, place, status, work, ac
               bed={bed}
               garden={place.garden}
               renderPlantStatistics={work.renderPlantStatistics}
-              onNotes={navigation.openNotes}
+              onNotes={openNotes}
               onEditBed={() => {
-                navigation.returnFocusTo();
+                returnFocusTo();
                 actions.onEditBed({ id: bed.id, name: bed.name });
               }}
               onMap={() => onMap('layout', bed.id)}
@@ -82,7 +79,7 @@ export function PhoneDetailScreen({ navigation, subject, place, status, work, ac
               work={work}
               recordPending={recordPending}
               onRecord={actions.onRecord}
-              onNotes={navigation.openNotes}
+              onNotes={openNotes}
             />
           )}
           {!bed && !entry && <StatusText>{t('phone.gone')}</StatusText>}

@@ -1,9 +1,7 @@
 /*
- * The build stops on a function the React Compiler cannot compile. The functions it could not
- * compile when it was turned on carry the line that leaves them out, `'use no memo'`, with the
- * reason on the line above. This test holds the list of those files: it may only get shorter,
- * as each function is rewritten in a shape the compiler takes. See docs/follow-ups.md,
- * "Tidying inside the five screens".
+ * The build stops on a function the React Compiler cannot compile, and no function is left out
+ * of the compiler with `'use no memo'`: each is written in a shape the compiler takes. See
+ * docs/code-style.md, "React".
  */
 
 import assert from 'node:assert/strict';
@@ -13,64 +11,21 @@ import { readSource, sourceFiles } from '../support/source-tree.mjs';
 
 // The directive alone on its line, or with a comment after it: it leaves the function out all the same.
 const optOut = /^[ \t]*(['"])use no (?:memo|forget)\1;?[ \t]*(?:\/\/.*|\/\*.*\*\/[ \t]*)?$/;
-const reason = /^[ \t]*\/\/ The React Compiler cannot compile this: \S.*\.$/;
 
-// The files with a function left out of the compiler. A file with two such functions is listed twice.
-const leftOut = [
-  'src/features/drafts/hooks/useDraftListView.ts',
-  'src/features/garden-workspace/components/phone/PhoneDetailScreen.tsx',
-  'src/features/garden-workspace/hooks/useDraftChoice.ts',
-  'src/features/notes/components/NoteForm.tsx',
-  'src/features/planning/hooks/useScopeEdits.ts',
-];
-
-/** The opt-out lines of the app, as the `files` they are in, and those with no reason above them, as `path:line`. */
+/** The opt-out lines of the app, as `path:line`. */
 export function compilerOptOuts(paths = sourceFiles(), read = readSource) {
-  const found = { files: [], unexplained: [] };
-  for (const path of paths) {
-    const lines = read(path).split('\n');
-    for (const [index, line] of lines.entries()) {
-      if (!optOut.test(line)) continue;
-      found.files.push(path);
-      if (!reason.test(lines[index - 1] ?? '')) found.unexplained.push(`${path}:${index + 1}`);
-    }
-  }
-  return found;
+  return paths.flatMap((path) =>
+    read(path)
+      .split('\n')
+      .flatMap((line, index) => (optOut.test(line) ? [`${path}:${index + 1}`] : [])),
+  );
 }
 
-test('only the listed functions are left out of the React Compiler, each with its reason', () => {
-  const { files, unexplained } = compilerOptOuts();
-  assert.deepEqual(
-    unexplained,
-    [],
-    'Write the reason on the line above: `// The React Compiler cannot compile this: a `try` with `finally`.`',
-  );
-  assert.deepEqual(
-    files,
-    leftOut,
-    'A new function must compile: write it in a shape the compiler takes. A function that now compiles is deleted from the list.',
-  );
+test('no function is left out of the React Compiler', () => {
+  assert.deepEqual(compilerOptOuts(), [], 'Write the function in a shape the compiler takes.');
 });
 
-test('the check finds an opt-out with a comment after it, whose reason belongs on the line above', () => {
-  const files = {
-    'src/features/notes/hooks/useNoteDelete.ts': [
-      'export function useNoteDelete(): Save {',
-      "  'use no memo'; // The React Compiler cannot compile this: a `try` with `finally`.",
-      "  'use no memo' /* later */",
-      '}',
-    ].join('\n'),
-  };
-  assert.deepEqual(
-    compilerOptOuts(Object.keys(files), (path) => files[path]),
-    {
-      files: ['src/features/notes/hooks/useNoteDelete.ts', 'src/features/notes/hooks/useNoteDelete.ts'],
-      unexplained: ['src/features/notes/hooks/useNoteDelete.ts:2', 'src/features/notes/hooks/useNoteDelete.ts:3'],
-    },
-  );
-});
-
-test('the check finds an opt-out line, and one that gives no reason', () => {
+test('the check finds an opt-out line, with a comment after it or without', () => {
   const files = {
     'src/features/notes/hooks/useNoteSave.ts': [
       'export function useNoteSave(): Save {',
@@ -79,8 +34,8 @@ test('the check finds an opt-out line, and one that gives no reason', () => {
       '  const [saving, setSaving] = useState(false);',
       '}',
       'export function useNoteLoad(): Load {',
-      '  // Later.',
-      "  'use no memo';",
+      "  'use no memo'; // Later.",
+      "  'use no memo' /* later */",
       '}',
     ].join('\n'),
     'src/features/notes/components/NoteList.tsx': [
@@ -93,13 +48,11 @@ test('the check finds an opt-out line, and one that gives no reason', () => {
   };
   assert.deepEqual(
     compilerOptOuts(Object.keys(files), (path) => files[path]),
-    {
-      files: [
-        'src/features/notes/hooks/useNoteSave.ts',
-        'src/features/notes/hooks/useNoteSave.ts',
-        'src/features/notes/components/NoteList.tsx',
-      ],
-      unexplained: ['src/features/notes/hooks/useNoteSave.ts:8', 'src/features/notes/components/NoteList.tsx:2'],
-    },
+    [
+      'src/features/notes/hooks/useNoteSave.ts:3',
+      'src/features/notes/hooks/useNoteSave.ts:7',
+      'src/features/notes/hooks/useNoteSave.ts:8',
+      'src/features/notes/components/NoteList.tsx:2',
+    ],
   );
 });
