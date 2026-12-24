@@ -5,6 +5,7 @@ import { draftActivityBed, orderDraftActivities, scopeLabel } from '@/domain/act
 import type { ActivityProposal } from '@/domain/activities/activityProposals';
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
 import { useI18n } from '@/shared/i18n/I18nProvider';
+import { Chevron } from '@/shared/ui/Chevron';
 
 const groupStyles = {
   completed: {
@@ -115,9 +116,7 @@ export function DraftActivityGroups<T extends { id: string }>({
             <span className="rounded-full bg-stone-100 px-2 py-0.5 text-xs font-medium text-stone-700 dark:bg-stone-900 dark:text-stone-200">
               {allPlanned ? t(plannedLabel) : t('planning.groupProgress', { remaining, total })}
             </span>
-            <span aria-hidden="true" className="text-stone-500 group-open/activities:rotate-90 dark:text-stone-300">
-              ▸
-            </span>
+            <Chevron className="text-stone-500 group-open/activities:rotate-180 dark:text-stone-400" />
           </h2>
         </summary>
         <ul className="space-y-3 border-t border-stone-200 p-2 sm:p-4 dark:border-stone-700">

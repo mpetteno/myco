@@ -10,6 +10,7 @@ import { useChanged } from '@/shared/hooks/useChanged';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { dividedSection } from '@/shared/ui/classNames';
+import { Disclosure } from '@/shared/ui/Disclosure';
 import { useScopedId } from '@/shared/ui/FieldScope';
 
 import { MulchLayerFields } from './MulchLayerFields';
@@ -36,37 +37,38 @@ export function AreaMulchLayers({ area, catalogue, loading, actions }: Props) {
   const [open, setOpen] = useState(invalid);
   if (useChanged([invalid]) && invalid) setOpen(true);
   return (
-    <details
+    <Disclosure
+      inline
       id={controlsId}
       aria-label={t('editor.mulchArea')}
       className={dividedSection}
       open={open}
       onToggle={(event) => setOpen(event.currentTarget.open)}
+      title={t('editor.mulchLayers', { count: area.mulch.length })}
     >
-      <summary className="min-h-11 cursor-pointer py-3 text-sm font-semibold">
-        {t('editor.mulchLayers', { count: area.mulch.length })}
-      </summary>
-      <ol className="space-y-3">
-        {area.mulch.map((layer, index) => (
-          <MulchLayerFields
-            key={layer.id}
-            area={area}
-            layer={layer}
-            index={index}
-            available={available}
-            materials={materials}
-            actions={actions}
-          />
-        ))}
-      </ol>
-      <Button
-        variant="secondary"
-        data-add-item
-        disabled={loading || !available.size || area.mulch.length >= MAX_MULCH_LAYERS}
-        onClick={actions.addLayer}
-      >
-        {t('editor.addMulch')}
-      </Button>
-    </details>
+      <div className="space-y-3">
+        <ol className="space-y-3">
+          {area.mulch.map((layer, index) => (
+            <MulchLayerFields
+              key={layer.id}
+              area={area}
+              layer={layer}
+              index={index}
+              available={available}
+              materials={materials}
+              actions={actions}
+            />
+          ))}
+        </ol>
+        <Button
+          variant="secondary"
+          data-add-item
+          disabled={loading || !available.size || area.mulch.length >= MAX_MULCH_LAYERS}
+          onClick={actions.addLayer}
+        >
+          {t('editor.addMulch')}
+        </Button>
+      </div>
+    </Disclosure>
   );
 }

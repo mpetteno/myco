@@ -4,6 +4,7 @@ import type { DraftSource } from '@/domain/activities/drafts';
 import { planCalendarEntry } from '@/features/planning/utils/planCalendarEntry';
 import { statusLabels } from '@/features/planning/utils/statusLabels';
 import { useI18n } from '@/shared/i18n/I18nProvider';
+import { StatusText } from '@/shared/ui/StatusText';
 import { formatDay } from '@/shared/units/days';
 
 import { DraftActivityDisclosure } from './DraftActivityDisclosure';
@@ -48,7 +49,7 @@ export function RecordedPlan({ source, review, today, showHeading }: Props) {
   return (
     <section className="space-y-3">
       {showHeading && <h2 className="font-semibold">{t('planning.title')}</h2>}
-      <p role="status">{t('planning.versionRecorded')}</p>
+      <StatusText>{t('planning.versionRecorded')}</StatusText>
       <div className="grid min-w-0 items-start gap-4 lg:grid-cols-[minmax(0,4fr)_minmax(0,5fr)]">
         <DraftCalendar today={today} entries={items.map((item) => planCalendarEntry(item, { ...documents, t }))} />
         <div className="space-y-3">

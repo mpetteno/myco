@@ -22,6 +22,7 @@ import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { plainInput } from '@/shared/ui/classNames';
 import { Select } from '@/shared/ui/Select';
+import { StatusText } from '@/shared/ui/StatusText';
 
 import { AmendmentAmountFields } from './AmendmentAmountFields';
 
@@ -79,7 +80,7 @@ export function AmendmentEntry({
     add();
   }
 
-  if (applied) return <p role="status">{t('amendment.applied')}</p>;
+  if (applied) return <StatusText>{t('amendment.applied')}</StatusText>;
   return (
     <div className="space-y-2">
       {!advice && (
@@ -143,9 +144,9 @@ export function AmendmentEntry({
           onEnter={addOnEnter}
         />
       )}
-      {invalid && <p role="alert">{t('amendment.invalidAmount')}</p>}
+      {invalid && <StatusText alert>{t('amendment.invalidAmount')}</StatusText>}
       {!hasSpace && <p>{t('work.itemLimit')}</p>}
-      <div>
+      <div className="space-y-2">
         <Button
           type="button"
           width="auto"
@@ -155,11 +156,7 @@ export function AmendmentEntry({
         >
           {t(addLabelKey(advice, items))}
         </Button>
-        {!advice && (
-          <p role="status" className="mt-2 empty:sr-only">
-            {added && t('amendment.added')}
-          </p>
-        )}
+        {!advice && <StatusText>{added && t('amendment.added')}</StatusText>}
       </div>
     </div>
   );

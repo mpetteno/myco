@@ -8,7 +8,9 @@ import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCat
 import { MulchEstimateSummary } from '@/features/layout-editor/mulch/components/MulchEstimateSummary';
 import type { Translator } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
-import { mutedText, dangerText, summaryBox } from '@/shared/ui/classNames';
+import { mutedText, summaryBox } from '@/shared/ui/classNames';
+import { Disclosure } from '@/shared/ui/Disclosure';
+import { StatusText } from '@/shared/ui/StatusText';
 import { formatArea } from '@/shared/units/area';
 import { formatSize } from '@/shared/units/length';
 import { formatGrams } from '@/shared/units/mass';
@@ -106,19 +108,17 @@ export function GardenSummary({
       )}
       {afterCrops}
       {phoneLayout ? (
-        <details className="rounded-xl border border-stone-200 bg-white px-3 dark:border-stone-700 dark:bg-stone-900">
-          <summary className="min-h-11 cursor-pointer content-center font-semibold">
-            {t(scope === 'bed' ? 'phone.bedDetails' : 'phone.recapDetails')}
-          </summary>
-          <div className="space-y-4 pb-3">
-            <dl className="space-y-2">
-              {surface}
-              {footprint}
-            </dl>
-            {compost}
-            {mulch}
-          </div>
-        </details>
+        <Disclosure
+          className="bg-white dark:bg-stone-900"
+          title={t(scope === 'bed' ? 'phone.bedDetails' : 'phone.recapDetails')}
+        >
+          <dl className="space-y-2">
+            {surface}
+            {footprint}
+          </dl>
+          {compost}
+          {mulch}
+        </Disclosure>
       ) : (
         mulch
       )}
@@ -129,11 +129,7 @@ export function GardenSummary({
 function PlantTotals({ totals, emptyLine }: { totals: GardenTotals; emptyLine: string }) {
   const { t } = useI18n();
   if (totals.invalidBeds.length)
-    return (
-      <p role="alert" className={dangerText}>
-        {t('editor.invalidTotals', { beds: totals.invalidBeds.join(', ') })}
-      </p>
-    );
+    return <StatusText alert>{t('editor.invalidTotals', { beds: totals.invalidBeds.join(', ') })}</StatusText>;
   if (totals.crops.length)
     return (
       <section aria-label={t('editor.gardenPlantsByType')} className="space-y-2">

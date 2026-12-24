@@ -2,7 +2,7 @@ import { VersionActions } from '@/features/actual-state/components/VersionAction
 import type { FullCalendarSelectionScreen } from '@/features/garden-workspace/types/workspaceScreens';
 import type { FullCalendarSelection } from '@/features/garden-workspace/types/workspaceTypes';
 import { useI18n } from '@/shared/i18n/I18nProvider';
-import { outlinedCard } from '@/shared/ui/classNames';
+import { Disclosure } from '@/shared/ui/Disclosure';
 
 import { PhoneActivityDetail } from './PhoneActivityDetail';
 
@@ -22,10 +22,7 @@ export function PhoneCalendarSelection({ data, commands, selection }: Props) {
         onRecord={(value) => commands.act('done', value, selection.garden)}
       />
       {(selection.value.kind === 'recorded' || selection.value.kind === 'planned') && (
-        <details className={outlinedCard}>
-          <summary className="min-h-11 cursor-pointer content-center font-semibold">
-            {t('workspace.versionActions')}
-          </summary>
+        <Disclosure title={t('workspace.versionActions')}>
           <VersionActions
             shownState={selection.value}
             variant="phone"
@@ -33,7 +30,7 @@ export function PhoneCalendarSelection({ data, commands, selection }: Props) {
             canEditLayout={ownGarden}
             onAction={(kind, value) => commands.act(kind, value, selection.garden)}
           />
-        </details>
+        </Disclosure>
       )}
     </>
   );

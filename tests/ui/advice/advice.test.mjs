@@ -62,7 +62,7 @@ test('Garden Advice opens a single reviewed activity and schedules a chosen day 
   assert.equal(planRows().length, 1, 'opening from Advice scopes Plan to this item');
   assert.equal(planRows()[0].closest('[data-draft-activity-group]').open, true);
   assert.equal(currentForm().querySelector('input[type=date]'), null);
-  const monthCalendar = currentForm().querySelector('details[open] > section[aria-label="Month calendar"]');
+  const monthCalendar = currentForm().querySelector('details[open] section[aria-label="Month calendar"]');
   assert.ok(monthCalendar, 'the calendar opens immediately');
   assert.equal(monthCalendar.querySelector('[aria-pressed="true"]'), null, 'the recommendation waits for a choice');
   await submit();

@@ -16,6 +16,7 @@ import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { detailCard, subduedText, warningText } from '@/shared/ui/classNames';
 import { Select } from '@/shared/ui/Select';
+import { StatusText } from '@/shared/ui/StatusText';
 import { formatDay } from '@/shared/units/days';
 
 type Props = {
@@ -77,9 +78,7 @@ export function TransplantDaySowing({ entry, line, count }: Props) {
             : t('planning.openLinkedSowing')}
         </Button>
       )}
-      <p role="status" className="empty:sr-only">
-        {entry.batch.sowingBatchId && !linked && t('planning.linkedSowingUnavailable')}
-      </p>
+      <StatusText>{entry.batch.sowingBatchId && !linked && t('planning.linkedSowingUnavailable')}</StatusText>
       {options.length > 0 && (
         <label className="block">
           {t('planning.useExistingSowing')}

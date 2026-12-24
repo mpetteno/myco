@@ -10,6 +10,7 @@ import type { PhoneNoteMode } from '@/features/notes/components/PhoneNoteActions
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import type { GardenWorkspaceView } from '@/shared/navigation/address';
 import { Button } from '@/shared/ui/Button';
+import { StatusText } from '@/shared/ui/StatusText';
 import { formatDay } from '@/shared/units/days';
 
 import { PhoneRecapPlaces } from './PhoneRecapPlaces';
@@ -53,11 +54,7 @@ export function PhoneRecapTab({
         <PhoneNoteActions target={wholeGarden} onOpen={onNotes} />
         {notices.saved}
         {notices.retry}
-        {recapLoading && (
-          <p role="status" className="text-sm">
-            {t('workspace.readingVersion')}
-          </p>
-        )}
+        {recapLoading && <StatusText>{t('workspace.readingVersion')}</StatusText>}
         {recapError && (
           <PhoneRetry message="phone.loadRecapFailed" disabled={refreshing} onRetry={recapActions.onRefresh} />
         )}

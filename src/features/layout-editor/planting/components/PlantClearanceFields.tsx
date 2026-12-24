@@ -13,6 +13,7 @@ import { useChanged } from '@/shared/hooks/useChanged';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { dividedSection } from '@/shared/ui/classNames';
+import { Disclosure } from '@/shared/ui/Disclosure';
 import { useScopedId } from '@/shared/ui/FieldScope';
 import { Hint } from '@/shared/ui/Hint';
 import { LiveNumberField } from '@/shared/ui/LiveNumberField';
@@ -42,37 +43,44 @@ export function PlantClearanceFields({
   const actual = invalid ? {} : areaClearances(area, previewPlan(plan, bed, { planned: true }));
   const measured = (cm: number | undefined) => (cm === undefined ? '—' : formatLength(cm, locale));
   return (
-    <details className={dividedSection} open={open} onToggle={(event) => setOpen(event.currentTarget.open)}>
-      <summary className="min-h-11 cursor-pointer py-3 text-sm font-semibold">{t('editor.clearances')}</summary>
-      <Hint size="sm">{t('editor.clearanceHelp')}</Hint>
-      <Hint>{t('editor.savedMinimum', { minimum })}</Hint>
-      <div className="grid grid-cols-2 gap-3">
-        {clearanceSides.map((side) => (
-          <div key={side} className="space-y-1">
-            <LiveNumberField
-              id={`plant-clearance-${side}`}
-              label={t(clearanceSideLabels[side])}
-              min={minimum}
-              step={GRID_SIZE_CM}
-              required
-              value={values[side] || ''}
-              aria-describedby={`${prefix}-${side}-actual`}
-              error={error('clearance', side)}
-              onChange={(event) =>
-                onChange({ clearancesCm: { ...area.clearancesCm, [side]: Number(event.target.value) } })
-              }
-            />
-            <Hint id={`${prefix}-${side}-actual`}>{t('editor.actual', { value: measured(actual[side]) })}</Hint>
-          </div>
-        ))}
+    <Disclosure
+      inline
+      className={dividedSection}
+      open={open}
+      onToggle={(event) => setOpen(event.currentTarget.open)}
+      title={t('editor.clearances')}
+    >
+      <div className="space-y-3">
+        <Hint size="sm">{t('editor.clearanceHelp')}</Hint>
+        <Hint>{t('editor.savedMinimum', { minimum })}</Hint>
+        <div className="grid grid-cols-2 gap-3">
+          {clearanceSides.map((side) => (
+            <div key={side} className="space-y-1">
+              <LiveNumberField
+                id={`plant-clearance-${side}`}
+                label={t(clearanceSideLabels[side])}
+                min={minimum}
+                step={GRID_SIZE_CM}
+                required
+                value={values[side] || ''}
+                aria-describedby={`${prefix}-${side}-actual`}
+                error={error('clearance', side)}
+                onChange={(event) =>
+                  onChange({ clearancesCm: { ...area.clearancesCm, [side]: Number(event.target.value) } })
+                }
+              />
+              <Hint id={`${prefix}-${side}-actual`}>{t('editor.actual', { value: measured(actual[side]) })}</Hint>
+            </div>
+          ))}
+        </div>
+        <Button
+          variant="secondary"
+          disabled={area.clearancesCm === undefined}
+          onClick={() => onChange({ clearancesCm: undefined })}
+        >
+          {t('editor.resetClearances')}
+        </Button>
       </div>
-      <Button
-        variant="secondary"
-        disabled={area.clearancesCm === undefined}
-        onClick={() => onChange({ clearancesCm: undefined })}
-      >
-        {t('editor.resetClearances')}
-      </Button>
-    </details>
+    </Disclosure>
   );
 }

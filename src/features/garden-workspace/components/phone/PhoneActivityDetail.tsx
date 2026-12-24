@@ -15,6 +15,7 @@ import { SeedbedLinesPreview } from '@/features/seedbed/components/SeedbedLinesP
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { subduedText } from '@/shared/ui/classNames';
+import { StatusText } from '@/shared/ui/StatusText';
 import { formatDay } from '@/shared/units/days';
 
 import { PhoneRetry } from './PhoneRetry';
@@ -169,12 +170,7 @@ function loadState({
 function DetailLoadState({ state, onRetry }: { state: LoadState; onRetry: () => void }) {
   const { t } = useI18n();
   if (state === 'removed') return <p className="text-sm">{t('record.linkRemoved')}</p>;
-  if (state === 'reading')
-    return (
-      <p role="status" className="text-sm">
-        {t('workspace.readingVersion')}
-      </p>
-    );
+  if (state === 'reading') return <StatusText>{t('workspace.readingVersion')}</StatusText>;
   if (state === 'ready') return null;
   return <PhoneRetry message="phone.loadActivityFailed" onRetry={onRetry} />;
 }

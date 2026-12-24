@@ -464,11 +464,10 @@ not add them. [lint: `file-layout/blank-lines`, which fixes it]
   or alert role on an element of its own (`<p>`, `<div>`, `<span>`…), no
   field whose class list sets 14 px text, and no save guard written by hand,
   which is a `finally`, or a promise's `.finally()`, that sets a pending
-  flag back: that is `useSave`. No field writes 14 px text and no file a save guard
-  of its own any more; the files that still have one of the other three are
-  on three lists that may only get shorter. Two files keep a button of their own for
-  good, each named in the check with its reason: the menu button
-  (`WorkspaceMenu`) and the theme chip (`ThemeToggle`). [`kit.test.mjs`]
+  flag back: that is `useSave`. A file that keeps a button, a `<details>` or
+  a status line of its own is a named exception in the check, with its
+  reason: a day of a month grid, a tab of the phone, an amber warning, a red
+  bar. A new exception is a look agreed first. [`kit.test.mjs`]
 - A page header that ends with the theme chip and the menu draws
   `shared/navigation/HeaderMenu.tsx`. Three place the two themselves: the
   sign-in shell, whose menu is optional; a phone's full sheet, whose menu
@@ -739,7 +738,11 @@ deleted, not kept. When something has to stay for a while, mark it
 - A test compares what a person can see or a screen reader announces: a
   role, a label, `aria-pressed`, `disabled`, a labelled region. It does not
   check class names, walk the DOM tree or read attributes that exist only for
-  tests; a class is checked only where it is the behaviour (`hidden`).
+  tests; a class is checked only where it is the behaviour (`hidden`). Five
+  marks are kept for the tests, where a region with a name would only add
+  noise for a screen reader: `data-editor-mode`, `data-timeline-form`,
+  `data-calendar-legend`, `data-selection-status` and
+  `data-testid="bed-notice"`. No new one is added.
 - A UI test finds a control by the label a person reads, so tests keep that
   text and are exempt from the text rule.
 - A helper only one test file uses stays in that file. What the tests of one

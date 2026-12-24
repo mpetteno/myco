@@ -27,7 +27,7 @@ import { inTextOrder } from '@/shared/i18n/textOrder';
 import { PageBack } from '@/shared/navigation/PageBack';
 import { PageBackLabel } from '@/shared/navigation/PageBackLabel';
 import { Button } from '@/shared/ui/Button';
-import { outlinedCard } from '@/shared/ui/classNames';
+import { Disclosure } from '@/shared/ui/Disclosure';
 import { ErrorText } from '@/shared/ui/ErrorText';
 import { Hint } from '@/shared/ui/Hint';
 import { SelectField } from '@/shared/ui/SelectField';
@@ -168,17 +168,14 @@ function ProfileSelect(props: { profiles: readonly CalendarProfile[]; value: str
 function CalendarSettings({ onOpen }: { onOpen: (section: CalendarSection) => void }) {
   const { t } = useI18n();
   return (
-    <details className={outlinedCard}>
-      <summary className="min-h-11 cursor-pointer text-sm font-medium">{t('seasonal.settings')}</summary>
-      <div className="space-y-2 pt-2">
-        <Button variant="secondary" onClick={() => onOpen('calendar_profiles')}>
-          {t('catalogue.calendarProfiles')}
-        </Button>
-        <Button variant="secondary" onClick={() => onOpen('calendar_coverage')}>
-          {t('seasonal.coverage')}
-        </Button>
-      </div>
-    </details>
+    <Disclosure title={t('seasonal.settings')}>
+      <Button variant="secondary" onClick={() => onOpen('calendar_profiles')}>
+        {t('catalogue.calendarProfiles')}
+      </Button>
+      <Button variant="secondary" onClick={() => onOpen('calendar_coverage')}>
+        {t('seasonal.coverage')}
+      </Button>
+    </Disclosure>
   );
 }
 

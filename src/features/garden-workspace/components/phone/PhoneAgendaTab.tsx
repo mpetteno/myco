@@ -5,6 +5,7 @@ import type { PhoneStatus } from '@/features/garden-workspace/types/phoneWorkspa
 import { phoneScrollClass, showsWork } from '@/features/garden-workspace/utils/phoneTabs';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
+import { StatusText } from '@/shared/ui/StatusText';
 
 import { PhoneAgenda } from './PhoneAgenda';
 
@@ -26,11 +27,7 @@ export function PhoneAgendaTab({ shown, scrollRef, status, entries, filter, retr
     <div ref={scrollRef} hidden={!shown} inert={!shown} className={phoneScrollClass}>
       <div className="phone-content space-y-6">
         {retry}
-        {!status.workLoaded && (
-          <p role="status" className="text-sm">
-            {t('common.loading')}
-          </p>
-        )}
+        {!status.workLoaded && <StatusText>{t('common.loading')}</StatusText>}
         {showsWork(status, entries) && (
           <PhoneAgenda
             entries={entries}

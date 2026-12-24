@@ -3,6 +3,7 @@ import type { ActualStateControls } from '@/features/actual-state/types/actualSt
 import { missingMessage } from '@/features/actual-state/utils/shownState';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
+import { StatusText } from '@/shared/ui/StatusText';
 
 import { ActualStateSidebar } from './ActualStateSidebar';
 
@@ -19,9 +20,7 @@ export function MissingScene({ controls }: Props) {
       {!bedFocus && <ActualStateSidebar seedbed={false} controls={controls} />}
       <div className="flex min-w-0 flex-1 flex-col items-center justify-center gap-3 p-6 text-center">
         {screen.loading ? (
-          <p role="status" className="text-sm">
-            {t('workspace.readingVersion')}
-          </p>
+          <StatusText>{t('workspace.readingVersion')}</StatusText>
         ) : (
           <>
             <p className="text-sm">{t(missingMessage(shownState, scene))}</p>

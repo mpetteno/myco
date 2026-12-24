@@ -3,6 +3,7 @@ import type { DraftPlanProps } from '@/features/planning/types/draftPlan';
 import { useToday } from '@/shared/hooks/useToday';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
+import { StatusText } from '@/shared/ui/StatusText';
 
 import { DraftPlanEditor } from './DraftPlanEditor';
 import { RecordedPlan } from './RecordedPlan';
@@ -29,7 +30,7 @@ export function DraftPlanPage(props: DraftPlanProps) {
   return (
     <section className="space-y-3">
       {props.showHeading !== false && <h2 className="font-semibold">{t('planning.title')}</h2>}
-      {error ? <p role="alert">{error}</p> : <p role="status">{t('workspace.readingVersion')}</p>}
+      {error ? <StatusText alert>{error}</StatusText> : <StatusText>{t('workspace.readingVersion')}</StatusText>}
       {error && (
         <Button width="auto" onClick={readAgain}>
           {t('planning.refresh')}

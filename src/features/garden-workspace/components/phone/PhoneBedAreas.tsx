@@ -7,8 +7,8 @@ import { RecordedAreaDetails } from '@/features/actual-state/components/Recorded
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import { PhoneNoteActions } from '@/features/notes/components/PhoneNoteActions';
 import { useI18n } from '@/shared/i18n/I18nProvider';
-import { Chevron } from '@/shared/ui/Chevron';
 import { mutedText } from '@/shared/ui/classNames';
+import { Disclosure } from '@/shared/ui/Disclosure';
 import { Hint } from '@/shared/ui/Hint';
 
 export function PhoneBedAreas({
@@ -37,29 +37,28 @@ export function PhoneBedAreas({
             const number = t('editor.areaNumber', { number: index + 1 });
             return (
               <li key={`${area.kind}:${area.id}`}>
-                <details className="group rounded-xl border border-stone-200 bg-white dark:border-stone-700 dark:bg-stone-900">
-                  <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 rounded-xl px-3 py-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-700 [&::-webkit-details-marker]:hidden">
-                    <span className="min-w-0 break-words">
-                      <span className={`block text-xs ${mutedText}`}>{number}</span>
-                      <strong className="block font-semibold">{name}</strong>
-                    </span>
-                    <Chevron className="group-open:rotate-180" />
-                  </summary>
-                  <div className="space-y-3 border-t border-stone-200 p-3 dark:border-stone-700">
-                    <PhoneNoteActions
-                      context={number}
-                      secondaryAdd
-                      onOpen={onNotes}
-                      target={areaNoteTarget(bed, area, name)}
-                    />
-                    <RecordedAreaDetails
-                      area={area}
-                      showName={false}
-                      counts={area.kind === 'rows' ? rowCounts.get(area.id) : undefined}
-                    />
-                    {areaStatistics?.(area.id)}
-                  </div>
-                </details>
+                <Disclosure
+                  className="bg-white dark:bg-stone-900"
+                  title={
+                    <>
+                      <span className={`block text-xs font-normal ${mutedText}`}>{number}</span>
+                      <strong className="block font-semibold break-words">{name}</strong>
+                    </>
+                  }
+                >
+                  <PhoneNoteActions
+                    context={number}
+                    secondaryAdd
+                    onOpen={onNotes}
+                    target={areaNoteTarget(bed, area, name)}
+                  />
+                  <RecordedAreaDetails
+                    area={area}
+                    showName={false}
+                    counts={area.kind === 'rows' ? rowCounts.get(area.id) : undefined}
+                  />
+                  {areaStatistics?.(area.id)}
+                </Disclosure>
               </li>
             );
           })}

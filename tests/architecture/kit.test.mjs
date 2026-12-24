@@ -1,9 +1,9 @@
 /*
  * The kit (src/shared/ui) and useSave are the one way to draw a button, a part that opens and
- * closes, a status or alert line and a field, and to run a save. Each check here holds the
- * files that still do one of these by hand: a list that may only get shorter. No field writes small text and no file its own
- * save guard any more, so those checks have no list. See docs/code-style.md, "React", and
- * docs/follow-ups.md, "Tidying inside the five screens".
+ * closes, a status or alert line and a field, and to run a save. A file that draws a button, a
+ * disclosure or a status line of its own is a named exception here, with its reason: its look
+ * was agreed, and it leaves the list when it draws none any more. No field writes small text and
+ * no file its own save guard. See docs/code-style.md, "React".
  */
 
 import assert from 'node:assert/strict';
@@ -13,97 +13,88 @@ import { parseSource, readSource, sourceFiles, walk } from '../support/source-tr
 
 const kit = 'src/shared/ui/';
 
-// The files outside the kit that draw a `<button>` of their own, and are not named exceptions.
-const rawButtons = [
-  'src/features/actual-state/components/AgendaEntry.tsx',
-  'src/features/actual-state/components/CalendarAgenda.tsx',
-  'src/features/actual-state/components/CalendarPanelActions.tsx',
-  'src/features/actual-state/components/RecordedAreaAside.tsx',
-  'src/features/calendar/components/MonthDay.tsx',
-  'src/features/calendar/components/MonthHeader.tsx',
-  'src/features/calendar/components/WorkAgenda.tsx',
-  'src/features/canvas/components/CanvasControl.tsx',
-  'src/features/catalogue/localization/components/CatalogueLanguageButton.tsx',
-  'src/features/catalogue/seasonal-guidance/components/CalendarOwnerCard.tsx',
-  'src/features/garden-workspace/components/header/WorkspaceDraftButtons.tsx',
-  'src/features/garden-workspace/components/header/WorkspaceNotesButton.tsx',
-  'src/features/garden-workspace/components/header/WorkspacePlanButton.tsx',
-  'src/features/garden-workspace/components/header/WorkspaceTitle.tsx',
-  'src/features/garden-workspace/components/header/WorkspaceViewToggle.tsx',
-  'src/features/garden-workspace/components/phone/PhoneActivityList.tsx',
-  'src/features/garden-workspace/components/phone/PhoneTabBar.tsx',
-  'src/features/layout-editor/bed/components/BedPageNotices.tsx',
-  'src/features/layout-editor/garden/components/GardenEditorCanvas.tsx',
-  'src/features/planning/components/cards/SowingDateCard.tsx',
-  'src/features/planning/components/timing/DateChoice.tsx',
-  'src/features/planning/components/work/ActivityWorkFields.tsx',
-  'src/features/planning/components/work/PositionPoint.tsx',
-];
-
-// The files that keep a `<button>` of their own for good, each with its reason. The check of
-// the buttons leaves them alone, and tells one that draws no button any more to leave.
+// The files outside the kit that keep a `<button>` of their own, each with its reason.
 const ownButtons = {
+  'src/features/actual-state/components/AgendaEntry.tsx':
+    'A row of the agenda: the whole line of an activity is the button, with its title and status at its ends.',
+  'src/features/actual-state/components/CalendarAgenda.tsx':
+    'The square Filters button of the calendar panel, the size of the buttons beside it.',
+  'src/features/actual-state/components/CalendarPanelActions.tsx':
+    'The square buttons of the calendar panel: an icon each, smaller than a kit button.',
+  'src/features/actual-state/components/RecordedAreaAside.tsx':
+    'The title of the area details, which opens and closes them: text with no box, in a narrow bar.',
+  'src/features/calendar/components/MonthDay.tsx':
+    'A day of a month grid: a cell with its number, its marks and its colours.',
+  'src/features/calendar/components/MonthHeader.tsx':
+    'The arrows beside the name of a month: small squares at the ends of the header.',
+  'src/features/calendar/components/WorkAgenda.tsx':
+    'Whole month, beside the agenda’s title: small underlined text that says it is on.',
+  'src/features/canvas/components/CanvasControl.tsx':
+    'A tool of a drawing: a square with an icon, a label beside it on hover and a held state.',
+  'src/features/catalogue/localization/components/CatalogueLanguageButton.tsx':
+    'The languages of a field: a small mark inside the field’s label.',
+  'src/features/catalogue/seasonal-guidance/components/CalendarOwnerCard.tsx':
+    'The name of a calendar’s owner as a green link inside a sentence.',
+  'src/features/garden-workspace/components/header/WorkspaceDraftButtons.tsx':
+    'The workspace header’s buttons: lower than a kit button, to fit the header’s one row.',
+  'src/features/garden-workspace/components/header/WorkspaceNotesButton.tsx':
+    'The workspace header’s Notes: lower than a kit button, to fit the header’s one row.',
+  'src/features/garden-workspace/components/header/WorkspacePlanButton.tsx':
+    'The workspace header’s Plan: lower than a kit button, to fit the header’s one row.',
+  'src/features/garden-workspace/components/header/WorkspaceTitle.tsx':
+    'The garden’s title, which opens the list of gardens: a heading’s text with an arrow.',
+  'src/features/garden-workspace/components/header/WorkspaceViewToggle.tsx':
+    'Layout and Seedbed in the header: two small words, one of them pressed.',
+  'src/features/garden-workspace/components/phone/PhoneActivityList.tsx':
+    'An activity of the phone’s lists: a card with a title, a place and a status, pressed as a whole.',
+  'src/features/garden-workspace/components/phone/PhoneTabBar.tsx':
+    'A tab at the bottom of the phone: a word in a bar, green when it is the open page.',
+  'src/features/layout-editor/bed/components/BedPageNotices.tsx':
+    'Dismiss and Retry inside a notice over the drawing: underlined text in the notice’s colour.',
+  'src/features/layout-editor/garden/components/GardenEditorCanvas.tsx':
+    'Dismiss inside the clipboard’s notice over the drawing: underlined text.',
+  'src/features/planning/components/cards/SowingDateCard.tsx':
+    'A sowing date of a card: a bordered choice with two lines, green when chosen.',
+  'src/features/planning/components/timing/DateChoice.tsx': 'Clear date, beside a chosen date: small underlined text.',
+  'src/features/planning/components/work/ActivityWorkFields.tsx':
+    'Generate, and the cross that removes an item: small controls inside the list of work.',
+  'src/features/planning/components/work/PositionPoint.tsx':
+    'A plant’s position on the picker: a round spot placed on the drawing of the area.',
   'src/shared/navigation/WorkspaceMenu.tsx':
     'The menu button: dots or a word by the width, tied to the menu it opens, with a ref the menu returns focus to.',
   'src/shared/theme/ThemeToggle.tsx':
     'The theme chip: a round chip with its own border and fill, drawn before a garden is open.',
 };
 
-// The files that draw a `<details>` of their own.
-const rawDisclosures = [
-  'src/features/actual-state/components/PlantStatistics.tsx',
-  'src/features/calendar/components/ActivityWorkPreview.tsx',
-  'src/features/catalogue/plants/components/PlantDetailLinks.tsx',
-  'src/features/catalogue/seasonal-guidance/components/CalendarProfileSummary.tsx',
-  'src/features/catalogue/seasonal-guidance/components/SeasonalGuidance.tsx',
-  'src/features/garden-workspace/components/phone/PhoneBedAreas.tsx',
-  'src/features/garden-workspace/components/phone/PhoneCalendarSelection.tsx',
-  'src/features/layout-editor/area/components/AreaMulchLayers.tsx',
-  'src/features/layout-editor/bed/components/inspector/BedAreaControls.tsx',
-  'src/features/layout-editor/garden/components/GardenSummary.tsx',
-  'src/features/layout-editor/planting/components/PlantClearanceFields.tsx',
-  'src/features/planning/components/DraftActivityDisclosure.tsx',
-  'src/features/planning/components/DraftActivityGroups.tsx',
-  'src/features/planning/components/DraftPlanEditor.tsx',
-  'src/features/planning/components/cards/TransplantBatchForm.tsx',
-  'src/features/planning/components/rows/DraftRowDetails.tsx',
-  'src/features/planning/components/rows/PreparationAmendments.tsx',
-  'src/features/planning/components/timing/ActivityCalendar.tsx',
-];
+// The files that keep a `<details>` of their own, each with its reason.
+const ownDisclosures = {
+  'src/features/planning/components/DraftActivityGroups.tsx':
+    'A bed’s group of the planner: its line is a heading with the progress, coloured by what is planned.',
+};
 
-// The files outside the kit with a status or alert role on an element of their own (`<p>`, `<div>`, `<span>`…).
-const rawStatusLines = [
-  'src/features/actual-state/components/MissingScene.tsx',
-  'src/features/actual-state/components/OutcomePlantTools.tsx',
-  'src/features/actual-state/components/PlantStatistics.tsx',
-  'src/features/actual-state/components/ShownBed.tsx',
-  'src/features/advice/components/UpcomingWork.tsx',
-  'src/features/calendar/components/CalendarSync.tsx',
-  'src/features/garden-workspace/components/WorkspaceError.tsx',
-  'src/features/garden-workspace/components/phone/PhoneActivityDetail.tsx',
-  'src/features/garden-workspace/components/phone/PhoneAgendaTab.tsx',
-  'src/features/garden-workspace/components/phone/PhoneNoteSaved.tsx',
-  'src/features/garden-workspace/components/phone/PhoneRecapTab.tsx',
-  'src/features/garden-workspace/components/phone/PhoneRetry.tsx',
-  'src/features/gardens/components/GardenSaveFeedback.tsx',
-  'src/features/layout-editor/bed/components/BedEditorHeader.tsx',
-  'src/features/layout-editor/bed/components/BedPageNotices.tsx',
-  'src/features/layout-editor/bed/components/inspector/BedEditorInspector.tsx',
-  'src/features/layout-editor/garden/components/BedTouchActions.tsx',
-  'src/features/layout-editor/garden/components/GardenEditorCanvas.tsx',
-  'src/features/layout-editor/garden/components/GardenSummary.tsx',
-  'src/features/layout-editor/planting/components/PlantingSummary.tsx',
-  'src/features/planning/components/DraftPlanPage.tsx',
-  'src/features/planning/components/DraftPlanStatus.tsx',
-  'src/features/planning/components/PlanActivityList.tsx',
-  'src/features/planning/components/RecordedPlan.tsx',
-  'src/features/planning/components/cards/TransplantDaySowing.tsx',
-  'src/features/planning/components/rows/AmendmentEntry.tsx',
-  'src/features/planning/components/rows/PreparationAmendments.tsx',
-  'src/features/planning/components/timing/ActivityDateAdvice.tsx',
-  'src/features/planning/components/work/GreenManureCutAdvice.tsx',
-  'src/features/planning/components/work/TransplantPositionPicker.tsx',
-];
+// The files outside the kit that keep a status or alert role on an element of their own, each with its reason.
+const ownStatusLines = {
+  'src/features/calendar/components/CalendarSync.tsx':
+    'A failure with its Reload button: the alert is the group of both.',
+  'src/features/garden-workspace/components/WorkspaceError.tsx':
+    'The red bar under the workspace header, with its Dismiss.',
+  'src/features/garden-workspace/components/phone/PhoneNoteSaved.tsx': 'Note saved: a green line, as a success is.',
+  'src/features/gardens/components/GardenSaveFeedback.tsx':
+    'The red bar of a failed save, with the buttons that settle it.',
+  'src/features/layout-editor/bed/components/BedEditorHeader.tsx':
+    'The failed save beside the bed’s size: small red text inside the header’s line.',
+  'src/features/layout-editor/bed/components/BedPageNotices.tsx':
+    'The notices over the bed’s drawing: a card with Dismiss, and the red bar of problems.',
+  'src/features/layout-editor/garden/components/GardenEditorCanvas.tsx':
+    'The notices over the garden’s drawing: the clipboard’s card with Dismiss, and the amber one of a refused resize.',
+  'src/features/layout-editor/planting/components/PlantingSummary.tsx':
+    'The crop and its count: a bold line of the form, said again when the count changes.',
+  'src/features/planning/components/cards/TransplantDaySowing.tsx': 'A sowing outside its window: an amber warning.',
+  'src/features/planning/components/timing/ActivityDateAdvice.tsx': 'A date outside the advice: an amber warning.',
+  'src/features/planning/components/work/GreenManureCutAdvice.tsx': 'A cut outside its window: an amber warning.',
+  'src/features/planning/components/work/TransplantPositionPicker.tsx':
+    'The count of chosen positions: a part of the title’s row, a status only while positions can be chosen.',
+};
 
 // What a `finally` of a save guard does, as a statement or a promise's `.finally()`: it calls a
 // state setter, clears a ref or reports the pending flag.
@@ -111,11 +102,16 @@ const setsFlagBack = /\bset[A-Z]\w*\(|\.current = |[pP]ending\w*\(/;
 
 const fieldElements = new Set(['input', 'select', 'textarea']);
 
+const noExceptions = { buttons: {}, disclosures: {}, statusLines: {} };
+
+const allExceptions = { buttons: ownButtons, disclosures: ownDisclosures, statusLines: ownStatusLines };
+
 /**
  * The files that do by hand what the kit and useSave do, by kind, each file once and in order.
- * A file named in `exceptions` may draw a button of its own.
+ * A file named in `exceptions` may draw that kind of its own.
  */
-export function handMade(paths = sourceFiles(), read = readSource, exceptions = ownButtons) {
+export function handMade(paths = sourceFiles(), read = readSource, exceptions = allExceptions) {
+  const { buttons, disclosures, statusLines } = { ...noExceptions, ...exceptions };
   const found = { rawButtons: [], rawDisclosures: [], rawStatusLines: [], smallFields: [], handGuards: [] };
   const note = (kind, path) => {
     if (!found[kind].includes(path)) found[kind].push(path);
@@ -138,10 +134,10 @@ export function handMade(paths = sourceFiles(), read = readSource, exceptions = 
         )?.value;
         return value ? text.slice(value.start, value.end) : '';
       };
-      if (name === 'button' && !path.startsWith(kit) && !(path in exceptions)) note('rawButtons', path);
-      if (name === 'details' && path !== `${kit}Disclosure.tsx`) note('rawDisclosures', path);
+      if (name === 'button' && !path.startsWith(kit) && !(path in buttons)) note('rawButtons', path);
+      if (name === 'details' && path !== `${kit}Disclosure.tsx` && !(path in disclosures)) note('rawDisclosures', path);
       const intrinsic = /^[a-z]/.test(name);
-      if (intrinsic && !path.startsWith(kit) && /\b(?:status|alert)\b/.test(written('role')))
+      if (intrinsic && !path.startsWith(kit) && !(path in statusLines) && /\b(?:status|alert)\b/.test(written('role')))
         note('rawStatusLines', path);
       if (fieldElements.has(name) && /\btext-sm\b/.test(written('className'))) note('smallFields', path);
     });
@@ -151,29 +147,25 @@ export function handMade(paths = sourceFiles(), read = readSource, exceptions = 
 
 const found = handMade();
 
-const shorter = 'A file that no longer does is deleted from the list.';
+const agreed = 'A look of its own is agreed first, and then named among the exceptions with its reason.';
 
-test('only the listed files and the named exceptions draw a button of their own', () => {
+test('only the named exceptions draw a button of their own', () => {
   assert.deepEqual(
     found.rawButtons,
-    rawButtons,
-    `A button is the kit's Button (a link is its link look), IconButton or ListRow, which carry the size, the focus ring and the name. ${shorter}`,
+    [],
+    `A button is the kit's Button (a link is its link look), IconButton or ListRow, which carry the size, the focus ring and the name. ${agreed}`,
   );
 });
 
-test('only the listed files draw a disclosure of their own', () => {
-  assert.deepEqual(
-    found.rawDisclosures,
-    rawDisclosures,
-    `A part that opens and closes is the kit's Disclosure. ${shorter}`,
-  );
+test('only the named exceptions draw a disclosure of their own', () => {
+  assert.deepEqual(found.rawDisclosures, [], `A part that opens and closes is the kit's Disclosure. ${agreed}`);
 });
 
-test('only the listed files put a status or alert role on an element of their own', () => {
+test('only the named exceptions put a status or alert role on an element of their own', () => {
   assert.deepEqual(
     found.rawStatusLines,
-    rawStatusLines,
-    `A line that says what happens is the kit's StatusText, with \`alert\` for what went wrong. ${shorter}`,
+    [],
+    `A line that says what happens is the kit's StatusText, with \`alert\` for what went wrong. ${agreed}`,
   );
 });
 
@@ -295,18 +287,21 @@ test('a named exception keeps its own button, and a file that is not named is st
     'src/shared/navigation/WorkspaceMenu.tsx': 'export function WorkspaceMenu() {\n  return <button />;\n}',
     'src/shared/navigation/WorkspaceTabs.tsx': 'export function WorkspaceTabs() {\n  return <button />;\n}',
   };
-  const exceptions = { 'src/shared/navigation/WorkspaceMenu.tsx': 'The menu button.' };
+  const exceptions = { buttons: { 'src/shared/navigation/WorkspaceMenu.tsx': 'The menu button.' } };
   const { rawButtons: buttons } = handMade(Object.keys(files), (path) => files[path], exceptions);
   assert.deepEqual(buttons, ['src/shared/navigation/WorkspaceTabs.tsx']);
 });
 
-test('every named exception says why, and still draws a button of its own', () => {
-  for (const [path, reason] of Object.entries(ownButtons)) {
-    assert.ok(reason.length > 20, `${path} says why it keeps its own button`);
-    assert.deepEqual(
-      handMade([path], readSource, {}).rawButtons,
-      [path],
-      `${path} draws no button of its own any more: take it off the exceptions`,
-    );
+test('every named exception says why, and still draws what it is named for', () => {
+  const kinds = { rawButtons: ownButtons, rawDisclosures: ownDisclosures, rawStatusLines: ownStatusLines };
+  for (const [kind, named] of Object.entries(kinds)) {
+    for (const [path, reason] of Object.entries(named)) {
+      assert.ok(reason.length > 20, `${path} says why it keeps its own`);
+      assert.deepEqual(
+        handMade([path], readSource, {})[kind],
+        [path],
+        `${path} draws none of its own any more: take it off the exceptions`,
+      );
+    }
   }
 });

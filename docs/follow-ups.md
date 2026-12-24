@@ -51,19 +51,6 @@ its screen is changed for another reason.
 - **The two counted lint rules:** 6 components with more than eight props and
   62 objects built as props (`lint-baseline.json`). When both are zero, both
   rules become errors and that file goes.
-- **Effects that tell a parent what is on the screen:** `useEditorReturn.ts`,
-  `useGardenNotes.ts` and `useGardenEditor.ts`. A comment in each says why it
-  stays; they go only if the shell holds the bed open in the editor and the
-  phone workspace holds the note form.
-- **Parts drawn by hand:** 23 files with a `<button>`, 18 with a `<details>`
-  and 30 with a status line of their own (`tests/architecture/kit.test.mjs`).
-  Each has a look of its own, so taking the kit's part shows: the look needs
-  agreeing first.
-- **Attributes only the tests read:** `data-garden-page`, `data-notes-page`,
-  `data-editor-mode`, `data-timeline-form`, `data-calendar-legend`,
-  `data-selection-status` and `data-testid="bed-notice"`. Each is to become a
-  labelled region, which a screen reader announces: the names need agreeing,
-  in both languages.
 
 ## Before sign-up is opened
 
