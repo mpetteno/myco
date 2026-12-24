@@ -14,8 +14,10 @@ private with the fresh start. What still holds is in the guides.
   the app sends no email. No paid service.
 - **The app is served at the free workers.dev address**, with no domain of its
   own.
-- **The new production starts empty**, from the catalogue export of 14 December.
-  Nothing is carried over from the old one.
+- **The new production starts from two files:** the catalogue export of
+  14 December, and then the garden kept on the local stack since 24 December,
+  [moved with a file](saved-gardens.md#moving-a-garden). Nothing is carried over
+  from the old production.
 - **The new repository is public and starts from one commit.** The old one
   becomes private, and the authors of its commits are not rewritten.
 - **The baseline files of the database are edited in place** until the new
@@ -41,7 +43,6 @@ Small additions to the product, not faults.
 
 | Idea | What it would take | Size |
 | --- | --- | --- |
-| Export a garden and import it elsewhere | A file with the garden's drafts, records, activities, seedbed, notes, photos and composter readings, from a button in **Garden settings**; the import makes a new garden owned by the person who imports it. The catalogue's export and import show the way. It would carry a garden from the local stack to production | L |
 | A list of the keyboard shortcuts, opened with "?" | The tooltips of Undo and Redo name their keys already; the rest is in Help | S |
 | "Today's work" in the app menu | An entry that opens today's and overdue work of the open garden, as phones have in Activities | M |
 | Moving with the keyboard and a trackpad | Shift and arrows to pan, + and - to zoom, Alt and arrows to move a bed by 5 cm; two fingers pan and a pinch zooms | M |
@@ -133,6 +134,13 @@ is done on GitHub, Supabase or Cloudflare without them.
 3. See in the dashboard whether the old production is paused or gone. It counts
    against the two active projects of the Free plan. Its backup of 13 December
    holds one account and no gardens.
+4. The garden recorded on the local stack exists only there, and step 3.1 below
+   erases the local database. Before it, choose **Garden settings → Export
+   garden** and back up the whole database:
+   `docker exec supabase_db_myco pg_dump -U postgres -Fc postgres > <file>`.
+   Keep both files outside the repository. The backup holds no photo files; the
+   garden's file does. Import the file once under another account, see that the
+   copy holds everything, and delete the copy.
 
 **2. The new repository**
 
@@ -148,9 +156,11 @@ is done on GitHub, Supabase or Cloudflare without them.
 
 **3. The new dev project, where everything is rehearsed**
 
-1. Prove that the baseline replays on a clean local stack: `npm run db:start &&
-   npm run db:reset`, then `node scripts/db/migrate.mjs status --strict` exits
-   with 0. Import the converted catalogue locally and compare the counts.
+1. Only with the two files of step 1.4 in a safe place: this erases the local
+   garden. Prove that the baseline replays on a clean local stack:
+   `npm run db:start && npm run db:reset`, then `node scripts/db/migrate.mjs status --strict` exits
+   with 0. Import the converted catalogue locally and compare the counts, then
+   import the garden's file.
 2. Follow [Create a hosted project](deployment.md#create-a-hosted-project),
    with the [hosted settings](deployment.md#hosted-settings) before the first
    account. No key is carried over from an old project; the Supabase access
@@ -169,11 +179,16 @@ is done on GitHub, Supabase or Cloudflare without them.
 2. Turn on `DEPLOY_PROD`, merge into `main` and approve the deploy.
 3. Turn import on, import the catalogue, compare the counts, and see that import
    turned itself off.
-4. From then on the baseline files are frozen. Say so where the guides still
+4. Export the garden from the local stack again if work was recorded there since,
+   sign in with your own account and import it, after the catalogue so that every
+   crop is known. Compare its calendar, history, statistics and seedbed with the
+   local garden's. From then on record work only in production, share the garden
+   again and make its calendar link anew: neither is in the file.
+5. From then on the baseline files are frozen. Say so where the guides still
    allow editing them ("Migrations" in `docs/deployment.md`, "Changing the
    schema" in `docs/database.md`), and take out "Switching from Workers Builds,
    once".
-5. Export the catalogue from the new production and keep that file as the
+6. Export the catalogue from the new production and keep that file as the
    backup.
 
 **5. Green before people use it**

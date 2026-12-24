@@ -69,6 +69,51 @@ the garden: it cascades to its sharing, drafts, planned and recorded work, notes
 and photos, composters, seedbed and calendar links. Retired photos are collected separately.
 A retry after a successful deletion is safe.
 
+## Moving a garden
+
+**Garden settings → Export garden** downloads the garden as one file,
+`myco-garden-<name>-<day>.json`; its owner and its editors may. The open draft is
+saved first. **Import a garden**, in the list of gardens and on the screen of a
+person who has none, reads such a file, shows what it holds and which entries this
+catalogue does not have, and after **Import garden** makes a new garden and opens
+it. The person who imports it owns it, and no garden already there changes. Import
+the same file twice and there are two gardens.
+
+The file holds the garden's name, size and location, its drafts with their
+unscheduled rows, records, activities, seedbed events, composter readings and
+notes, with their photos, all with their dates and in their order. It leaves out:
+
+- the people the garden is shared with, and the calendar link;
+- who made what. The drafts of the person who exported it become those of the
+  person who imports it; another person's show **Unknown user**;
+- the earlier versions of corrected records, and deleted records, except one
+  whose completed activity still shows its words;
+- a photo whose file is gone from storage, which the export counts. A lost
+  connection stops the export instead, so no file lacks a photo by accident.
+
+The file is not encrypted: keep it as you would the garden's notes and photos.
+
+`src/domain/gardens/gardenTransfer.ts` describes the format and checks a chosen
+file, and `src/features/gardens/transfer` holds both screens. `export_garden`
+answers the rows. An import first uploads each photo under the id of the garden to
+come (`stage_import_photo`), then `import_garden` writes everything in one
+transaction, or nothing. Every row gets a new id, worked out from the new garden's
+id and the old one, so a copy can stand beside its original, and an import sent
+again after a lost answer opens the garden it already made. A photo keeps its own
+id, under the new garden's path.
+
+The file is untrusted. The tables' checks stay on, `import_garden` checks what
+they do not, and a file that fails any of them is refused as a whole, as damaged
+or changed. So is one with work dated after today. Entries the catalogue does not
+have are no reason to refuse it: layouts keep their own copy of each crop. The
+region must have a planting calendar here. A file may have 200 MB, and an import
+60 seconds.
+
+A change to what the file holds, a new column of a garden's table included, needs
+a new format number while the older ones are still read. Two tests stop a change
+that forgets it: every column is either in the file or left out by name, and
+`garden-file-1.json`, kept from the first version, must still import.
+
 ## Composters
 
 Composters have independent positions and bin definitions. They can extend

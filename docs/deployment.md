@@ -167,7 +167,9 @@ Rules for migration files:
 
 The schema starts from a baseline of 16 files dated 13 December 2026, in the
 order they depend on each other. [Database](database.md) maps what each file
-holds, the tables, the functions the app calls and the error codes.
+holds, the tables, the functions the app calls and the error codes. Changes made
+since are files of their own, so a local database that holds a garden gets them
+with `npm run db:migrate` and loses nothing.
 
 ## Catalogue transfer
 
@@ -202,7 +204,8 @@ node scripts/db/migrate.mjs setting catalogue_import_enabled true
 Never turn it on in production, apart from the one-time load when the database
 is rebuilt. There the section offers export only.
 
-- Import before creating gardens in a fresh database. A garden keeps working
+- Import before creating gardens in a fresh database, and before
+  [importing one](saved-gardens.md#moving-a-garden). A garden keeps working
   across imports, but entries missing from the file show as unknown.
 - Export again after production gets new data migrations or catalogue edits.
 - A file from an older database version imports with the missing tables
