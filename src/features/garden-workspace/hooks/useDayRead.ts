@@ -7,6 +7,8 @@
 
 import { useEffect, useRef, useState } from 'react';
 
+import { createNewestOnly } from '@/features/garden-workspace/utils/newestOnly';
+
 /** What the rest of the workspace reads of the day's read. */
 export type DayRead = {
   /** The newest read of the day is running. */
@@ -32,23 +34,18 @@ export type DayReadRunner = DayRead & {
 /** The day's read of the workspace of one garden; `isAlive` says the workspace is still open. */
 export function useDayRead(gardenId: string, isAlive: () => boolean): DayReadRunner {
   const [reading, setReading] = useState(false);
-  const latest = useRef(0);
+  const reads = useRef(createNewestOnly());
 
-  useEffect(() => {
-    // The number lives as long as the workspace: moving it on drops the answers still to come.
-    const reads = latest;
-    return () => {
-      reads.current++;
-    };
-  }, [gardenId]);
+  // The count lives as long as the workspace: when its garden goes, the answers still to come are dropped.
+  useEffect(() => reads.current.drop, [gardenId]);
 
   async function run<Value>(
     operation: () => Promise<Value>,
     answered: (value: Value) => void,
     failed: (problem: unknown) => void,
   ) {
-    const id = ++latest.current;
-    const newest = () => isAlive() && id === latest.current;
+    const stillNewest = reads.current.start();
+    const newest = () => isAlive() && stillNewest();
     setReading(true);
     try {
       const value = await operation();
@@ -60,14 +57,14 @@ export function useDayRead(gardenId: string, isAlive: () => boolean): DayReadRun
   }
 
   function replace() {
-    latest.current++;
+    reads.current.drop();
     setReading(false);
   }
 
   return {
     reading,
-    mark: () => latest.current,
-    movedSince: (mark) => mark !== latest.current,
+    mark: () => reads.current.mark(),
+    movedSince: (mark) => reads.current.movedSince(mark),
     run,
     replace,
   };

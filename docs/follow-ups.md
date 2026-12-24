@@ -38,16 +38,6 @@ held on a button beside a drawing, and VoiceOver on a drawing (one element to
 it, so a swipe does not reach the beds), on the questions, on "Note saved" and
 on the inside of the planner's summaries.
 
-## Tidying inside the five screens
-
-The garden workspace, the planner, Actual state, the garden editor and the bed
-editor. Nothing here changes what a person sees or loses data; take an item when
-its screen is changed for another reason.
-
-- **"Newest only", three times.** Three counters of the workspace pick the
-  latest of several answers (two in `useWorkspaceRefresh.ts`, one in
-  `useDayRead.ts`), each written out. One helper would do.
-
 ## Before sign-up is opened
 
 Not needed while Myco is invite-only. Today anyone with an account can put a

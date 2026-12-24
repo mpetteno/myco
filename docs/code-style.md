@@ -178,8 +178,7 @@ not add them. [lint: `file-layout/blank-lines`, which fixes it]
   The ones that stay are at the database's edge, where the select or the
   function names the shape, and two more: the area plan's
   check reads a plan as the plan's type to check it, and the bed editor's
-  area edit is not yet typed by the area's kind
-  ([Follow-ups](follow-ups.md#tidying-inside-the-five-screens)). An assertion that changes nothing
+  area edit joins an area with fields of its own kind. An assertion that changes nothing
   is refused. `as const` and `satisfies` are not casts. [lint:
   `typescript/no-explicit-any`, `typescript/no-unsafe-type-assertion`,
   `typescript/no-non-null-assertion`,
@@ -471,8 +470,6 @@ not add them. [lint: `file-layout/blank-lines`, which fixes it]
 
 Ask first what kind of value it is. Each kind below has one home, and only
 interface state is placed by how far apart the components that read it are.
-A few places in the large screens do not keep all of these rules;
-[Follow-ups](follow-ups.md#tidying-inside-the-five-screens) lists them.
 
 1. **Worked out, not stored.** A value that can be worked out from props,
    state or loaded data is not state: compute it while rendering. Keep the
