@@ -5,7 +5,7 @@
  */
 
 import assert from 'node:assert/strict';
-import { after, test } from 'node:test';
+import { after, beforeEach, test } from 'node:test';
 
 import { cleanupModules, loadModule } from '../../support/loader.mjs';
 
@@ -13,7 +13,12 @@ const rules = await loadModule('tests/unit/records/record-rules-modules.ts', 're
 
 after(cleanupModules);
 
-const today = rules.localDay();
+// Read before each test: a run may pass midnight after the file has loaded.
+let today;
+
+beforeEach(() => {
+  today = rules.localDay();
+});
 
 const dayFromToday = (days) => {
   const date = new Date();

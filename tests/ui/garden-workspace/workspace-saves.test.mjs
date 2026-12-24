@@ -49,7 +49,10 @@ const care = {
   bedId: 'bed-a',
   bedName: 'Herbs',
   activityType: 'care',
-  plannedDate: day(),
+  // Read by each test: a run may pass midnight after the file has loaded.
+  get plannedDate() {
+    return day();
+  },
   title: 'Water the herbs',
   notes: '',
   status: 'planned',

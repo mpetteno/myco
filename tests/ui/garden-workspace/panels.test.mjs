@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { patternArea, patternPlan } from '../../support/fixtures/patterns.mjs';
+import { emulateTablet } from '../../support/ui/dom.mjs';
 import {
   act,
   button,
@@ -198,7 +199,8 @@ test('garden toolbar panels replace each other and return focus the same way in 
   assert.equal(f().draftWrites, undefined);
 });
 
-test('Garden and bed summaries open beside their drawings', async () => {
+test('Garden and bed summaries open beside their drawings', async (t) => {
+  t.after(emulateTablet());
   const material = { id: 'straw', name: 'Straw', notes: '', version: 1, estimateMode: 'bulk', defaultDepthCm: 5 };
   const mulched = patternArea('single', { lengthCm: 100, mulch: [{ id: 'layer', material }] });
   const planned = { ...garden, beds: [{ ...garden.beds[0], areaPlan: patternPlan(mulched) }] };

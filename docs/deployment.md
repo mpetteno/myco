@@ -294,7 +294,10 @@ of the packages and of the actions, each at least a week old
 ([`.github/dependabot.yml`](../.github/dependabot.yml)). Merge it when the
 checks pass. It leaves out new major versions, which `npm outdated` lists, and
 the two Supabase packages the Edge Functions pin too: see
-[Edge Function dependencies](#edge-function-dependencies).
+[Edge Function dependencies](#edge-function-dependencies). It also leaves out
+new minor versions of PGlite, the database of the tests: 0.6 moves it from
+Postgres 18 to 19, while the hosted projects run 17. Take one by hand when
+Supabase moves to a newer Postgres.
 
 ### GitHub setup
 

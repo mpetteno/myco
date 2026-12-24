@@ -100,7 +100,7 @@ So that nobody measures them again without a reason. The figures are from
 | A record that another member corrected is seen when its new version shows in the calendar, and the whole history is read again then | It is read only while Advice or History is open | A garden has hundreds of records |
 | Seasonal guidance slows down with the size of the catalogue | 2 to 11 ms with the 192 entries of today | The catalogue passes about 900 entries |
 | `noUncheckedIndexedAccess` is off | It finds 173 places, and the 14 read at random were all safe | A fault comes from an index past the end |
-| The tests run on Postgres 18 (PGlite) and production on 17 | The one difference that hid a fault, the role a trigger runs as, has a test of its own | PGlite or Supabase changes version |
+| The tests run on Postgres 18 (PGlite) and production on 17 | The one difference that hid a fault, the role a trigger runs as, has a test of its own | Supabase moves to a newer Postgres |
 | The whole suite runs every time, about 32 s here | A typical change still needs about 38% of it, and a list of tests built from imports misses the files read as text | A half of it takes more than 3 to 5 minutes in CI |
 | Three small packages below the functions' `supabase-js` can move within a minor version | A deploy reads no lock file ([Edge Function dependencies](deployment.md#edge-function-dependencies)) | The command line tool uploads one |
 
@@ -129,9 +129,7 @@ is done on GitHub, Supabase or Cloudflare without them.
 2. Keep the catalogue export of 14 December outside the repository. The file
    ending in `-v1` is already converted to today's format and ready to import. It
    carries no photos, and there are none to download.
-3. Run `npx supabase unlink`: the command line tool of the working copy is
-   linked to the old production, so a bare `--remote` would act on it.
-4. See in the dashboard whether the old production is paused or gone. It counts
+3. See in the dashboard whether the old production is paused or gone. It counts
    against the two active projects of the Free plan. Its backup of 13 December
    holds one account and no gardens.
 

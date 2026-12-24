@@ -3,7 +3,7 @@ import { test } from 'node:test';
 
 import { patternArea, patternPlan } from '../../support/fixtures/patterns.mjs';
 import { readableDay } from '../../support/readable-day.mjs';
-import { classHidden } from '../../support/ui/dom.mjs';
+import { classHidden, emulateTablet } from '../../support/ui/dom.mjs';
 import {
   act,
   announced,
@@ -106,7 +106,8 @@ test('the bed and area canvases of Actual state remain read-only and cannot save
   assert.equal(button('Undo'), undefined);
 });
 
-test('recorded bed opens area details from the canvas in the shared inspector', async () => {
+test('recorded bed opens area details from the canvas in the shared inspector', async (t) => {
+  t.after(emulateTablet());
   const crop = {
     id: 'lettuce',
     name: 'Lettuce',
@@ -152,7 +153,7 @@ test('recorded bed opens area details from the canvas in the shared inspector', 
   await click('Inspect bed');
   const inspector = () => visible('aside#bed-inspector')[0];
   assert.equal(inspector().getAttribute('aria-label'), 'Bed summary');
-  // Shown beside the plan on a computer, closed on a phone until Summary.
+  // Shown beside the plan on a computer, closed on a narrower screen until Summary.
   assert.ok(classHidden(inspector()));
   assert.equal(canvasProps().selection.selectedId, null);
   assert.equal(visible('#recorded-bed-area').length, 0);
