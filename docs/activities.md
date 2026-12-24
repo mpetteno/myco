@@ -247,7 +247,10 @@ Choose today or an earlier occurrence date and optionally add a comment.
 Pickings and final harvests accept an optional weight in whole grams for each
 selected crop or cultivar. A single batch can cover multiple crops in the same
 row area. The activity uses your occurrence date. Position removals apply to
-the current recorded layout and preserve earlier layouts. If the current
+the current recorded layout and preserve earlier layouts. The record is saved on
+the occurrence date, or on the day of the latest record when that is later, so
+work of the days after it can still be recorded. To enter a past season, record
+its work from the oldest to the newest. If the current
 layout changed, reload plant positions and review the selection before saving.
 
 Open the completed entry in **Activities** or **Calendar** for its details.

@@ -331,8 +331,10 @@ begin
     raise exception 'Record changed' using errcode = '40001';
   end if;
 
-  -- The record is dated today, on top of the garden the caller is looking at;
-  -- the day the plants were picked or lost is kept in the outcome.
+  -- The record is dated the day the plants were picked or lost, so that work of
+  -- the days after it can still be recorded. It builds on the garden the caller
+  -- is looking at: when that was recorded later, it takes that day instead, and
+  -- the outcome keeps its own.
   perform private.check_not_future(p_occurred_on, p_time_zone);
   today := private.today_in(p_time_zone);
   latest := private.seen_record(garden, p_seen_record_id, p_seen_record_version, today);
@@ -385,8 +387,8 @@ begin
   end if;
   insert into public.garden_records(id, garden_id, record_date, title, notes, scene, actor_id, kind, bed_id,
     last_request_id, last_request_actor, last_request_hash, plant_outcome)
-  values (p_record_id, garden.id, today, btrim(p_title), btrim(coalesce(p_notes, '')), scene, (select auth.uid()),
-    'bed', p_bed_id, p_record_id, (select auth.uid()), request_hash,
+  values (p_record_id, garden.id, greatest(p_occurred_on, latest.record_date), btrim(p_title),
+    btrim(coalesce(p_notes, '')), scene, (select auth.uid()), 'bed', p_bed_id, p_record_id, (select auth.uid()), request_hash,
     outcome || jsonb_build_object('groups', saved_groups))
   returning * into saved;
   return saved;

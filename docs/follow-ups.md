@@ -41,6 +41,7 @@ Small additions to the product, not faults.
 
 | Idea | What it would take | Size |
 | --- | --- | --- |
+| Export a garden and import it elsewhere | A file with the garden's drafts, records, activities, seedbed, notes, photos and composter readings, from a button in **Garden settings**; the import makes a new garden owned by the person who imports it. The catalogue's export and import show the way. It would carry a garden from the local stack to production | L |
 | A list of the keyboard shortcuts, opened with "?" | The tooltips of Undo and Redo name their keys already; the rest is in Help | S |
 | "Today's work" in the app menu | An entry that opens today's and overdue work of the open garden, as phones have in Activities | M |
 | Moving with the keyboard and a trackpad | Shift and arrows to pan, + and - to zoom, Alt and arrows to move a bed by 5 cm; two fingers pan and a pinch zooms | M |
