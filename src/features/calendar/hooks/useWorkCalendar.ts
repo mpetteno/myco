@@ -30,7 +30,6 @@ import type { CalendarScope } from '@/features/calendar/utils/workScope';
 import { gardenListKey, gardenListQuery } from '@/features/gardens/api/queries';
 import { workKey, workQuery } from '@/features/records/api/queries';
 import type { GardenWork } from '@/features/records/api/queries';
-import { useSignedInUser } from '@/shared/account/SessionProvider';
 import { errorText } from '@/shared/errors/dataError';
 import { useChanged } from '@/shared/hooks/useChanged';
 import { useSave } from '@/shared/hooks/useSave';
@@ -92,7 +91,6 @@ export function useWorkCalendar({
   planRequest,
 }: WorkCalendarScope): ShownWorkCalendar {
   const { t, locale } = useI18n();
-  const userId = useSignedInUser().id;
   const today = useToday();
   const [state, send] = useReducer(workCalendarReducer, undefined, () =>
     initialWorkCalendar(garden.id, timeline.initialDay ?? today),
@@ -123,7 +121,6 @@ export function useWorkCalendar({
   const entries = combineWork(read.activities, wordedRecords(read.records, { t, locale }), today);
   const shown = { gardenIds: read.ids, bed: filters.bedKey, status: filters.status, activity: filters.activity, month };
   const harvest = useHarvestCalendar({
-    userId,
     visible: visible && read.loaded,
     gardens: read.covered,
     records: read.records,

@@ -16,7 +16,6 @@ import type {
 import { shownScene } from '@/features/actual-state/utils/shownState';
 import { HarvestAgenda } from '@/features/calendar/components/HarvestAgenda';
 import { useHarvestCalendar } from '@/features/calendar/hooks/useHarvestCalendar';
-import { useSignedInUser } from '@/shared/account/SessionProvider';
 import { useFocusKept } from '@/shared/hooks/useFocusKept';
 import { useToday } from '@/shared/hooks/useToday';
 import type { Translator } from '@/shared/i18n/i18n';
@@ -48,7 +47,6 @@ export function GardenCalendar({ source, status, navigation, panel, selectionAct
   const { t, locale } = useI18n();
   const filters = useCalendarFilters();
   const { shownState, entries, records, garden, bedId } = source;
-  const userId = useSignedInUser().id;
   const { visible, busy, refreshing, historyReady } = status;
   const content = useRef<HTMLDivElement>(null);
   useFocusKept(content, busy);
@@ -58,7 +56,6 @@ export function GardenCalendar({ source, status, navigation, panel, selectionAct
   const gardens = [garden];
   const harvestBedId = bedId ?? filters.filters.bed;
   const harvest = useHarvestCalendar({
-    userId,
     visible: visible && !hasForm && !refreshing,
     gardens,
     records,

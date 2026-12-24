@@ -59,8 +59,6 @@ its screen is changed for another reason.
 - **Setters handed out by hooks:** 8 hooks and one type
   (`tests/architecture/setters.test.mjs`), and 5 functions the React Compiler
   leaves out (`tests/architecture/compiler-opt-outs.test.mjs`).
-- **The person's id** travels through hook inputs, where `useSignedInUser()`
-  would give it.
 - **Attributes only the tests read,** such as `data-notes-page` and
   `data-editor-mode`: each to become a labelled region.
 

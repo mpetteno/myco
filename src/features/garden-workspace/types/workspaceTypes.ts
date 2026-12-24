@@ -268,8 +268,6 @@ export type WorkspaceHistory = {
 /** The props, the state and the requests of the workspace. */
 export type WorkspaceState = {
   props: WorkspaceProps;
-  /** The signed-in user's id, read from the session. */
-  userId: string;
 } & WorkspaceNotes &
   WorkspacePosition &
   WorkspaceActual &

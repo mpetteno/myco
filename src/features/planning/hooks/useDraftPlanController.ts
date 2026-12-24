@@ -11,7 +11,6 @@ import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCat
 import type { DraftPlanState, DraftPlanEditorProps } from '@/features/planning/types/draftPlan';
 import type { DraftPlanScreen } from '@/features/planning/types/draftPlanScreen';
 import { planCalendarEntry } from '@/features/planning/utils/planCalendarEntry';
-import { useSignedInUser } from '@/shared/account/SessionProvider';
 import { errorText } from '@/shared/errors/dataError';
 import type { DataError } from '@/shared/errors/dataError';
 import type { TranslationKey, Translator } from '@/shared/i18n/i18n';
@@ -46,7 +45,7 @@ export function useDraftPlanController({ draft, opened, reload, today }: DraftPl
   const added = typed ? { bedId: openedFor.bedId } : openedFor;
   const { close: onClose, draftChanged: onDraftChanged, unplanned: onUnplanned, planSaved: onSaved } = draft.events;
   const told = { onDraftChanged, onUnplanned, onSaved, recordDialog };
-  const openingProps = { seedbedEvents, ...added, ...told, ...opened, reload, today, userId: useSignedInUser().id };
+  const openingProps = { seedbedEvents, ...added, ...told, ...opened, reload, today };
   const runner = usePlanRunner();
   const model = usePlanModel({ ...openingProps, initialFocus, request: runner.request });
   const cards = usePlanCards({ ...openingProps, savedRows: model.savedRows, initialFocus });

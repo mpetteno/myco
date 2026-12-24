@@ -10,7 +10,6 @@ import type { PageScreen, ScreenValues } from '@/features/garden-workspace/types
 import type { WorkspaceProps, WorkspaceState, WorkspaceSteps } from '@/features/garden-workspace/types/workspaceTypes';
 import { headerPage, pageScreen, screenShown, screenValues } from '@/features/garden-workspace/utils/workspaceScreens';
 import type { GardenSettingsOptions } from '@/features/layout-editor/garden/types/gardenSettings';
-import { useSignedInUser } from '@/shared/account/SessionProvider';
 import { dataError } from '@/shared/errors/dataError';
 import { usePhoneLayout } from '@/shared/hooks/usePhoneLayout';
 import { useToday } from '@/shared/hooks/useToday';
@@ -71,14 +70,12 @@ export type WorkspaceView = {
 /** The workspace of one garden. */
 export function useWorkspaceController(props: WorkspaceProps): WorkspaceView {
   const phoneLayout = usePhoneLayout();
-  const userId = useSignedInUser().id;
   const navigation = useWorkspaceModel(props.garden.id, phoneLayout);
   const today = useToday();
   const data = useWorkspaceData(props.garden, today);
   const requests = useWorkspaceRequests();
   const state: WorkspaceState = {
     props,
-    userId,
     ...useWorkspaceNotes(),
     ...navigation,
     ...data,

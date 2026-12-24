@@ -28,7 +28,6 @@ type Parts = Pick<
   | 'openDraftSaved'
   | 'bedForNextDraft'
   | 'send'
-  | 'userId'
 > &
   Pick<WorkspaceSteps, 'adoptDraft'>;
 
