@@ -57,6 +57,8 @@ its screen is changed for another reason.
   phone workspace holds the note form.
 - **Parts drawn by hand:** 23 files with a `<button>`, 18 with a `<details>`
   and 30 with a status line of their own (`tests/architecture/kit.test.mjs`).
+  Each has a look of its own, so taking the kit's part shows: the look needs
+  agreeing first.
 - **Attributes only the tests read:** `data-garden-page`, `data-notes-page`,
   `data-editor-mode`, `data-timeline-form`, `data-calendar-legend`,
   `data-selection-status` and `data-testid="bed-notice"`. Each is to become a
