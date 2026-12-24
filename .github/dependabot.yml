@@ -1,4 +1,4 @@
-# One pull request a month with the new minor and patch versions of the packages and the actions.
+# One pull request a month with the new minor and patch versions of the packages and the new versions of the actions.
 # See docs/deployment.md, "Updates".
 version: 2
 

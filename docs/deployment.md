@@ -58,10 +58,12 @@ Docker volumes: it survives `db:stop` and `db:start` and only `db:reset` wipes i
    password you configured is used as is.
 6. Make any further test accounts with [`npm run account`](authentication.md#giving-people-access),
    or with **Create an account** in the app, which only this local mode offers.
-7. In the app, open **Catalogue → Data → Export and import** and import a
-   catalogue file exported from production. See [Catalogue transfer](#catalogue-transfer).
-   Migrations leave the catalogue empty, and a garden can only be created in a
-   region covered by a calendar profile, so import before creating gardens.
+7. Import a catalogue. Migrations leave the catalogue empty, and a garden can
+   only be created in a region covered by a calendar profile, so import before
+   creating gardens: the app offers the import where gardens are created, and
+   **Catalogue → Data → Export and import** always has it. Choose
+   `db/sample-catalogue.json`, the sample that comes with the repository, or a
+   file exported from production. See [Catalogue transfer](#catalogue-transfer).
 8. Create your own garden. Local and dev start with no gardens.
 
 ### Daily work
@@ -90,8 +92,9 @@ To change the schema:
    or ends its own.
 3. `npm run db:migrate` applies only pending files. Your account, catalogue and
    gardens stay.
-4. Add or extend the PGlite tests in `tests/database/`, in the folder named
-   after the migration they exercise, and run `npm test`.
+4. Add or extend the PGlite tests in `tests/database/`, in the folder of the
+   area the change belongs to (each is named after a migration), and run
+   `npm test`.
 
 `npm run db:status` lists applied and pending files. `npm run db:reset` proves
 a clean replay, but it also deletes your accounts, catalogue and gardens. It
@@ -132,7 +135,11 @@ applied stay applied. The test database applies the files with the same code. `l
 | `setting <key> <json>` | Writes `myco_meta.settings`, for example `catalogue_import_enabled true`. |
 
 Without `MYCO_DATABASE_URL` the runner targets the local stack. With it, the
-runner targets that database and refuses one that is not Supabase. It reaches a
+runner targets that database and refuses one that is not Supabase. For a
+hosted project the value is its session pooler connection string, the one kept
+as the `DATABASE_URL` secret in [GitHub setup](#github-setup). The first line
+the runner prints, `Target: …`, names the database it is about to change: read
+it before going on. It reaches a
 hosted one only over an encrypted connection with Supabase's own certificate
 ([`scripts/db/supabase-root-2021.crt`](../scripts/db/supabase-root-2021.crt),
 valid until April 2031), whatever `sslmode` the address carries. The
@@ -192,16 +199,25 @@ refused as a whole and nothing changes.
 
 Import is off unless `myco_meta.settings.catalogue_import_enabled` is `true`,
 and a successful import turns it off again; a refused one leaves it on.
-`npm run db:reset` turns it on locally. To import again, locally or in dev
-(with dev's `MYCO_DATABASE_URL`), turn it on first:
+`npm run db:reset` turns it on locally. To import again, turn it on first.
+Without `MYCO_DATABASE_URL` this changes the local stack; for dev, put dev's
+connection string in front:
 
 ```sh
 node scripts/db/migrate.mjs setting catalogue_import_enabled true
+MYCO_DATABASE_URL='postgresql://…' node scripts/db/migrate.mjs setting catalogue_import_enabled true
 ```
 
 Never turn it on in production, apart from the one-time load when the database
 is rebuilt. There the section offers export only.
 
+- `db/sample-catalogue.json` is a file in the same format with a small
+  catalogue of its own: fifteen crops and a calendar for every region, there
+  so that a new local database has something to plan with. It is not
+  production's catalogue and has other IDs, so import one or the other.
+  `tests/database/catalogue-transfer/sample-catalogue.test.mjs` imports it
+  into a new database on every `npm test`, and fails when the file names a
+  column the database no longer has.
 - Import before creating gardens in a fresh database, and before
   [importing one](saved-gardens.md#moving-a-garden). A garden keeps working
   across imports, but entries missing from the file show as unknown.
@@ -235,9 +251,8 @@ nothing.
 
 `validate` passes when two jobs before it did: `tests` runs the suite in halves,
 side by side, and `build` runs `npm run typecheck` and `npm run build`. Its
-download is about 220 kB smaller than the deployed one (2,264 kB and 2,481 kB on
-23 December 2026), as a build without a project's address leaves the Supabase
-client out. The
+download is about 220 kB smaller than the deployed one, as a build without a
+project's address leaves the Supabase client out. The
 branch rules name only `validate` and `lint`, so the work can be split again
 without changing them. The jobs run on GitHub's own machines without Supabase,
 with the Node version of `.node-version` and with each action pinned to a commit.
@@ -291,9 +306,10 @@ hosted frontend; use `npm run dev:remote` against it.
 ### Updates
 
 Dependabot opens one pull request a month with the new minor and patch versions
-of the packages and of the actions, each at least a week old
+of the packages and the new versions of the actions, each at least a week old
 ([`.github/dependabot.yml`](../.github/dependabot.yml)). Merge it when the
-checks pass. It leaves out new major versions, which `npm outdated` lists, and
+checks pass. It leaves out new major versions of the packages, which
+`npm outdated` lists, and
 the two Supabase packages the Edge Functions pin too: see
 [Edge Function dependencies](#edge-function-dependencies). It also leaves out
 new minor versions of PGlite, the database of the tests: 0.6 moves it from
@@ -359,24 +375,26 @@ and keys. Emptying one in place would keep them, but it means dropping the
 app's schemas, Auth users, Storage objects, cron job and Vault secret by hand,
 and it has not been rehearsed.
 
-1. Back up the project you replace, in case anything is needed later:
+1. When the new project replaces one, back that one up first, in case anything
+   is needed later. `$DATABASE_URL` is its session pooler connection string:
 
    ```sh
-   npx supabase db dump --remote="$PROJECT_URL" --role-only -f backups/roles.sql
-   npx supabase db dump --remote="$PROJECT_URL" -f backups/schema.sql
-   npx supabase db dump --remote="$PROJECT_URL" --data-only --use-copy -f backups/data.sql
+   npx supabase db dump --remote="$DATABASE_URL" --role-only -f backups/roles.sql
+   npx supabase db dump --remote="$DATABASE_URL" -f backups/schema.sql
+   npx supabase db dump --remote="$DATABASE_URL" --data-only --use-copy -f backups/data.sql
    ```
 
 2. Export the catalogue from production, or keep a recent export file. See
    [Catalogue transfer](#catalogue-transfer).
-3. Dev: delete the `myco-dev` project and create a new empty one in
-   production's region. This also removes its Auth users, Storage objects,
-   cron job and Vault secret. Then:
+3. Dev: create a new empty project in production's region, after deleting the
+   `myco-dev` it replaces, if there is one. Deleting a project also removes
+   its Auth users, Storage objects, cron job and Vault secret. Then:
    - Update the `dev` GitHub Environment and `.env.remote.local` with the new
      ref, URL, keys and session pooler connection string.
    - Let the workflow migrate and deploy the functions on the next push to
      `dev`, or run `npm run db:migrate` with dev's `MYCO_DATABASE_URL`.
-   - Turn on import: `node scripts/db/migrate.mjs setting catalogue_import_enabled true`.
+   - Turn on import, with dev's connection string:
+     `MYCO_DATABASE_URL='postgresql://…' node scripts/db/migrate.mjs setting catalogue_import_enabled true`.
    - Set the [hosted settings](#hosted-settings), with the Site URL and the
      redirect `http://localhost:5173/`, make your account, which can edit the catalogue
      (`npm run account -- add <email> --admin --project myco-dev`, see
@@ -388,19 +406,22 @@ and it has not been rehearsed.
 4. Production: create the project the same way. Then:
    - Update the `prod` GitHub Environment, including `VITE_SUPABASE_URL` and
      `VITE_SUPABASE_PUBLISHABLE_KEY`, and set the
-     [hosted settings](#hosted-settings), with the production address.
-   - Set `CALENDAR_SYNC_SIGNING_KEY`, and recreate the photo cleanup cron job
-     and its Vault secret.
+     [hosted settings](#hosted-settings), with the production address (see
+     [Build and publish the frontend](#build-and-publish-the-frontend) for
+     where it comes from).
+   - Set `CALENDAR_SYNC_SIGNING_KEY`.
    - Merge `dev` into `main` and approve the deploy. It applies the
      migrations, publishes the functions and uploads the frontend built for the
      new project. Until the next steps are done the app has an empty catalogue.
+   - Recreate the [photo cleanup](#photo-cleanup) cron job and its Vault
+     secret, now that the function it calls is deployed.
    - Make your account, which can edit the catalogue:
      `npm run account -- add <email> --admin --project myco-prod`.
    - Turn import on and import the file. A successful import turns import off
      by itself; if the import was refused, turn it off by hand:
 
      ```sh
-     export MYCO_DATABASE_URL="$PROD_URL"
+     export MYCO_DATABASE_URL='postgresql://…'   # production's session pooler connection string
      node scripts/db/migrate.mjs setting catalogue_import_enabled true
      # import the file in the app and check the counts; only if it was refused:
      node scripts/db/migrate.mjs setting catalogue_import_enabled false
@@ -478,7 +499,9 @@ their own minor versions.
 ## Photo cleanup
 
 The deploy job publishes the function. To deploy it by hand from the repository
-root:
+root, sign the command line tool in first (`npx supabase login`, or a
+`SUPABASE_ACCESS_TOKEN` in the shell); the same goes for every `npx supabase`
+command on a hosted project in this guide:
 
 ```sh
 npx supabase functions deploy cleanup-photos --remote=<project-ref>
@@ -539,11 +562,11 @@ The two buckets share Supabase's Free plan storage allowance.
 
 ## Calendar sync
 
-Set a project-specific `CALENDAR_SYNC_SIGNING_KEY` in Supabase Edge Function
-Secrets using 32 random bytes encoded as 64 lowercase hex characters. Generate
+Set a project-specific `CALENDAR_SYNC_SIGNING_KEY` in the project's Edge Function
+secrets (in the dashboard, under **Edge Functions**) using 32 random bytes encoded as 64 lowercase hex characters. Generate
 it with `openssl rand -hex 32`. The function signs with the 32 bytes and answers
-503 to every request while the key is missing or written any other way, capitals
-included. Keep the key across deployments. Replacing it invalidates all existing
+503 to every feed and settings request while the key is missing or written any other way, capitals
+included. Its other settings, the project's address and keys, are put there by Supabase. Keep the key across deployments. Replacing it invalidates all existing
 links. The deploy job publishes the function; to
 deploy it by hand:
 
@@ -575,8 +598,12 @@ reach a local feed, so test subscriptions against dev.
 
 The deploy job builds the frontend with the `prod` Environment's `VITE_`
 variables, which Vite embeds in the app, and uploads `dist/` with Wrangler.
-[`wrangler.jsonc`](../wrangler.jsonc) describes the existing Worker: its name,
+[`wrangler.jsonc`](../wrangler.jsonc) describes the Worker: its name,
 compatibility date, static assets directory and, if used, its custom domain.
+The first deploy to a Cloudflare account creates it, at
+`https://<name>.<the account's workers.dev subdomain>.workers.dev/`, which is
+the production address for the Auth settings; the subdomain is shown under
+**Workers & Pages** in the dashboard.
 The app has addresses of its own, such as `/g/<garden>/drafts` (see
 [Addresses](architecture.md#addresses)), so the Worker answers every path
 that is not a file with the app: `not_found_handling` is
@@ -627,7 +654,9 @@ something they forbid. `curl -I <address>` shows the headers of a deployed app.
 
 ## Release smoke checks
 
-Run `npm run test:browser` on the local stack first: it signs in, creates a
+Run `npm run test:browser` on the local stack first. It needs Chromium, once
+(`npx playwright install chromium`), and a catalogue whose planting calendar
+covers Lombardia, which the sample catalogue's does. It signs in, creates a
 garden, keeps a note with a photo, draws a bed in a draft, schedules and records
 its layout work, and reads the recorded garden on a computer and on a phone (see
 [Verify changes](architecture.md#verify-changes)). Then check by hand:

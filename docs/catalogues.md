@@ -17,8 +17,10 @@ and the catalogue can only be viewed, and **Try again** checks once more. The
 seasonal guidance says the same over its calendar, without **Calendar settings**.
 A **Refresh** meanwhile reads the catalogue and says only the check failed.
 A fresh database starts with an empty catalogue: migrations add no entries.
-Import production's catalogue ([Catalogue transfer](deployment.md#catalogue-transfer))
-or add entries as an administrator.
+Import a catalogue file ([Catalogue transfer](deployment.md#catalogue-transfer)),
+the repository's `db/sample-catalogue.json` for one, or add entries as an
+administrator. The first planting calendar is the exception: see
+[Calendar and location](#calendar-and-location).
 
 Saving a catalogue entry writes a shared reference to Supabase. The editor
 uses loaded reference data to calculate new advice. Saved layouts and completed
@@ -28,16 +30,16 @@ Browsing or changing catalogue filters creates no garden record. See
 [catalogue translations](localization.md#frontend-display-and-saved-plans).
 
 Families have a name, notes and optional default distances between plants in a
-row and between rows. Plant types belong to a family and may override either
-distance independently. Empty plant-type distances inherit the corresponding
+row and between rows. Crops belong to a family and may override either
+distance independently. Empty crop distances inherit the corresponding
 family default. If both are empty, that recommendation is unknown. Distances
 are positive centimetres and may be fractional. Reference distances are retained
 exactly; this does not change the garden's existing 5 cm drawing grid.
 
-Plant types also define a **Minimum border distance** in cm, initially 15 cm.
+Crops also define a **Minimum border distance** in cm, initially 15 cm.
 It must be at least 5 cm in steps of 5 cm and does not inherit from the family.
 The planner centres rows and plants while respecting this minimum; rows move
-closer only when necessary. Plant references capture the border distance, so
+closer only when necessary. Saved crop references capture the border distance, so
 editing the catalogue does not rewrite saved plans or history.
 
 Companion rules connect families, crops or cultivars. They can record a
@@ -48,7 +50,7 @@ family, since bed advice never pairs two areas of the same crop selection.
 Missing rules mean unknown.
 
 Specificity determines advice: cultivar rules take priority over crop and family rules.
-Among crop/family rules, plant/plant rules take priority over plant/family
+Among crop/family rules, crop/crop rules take priority over crop/family
 rules, which take priority over family/family rules. When equally specific rules
 disagree, caution takes priority and both rules remain available for explanation.
 
@@ -136,6 +138,17 @@ accounts are not part of the file. Photo paths are cleared. The file carries
 `formatVersion: 1`, and the import refuses any other version. After an import the
 app loads the catalogue translations again, so names in other languages are the
 imported ones.
+
+The repository carries one such file, `db/sample-catalogue.json`: a small
+catalogue to try the app with on a new database. It holds every catalogue
+table, one row a line, with Italian wording for every name, and leaves out
+what the database fills in by itself (versions and dates). Its figures are
+typical ones and not production's. To change it, edit the file, or import it
+locally, edit the catalogue in the app and export it again.
+`tests/database/catalogue-transfer/sample-catalogue.test.mjs` imports it into a
+new database: every table and column must load, every Italian text must be
+made from the entry's current text, and a garden must then be creatable in
+each region.
 
 `private.catalogue_tables()` lists the transferred tables in dependency order. Any
 new catalogue table goes there and in the lists in
@@ -251,8 +264,9 @@ references include optional cultivar ID, name and revision alongside the crop
 identity and resolved spacing. Summaries distinguish cultivars.
 
 Care guidance records sunlight, shade tolerance, rotation interval, organic-feed
-level, feeding in planting holes, monthly feeding, watering changes before harvest
-and watering notes. Depths distinguish seed, crown, bulb, tuber, sucker, offset
+level, feeding in planting holes, monthly feeding, watering changes before harvest,
+watering notes, the days a seedling grows in the seedbed (minimum and maximum)
+and the percent of seeds expected to survive there. Depths distinguish seed, crown, bulb, tuber, sucker, offset
 and plant methods. This is reference guidance; no work is scheduled automatically.
 
 Rotation rules are directional (`favourable_after` or `avoid_after`), unlike
@@ -290,11 +304,16 @@ screen is open. Every garden has a location; the database requires one.
 Location is current garden metadata, stored as `gardens.location` JSON, rather
 than part of a historical layout snapshot. Layout autosaves do not overwrite it.
 
-Production's profile is `central-northern-italy`, covering Piemonte, Valle d’Aosta,
+The twelve regions the database accepts are Piemonte, Valle d’Aosta,
 Lombardia, Trentino-Alto Adige, Veneto, Friuli-Venezia Giulia, Liguria,
-Emilia-Romagna, Toscana, Umbria, Marche and Lazio. Migrations add no profile or
-coverage. A new garden needs a region that a profile covers, so in a fresh
-database import the catalogue or add a profile and its coverage first.
+Emilia-Romagna, Toscana, Umbria, Marche and Lazio (`IT-21` to `IT-62` in
+`calendar_coverage.region_code`); which profile covers them is catalogue data.
+Migrations add no profile or coverage, and a new garden needs a region that a
+profile covers, so a fresh database gets its first calendar from a catalogue
+file. **Calendar settings** cannot add it: it opens from a garden's calendar,
+and there is no garden yet. The sample catalogue in `db/sample-catalogue.json`
+has one profile that covers all twelve regions
+([README](../README.md#run-locally)).
 
 Region selection saves `countryCode`, `regionCode` and a display name; an optional
 `city` is trimmed and included in the display name. It requires no external lookup,
@@ -321,46 +340,15 @@ erDiagram
 ```
 
 The tables in the diagram have UUID identities, revisions and timestamps, column
-write restrictions and administrator-only write policies. Cultivar/crop composite foreign
+write restrictions and administrator-only write policies; calendar entries and
+their windows have no write policy at all, and are saved by `save_crop`. Cultivar/crop composite foreign
 keys prevent cross-crop references. Calendar-profile revisions advance
 when their coverage or activity entries change.
 
-### Pak choi
-
-**Pak choi** belongs to **Brassicaceae**, with the scientific name
-*Brassica rapa* Chinensis Group.
-
-The full-head spacing is **30 cm between plants × 50 cm between rows**, from
-[Orto Mio](https://www.ortomio.it/piante-da-orto/cavolo-vario/asiatico-pak-choi-60-giorni).
-The regional calendar uses spring and late-summer windows, adapted from
-[Italian agronomist guidance](https://www.ortodacoltivare.it/ortaggi/pak-choi/)
-and [RHS cultivation advice](https://www.rhs.org.uk/vegetables/pak-choi/grow-your-own).
-Watering notes use the same short format as the other crops. Unsupported feeding
-and pre-harvest watering flags remain SQL `NULL`, rather than becoming `false`.
-
-### Removing cultivars and mulch types
-
-Administrators see
-**Remove** on cultivar cards in **Menu → Catalogue → Cultivars**, and
-on material cards in the **Mulch** group. A confirmation names the selected entry.
-Cancel makes no request; pending requests prevent duplicate removal or dismissal.
-Failures keep the confirmation open, with stale entries requiring cancellation
-and refresh. Ordinary users have no removal controls.
-
-The `delete_cultivar` and `delete_mulch_type` RPCs require catalogue
-administrator membership and the loaded revision. Direct table deletion remains
-denied to clients. Removing a cultivar also removes its own care, depth and calendar
-overrides, including month windows, in one transaction: their foreign keys
-cascade, so the function deletes only the cultivar. Parent crop guidance stays
-intact. Adding, changing or removing a row of care, depths or calendar guidance
-advances the revision of the crop, cultivar or calendar profile it describes. A
-seed mixture that uses the cultivar refuses its removal, and any refusal rolls
-back the whole removal.
-
-Existing garden plans, activities and history retain their saved snapshots. Removed
-entries are absent from refreshed catalogues; saved references still display their
-captured names and guidance. This operation does not remove crops, families, mulch
-categories or other reference sections.
+A feeding or watering flag may be left unknown, stored as SQL `NULL`, which
+is not `false`. Adding, changing or removing a row of
+care, depths or calendar guidance advances the revision of the crop, cultivar or
+calendar profile it describes.
 
 
 ## Seed mixtures
@@ -387,8 +375,8 @@ rewrite saved area composition or history. See [Unified areas](areas.md).
 
 ## Navigation and seasonal guidance
 
-The top-right **Menu** contains **Gardens**, **Catalogue**, **Help** and
-**Account**, plus **Calendar** when a garden is open.
+The top-right **Menu** contains **Gardens**, **Catalogue**, **Help**,
+**Account** and the theme, plus **Calendar** when a garden is open.
 **Seasonal guidance** belongs to the current garden: use the editor’s **Calendar → Open full calendar → Seasonal guidance**. It waits for pending saves and identifies
 the garden and location in its header. Switching gardens resets its browsing
 context. No calendar action appears without an active garden. Browsing preserves the mounted editor,
@@ -446,9 +434,9 @@ activity does not apply; it is not converted to missing guidance.
 
 ## Remove catalogue entries
 
-Administrators have Remove beside Edit for families, crops, cultivars, seed mixtures and mulch categories. Each action confirms the selected name and checks its loaded revision; an entry someone else removed first counts as removed. Saving through the crop editor, a seed mixture or the translations says when someone removed the entry, apart from one that changed; a save written straight to its table, such as a family or a mulch material, reports a removed entry as changed. Readers have no removal controls. Each kind of entry has its own function: `delete_plant_family`, `delete_crop`, `delete_cultivar`, `delete_seed_mixture`, `delete_mulch_category`, `delete_mulch_type` and `delete_product_category`. Direct table deletes remain unavailable to clients.
+Administrators have **Remove** beside Edit for families, crops, cultivars, seed mixtures, mulch materials, mulch categories and product categories. Products are archived and restored, not removed, and calendar profiles and their coverage cannot be removed in the app. Each action confirms the selected name and checks its loaded revision; an entry someone else removed first counts as removed. Saving through the crop editor, a seed mixture or the translations says when someone removed the entry, apart from one that changed; a save written straight to its table, such as a family or a mulch material, reports a removed entry as changed. Readers have no removal controls. Each kind of entry has its own function: `delete_plant_family`, `delete_crop`, `delete_cultivar`, `delete_seed_mixture`, `delete_mulch_category`, `delete_mulch_type` and `delete_product_category`. Direct table deletes remain unavailable to clients.
 
-Families with crops or relationship references cannot be removed. Crops used by cultivars or seed mixtures must have those references updated first. Removing an otherwise unreferenced crop also removes its owned care, depths, relationships and calendar guidance. Mixture removal also removes its component rows. Categories with stored materials or enabled living plants cannot be removed.
+Families with crops or relationship references cannot be removed. Crops used by cultivars or seed mixtures must have those references updated first. Removing an otherwise unreferenced crop also removes its owned care, depths, relationships and calendar guidance. Removing a cultivar removes its own care, depth and calendar overrides with their month windows, and leaves the crop's guidance as it is; a seed mixture that uses the cultivar refuses the removal. Mixture removal also removes its component rows. Mulch categories with stored materials or enabled living plants cannot be removed, nor a product category that products, rates or care guidance still use. A refusal removes nothing.
 
 Saved garden, activity and history snapshots remain unchanged. Removed seed mixtures remain visible as saved references in existing bed plans. Failed or stale requests keep the confirmation open with a recoverable error; duplicate submission and dismissal are blocked while pending. Once the entry is removed the confirmation closes, also when the catalogue cannot be read again after it; the section then says so and asks for **Refresh catalogue**.
 
@@ -502,7 +490,9 @@ administrators can edit, archive and restore products, configure product
 categories, and manage translations and photos. Archived products remain
 visible on existing work that references them. A crop or cultivar's
 preparation rates arrive with a catalogue import; the app reads them and does
-not edit them.
+not edit them. The same holds for the category a crop's care row names for
+its preparation (`plant_guidance.preparation_category_id`): bed preparation
+suggests that category for the crop, and no form sets it.
 
 Products, their categories and preparation rates are stored in `products`,
 `product_categories` and `preparation_rates`. A category can carry a

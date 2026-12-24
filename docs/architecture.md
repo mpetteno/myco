@@ -1,4 +1,4 @@
-# Architecture and handoff
+# Architecture
 
 The garden has three independent kinds of state. **Drafts** are editable
 arrangements, **scheduled activities** are reviewed changes frozen against a
@@ -24,12 +24,12 @@ reducer. The table names them, and the hooks of the other screens.
 | --- | --- | --- | --- |
 | Startup and account | `main.tsx` mounts `app/App.tsx` inside `app/shell/AppProviders.tsx`, under `features/account/components/AuthServiceProvider.tsx`, which supplies the account service `main.tsx` picks (`supabaseAuth`) and the one session built from it (`shared/account/sessionStore.ts`). `App.tsx` reads the session with `useSession()` and shows sign-in, a password change or the gardens. Any screen reads the signed-in user with `useSignedInUser()` (`shared/account/SessionProvider.tsx`); no component takes the user as a prop. `features/account/components/CardScreen.tsx` is the frame of the sign-in screens. | `shared/account/appUser.ts` | `features/account/api/authRepository.ts`, behind `features/account/types/authPort.ts` |
 | Gardens and navigation | `app/shell/AppShell.tsx` shows the open garden, the garden picker or the catalogue. `app/shell/useWorkspaceDestination.ts` reads which screen is open from the address, gives the way back from it, and holds what the garden list shows (`openList`, `closeList`; the shell opens it on the form for a new garden while there is none). `features/gardens/hooks/useGardens.ts` holds the gardens and the open one, and `features/gardens/components/GardensPicker.tsx` lists them in a sheet of its own, with the save that opens one and the save that makes one, and one line under them for the last failure there. The shell hands the garden's workspace its actions as one value (`ShellActions`) and the full calendar's frame as another. `features/gardens/utils/workspaceSession.ts` remembers the open garden in the tab. `shared/navigation` holds the address (see "Addresses") and provides the menu and contextual Back. `features/gardens/hooks/useGardenExport.ts` exports a garden to a file and `useGardenImport.ts` imports one ([Moving a garden](saved-gardens.md#moving-a-garden)). | `domain/gardens` | `features/gardens/api/gardenRepository.ts`, `sharingRepository.ts`, `gardenTransferRepository.ts`. `features/gardens/utils/GardenDocumentSession.ts` holds a garden editor's document, its Undo history and its `GardenSaveQueue.ts`, which sends the saves one at a time. |
-| Garden workspace | `features/garden-workspace/components/GardenWorkspacePage.tsx` switches between Actual state and Drafts and draws what they share. Its screens are in `components/screens/`: `WorkspaceActualState.tsx` with `WorkspaceActualStateCalendar.tsx`, `WorkspaceDrafts.tsx` with `WorkspaceDraftEditor.tsx` and `WorkspaceCorrectionEditor.tsx`, `WorkspaceFullCalendar.tsx` with `FullCalendarOverlay.tsx`, `WorkspaceDraftPlan.tsx`. `components/header/WorkspacePageHeader.tsx` is the header of every garden screen: `hooks/useWorkspaceHeader.ts` works out its view (title, line under it, way back, controls) from the page and what the screen asks, and `PhoneWorkspaceHeader.tsx` or `WideWorkspaceHeader.tsx` places it; a bed opened from a phone's recap is the phone layout without controls. On a phone, `components/phone/WorkspacePhoneRecap.tsx` shows `PhoneGardenWorkspace.tsx`, with Recap, Activities and Notes. Where the workspace stands (the page, the view of Actual state, the day it shows, the open dialog, the phone's screen) is one model, `utils/workspaceModel.ts`: a reducer of named events that the moves and the screens send (`send`), with what each screen shows (`shown`), the address (`addressOf`) and what a move does before it goes (`leaveSteps`). Its tests are in `tests/unit/garden-workspace/`. `hooks/useWorkspaceController.ts` puts together the hooks that hold the workspace's state (`useWorkspaceModel.ts`, which keeps the model in `useReducer`, `useWorkspaceData.ts`, which reads the garden's work, seedbed and garden as last recorded from the store and offers the saves named updates of them, `useWorkspaceNotes.ts` for the notes, `useWorkspaceDrafts.ts`, `useWorkspaceRequests.ts`, which sends the workspace's changes one at a time), the steps every action is made of (`useWorkspaceSteps.ts`), the actions (`useActualStateMoves.ts`, `useWorkspaceMoves.ts`, `useWorkspaceRefresh.ts`, whose `refresh(mode)` reads the data again and says what becomes of the day shown, `useDraftChoice.ts`, `useCorrectionFlow.ts`, `useActionSubmit.ts` with `useDraftSubmits.ts` and `useRecordSubmits.ts`, `useWorkspaceSaves.ts`) and what each screen shows (`useWorkspaceDisplay.ts`). Their shared types are in `types/workspaceTypes.ts`. The steps, the actions and `useWorkspaceDisplay.ts` each take a type of their own, `Parts`, so each file says what it reads: the steps' is picked from the state's type, and the controller hands them the state; the others' from the state's and the steps' types, and the controller hands each the same value of both. The controller gives `GardenWorkspacePage.tsx` three values: what the page draws itself (`page`: the notes and the discard sheet), the values of its screens (`screens`) and the page the headers read (`header`, which also holds the notices: the error banner the page draws on a wide screen, and the prompt to choose a draft to plan in). Every screen reads a value of its own, in up to four parts (`model`, `shown`, `data`, `commands`), typed in `types/workspaceScreens.ts` (Actual state, the phone's screens, the full calendar, the planner alone, the open dialog and the page) and `types/draftScreens.ts` (the list of drafts, the two editors and a phone's sheet of draft actions), and built from the workspace's parts in `utils/workspaceScreens.ts` and `utils/draftScreens.ts`, where the model's raw events become commands named for what they do. A larger screen's data and commands are named types, as the props budget counts the members of a part typed in place; the planner's heading is a part of its own, as the React Compiler takes an object a ref is read from for a ref. The day Actual state shows is read through `hooks/useDayRead.ts`, which the moves of Actual state own: only the newest read's answer shows, and a save asks it whether the day moved on since the save started. Everything drawn takes its day from `shared/hooks/useToday.ts`, and a request works the day out when it starts; whether a record is the latest compares its id and version (`sameRecord`, `domain/records/records.ts`). The four screens that draw a header (Actual state, the drafts list and the two editors) hand it `header` (`HeaderPage` in `types/workspaceHeader.ts`: data, commands and the notices, which `WorkspaceError.tsx` and `ChooseDraftPrompt.tsx` draw). The page provides the menu's way to the calendar, after the workspace's own steps, through `shared/navigation/CalendarOpenerScope.ts`. | | The hooks call the repositories of the areas below. `useWorkspaceSaves.ts` saves the open draft. |
-| Actual state | `features/actual-state/components/ActualStatePage.tsx` displays recorded or frozen snapshots. `features/actual-state/hooks/useActualStatePage.ts` builds what it shows in one render: its panels (the open panel, the selection, whether the garden pans, the bed's tool and the rest) are one state held in `useReducer` with `utils/actualStatePanels.ts`, a reducer of named events whose tests are in `tests/unit/actual-state/`. Another record, kind of state, day or view, or a composter opened from the phone's recap, starts the panel, the selection, the pan and the seedbed crop afresh; the bed's tool and its note area start afresh with another bed, area or record. `utils/actualStateCommands.ts` names what the page does: each command sends the panels' events, calls the page's props or both, and none hands out a setter; the camera's moves go through the page's camera handle, which the commands carry. The page returns two values, what it shows (`ActualStateShown`, typed in `types/actualStatePage.ts` with its props) and what it does (`ActualStateCommands`), and puts them in the two contexts of `hooks/actualStateContext.ts`, whose readers (`useActualStateShown`, `useActualStateCommands`) throw without a page above; each part reads what it draws. `GardenChangeDialog.tsx` is the dialog that copies, renames, records or removes a draft, marks planned work done, revises or cancels it, and corrects or deletes a record. `PlantOutcomeForm.tsx` records a harvest, a picking or a plant's death. Both save through `useSave`, the failure a value worded while drawing. The page and the calendar's preview (`ShownStatePreview.tsx`) draw a day through one read-only body, `ShownStateBody.tsx`, fed by `utils/actualStateFocus.ts` (`actualStateWork`): completed work, a planned sowing's seedbed lines (`plannedSowing` in `utils/shownState.ts` tells one apart; the page draws them in its seedbed view only), what a transplant placed, a planned transplant's positions, the bed or the garden, or why nothing can be drawn (`missingMessage`); each fills the slots, the bed, the garden and the page's frame for the missing message, with its own. A recorded bed is one core, `hooks/useRecordedBed.ts` (the camera, the plan and its plants, the picked area's details), and two shells: the page's `ShownBed.tsx` with its outcome mode and its panel, and the preview's `ReadOnlyBed.tsx` with the area aside. The outcome mode is `hooks/usePlantOutcome.ts` over the reducer of `utils/plantOutcome.ts`, which hands out actions, not setters. `GardenCalendar.tsx`. | `domain/records`: `plantOutcomes.ts` resolves occupied positions and adds up dated statistics. | The repositories of `features/records`, in the row below. |
+| Garden workspace | `features/garden-workspace/components/GardenWorkspacePage.tsx` switches between Actual state and Drafts and draws what they share. Its screens are in `components/screens/`: `WorkspaceActualState.tsx` with `WorkspaceActualStateCalendar.tsx`, `WorkspaceDrafts.tsx` with `WorkspaceDraftEditor.tsx` and `WorkspaceCorrectionEditor.tsx`, `WorkspaceFullCalendar.tsx` with `FullCalendarOverlay.tsx`, `WorkspaceDraftPlan.tsx`. `components/header/WorkspacePageHeader.tsx` is the header of every garden screen: `hooks/useWorkspaceHeader.ts` works out its view (title, line under it, way back, controls) from the page and what the screen asks, and `PhoneWorkspaceHeader.tsx` or `WideWorkspaceHeader.tsx` places it; a bed opened from a phone's recap is the phone layout without controls. On a phone, `components/phone/WorkspacePhoneRecap.tsx` shows `PhoneGardenWorkspace.tsx`, with Recap, Activities and Notes; `hooks/usePhoneNavigation.ts` holds its tab and what is open over it. Where the workspace stands (the page, the view of Actual state, the day it shows, the open dialog, the phone's screen) is one model, `utils/workspaceModel.ts`: a reducer of named events that the moves and the screens send (`send`), with what each screen shows (`shown`), the parts of its address (`addressParts`: the page, the view and the open draft) and what a move does before it goes (`leaveSteps`). Its tests are in `tests/unit/garden-workspace/`. `hooks/useWorkspaceController.ts` puts together the hooks that hold the workspace's state (`useWorkspaceModel.ts`, which keeps the model in `useReducer`, `useWorkspaceData.ts`, which reads the garden's work, seedbed and garden as last recorded from the store and offers the saves named updates of them, `useWorkspaceNotes.ts` for the notes, `useWorkspaceDrafts.ts`, `useWorkspaceRequests.ts`, which sends the workspace's changes one at a time, `useFullCalendar.ts`, the full calendar and the entry chosen in it), the steps every action is made of (`useWorkspaceSteps.ts`), the actions (`useActualStateMoves.ts`, `useWorkspaceMoves.ts`, `useWorkspaceRefresh.ts`, whose `refresh(mode)` reads the data again and says what becomes of the day shown, `useDraftChoice.ts`, `useCorrectionFlow.ts`, `useActionSubmit.ts` with `useDraftSubmits.ts` and `useRecordSubmits.ts`, `useWorkspaceSaves.ts`) and what each screen shows (`useWorkspaceDisplay.ts`); `useEditorReturn.ts` tells the shell which editor Back from the calendar or the catalogue returns to. Their shared types are in `types/workspaceTypes.ts`. The steps, the actions and `useWorkspaceDisplay.ts` each take a type of their own, `Parts`, so each file says what it reads: the steps' is picked from the state's type, and the controller hands them the state; the others' from the state's and the steps' types, and the controller hands each the same value of both. The controller gives `GardenWorkspacePage.tsx` three values: what the page draws itself (`page`: the notes and the discard sheet), the values of its screens (`screens`) and the page the headers read (`header`, which also holds the notices: the error banner the page draws on a wide screen, and the prompt to choose a draft to plan in). Every screen reads a value of its own, in up to four parts (`model`, `shown`, `data`, `commands`), typed in `types/workspaceScreens.ts` (Actual state, the phone's screens, the full calendar, the planner alone, the open dialog and the page) and `types/draftScreens.ts` (the list of drafts, the two editors and a phone's sheet of draft actions), and built from the workspace's parts in `utils/workspaceScreens.ts` and `utils/draftScreens.ts`, where the model's raw events become commands named for what they do. A larger screen's data and commands are named types, as the props budget counts the members of a part typed in place; the planner's heading is a part of its own, as the React Compiler takes an object a ref is read from for a ref. The day Actual state shows is read through `hooks/useDayRead.ts`, which the moves of Actual state own: only the newest read's answer shows, and a save asks it whether the day moved on since the save started. Everything drawn takes its day from `shared/hooks/useToday.ts`, and a request works the day out when it starts; whether a record is the latest compares its id and version (`sameRecord`, `domain/records/records.ts`). The four screens that draw a header (Actual state, the drafts list and the two editors) hand it `header` (`HeaderPage` in `types/workspaceHeader.ts`: data, commands and the notices, which `WorkspaceError.tsx` and `ChooseDraftPrompt.tsx` draw). The page provides the menu's way to the calendar, after the workspace's own steps, through `shared/navigation/CalendarOpenerScope.ts`. | | The hooks call the repositories of the areas below. `useWorkspaceSaves.ts` saves the open draft. |
+| Actual state | `features/actual-state/components/ActualStatePage.tsx` displays recorded or frozen snapshots. `features/actual-state/hooks/useActualStatePage.ts` builds what it shows in one render: its panels (the open panel, the selection, whether the garden pans, the bed's tool and the rest) are one state held in `useReducer` with `utils/actualStatePanels.ts`, a reducer of named events whose tests are in `tests/unit/actual-state/`. Another record, kind of state, day or view, or a composter opened from the phone's recap, starts the panel, the selection, the pan and the seedbed crop afresh; the bed's tool and its note area start afresh with another bed, area or record. `utils/actualStateCommands.ts` names what the page does: each command sends the panels' events, calls the page's props or both, and none hands out a setter; the camera's moves go through the page's camera handle, which the commands carry. The page returns two values, what it shows (`ActualStateShown`, typed in `types/actualStatePage.ts` with its props) and what it does (`ActualStateCommands`), and puts them in the two contexts of `hooks/actualStateContext.ts`, whose readers (`useActualStateShown`, `useActualStateCommands`) throw without a page above; each part reads what it draws. `GardenChangeDialog.tsx` is the dialog that copies, renames, records or removes a draft, marks planned work done, revises or cancels it, and corrects or deletes a record. `PlantOutcomeForm.tsx` records a harvest, a picking or a plant's death. Both save through `useSave`, the failure a value worded while drawing. The page and the calendar's preview (`ShownStatePreview.tsx`) draw a day through one read-only body, `ShownStateBody.tsx`, fed by `utils/actualStateFocus.ts` (`actualStateWork`): completed work, a planned sowing's seedbed lines (`plannedSowing` in `utils/shownState.ts` tells one apart; the page draws them in its seedbed view only), what a transplant placed, a planned transplant's positions, the bed or the garden, or why nothing can be drawn (`missingMessage`); each fills the slots, the bed, the garden and the page's frame for the missing message, with its own. A recorded bed is one core, `hooks/useRecordedBed.ts` (the camera, the plan and its plants, the picked area's details), and two shells: the page's `ShownBed.tsx` with its outcome mode and its panel, and the preview's `ReadOnlyBed.tsx` with the area aside. The outcome mode is `hooks/usePlantOutcome.ts` over the reducer of `utils/plantOutcome.ts`, which hands out actions, not setters. `GardenCalendar.tsx` is the calendar panel beside the drawing: the version shown, the day's work, the agenda and the crops in harvest season. | `domain/records`: `plantOutcomes.ts` resolves occupied positions and adds up dated statistics. | The repositories of `features/records`, in the row below. |
 | Records | No screen of its own: every area that shows or changes drafts, activities or records reads and writes them here. | `domain/records`, `domain/activities` | `features/records/api`: `recordRepository.ts` reads records and `recordCorrectionRepository.ts` corrects and deletes them; `draftRepository.ts` reads and saves drafts; `activityRepository.ts` reads activities and calls the functions that schedule, revise, cancel and complete them: a completion answers the activity and the record it made, so the workspace shows that record without reading it again; `activityListRepository.ts` reads an activity's row and the work of several gardens for the calendars, in one pass, each activity with the draft it came from and the plants its transplant set; `recordingRepository.ts` records drafts and plant outcomes. A correction starts from the record itself: its id, version and kind. Every row is read by column (`shared/supabase/rows.ts`): a stored list or object, such as a work list, an activity's changes, a cut, a transplant batch or a draft's plan rows, is checked by its shape in `domain/activities`, and a seedbed plan in `domain/seedbed`; a draft's document and a snapshot by the shape of a garden document (`validDocumentShape`); a record's scene is validated whole. The draft review alone is taken whole, as the database composes it. A retry of a completion answered after its record was deleted shows the work done. `activityErrors.ts`, `recordErrors.ts` and `activityListErrors.ts` turn refusal codes into errors. `queries.ts` holds the keys and the queries of a garden's history, which `hooks/useGardenRecords.ts` reads, of its work and its latest record, which the workspace reads, and of a draft's review, which `hooks/useDraftReview.ts` reads (see "Loaded data"). |
 | Drafts | `features/drafts/components/GardenDraftPage.tsx` shows the list of drafts (`DraftList.tsx`), or the editor of the chosen draft, both passed in by the workspace's `WorkspaceDrafts.tsx`. `DraftHistoryPanel.tsx` shows the recorded layouts and work beside the editor. | `domain/gardens/gardenDocument.ts` | `features/records/api/draftRepository.ts` |
-| Layout editor | `features/layout-editor/garden/components/GardenEditor.tsx` draws what `features/layout-editor/garden/hooks/useGardenEditor.ts` returns. That hook puts together `useGardenDocument.ts` (the document, its Undo and its save), the view reducer `garden/utils/gardenView.ts` (the selection, the open panel, the bed open, the resize, the pan and the advice panel's selection, as named events) with `gardenViewActions.ts` (the actions that change the layout too, Undo and Redo, removing a bed and taking it back, and those that read it to name the event: selecting, which tells a bed from a composter, and opening a bed, which keeps a correction to its bed), and `useGardenSignOutCheck.ts`. It builds once what several parts read: the saved garden, the selected bed and the advice planning value. `garden/types/gardenEditorHost.ts` says what the editor is opened for: a draft (its settings, history, advice and the bed to open) or the correction of a record (the bed it is limited to, its two actions and Reload). A draft's editor tells the workspace each status of the save, and the workspace words a failure while the editor is not shown. The editor always sits under the header of the workspace screen that opens it. With a bed open, `GardenBedEditor.tsx` shows `features/layout-editor/bed/components/BedPage.tsx`. It draws what `features/layout-editor/bed/hooks/useBedPage.ts` returns, which puts together the editor, the side panel and the shortcuts. The plan and Undo are in `bed/hooks/useBedEditor.ts`, which runs the editing core's reducer `bed/utils/bedPlanState.ts` (the plan with its Undo, the plan last saved, the selected area, the area with handles and the action error), saves each new plan in the action that makes it, and puts together `useAreaChanges.ts` and `useBedLeave.ts`. `useBedPageTools.ts` runs the side panel's reducer `bed/utils/bedPanel.ts`, which picks the tool the inspector shows. The garden editor asks the bed page whether its plan is unsaved through a handle (`bed/types/bedPage.ts`), and passes the question on to the workspace through its bridge. `area`, `planting` and `mulch` hold the panels of a selected area; `area/components/AreaPlanCanvas.tsx` draws a bed's areas, edited or read-only, and a read-only caller passes no edit handler. The camera, its controls and the garden's viewport are in `features/canvas`, which the layout editor, Actual state and the composters draw with and which imports no other area. A screen with camera controls makes one camera handle (`canvas/hooks/useCameraControls.ts`) and its controls press it; the canvas drawn attaches to it and carries out each move, so a canvas drawn again starts fitted and no move is kept for it. Garden settings (`garden/components/GardenSettingsPanel.tsx`) shows in Actual state, in the garden editor of a draft and in the phone recap; each of these calls `garden/hooks/useSettingsSave.ts` and hands it to the panel, so its pending save holds that screen back. The History button of both editors (`garden/components/DraftHistoryButton.tsx`) opens the panel the workspace passes in through `draftHistory.render` (`garden/types/gardenEditorHost.ts`, with the `DraftHistoryScope` it is opened on), so the editor imports nothing of `drafts`. | `domain/layout`: geometry in cm and the rules of beds, areas, planting and mulch. | The save that the page above passes in, through `features/gardens/utils/GardenDocumentSession.ts`. |
-| Work planning | `features/planning/components/DraftPlanPage.tsx` reads the review of a draft and its saved rows. It shows the plan with `DraftPlanEditor.tsx`, or `RecordedPlan.tsx` once the draft is recorded. `features/planning/hooks/useDraftPlanController.ts` puts together the hooks that hold the plan's state (`usePlanModel.ts`, which keeps the plan in `useReducer` with `utils/planReducer.ts`: a reducer of named events, the edits the person makes and the answers of the requests, over the model typed in `types/planModel.ts`, and `usePlanCards.ts`, what each card shows), run its requests (`usePlanRunner.ts`: one at a time on `useSave`, each save's id kept with the person's store, the failure kept as a value and worded while rendering, a read of the review after Record done that leaves nothing to save), derive from it (`usePlanView.ts`, one call to `domain/activities/planView.ts`), move the focus (`usePlannerFocus.ts`: the activity a change moves is state set with the change, so the render that shows the change turns its card, as `utils/cardOpening.ts` says, and the keyboard focus follows in that commit) and act on it (`useRowEdits.ts`, `useScopeEdits.ts`, `useDraftSave.ts`, `useDraftRefresh.ts`, `useActivityAdoption.ts`, `useScheduling.ts`, `useRecording.ts`, `useUnplan.ts`, `useScheduledEdits.ts`): each sends the reducer an event, and a request sends one with what it rebuilt once it is answered (`utils/refreshedPlan.ts` works out the rows a refresh keeps). Their shared types are in `features/planning/types/draftPlan.ts`. The planner takes what it is opened for and what it tells the workspace as two named parts (`PlanOpenedFor`, `DraftPlanEvents`). The controller returns one part for each component of `DraftPlanEditor.tsx` (`types/draftPlanScreen.ts`: the status, the list, the actions under it, the calendar, the seedbed, the record dialog and the leave prompt's inputs); no part holds a ref, and `DraftPlanEditor` asks for the leave guard itself. The cards in `components/cards/` (`TransplantCard.tsx`, `SowingCard.tsx`, `PlanItemCard.tsx`) and the rows in `components/rows/` (`DraftRow.tsx`) read what the plan shows and what it does from the two contexts of `hooks/plannerContext.ts` (`usePlannerView`, `usePlannerActions`), and change what they show through its named actions. The calendars group their entries with `entriesByDate` (`shared/units/days.ts`), and the date advice and the transplant cards keep their month with `hooks/useShownMonth.ts`. `api/plannedActivityRepository.ts` reads a planned activity again before the plan changes it, refused once it is no longer the draft's to plan. `hooks/useDraftPlanReading.ts` reads the review and the rows saved with the draft (`loadDraftActivities` in `records/api/draftRepository.ts`) together; the plan's model holds the rows, and `storeRows` writes them with the version it read through `saveDraftActivities`, so a list another member saved since gives a conflict. After any conflict **Reload plan** reads the draft, its review and its rows again, and opens the plan anew with what was typed in it (`utils/keptEdits.ts`). | `domain/activities`: `draftProposals.ts` works out the unscheduled work from the review (its types are in `activityProposals.ts`) and `newDraftActivities.ts` makes rows from it; `planView.ts` works out what the plan shows, chaining `planCards.ts`, `planPositions.ts`, `planTransplants.ts`, `planTiming.ts` and `planReview.ts` over the rows of `draftActivities.ts`; `preparationAmendments.ts` derives preparation suggestions. | `features/records/api/activityRepository.ts`, `draftRepository.ts` |
+| Layout editor | `features/layout-editor/garden/components/GardenEditor.tsx` draws what `features/layout-editor/garden/hooks/useGardenEditor.ts` returns. That hook puts together `useGardenDocument.ts` (the document, its Undo and its save), the view reducer `garden/utils/gardenView.ts` (the selection, the open panel, the bed open, the resize, the pan and the advice panel's selection, as named events) with `gardenViewActions.ts` (the actions that change the layout too, Undo and Redo, removing a bed and taking it back, and those that read it to name the event: selecting, which tells a bed from a composter, and opening a bed, which keeps a correction to its bed), and `useGardenSignOutCheck.ts`. It builds once what several parts read: the saved garden, the selected bed and the advice planning value. `garden/types/gardenEditorHost.ts` says what the editor is opened for: a draft (its settings, history, advice and the bed to open) or the correction of a record (the bed it is limited to, its two actions and Reload). A draft's editor tells the workspace each status of the save, and the workspace words a failure while the editor is not shown. The editor always sits under the header of the workspace screen that opens it. With a bed open, `GardenBedEditor.tsx` shows `features/layout-editor/bed/components/BedPage.tsx`. It draws what `features/layout-editor/bed/hooks/useBedPage.ts` returns, which puts together the editor, the side panel and the shortcuts. The plan and Undo are in `bed/hooks/useBedEditor.ts`, which runs the editing core's reducer `bed/utils/bedPlanState.ts` (the plan with its Undo, the plan last saved, the selected area, the area with handles and the action error), saves each new plan in the action that makes it, and puts together `useAreaChanges.ts` and `useBedLeave.ts`. `useBedPageTools.ts` runs the side panel's reducer `bed/utils/bedPanel.ts`, which picks the tool the inspector shows. The garden editor asks the bed page whether its plan is unsaved through a handle (`bed/types/bedPage.ts`), and passes the question on to the workspace through its bridge. `area`, `planting` and `mulch` hold the panels of a selected area, and `drawing` what the garden canvas draws of a bed: its shape, label, resize handles and guides; `area/components/AreaPlanCanvas.tsx` draws a bed's areas, edited or read-only, and a read-only caller passes no edit handler. The camera, its controls and the garden's viewport are in `features/canvas`, which the layout editor, Actual state and the composters draw with and which imports no other area. A screen with camera controls makes one camera handle (`canvas/hooks/useCameraControls.ts`) and its controls press it; the canvas drawn attaches to it and carries out each move, so a canvas drawn again starts fitted and no move is kept for it. Garden settings (`garden/components/GardenSettingsPanel.tsx`) shows in Actual state, in the garden editor of a draft and in the phone recap; each of these calls `garden/hooks/useSettingsSave.ts` and hands it to the panel, so its pending save holds that screen back. The History button of both editors (`garden/components/DraftHistoryButton.tsx`) opens the panel the workspace passes in through `draftHistory.render` (`garden/types/gardenEditorHost.ts`, with the `DraftHistoryScope` it is opened on), so the editor imports nothing of `drafts`. | `domain/layout`: geometry in cm and the rules of beds, areas, planting and mulch. | The save that the page above passes in, through `features/gardens/utils/GardenDocumentSession.ts`. |
+| Work planning | `features/planning/components/DraftPlanPage.tsx` reads the review of a draft and its saved rows. It shows the plan with `DraftPlanEditor.tsx`, or `RecordedPlan.tsx` once the draft is recorded. `features/planning/hooks/useDraftPlanController.ts` puts together the hooks that hold the plan's state (`usePlanModel.ts`, which keeps the plan in `useReducer` with `utils/planReducer.ts`: a reducer of named events, the edits the person makes and the answers of the requests, over the model typed in `types/planModel.ts`, and `usePlanCards.ts`, what each card shows), run its requests (`usePlanRunner.ts`: one at a time on `useSave`, each save's id kept with the person's store, the failure kept as a value and worded while rendering, a read of the review after Record done that leaves nothing to save), derive from it (`usePlanView.ts`, one call to `domain/activities/planView.ts`), move the focus (`usePlannerFocus.ts`: the activity a change moves is state set with the change, so the render that shows the change turns its card, as `utils/cardOpening.ts` says, and the keyboard focus follows in that commit) and act on it (`useRowEdits.ts`, `useScopeEdits.ts`, `useDraftSave.ts`, `useDraftRefresh.ts`, `useActivityAdoption.ts`, `useScheduling.ts`, `useRecording.ts`, `useUnplan.ts`, `useScheduledEdits.ts`): each sends the reducer an event, and a request sends one with what it rebuilt once it is answered (`utils/refreshedPlan.ts` works out the rows a refresh keeps). Their shared types are in `features/planning/types/draftPlan.ts`. The planner takes what it is opened for and what it tells the workspace as two named parts (`PlanOpenedFor`, `DraftPlanEvents`). The controller returns one part for each component of `DraftPlanEditor.tsx` (`types/draftPlanScreen.ts`: the status, the list, the actions under it, the calendar, the seedbed, the record dialog and the leave prompt's inputs); no part holds a ref, and `DraftPlanEditor` asks for the leave guard itself. The cards in `components/cards/` (`TransplantCard.tsx`, `SowingCard.tsx`, `PlanItemCard.tsx`) and the rows in `components/rows/` (`DraftRow.tsx`) read what the plan shows and what it does from the two contexts of `hooks/plannerContext.ts` (`usePlannerView`, `usePlannerActions`), and change what they show through its named actions. The calendars group their entries with `entriesByDate` (`shared/units/days.ts`), and the date advice and the transplant cards keep their month with `hooks/useShownMonth.ts`. `api/plannedActivityRepository.ts` reads a planned activity again before the plan changes it, refused once it is no longer the draft's to plan. `hooks/useDraftPlanReading.ts` reads the review and the rows saved with the draft (`loadDraftActivities` in `records/api/draftRepository.ts`) together; the plan's model holds the rows, and `storeRows` writes them with the version it read through `saveDraftActivities`, so a list another member saved since gives a conflict. After any conflict **Reload plan** reads the draft, its review and its rows again, and opens the plan anew with what was typed in it (`utils/keptEdits.ts`). | `domain/activities`: `draftProposals.ts` works out the unscheduled work from the review (its types are in `activityProposals.ts`) and `newDraftActivities.ts` makes rows from it; `planView.ts` works out what the plan shows, chaining `planCards.ts`, `planPositions.ts`, `planTransplants.ts`, `planSeedbed.ts`, `planTiming.ts` and `planReview.ts` over the rows of `draftActivities.ts`; `preparationAmendments.ts` derives preparation suggestions. | `features/records/api/activityRepository.ts`, `draftRepository.ts` |
 | Seedbed | `features/seedbed/components/SeedbedPage.tsx`, `RecordedSeedbed.tsx` | `domain/seedbed` links destinations and records quantities. | `features/seedbed/api/recordedSeedbedRepository.ts`; `queries.ts` holds the query of a garden's seedbed events, which the workspace reads, and `hooks/useGardenSeedbed.ts` for another screen. |
 | Calendar | `features/calendar/components/CalendarPage.tsx`, opened by the workspace's `WorkspaceFullCalendar.tsx`, switches between `WorkCalendar.tsx` and the seasonal `SeasonalGuidance.tsx` of `features/catalogue/seasonal-guidance`. `WorkCalendar.tsx` draws the month and the agenda: `features/calendar/hooks/useWorkCalendar.ts` reads the work and holds what is shown, its month, the agenda's range and the filters changing through one reducer (`utils/workCalendarState.ts`; a phone's filter sheet drafts them by the rule every filter sheet follows, `shared/ui/filterDraft.ts`: the notes' and Actual state's agenda's too), and `useHarvestCalendar.ts` finds the crops in season for `HarvestAgenda.tsx`. `CalendarSync.tsx` edits the feed through `useCalendarSubscription.ts`. | `domain/calendar` | `features/calendar/api/calendarSyncRepository.ts`, read through `features/calendar/api/queries.ts` and worded by `calendarSyncErrors.ts`; the feed is `supabase/functions/calendar-sync`. The work itself comes from `features/records/api/activityListRepository.ts`. |
 | Advice | `features/advice/components/BedSuggestions.tsx` and `GardenAdvice.tsx` draw what `features/advice/hooks/useBedSuggestions.ts` loads; the garden's crop ideas of an area take it through `useCropIdeas.ts`, and both say the state of their reads with `SuggestionStatus.tsx`. The bed editor hands its advice one value, `BedAdvice` (`advice/types/bedAdvice.ts`), so advice imports nothing of the layout editor. `suggest` returns the notices grouped by where a screen shows them (`AdviceNotices`), and no screen sorts them by code. | `domain/advice` computes advice in the browser from the catalogue, the location, the date and recorded history. | The queries of the catalogue; the garden's history through `features/records/hooks/useGardenRecords.ts`, and a draft's review through `features/records/hooks/useDraftReview.ts`. |
@@ -95,12 +95,14 @@ or field IDs.
    clock: a rule that needs today or the time is given it. Its folders
    follow the database migrations: `layout` (the garden document: beds, areas,
    planting, mulch, composters), `catalogue`, `records`,
-   `activities`, `seedbed`, `notes`, `gardens`, `calendar` and `advice`.
+   `activities`, `seedbed`, `notes`, `gardens`, `calendar` and `advice`;
+   `fieldLimits.ts`, beside them, holds the lengths every folder shares.
    Rectangles and points in centimetres, and the frame along and across an
    area's rows, are in one module, `layout/geometry.ts`, which `layout`,
    `gardens`, `activities`, `advice` and the draft history use.
 4. `shared`: the UI kit, hooks, navigation, the session, messages, theme,
-   keyboard shortcuts, photos, units (areas, masses, volumes and days: the
+   keyboard shortcuts, photos, files, the Undo history, units (lengths, areas,
+   masses, volumes, percentages and days: the
    day helpers are here because the clock, `useToday`, is shared and reads
    them, as the domain does), shared types such as `AppUser`, the error type
    and the backend client. It imports no feature and no domain file.
@@ -193,10 +195,10 @@ ids of their fields prefixed (`FieldScope`), so the screen shown keeps its
 labels. The catalogue's sections write the same three by hand
 (`CatalogueContent.tsx`), each a labelled `section`.
 An editor learns from its `active` prop that it is hidden and stops its
-shortcuts. React's `<Activity>` was tried and not taken: it stops
-a hidden screen's effects, and the workspace needs a hidden draft editor's
+shortcuts. They are not put in React's `<Activity>`, which stops
+a hidden screen's effects: the workspace needs a hidden draft editor's
 bridge (it saves the draft before a move from Actual state) and its unload,
-sign-out and leave checks; four workspace tests failed with it.
+sign-out and leave checks.
 `ScreenShownScope` is false for the gardens behind the catalogue, the
 catalogue behind the gardens or the calendar, and a catalogue section behind
 another: their reads wait and their sheets close. Every query of a garden
@@ -218,7 +220,7 @@ and `addressOf` writes one.
 | `/g/<garden>/drafts/<draft>` | That draft in the editor. |
 | `/g/<garden>/calendar` | The garden's calendar. |
 | `/catalogue` | The catalogue. |
-| `/password` | Kept for the link of a password email. Nothing is shown there yet, and the app never writes it. |
+| `/password` | Kept for the link of a password email. It has no screen of its own yet: it shows what `/` shows, and the address stays. The app never writes it. |
 | Anything else | Unknown: a place for the screen that says the page does not exist. |
 
 `shared/navigation/addressStore.ts` is the one file that touches the browser's
@@ -342,7 +344,8 @@ computer Back never steps through the pages of a garden. A draft's seedbed is a 
 editor and has no address. Under the catalogue's or a calendar's address the
 workspace starts at the page the person came from, which the entry carries,
 and else at the garden's first page. On a phone the address of the seedbed
-opens the seedbed's screen, and any other the recap.
+opens the seedbed's screen and any other address of Actual state the recap;
+an address of the drafts opens them, as on a computer.
 
 ## Loaded data
 
@@ -446,7 +449,7 @@ without the person knowing.
   garden's copies again, joining a read the store has started, so
   "Discard changes and reload gardens" reads afresh; a garden chosen
   again, from the list or by Reload after a conflict, drops what the store
-  kept of it first (`gardenKey`, in `features/gardens/hooks/useGardens.ts`).
+  kept of it first (`gardenKey` of `features/gardens/api/queries.ts`, dropped in `features/gardens/hooks/useGardens.ts`).
   The full calendar reads the list of the person's gardens (`gardenListQuery`
   in `features/gardens/api/queries.ts`) and one `workQuery` for each garden
   it covers, the copy the workspace reads for its own garden
@@ -527,12 +530,13 @@ without the person knowing.
   readings, so the store's next read of them, from the form open on a focus
   or a reconnect or from one opened again, reads them anew. A read the
   store makes on its own fails quietly while readings are shown.
-- **Not in the store.** A photo is downloaded when it is shown, by
-  `usePhotoUrl` in `shared/photos`, and its address dropped when it is not:
-  an address the browser made for a file is no data to keep. The planner
+- **Not in the store.** The address the browser makes for a downloaded
+  photo (`usePhotoUrl` in `shared/photos`) is made while a screen shows the
+  photo and let go when it does not: such an address is no data to keep, and
+  the photo itself stays in the store. The planner
   reads what a plan opens with once, as it opens (`useDraftPlanReading`), and
   again for Reload plan, and words a failure while drawing, so a language switch reads nothing.
-- **The catalogue** is read once per person. `features/catalogue/api/queries.ts`
+- **The catalogue** is read once and trusted for an hour. `features/catalogue/api/queries.ts`
   has one query for each part (plants, seed mixtures, mulch materials,
   reference data, products, translations) and one for the administrator
   flag; every screen reads those copies through a hook, so a second bed, or
@@ -546,13 +550,16 @@ without the person knowing.
   `fetchWithPlantCatalogue` outside a screen). No query keeps a copy of another's
   data, so the living choices and the reference data's crops, families and
   cultivars are always the copy the Crops list shows, a Refresh reads both,
-  and a save asks for each once.
+  and a save asks for each once. The regions a garden may be in
+  (`coveredRegionsQuery` in `features/gardens/api/queries.ts`) are kept under
+  a catalogue key too, so a catalogue save or import reads them again.
   The flag's read names nobody: the table's row rule shows a person only
   their own row. Every catalogue save, removal and import marks the whole
   catalogue out of date and waits, with its form still busy, until the parts
   on screen were read again (`readCatalogueAgain` in
   `features/catalogue/api/queries.ts`); no list is patched by hand. The
-  reads on screen, the flag among them, are read again together, each once;
+  reads on screen, the flag among them, are read again together, each once
+  (`reloadCatalogue`, which `readCatalogueAgain` and `catalogueSaved` wrap);
   a failed check fails no reload, as the page that reads it says so with its
   own Try again, and it stays known while it is read again, so what is shown
   stays (`hooks/useCatalogueAdmin.ts`).
@@ -636,6 +643,9 @@ else:
     reader returns a column in its type or fails with the column's name.
   - `timeZone.ts`: `browserTimeZone` names the person's time zone, which a
     write sends when the database must know their "today".
+  - `address.ts`: `supabaseAddress` says where the client asks. A built app
+    asks `VITE_SUPABASE_URL`; under the dev server it asks the page's own
+    host, so a phone on the same network reaches the local stack.
 
   The client is made with the library's own read retries off: a read is asked
   once, and the app decides about a second try.
@@ -666,7 +676,7 @@ else:
   outside a provider.
 
 `tests/architecture/backend-boundary.test.mjs` fails when any other file
-imports `@supabase/*` or the client.
+under `src` imports `@supabase/*`, the client, `database.ts` or `paging.ts`.
 
 ### Moving off Supabase
 
@@ -675,10 +685,12 @@ this is the work, in the order it would be done:
 
 1. **The database.** The migrations use only this much of Supabase, listed in
    [`tests/support/supabase-stand-in.sql`](../tests/support/supabase-stand-in.sql):
-   `auth.uid()`, the `auth.users` columns `id`, `email`,
-   `email_confirmed_at` and `raw_user_meta_data`, `storage.buckets`,
-   `storage.objects`, and the `anon`, `authenticated` and `service_role`
-   roles. The database tests run every migration on PGlite with that file in
+   `auth.uid()`, the `auth.users` columns `id`, `email` and
+   `email_confirmed_at`, `storage.buckets`, `storage.objects`, and the
+   `anon`, `authenticated` and `service_role` roles. The stand-in holds a
+   little more, for the tests: `raw_user_meta_data`, where Auth keeps a
+   person's language, the role `supabase_auth_admin` that owns `auth.users`,
+   and `service_role` passing the access rules. The database tests run every migration on PGlite with that file in
    place of Supabase, so a migration that needs more fails them, unless the use
    sits inside a PL/pgSQL function that no test calls. On another Postgres
    host, a platform file with the same contents would be applied before the
@@ -705,9 +717,10 @@ this is the work, in the order it would be done:
 2. **The frontend.** Rewrite the `*Repository.ts` files and
    `src/shared/supabase/`, keeping the repositories' exported signatures, and
    write a new `AuthPort`.
-3. **The Edge Functions.** Rewrite the entry points
-   `supabase/functions/*/index.ts`. Their logic, such as `ical.ts` and
-   `token.ts`, is already provider-free.
+3. **The Edge Functions and the account command.** Rewrite the entry points
+   `supabase/functions/*/index.ts`; their logic, such as `ical.ts` and
+   `token.ts`, is already provider-free. `scripts/accounts/account.mjs`
+   makes accounts through Supabase's admin API.
 4. **Deployment and project setup.** Replace the Supabase steps in
    `.github/workflows/deploy.yml` and [deployment](deployment.md), and the
    setup each Supabase project holds outside the code: the photo cleanup
@@ -756,9 +769,15 @@ Run `npm test`, `npm run typecheck`, `npm run lint`, `npm run format:check` and 
 `npm run typecheck` also checks the TypeScript files under `tests/` (the `*-modules.ts` entries and the
 stand-ins) through `config/typescript/tsconfig.tests.json`; the `.mjs` tests themselves are not type-checked.
 `npm run test:random` runs the suite in a random order and prints the seed, as CI does: each test
-makes the data it reads, so it passes alone and in any order. Repeat an order with
-`--test-random-seed=<seed>` placed before the file pattern: Node ignores an option written after it.
-CI runs the files in halves, side by side; `TEST_SHARD=1/2 npm run test:random` is the first.
+makes the data it reads, so it passes alone and in any order. CI runs the files in halves, side by
+side; `TEST_SHARD=1/2 npm run test:random` is the first. To repeat an order, give Node the printed seed
+before the file pattern, which `npm run … --` cannot do: Node ignores an option written after the pattern.
+
+```sh
+node --test --test-global-setup=tests/support/global-setup.mjs --test-randomize \
+  --test-random-seed=<seed> --test-shard=1/2 "tests/**/*.test.mjs"
+```
+
 What lint and the architecture tests hold, and how a lint count is lowered, is in [Code style](code-style.md#the-checks).
 
 Tests are grouped by what they need to run, then by app area:
@@ -768,12 +787,13 @@ Tests are grouped by what they need to run, then by app area:
 | `tests/unit/` | pure functions, nothing but Node | `npm run test:unit` (all files in one process) |
 | `tests/ui/` | React components and hooks in jsdom, repositories replaced by stand-ins | `npm run test:ui` |
 | `tests/repository/` | repositories against a Supabase client with mocked HTTP | `npm run test:repository` |
-| `tests/database/` | migrations, row security and RPCs in PGlite, one folder per migration | `npm run test:database` |
+| `tests/database/` | migrations, row security and RPCs in PGlite, in folders named after a migration | `npm run test:database` |
 | `tests/architecture/` | static rules about the code and the tests | `npm run test:architecture` |
 | `tests/browser/` | smoke tests of the real app in Chromium, on a computer and a phone, against the local Supabase stack | `npm run test:browser` (not part of `npm test`) |
 
 The browser smoke tests need the local stack (`npm run db:start`, with the
-migrations applied). They build the app with the local settings into a folder of
+migrations applied) and a catalogue whose planting calendar covers Lombardia,
+where they make their gardens; `db/sample-catalogue.json` is one. They build the app with the local settings into a folder of
 their own and serve it with Wrangler, so it answers with the hosted app's
 [security headers](deployment.md#security-headers); a test fails when the app
 does something those forbid. Each test signs in as
@@ -783,7 +803,8 @@ refuses any stack that is not on this machine. They are run before each
 release, not on every push. A phone test carries the `@phone` tag; the phone
 shows a garden's recap, so a phone test does the editing in a computer's
 browser first (`onComputer`). A known bug is marked with `test.fail(true,
-'red: …')`, which keeps the run green and fails once the bug is fixed.
+'red: …')`, which keeps the run green and fails once the bug is fixed; none
+is marked today.
 
 `tests/architecture/test-layout.test.mjs` fails when a test file sits outside
 these folders or uses another category's harness. It also checks the name of
@@ -854,7 +875,12 @@ What the tests share lives in `tests/support/`:
   bundle (`inWorkspace`, `renderInWorkspace`), as the app mounts every screen:
   a screen with none above it fails.
 - `async.mjs` holds `tick`, which waits for one turn of the event loop.
-- `shell.mjs` mounts a screen inside the app shell, as the app does.
+- `shell.mjs` mounts a screen inside the app shell, as the app does, and
+  `session.mjs` gives a screen mounted without the account service a session
+  that stays signed in as one user.
+- `source-tree.mjs` reads and parses the app's source files for the
+  architecture tests that need more than a text pattern, and `kept-on.mjs`
+  reads from a compiled file what the React Compiler keeps between renders.
 - `ui/dom.mjs` is the jsdom page every UI test runs in: the browser globals,
   what jsdom lacks (dialogs), React, the page's root (`setRoot`, `render`,
   `unmount`) and `labelled`, which finds a field by its label. After each
@@ -868,7 +894,7 @@ What the tests share lives in `tests/support/`:
   it), and the helpers that drive it. `workspace.mjs` serves
   the garden workspace tests, `layout-editor.mjs` the layout editor tests and
   `catalogue.mjs` the catalogue page tests, in whichever area folder a test
-  sits. The first two build `editor-modules.ts` through `editor.mjs`;
+  sits; `work-calendar.mjs` adds the full calendar over two gardens. The first two build `editor-modules.ts` through `editor.mjs`;
   `catalogue.mjs` builds `catalogue-page-modules.ts`. `workspace.mjs` opens a
   garden through the app's `AppShell`, signed in, as the app does,
   so the app's shell owns the full calendar there too; `openPageAlone` mounts
@@ -889,7 +915,9 @@ What the tests share lives in `tests/support/`:
 - `supabase-client.mjs` gives the repository tests a real Supabase client
   whose requests are answered in the test (`fakeSupabase`).
 - `fixtures/` holds the beds, plans and catalogue used by
-  more than one test file. `fixtures/activities.mjs` holds the database call helpers
+  more than one test file, the two components the loader's tests compile, and
+  `garden-file-1.json`, a garden's file of the first format, which must
+  always import. `fixtures/activities.mjs` holds the database call helpers
   the activities and records tests share. `fixtures/function-rows.mjs` holds
   one row for each kind of row a database function returns; repository tests
   answer function calls with `functionRow`, which refuses a column the row
@@ -906,18 +934,17 @@ For interaction changes, exercise a desktop and narrow browser view with an
 isolated garden. Follow Drafts → bed → area → Actual state → Drafts, including
 an unfinished field, Undo, and a failed save or conflict. For schema changes,
 exercise a fresh migration chain and representative saved documents. Use
-the local Supabase stack (`npm run db:start`), then `myco-dev`, to verify Auth,
+the local Supabase stack (`npm run db:start`), then the dev project, to verify Auth,
 roles, Storage and RPCs where those services are affected. Migrations may use only the
 part of Supabase in `tests/support/supabase-stand-in.sql`; the database tests
 check this ([Moving off Supabase](#moving-off-supabase)). See [deployment](deployment.md) for release smoke checks.
 
-## Carrying work to another harness
+## Starting from a clean clone
 
-A clean clone contains the app, migrations, tests and these guides. Migrations
-leave the catalogue empty. Its content is imported from a production export,
-as described in [catalogue transfer](deployment.md#catalogue-transfer).
-Use `.env.example` to recreate browser configuration for the appropriate
-project, and `npm run db:status` with that project's `MYCO_DATABASE_URL` to confirm its
-migration state.
-
-See [local development](deployment.md#local-development) for isolated testing.
+A clean clone contains the app, migrations, tests and these guides, and no
+data. Migrations leave the catalogue empty: its content comes from a catalogue
+file, as described in [catalogue transfer](deployment.md#catalogue-transfer).
+Use `.env.example` to recreate the browser configuration for a project, and
+`npm run db:status` with that project's `MYCO_DATABASE_URL` to confirm its
+migration state. [Local development](deployment.md#local-development) has the
+steps for the local stack.

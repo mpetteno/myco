@@ -30,8 +30,9 @@ table or function is closed until a migration grants it. The rules:
   `valid_notes`; see [Limits](#limits)).
 - A function in `private` runs with raised rights (`security definer`) only
   where the caller's own rights would not reach: under a policy, at commit (the
-  seed-mixture check), or in a trigger on a catalogue table administrators
-  write directly. Every other helper runs inside a public function that already
+  seed-mixture check), in a trigger on a catalogue table administrators
+  write directly, or in the trigger that retires a note's photo, which also
+  fires when Supabase Auth deletes an account. Every other helper runs inside a public function that already
   has them. `database-surface.test.mjs` names the ones that do.
 - Every function on a garden's content starts with `private.garden_for` (the
   caller may open the garden) or, to write, `private.lock_garden`, which also
@@ -42,15 +43,18 @@ table or function is closed until a migration grants it. The rules:
   functions on the garden itself check its owner instead: renaming and moving it
   go through `private.lock_own_garden`, and deleting, sharing and listing
   members compare the owner themselves. `leave_garden` locks the row without the
-  access check, so leaving a garden one has already left is a success.
-- Every garden table is read through one list, `private.my_garden_ids()`: the
+  access check, so leaving a garden one has already left is a success. An
+  import has no garden to check yet: `stage_import_photo` and `import_garden`
+  refuse an id that is already another person's garden.
+- Every garden table but `garden_members`, where a person reads their own
+  rows, is read through one list, `private.my_garden_ids()`: the
   gardens the caller owns or is a member of. A policy reads it as
   `garden_id = any (array(select private.my_garden_ids()))`, which the primary
   key serves.
 - Every function pins an empty `search_path` and names schemas explicitly.
 
 [`tests/architecture/database-surface.test.mjs`](../tests/architecture/database-surface.test.mjs)
-enforces these rules, and also that every function in `public` is called by a
+enforces the rules on privileges, and also that every function in `public` is called by a
 repository or an Edge Function. A helper belongs in `private`.
 
 ## Names
@@ -94,7 +98,7 @@ file, or an earlier part of the same file, defines.
 
 | Table | Purpose |
 | --- | --- |
-| `gardens` | Name, owner, location and the size a garden starts with. The layout is not stored here. The owner defaults to the person creating the garden. |
+| `gardens` | Name, owner, location and the size a garden starts with. The layout is not stored here. The owner defaults to the person creating the garden. `location` is JSON: `displayName`, `countryCode` (`IT`), a `regionCode` that a planting calendar covers (`calendar_coverage`) and an optional `city`; any other is refused with `23514`. |
 | `garden_members` | Editors the owner shared the garden with. |
 
 ### Planning and history
@@ -109,7 +113,7 @@ like after work was done on a date.
 | `garden_drafts` | Named, versioned plans. `document` is the layout JSON. |
 | `garden_draft_activities` | The planner's rows of a draft that are not scheduled yet: one versioned list per draft, which every member sees and edits. |
 | `garden_activities` | Planned, completed and cancelled work. `activity_changes` holds the frozen changes; `planned_snapshot` the draft they came from. |
-| `garden_activity_receipts` | One row per scheduling request, so a retry returns the same activities. |
+| `garden_activity_receipts` | One row per request that schedules work or records it directly, so a retry returns the same activities. |
 | `garden_records` | Dated states. `scene` is the whole garden after the record; `kind` is `layout` (whole garden) or `bed`. `composter_change` says what a record did to a composter, worked out again by a correction. |
 | `garden_record_revisions` | The previous version of a record that was corrected or deleted: a write-only log with no read rule or grant, for a restore by hand. Its copies go with their record. |
 | `garden_seedbed_events` | Sowings, transplants, losses and discards that move the seedbed balance. |
@@ -117,7 +121,7 @@ like after work was done on a date.
 | `garden_notes` | Dated notes on the garden, a bed, an area, a composter, the seedbed or one of its crops. |
 | `garden_note_deletions` | The id and garden of each deleted note and nothing else, so a late retry of its create or edit answers that it is gone. Written only by `delete_garden_note`, with no read rule or grant. |
 | `garden_calendar_subscriptions` | The owner's calendar feed settings for a garden. |
-| view `garden_record_summaries` | Records without their scene, for lists and the calendar. |
+| view `garden_record_summaries` | Records without their scene, each with the draft it was made from, for lists and the calendar. |
 
 One link on `garden_activities` is a real column so it can be indexed and
 enforced: `green_manure_sowing_id` ties a cut to the sowing it ends. A unique
@@ -175,7 +179,8 @@ nothing twice (see [Safe retries and conflicts](#safe-retries-and-conflicts)).
 `photo_uploads` tracks every uploaded photo, for notes and for the catalogue. A
 photo is staged before upload, attached when the note or entry is saved, and
 retired when it is replaced or its owner is deleted. The `cleanup-photos` Edge
-Function removes staged photos that were never attached and retired ones, and
+Function removes staged photos that were never attached within a day (an
+upload after that is refused, `P4631`) and retired ones, and
 the row goes with the file. A photo waits for cleanup exactly when it is not
 attached.
 
@@ -185,7 +190,9 @@ and make the garden of that id with it.
 
 ## Functions the app calls
 
-Every one checks that the caller may act on the garden or the catalogue.
+Every one a signed-in person can call checks that they may act on the garden
+or the catalogue, except `catalogue_import_enabled`, which only reads a
+switch. The three of the service role are granted to it alone.
 
 | Area | Functions |
 | --- | --- |
@@ -225,8 +232,8 @@ error of a refused row carries its place in the request as its detail
 ### Safe retries and conflicts
 
 Writes that the app may send twice carry a request id. The row keeps the id, the
-member who sent it and a hash of the request (a scheduling request keeps them in
-its receipt), and `private.replayed` applies one rule to every such write: the
+member who sent it and a hash of the request (a request that schedules work or
+records it directly keeps them in its receipt), and `private.replayed` applies one rule to every such write: the
 same id from the same member with the same content returns the first result,
 and the same id with other content, or from another member, is refused with
 `22023`. Writes to an existing row also carry the version the user saw; a stale
@@ -252,7 +259,7 @@ Drafts and records store the garden as one JSON document:
 { name, dimensions: { widthCm, lengthCm },
   beds: [{ id, name, xCm, yCm, widthCm, lengthCm,
            areaPlan: { version: 6, respectAreaSpacing: false, areas: [...] } }],
-  composters: [...],          // changed only through save_garden_composters
+  composters: [...],          // never moved by a draft: changed through save_garden_composters, or by correcting a record
   seedbed: {...} }            // drafts only
 ```
 
@@ -303,8 +310,8 @@ the app explains with a specific message.
 | `P4510`–`P4513` | refused | An activity's changes no longer fit the recorded garden, a newer layout is recorded, or the work is already planned (also a sowing batch id already used, even by a cancelled sowing; the app gives a `23505` the same message) |
 | `P4514` | refused | This draft version has already been recorded |
 | `P4515`–`P4519` | refused | Green manure: sowing not recorded, cut still linked, no room for the cuttings layer, sowing or material unavailable, cut before sowing |
-| `P4522` | refused | A date after today, in the time zone the request sends: every writer of a dated row checks it with `private.check_not_future` |
-| `P4523`, `P4524` | refused | Draft has open activities; draft is closed |
+| `P4522` | refused | A date after today, in the time zone the request sends: every writer of a dated row checks it with `private.check_not_future`, and `import_garden` checks the dates of the whole file |
+| `P4523`, `P4524` | refused | A draft is closed only with work recorded from it (a completed activity, or a record made from the draft) and none still planned; draft is closed |
 | `P4525`, `P4526` | refused | Transplant positions or counts invalid; a transplant is already scheduled for that date |
 | `P4630`, `P4631` | refused | Note target unavailable; photo upload expired |
 
@@ -357,10 +364,12 @@ the same limit first, to explain it. The app declares each limit once:
 | Lengths shared by every record: names 100, titles 120, identifiers 128, notes 2000; the largest `integer` | `src/domain/fieldLimits.ts` |
 | Areas in a bed, sowing density, plan format number | `src/domain/layout/areaPlan.ts` |
 | Plants in a plan, rows in an area | `src/domain/layout/areaRows.ts` |
-| Crops in a row pattern; mulch layers; amendment doses | `rowPattern.ts`, `mulchPlan.ts`, `groundWork.ts` in `src/domain/layout/` |
+| Crops in a row pattern; mulch layers | `rowPattern.ts`, `mulchPlan.ts` in `src/domain/layout/` |
 | Crops in a seed mixture; month windows of a calendar entry; scientific name | `seedMixture.ts`, `calendarMonths.ts`, `catalogue.ts` in `src/domain/catalogue/` |
 | Checklist items, their text, the recap | `src/domain/activities/activityWork.ts` |
 | Seeds and text in the seedbed | `src/domain/seedbed/seedbed.ts` |
+| The weight of a harvest | `src/domain/records/plantOutcomes.ts` |
+| The code of a calendar profile | `src/domain/catalogue/referenceTables.ts` |
 | Note text and the name of what a note is about | `src/domain/notes/notes.ts` |
 | A garden's place: its full name 1,000 (`MAX_PLACE_LENGTH`), a city 100 (`MAX_NAME_LENGTH`) | `src/domain/fieldLimits.ts` |
 
@@ -374,9 +383,10 @@ empty, or that measure text before trimming, keep their number.
 
 A screen takes the limit from there, for a field's `maxLength` as much as for a
 check. When a migration changes a limit, change the constant with it:
-`tests/database/layout-document/limits.test.mjs` builds a value at each limit
-and one past it from the app's constant, and fails unless the app and the
-database both accept the first and refuse the second.
+`tests/database/layout-document/limits.test.mjs` and the `app-rules.test.mjs`
+of each area build a value at each limit and one past it from the app's
+constant, and fail unless the app and the database both accept the first and
+refuse the second.
 
 ## Changing the schema
 
@@ -392,7 +402,7 @@ database both accept the first and refuse the second.
    The database tests run on that stand-in, so anything more fails them,
    except inside a PL/pgSQL function that no test calls. See
    [Moving off Supabase](architecture.md#moving-off-supabase).
-5. Add or update tests in `tests/database/`, in the folder named after the
-   migration. Database tests build their database with
+5. Add or update tests in `tests/database/`, in the folder of the area the
+   change belongs to; each is named after a migration. Database tests build their database with
    [`tests/support/database.mjs`](../tests/support/database.mjs), which applies
    the Supabase stand-in and every migration.

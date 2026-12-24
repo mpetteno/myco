@@ -14,10 +14,11 @@ private with the fresh start. What still holds is in the guides.
   the app sends no email. No paid service.
 - **The app is served at the free workers.dev address**, with no domain of its
   own.
-- **The new production starts from two files:** the catalogue export of
-  14 December, and then the garden kept on the local stack since 24 December,
-  [moved with a file](saved-gardens.md#moving-a-garden). Nothing is carried over
-  from the old production.
+- **The new production starts from files:** the catalogue export of
+  14 December, and then any garden recorded on the local stack before the
+  switch, [moved with a file](saved-gardens.md#moving-a-garden). The local
+  database was rebuilt empty on 24 December, with that catalogue. Nothing is
+  carried over from the old production.
 - **The new repository is public and starts from one commit.** The old one
   becomes private, and the authors of its commits are not rewritten.
 - **The baseline files of the database are edited in place** until the new
@@ -75,7 +76,7 @@ its screen is changed for another reason.
 - **The person's id** travels through hook inputs, where `useSignedInUser()`
   would give it.
 - **Attributes only the tests read,** such as `data-notes-page` and
-  `data-editor-mode`: seven, each to become a labelled region.
+  `data-editor-mode`: each to become a labelled region.
 
 ## Before sign-up is opened
 
@@ -114,8 +115,8 @@ the new dev project before production is made.
 - The whole deploy job, with real secrets, and that a pull request's checks are
   shorter in halves (3 min 45 s to 4 min 25 s before).
 - The two Edge Functions on a hosted project: that they answer without a
-  session, as `supabase/config.jsonc` says, and that a browser's permission
-  request is answered once every two hours.
+  session, as `supabase/config.jsonc` says, and that `calendar-sync` answers a
+  browser's permission request once every two hours.
 - The import of a garden's file: that a hosted project takes one as large as the
   real garden's, photos included, and how long it needs. Import it on dev before
   production, and delete that copy afterwards.
@@ -137,11 +138,12 @@ is done on GitHub, Supabase or Cloudflare without them.
 3. See in the dashboard whether the old production is paused or gone. It counts
    against the two active projects of the Free plan. Its backup of 13 December
    holds one account and no gardens.
-4. The garden recorded on the local stack exists only there, and step 3.1 below
-   erases the local database. Before it, choose **Garden settings → Export
-   garden** and back up the whole database:
+4. A garden recorded on the local stack exists only there, and step 3.1 below
+   erases the local database. If there is one by then, choose **Garden
+   settings → Export garden** before it and back up the whole database:
    `docker exec supabase_db_myco pg_dump -U postgres -Fc postgres > <file>`.
-   Keep both files outside the repository. The backup holds no photo files; the
+   Keep both files outside the repository's folder, so not in `backups/`,
+   which goes with it. The backup holds no photo files; the
    garden's file does. Import the file once under another account, see that the
    copy holds everything, and delete the copy.
 
@@ -154,20 +156,25 @@ is done on GitHub, Supabase or Cloudflare without them.
    [GitHub setup](deployment.md#github-setup) before any key: a reviewer on
    `prod`, `prod` only from `main` and `dev` only from `dev`, and `validate` and
    `lint` required, each added by name. Turn on secret scanning and push
-   protection.
-4. Then the names of the same table, and `DEPLOY_DEV`.
+   protection. The names of that guide's table and `DEPLOY_DEV` come later:
+   their values are those of projects that do not exist yet.
 
 **3. The new dev project, where everything is rehearsed**
 
-1. Only with the two files of step 1.4 in a safe place: this erases the local
-   garden. Prove that the baseline replays on a clean local stack:
+1. Only with the two files of step 1.4 in a safe place, when there is a local
+   garden: this erases it. Prove that the baseline replays on a clean local stack:
    `npm run db:start && npm run db:reset`, then `node scripts/db/migrate.mjs status --strict` exits
    with 0. Import the converted catalogue locally and compare the counts, then
-   import the garden's file.
+   import the garden's file, if there is one. The import lists three columns it skipped
+   (`crop_id` and `cultivar_id` of the mulch materials, and
+   `irrigation_l_m2_per_watering` of the care rows): the file is older than
+   their removal, and none held a value.
 2. Follow [Create a hosted project](deployment.md#create-a-hosted-project),
    with the [hosted settings](deployment.md#hosted-settings) before the first
    account. No key is carried over from an old project; the Supabase access
-   token has an expiry to note, as an expired one stops a deploy.
+   token has an expiry to note, as an expired one stops a deploy. Then fill in
+   the names of the [GitHub setup](deployment.md#github-setup) table for `dev`
+   and set `DEPLOY_DEV` to `on`.
 3. Schedule the [photo cleanup](deployment.md#photo-cleanup), look at its first
    answers and press it once by hand. Open a calendar link before and after
    **Reset link**: the old one answers 404.
@@ -179,18 +186,26 @@ is done on GitHub, Supabase or Cloudflare without them.
    region as dev, by the same steps. The Cloudflare Worker keeps its name or
    starts again; [`wrangler.jsonc`](../wrangler.jsonc) must match it. Run
    `npm run build && npx wrangler deploy --dry-run` first.
-2. Turn on `DEPLOY_PROD`, merge into `main` and approve the deploy.
+2. Fill in the names of the GitHub setup table for `prod`, turn on
+   `DEPLOY_PROD`, merge into `main` and approve the deploy. Schedule the photo
+   cleanup after it, as the function must be there.
 3. Turn import on, import the catalogue, compare the counts, and see that import
    turned itself off.
-4. Export the garden from the local stack again if work was recorded there since,
-   sign in with your own account and import it, after the catalogue so that every
+4. If a garden was recorded on the local stack, export it again if work was
+   recorded there since, sign in with your own account and import it, after the catalogue so that every
    crop is known. Compare its calendar, history, statistics and seedbed with the
    local garden's. From then on record work only in production, share the garden
    again and make its calendar link anew: neither is in the file.
 5. From then on the baseline files are frozen. Say so where the guides still
    allow editing them ("Migrations" in `docs/deployment.md`, "Changing the
-   schema" in `docs/database.md`), and take out "Switching from Workers Builds,
-   once".
+   schema" in `docs/database.md`), and take out what only the switch needed:
+   in `docs/deployment.md`, "Switching from Workers Builds, once", the run
+   "from before these variables" in "Continuous deployment",
+   "when the new production is" and "Once the new production has applied the
+   baseline" in "GitHub setup", and "apart from the one-time load" in
+   "Catalogue transfer"; here, this checklist, "Not yet proved on hosted
+   services" once proved, and the decisions above that speak of the old
+   production and the old repository.
 6. Export the catalogue from the new production and keep that file as the
    backup.
 

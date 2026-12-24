@@ -27,8 +27,8 @@ jobs:
   # The test files in two halves, side by side. The migrations are applied once in each to a fresh
   # database, and each database test file opens a copy.
   # Tests run in a new random order each time, so one that needs another test's data fails here.
-  # To repeat a failing order: TEST_SHARD=<half>/2 npm run test:random -- with the printed seed
-  # (docs/architecture.md, "Verify changes").
+  # To repeat a failing order, give Node the printed seed before the file pattern: the command is
+  # in docs/architecture.md, "Verify changes".
   tests:
     runs-on: ubuntu-latest
     timeout-minutes: 15

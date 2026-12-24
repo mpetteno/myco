@@ -18,9 +18,9 @@ light/dark themes share the same assignments. Colours are derived for display
 without saving additional planting fields.
 Single-crop areas use the same palette and solid 5 px points as mixed patterns.
 Muted forest, teal, plum, slate, olive and earth shades keep the markers visible
-against soil and mulch, with matching light/dark variants. Plant markers have no
-white outline, glow or shadow; direction arrows and
-crop-coloured background shading are removed. The canvas uses actual row
+against soil and mulch, with matching light/dark variants. Plant markers are plain, with no
+outline, glow or shadow, and the drawing has no direction arrows or
+crop-coloured shading. The canvas uses actual row
 measurements for every pattern. Internal area separation lines also appear in
 the garden overview, above mulch and below plants. Shared edges are drawn once;
 the bed keeps its exterior outline. Area/bed resizing, neighbour adjustment,
@@ -83,9 +83,17 @@ Every area has a stable ID, rectangle in bed coordinates, purpose
   before planting is recorded, and removing a planting in Plan draft can leave
   one in the draft. The area editor has no control that creates this kind.
 
-Recorded row areas can also carry occupied-position IDs. Partial transplants
+Recorded row areas can also carry occupied-position IDs
+(`occupiedPlantPositions`, each `row:crop:column`). Partial transplants
 and plant outcomes use those IDs to retain the original pattern while showing
 the plants present in the recorded area.
+
+Beside the fields every area has (`id`, `name`, `kind`, `purpose`, `mulch` and
+its rectangle), each kind holds only its own, and the app and the database
+refuse any other: `rowDirection`, `rowCount`, `rowSpacingCm`, `pattern` and the
+optional `clearancesCm` and `occupiedPlantPositions` for `rows`; `sowing`,
+`density` and `densityUnit` for `broadcast`; `prepared` for `unplanted`. A
+sowing density is above 0 and at most 1,000,000 g/m².
 
 **Green manure** always uses a seed mixture with broadcast sowing. Broadcast sowing can also use Harvest
 crop purpose. A
@@ -105,7 +113,8 @@ rectangles each occupy a slot.
 
 ## Editor
 
-Use **Add area**, then **Areas**. Row direction (**Rows run**), **Number of
+Use **Add area**: its fields open in the **Areas** panel (on a phone, choose
+**Edit area**). Row direction (**Rows run**), **Number of
 rows** and target row distance appear before **Pattern** where applicable, for
 both single and mixed planting. The controls share one
 **Purpose** selector first. For Harvest crop, the **Planting method** selector
@@ -113,11 +122,11 @@ below it offers **Plant rows** or **Broadcast sowing**. Green manure uses broadc
 sowing automatically and hides the method selector. Area names automatically
 use the selected cultivar name, crop name when no cultivar is selected, or seed
 mixture name. There is no Area name field. Choose planting settings and optional
-mulch layers. Crop planting first selects a
-**Crop**, followed by an optional **Cultivar** belonging to that crop. Switching
-crops clears the cultivar. Saved cultivars remain visible if later removed from
+mulch layers. Crop planting has one
+**Crop or cultivar** field, which finds a crop by its name, a cultivar's or its
+family's; a crop picked alone plants no cultivar. A saved cultivar remains visible if later removed from
 the catalogue. Green manure shows only a **Seed mixture** selector. Harvest
-areas show only **Crop** and optional **Cultivar**, with no sowing-material
+areas have the **Crop or cultivar** field alone, with no sowing-material
 selector. Seed mixtures are exclusive to Green manure. Switching from a mixture
 to Harvest crop clears its density so a crop-specific rate can be entered.
 If a crop is available, new areas begin with its row settings. With only seed
@@ -166,8 +175,8 @@ The database validates the same field: only row areas may carry it, and each
 value is a multiple of 5 cm at or above the crop minimum.
 
 Desktop controls stay beside the canvas. Phone controls overlay it and close
-when focusing an area. A bed opens with no area selected. Click or tap an area
-on the bed to open its controls from any bed tab.
+when focusing an area. A bed opens with no area selected, unless it was opened
+for one.
 Selection, resize controls, measurement warnings and save feedback do not resize
 or recenter the canvas. Focused areas keep their camera during edits and resize previews.
 **Advice** opens separately from Areas, Summary and bed Settings.
@@ -237,9 +246,8 @@ In the bed editor, a resize from Settings is one Undo step: Undo restores the
 size and the areas together, and earlier steps stay available. A resize that
 leaves the plan unchanged (a bed with no areas) is undone from the garden.
 
-The area settings pane contains fields, action controls and validation messages.
-Inline explanatory paragraphs, reference summaries and general guidance are
-omitted. Seed totals and saved mixture component weights are read-only fields;
+The area settings pane contains fields, action controls, short hints and
+validation messages. Seed totals and saved mixture component weights are read-only fields;
 missing required selections and row-spacing warnings remain visible.
 
 A value that cannot be saved is marked at its own field, which says what to
@@ -261,8 +269,8 @@ rounded; a measure they refuse is marked at its field, and nothing is saved.
 
 `Bed.areaPlan` is the only place a bed's planting and mulch are saved. Transient
 projections reuse the row geometry and mulch rendering code; they are never
-persisted. The database rejects a bed that carries a separate planting or mulch
-plan beside `areaPlan`. Garden resizing and copy/paste also validate and
+persisted. The app writes no other planting or mulch field on a bed; the
+database checks `areaPlan` and ignores a bed field it does not know. Garden resizing and copy/paste also validate and
 preserve the areas. [Database](database.md#layout-documents) describes the
 whole layout document and where it is stored.
 
@@ -282,8 +290,8 @@ Every area carries a `name` string, which the format requires. Labels for
 planted areas do not use it: editor titles, area lists, canvas labels, summaries
 and derived mulch labels use the selected planting reference. An unplanted
 area is called by its saved name when it has one, on every screen, and
-"Unplanted" otherwise. The app saves an empty name, so only an area from
-older or imported data has one.
+"Unplanted" otherwise. The app saves an empty name, so only an area that came with an
+imported garden can have one.
 
 Each row area uses only its own row spacing, plant spacing and minimum border
 clearances. Adjacent areas never remove one another's plants. The plan's

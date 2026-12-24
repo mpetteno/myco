@@ -4,7 +4,7 @@ Use **Drafts** to edit named garden arrangements and **Actual state** to inspect
 recorded layouts and scheduled activities. Actual state opens on Today with the latest completed
 state. Drafts autosave valid changes quietly; errors and invalid-field feedback
 retain recovery controls. Page switching preserves the active draft, unapplied
-fields and Undo. See [Garden and Drafts](actual-state.md) for history and storage.
+fields and Undo. See [Actual state and Drafts](actual-state.md) for history and storage.
 
 Opening **Plan draft** requests a review of the saved draft and computes
 suggestions; **Advice → Upcoming work** shows the review it read last for the
@@ -71,7 +71,9 @@ It works on every card while seedbed changes are unsaved, and waits while a
 removal from the draft is unsaved.
 Select **Schedule activities** when you're ready to put the activity back on the
 calendar. **Remove from draft** is for work that is not scheduled: saving it also
-removes the beds and areas that work would add. Work of a bed that is gone is
+removes the beds and areas that work would add. On a transplant it takes that crop
+out of the draft area with its seedbed link, and an area left with no crop or mulch
+is removed. Work of a bed that is gone is
 listed under the bed's name, or under **Removed bed**.
 
 When the calendar refuses one of the activities, Plan names it and opens it. When
@@ -87,8 +89,9 @@ Editing the layout creates a new draft version that you can plan again.
 
 Select an activity in the Actual state calendar, or follow its link from the
 list of drafts, to inspect the frozen arrangement and activity scope. **Edit
-planned activity** changes the date, title, notes, or checklist. **Cancel
-planned activity** leaves a cancelled entry on its scheduled date. To change
+planned activity** changes the date, title, recap, notes or checklist. **Cancel
+planned activity** leaves a cancelled entry on its scheduled date; the full
+calendar lists it once the status **Cancelled** is chosen. To change
 what a scheduled draft activity applies, use **Move back to draft** in the draft's
 Plan.
 
@@ -97,7 +100,8 @@ Plan.
 On a green manure sowing row in **Plan draft**, choose **Autumn green manure**
 or **Spring green manure** to add a separate cutting activity. Choose its date
 and schedule it after scheduling or recording the sowing. **Schedule activities**
-can schedule both together. The planner
+can schedule both together. **Sowing only** plans no cut. A sowing date is
+suggested from September to November for autumn and from March to May for spring. The planner
 uses the area's mixture and sowing density for the seed amounts. Autumn plans
 suggest checking the plants in April–May. Spring plans suggest checking six to
 nine weeks after sowing for fast-growing mixtures. Use the seed packet and the
@@ -112,9 +116,15 @@ The catalogue must contain a mulch material whose `role` is
 material is unavailable.
 Use **Move back to draft** on the cutting activity before removing its pending sowing.
 
+The cut is recorded only after its sowing, on that day or later, while the area
+still holds the mixture as sown and has room for one more mulch layer (eight at
+most). A planned sowing with a cut cannot be cancelled or moved past the cut, and
+a cut cannot be moved before its sowing. After a cancelled cut, **Plan the cut
+again** adds a new one.
+
 ## Work instructions and completion
 
-New plans generate editable recaps and checklists from the reviewed draft.
+A plan generates editable recaps and checklists from the reviewed draft.
 Planting uses saved counts, components and broadcast quantities. Mulch uses
 saved layers. Care and harvest instructions ask you to assess what is needed.
 Changing scope retains manual instructions. **Generate from saved plan** regenerates the work
@@ -130,8 +140,10 @@ title and checked state are retained. Completion uses the frozen snapshot,
 independently of further source-draft edits. The named draft remains available.
 
 After recording the last pending activity, open the list of drafts and select
-**Close draft**. A draft can be closed once it has completed work and no pending
-scheduled activities. Closed drafts are kept under **Closed drafts**. Select
+**Close draft**. A draft can be closed once something from it is recorded, by
+completing an activity scheduled from it or with **Record this draft without
+scheduling**, and no activity from it is still planned. Closed drafts are kept
+under **Closed drafts**. Select
 **Reopen draft** to return one to the active list and resume editing or planning.
 The calendar keeps the draft's completed work.
 
@@ -139,9 +151,9 @@ Completion applies the scheduled change only. A layout activity can prepare
 a bare area, planting adds the crop, and mulch applies its own layers. Care
 and harvest record the work without changing the layout. Seedbed sowing uses
 the recorded quantity, and transplanting uses confirmed positions. If prerequisites are missing or the
-result would be invalid, the activity stays pending. A layout-changing
-completion also stays pending if its actual date precedes a later recorded
-garden snapshot.
+result would be invalid, the activity stays pending. A completion that changes
+the garden (layout, planting, mulch, a transplant or a green manure cut) also
+stays pending if its date is before the latest record.
 
 **Record this draft without scheduling** is available in the list of drafts.
 
@@ -222,7 +234,8 @@ Review the scope, product, dose and timing before scheduling. Layout work uses
 the frozen area change reviewed in Plan. The catalogue
 provides [product and preparation references](catalogues.md#products-and-preparation).
 
-**In harvest season** in the full activities calendar uses the applicable recorded
+**In harvest season**, in the full activities calendar and in the Calendar panel
+of Actual state, uses the applicable recorded
 layout and regional catalogue windows. It includes matching crops and living
 mulch and lists their beds. Future dates use the latest recorded layout
 available as of today. Check plants in the garden before harvesting.
@@ -262,13 +275,15 @@ recorded batches, and final harvest and loss counts measure plants.
 ## Calendar sync
 
 The garden owner can open the full **Calendar → Activities → Calendar sync** and
-choose which activity types and statuses to include. On phones, open
+choose which activity types and statuses to include: planned, completed or
+both. Cancelled work is never in the feed, and a new subscription starts with
+planned work of every type. On phones, open
 **Tools** in Activities to reach **Calendar sync**. **Enable sync** saves
 the subscription and shows a link to add in Google Calendar or Apple Calendar.
 Use **Save sync settings** to change what an existing subscription includes.
 
 Myco generates the read-only feed from saved activities when the calendar
-service requests it. Changes made in Myco appear after that service refreshes
+service requests it, each as an all-day event. Changes made in Myco appear after that service refreshes
 the subscription. Anyone with the link can see the garden's name, and the
 titles and dates of what the subscription includes: activities, and completed
 records that no activity planned. **Reset link** replaces the URL, and **Disable sync** revokes it.
