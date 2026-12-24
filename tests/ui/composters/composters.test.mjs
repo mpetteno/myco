@@ -300,7 +300,7 @@ test('phone recap opens alphabetized composters directly and keeps notes scoped 
     await click('View notes');
     assert.equal(document.querySelector('dialog[open]'), null);
     assert.deepEqual(f().noteQueries.at(-1).target, target);
-    const articles = visible('[data-notes-page] article');
+    const articles = visible('section[aria-label="Notes"] article');
     assert.equal(articles.length, 1);
     assert.match(articles[0].textContent, /Added dry leaves/);
     await click('Back to composter');
@@ -310,7 +310,9 @@ test('phone recap opens alphabetized composters directly and keeps notes scoped 
     await change(field('Note'), 'Turned the pile');
     await submit();
     assert.deepEqual(f().noteWrites.at(-1).note.target, target);
-    assert.ok(visible('[data-notes-page] article').some((item) => item.textContent.includes('Turned the pile')));
+    assert.ok(
+      visible('section[aria-label="Notes"] article').some((item) => item.textContent.includes('Turned the pile')),
+    );
     await click('Back to composter');
     assert.equal(details().closest('dialog').querySelector('h2').textContent, composter.name);
     await click('Back to recap');

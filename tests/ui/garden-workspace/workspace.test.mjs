@@ -333,7 +333,7 @@ test('a bed without a recorded counterpart stays in context and can return direc
   await click('Edit bed');
   await switchPage('actualState');
   assert.equal(visible('[data-page-header] h1')[0].textContent, 'New bed');
-  assert.match(visible('[data-garden-page="actualState"]')[0].textContent, /not present in this recorded layout/);
+  assert.match(visible('section[aria-label="Actual state"]')[0].textContent, /not present in this recorded layout/);
   await switchPage('drafts');
   assert.equal(visible('[data-page-header] h1')[0].textContent, 'New bed');
   assert.ok(button('Plan draft'));
@@ -721,7 +721,12 @@ test('after a save refused for good, discarding changes says the garden is gone 
   const row = visible('dialog[open] button').find((item) => item.textContent.startsWith('Orchard'));
   assert.ok(row, 'Choose a garden must open the list');
   await act(async () => row.click());
-  for (let turn = 0; turn < 10 && !document.querySelector('[data-garden-page]'); turn++) await act(async () => {});
+  for (
+    let turn = 0;
+    turn < 10 && !document.querySelector('section:is([aria-label="Actual state"], [aria-label="Drafts"])');
+    turn++
+  )
+    await act(async () => {});
   assert.equal(visible('[role="alert"]').length, 0);
   assert.ok(button('Choose garden. Current garden: Orchard.'));
 });

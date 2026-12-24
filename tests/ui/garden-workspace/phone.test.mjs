@@ -94,7 +94,7 @@ test('phone notes remain usable after the activity feed fails to load', async ()
     );
     assert.deepEqual(f().noteWrites[0].note.target, { kind: 'garden' });
     await click('Notes');
-    const article = visible('[data-notes-page] article')[0];
+    const article = visible('section[aria-label="Notes"] article')[0];
     const edit = [...article.querySelectorAll('button')].find((item) => item.textContent === 'Edit note');
     edit.focus();
     await act(async () => edit.click());
@@ -128,7 +128,7 @@ test('on a phone, a note added from the recap shows in the notes tab opened befo
     photoPath: null,
   };
   const bodies = () =>
-    visible('[data-notes-page] article').map(
+    visible('section[aria-label="Notes"] article').map(
       (item) => item.textContent.match(/Older observation|New leaves after rain/)?.[0],
     );
   try {
@@ -159,7 +159,7 @@ test('phone garden and bed notes open the matching scope from paired actions', a
     category: null,
     photoPath: null,
   });
-  const cards = () => visible('[data-notes-page] article').map((item) => item.textContent);
+  const cards = () => visible('section[aria-label="Notes"] article').map((item) => item.textContent);
   try {
     await open({
       notes: [
@@ -227,7 +227,7 @@ test('phone seedbed can add and view notes even with an empty seedbed and no rec
     assert.equal(viewNotes.parentElement, button('Add note').parentElement);
     await click('View notes');
     assert.deepEqual(f().noteQueries.at(-1).target, target);
-    const feed = visible('[data-notes-page]')[0].textContent;
+    const feed = visible('section[aria-label="Notes"]')[0].textContent;
     assert.match(feed, /Seedbed observation/);
     assert.match(feed, /Crop observation/);
     assert.doesNotMatch(feed, /Garden observation/);
@@ -238,7 +238,7 @@ test('phone seedbed can add and view notes even with an empty seedbed and no rec
     await change(field('Note'), 'Seed trays misted');
     await submit();
     assert.deepEqual(f().noteWrites.at(-1).note.target, target);
-    assert.match(visible('[data-notes-page]')[0].textContent, /Seed trays misted/);
+    assert.match(visible('section[aria-label="Notes"]')[0].textContent, /Seed trays misted/);
     await click('Back to seedbed');
     assert.equal(visible('section[aria-label="Recorded seedbed"]')[0], seedbed);
   } finally {
@@ -455,7 +455,7 @@ test('phone area notes show only the selected bed and area and return to the exp
     photoPath: null,
   };
   const renderedNotes = () =>
-    visible('[data-notes-page] article')
+    visible('section[aria-label="Notes"] article')
       .map((item) => item.textContent)
       .join(' ');
   try {
@@ -504,7 +504,7 @@ test('phone area notes show only the selected bed and area and return to the exp
     await act(async () => empty.querySelector('summary').click());
     await click('View notes · Area 2');
     assert.equal(renderedNotes(), '');
-    assert.match(visible('[data-notes-page]')[0].textContent, /No matching notes/);
+    assert.match(visible('section[aria-label="Notes"]')[0].textContent, /No matching notes/);
   } finally {
     restore();
   }

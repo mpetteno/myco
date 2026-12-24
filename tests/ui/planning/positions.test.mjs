@@ -140,7 +140,11 @@ test('the planting method is two buttons, and the one in use saves nothing', asy
 
 test('the headings of the plan go down one level at a time', async (t) => {
   await openPicker(t);
-  const levels = [...currentForm().closest('[data-garden-page], main, body').querySelectorAll('h1, h2, h3, h4, h5, h6')]
+  const levels = [
+    ...currentForm()
+      .closest('section:is([aria-label="Actual state"], [aria-label="Drafts"]), main, body')
+      .querySelectorAll('h1, h2, h3, h4, h5, h6'),
+  ]
     .filter((heading) => !heading.closest('[hidden]'))
     .map((heading) => [Number(heading.tagName[1]), heading.textContent]);
   let above = 1;

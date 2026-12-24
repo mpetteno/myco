@@ -45,7 +45,7 @@ test('garden Notes uses one form for garden, bed, area and compost-bin entries',
     await change(field('Category'), 'observation');
     await change(currentForm().querySelector('textarea'), entry.label);
     await submit();
-    assert.match(document.querySelector('[data-notes-page]').textContent, new RegExp(entry.label));
+    assert.match(document.querySelector('section[aria-label="Notes"]').textContent, new RegExp(entry.label));
     assert.deepEqual(f().noteWrites.at(-1).note.target.kind, entry.kind);
     await click('Back to garden');
   }
@@ -70,7 +70,7 @@ test('garden Notes uses one form for garden, bed, area and compost-bin entries',
   await add(targets[3]);
 
   await click('Notes');
-  const dialog = document.querySelector('[data-notes-page]');
+  const dialog = document.querySelector('section[aria-label="Notes"]');
   assert.equal(dialog.querySelectorAll('article').length, 4);
   await change(dialog.querySelector('#notes-target-filter'), 'area');
   assert.equal(dialog.querySelectorAll('article').length, 1);
@@ -118,7 +118,7 @@ test('garden Notes retains the draft and retries the same image after an upload 
   assert.equal(uploads[0].type, 'image/webp');
   assert.equal(uploads[0], uploads[1]);
   assert.match(f().noteWrites[0].note.photoPath, /^garden-a\//);
-  assert.match(document.querySelector('[data-notes-page]').textContent, /First tomato/);
+  assert.match(document.querySelector('section[aria-label="Notes"]').textContent, /First tomato/);
 });
 
 test('a large phone photo or a HEIC photo can be chosen, as it is checked once shrunk; a huge file cannot', async () => {
@@ -210,8 +210,8 @@ test('Notes preselects the map selection and the selected recorded seedbed crop'
   await verify(JSON.stringify(['seedbed_crop', null, crop.id]), 'Crop observation', true);
   await click(crop.name);
   await click('Notes');
-  assert.match(document.querySelector('[data-notes-page]').textContent, /General seedbed note/);
-  assert.match(document.querySelector('[data-notes-page]').textContent, /Crop observation/);
+  assert.match(document.querySelector('section[aria-label="Notes"]').textContent, /General seedbed note/);
+  assert.match(document.querySelector('section[aria-label="Notes"]').textContent, /Crop observation/);
 });
 
 test('the Notes page keeps the garden selection and offers only areas belonging to the chosen bed', async () => {
@@ -222,8 +222,8 @@ test('the Notes page keeps the garden selection and offers only areas belonging 
   await open({ records: [record('with-two-beds', day(), { ...garden, beds: [firstBed, secondBed] })] });
   await click('Select fixture bed');
   await click('Notes');
-  assert.equal(visible('[data-notes-page]').length, 1);
-  assert.equal(visible('[data-garden-page="actualState"]').length, 0);
+  assert.equal(visible('section[aria-label="Notes"]').length, 1);
+  assert.equal(visible('section[aria-label="Actual state"]').length, 0);
   assert.equal(document.querySelector('dialog[open]'), null);
   await click('Add note');
   const location = field('Location');
@@ -279,7 +279,7 @@ test('the left sidebar opens Add note immediately for the selected item', async 
       trigger.focus();
       trigger.click();
     });
-    assert.equal(document.querySelector('[data-notes-page] h1').textContent, 'Add note');
+    assert.equal(document.querySelector('section[aria-label="Notes"] h1').textContent, 'Add note');
     assert.ok(currentForm());
     assert.equal(f().noteQueries, undefined, 'Opening the form should bypass the note list');
     assert.equal(
@@ -319,7 +319,7 @@ test('the left sidebar opens Add note immediately for the selected item', async 
   await change(currentForm().querySelector('textarea'), 'Seedlings look healthy');
   await submit();
   assert.equal(f().noteWrites.at(-1).note.target.id, crop.id);
-  assert.match(document.querySelector('[data-notes-page]').textContent, /Seedlings look healthy/);
+  assert.match(document.querySelector('section[aria-label="Notes"]').textContent, /Seedlings look healthy/);
 });
 
 test('a garden without a recorded layout can start a Whole garden note from the sidebar', async () => {
@@ -328,7 +328,7 @@ test('a garden without a recorded layout can start a Whole garden note from the 
   assert.ok(control);
   assert.equal(control.disabled, false);
   await act(async () => control.click());
-  assert.equal(document.querySelector('[data-notes-page] h1').textContent, 'Add note');
+  assert.equal(document.querySelector('section[aria-label="Notes"] h1').textContent, 'Add note');
   assert.equal(field('Location').value, 'garden');
 });
 
@@ -416,7 +416,7 @@ test('Edit and Delete of a note say which note', async () => {
   await click('Add note');
   await change(currentForm().querySelector('textarea'), 'First tomato');
   await submit();
-  const names = [...document.querySelectorAll('[data-notes-page] article button')].map((item) =>
+  const names = [...document.querySelectorAll('section[aria-label="Notes"] article button')].map((item) =>
     item.getAttribute('aria-label'),
   );
   const when = new Intl.DateTimeFormat('en', { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(day()));

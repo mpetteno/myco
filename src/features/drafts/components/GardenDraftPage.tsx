@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import type { ReactNode } from 'react';
 
+import { useI18n } from '@/shared/i18n/I18nProvider';
 import { isShown } from '@/shared/ui/focusIfShown';
 import { KeptScreen } from '@/shared/ui/KeptScreen';
 
@@ -26,6 +27,7 @@ export function GardenDraftPage({
   correctionEditor,
   children,
 }: Props) {
+  const { t } = useI18n();
   const hidden = draftListOpen || correcting;
   const screen = useRef<HTMLElement>(null);
   useEffect(() => {
@@ -37,7 +39,7 @@ export function GardenDraftPage({
   }, [active, draftListOpen]);
 
   return (
-    <section ref={screen} data-garden-page="drafts" className="flex h-full min-h-0 flex-col [--editor-height:100%]">
+    <section ref={screen} aria-label={t('draft.list')} className="flex h-full min-h-0 flex-col [--editor-height:100%]">
       {draftListOpen && (
         <>
           {header}

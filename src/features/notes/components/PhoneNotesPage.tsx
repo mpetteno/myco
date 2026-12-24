@@ -45,7 +45,7 @@ export function PhoneNotesPage({
 
   return (
     <section
-      data-notes-page
+      aria-label={t('notes.title')}
       className={`flex min-h-0 flex-1 flex-col ${!embedded || screenOpen ? 'pt-[env(safe-area-inset-top)]' : ''} pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)]`}
     >
       {(!embedded || screenOpen) && header}

@@ -97,7 +97,7 @@ export function GardenNotes({ garden, opening = {}, display = {}, onClose, event
   }
 
   return (
-    <section data-notes-page className="flex min-h-0 flex-1 flex-col pt-[env(safe-area-inset-top)]">
+    <section aria-label={t('notes.title')} className="flex min-h-0 flex-1 flex-col pt-[env(safe-area-inset-top)]">
       {header}
       <div
         ref={scroll}

@@ -59,7 +59,7 @@ export function ActualStatePage(props: Props) {
     <ActualStateShownContext value={shown}>
       <ActualStateCommandsContext value={commands}>
         <section
-          data-garden-page="actualState"
+          aria-label={t('workspace.actualState')}
           className="flex h-full min-h-0 flex-col pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)]"
         >
           {screen.renderHeader({
