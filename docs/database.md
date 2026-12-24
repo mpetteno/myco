@@ -83,7 +83,7 @@ repository or an Edge Function. A helper belongs in `private`.
 | `…0014_completion` | Completing and directly recording activities |
 | `…0015_notes` | Notes and their photos |
 | `…0016_calendar_sync` | Calendar subscriptions and the feed |
-| `202612240017_garden_transfer` | Garden export and import, and the checks of an imported row |
+| `…0017_garden_transfer` | Garden export and import, and the checks of an imported row |
 
 Nothing refers to an object defined later: a file uses only what an earlier
 file, or an earlier part of the same file, defines.

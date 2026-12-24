@@ -165,11 +165,9 @@ Rules for migration files:
   and to the lists in `tests/database/catalogue-transfer/transfer.test.mjs`. That test
   fails for any unclassified `public` table.
 
-The schema starts from a baseline of 16 files dated 13 December 2026, in the
+The schema starts from a baseline of 17 files dated 13 December 2026, in the
 order they depend on each other. [Database](database.md) maps what each file
-holds, the tables, the functions the app calls and the error codes. Changes made
-since are files of their own, so a local database that holds a garden gets them
-with `npm run db:migrate` and loses nothing.
+holds, the tables, the functions the app calls and the error codes.
 
 ## Catalogue transfer
 
