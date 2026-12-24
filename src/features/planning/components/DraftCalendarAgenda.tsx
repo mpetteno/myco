@@ -1,5 +1,6 @@
 import type { DraftCalendarEntry } from '@/features/planning/types/draftPlanScreen';
-import { entryActivityColors, entryStatusLabels } from '@/features/planning/utils/draftCalendarLook';
+import { entryActivityColors } from '@/features/planning/utils/draftCalendarLook';
+import { statusLabels } from '@/features/planning/utils/statusLabels';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { keyedByText } from '@/shared/ui/listKeys';
@@ -39,7 +40,7 @@ export function DraftCalendarAgenda({ items, onActivity }: Props) {
             )}
             {entry.status !== 'undated' && (
               <span className="text-xs font-medium text-stone-600 dark:text-stone-300">
-                {t(entryStatusLabels[entry.status])}
+                {t(statusLabels[entry.status])}
               </span>
             )}
           </div>

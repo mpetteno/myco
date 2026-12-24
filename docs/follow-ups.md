@@ -53,8 +53,6 @@ its screen is changed for another reason.
   rules become errors and that file goes.
 - **The phone flag** is passed down as a prop to parts that can ask
   `usePhoneLayout()`, which costs nothing.
-- **The status of an activity** is labelled by six tables in
-  `src/features/planning`: one table, and what each view adds.
 - **Effects that tell a parent what is on the screen:** `useEditorReturn.ts`,
   `useGardenNotes.ts` and `useGardenEditor.ts`. Comments in the last two say
   why each stays.

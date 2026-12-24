@@ -2,18 +2,11 @@ import type { PlanItem } from '@/domain/activities/draftActivities';
 import { DraftRow } from '@/features/planning/components/rows/DraftRow';
 import { GreenManureCutAdvice } from '@/features/planning/components/work/GreenManureCutAdvice';
 import { usePlannerActions, usePlannerView } from '@/features/planning/hooks/plannerContext';
-import type { TranslationKey } from '@/shared/i18n/i18n';
+import { statusLabels } from '@/features/planning/utils/statusLabels';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { Hint } from '@/shared/ui/Hint';
 import { formatDay } from '@/shared/units/days';
-
-// The badge of an activity that is no longer a draft.
-const statusKeys = {
-  scheduled: 'planning.scheduled',
-  completed: 'activity.status.completed',
-  cancelled: 'activity.status.cancelled',
-} satisfies Record<Exclude<PlanItem['kind'], 'draft'>, TranslationKey>;
 
 /** One activity of the plan: its form while it is a draft, a summary once it is scheduled, done or cancelled. */
 export function PlanItemCard({ item }: { item: PlanItem }) {
@@ -37,7 +30,7 @@ export function PlanItemCard({ item }: { item: PlanItem }) {
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
             <h3 className="font-medium break-words">{activity.title}</h3>
             <span className="rounded-full bg-stone-100 px-2 py-0.5 text-xs text-stone-700 dark:bg-stone-800 dark:text-stone-200">
-              {t(statusKeys[kind])}
+              {t(statusLabels[kind])}
             </span>
           </div>
           {kind !== 'cancelled' && <time dateTime={day}>{formatDay(day, locale)}</time>}

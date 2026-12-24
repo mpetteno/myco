@@ -1,20 +1,10 @@
 /*
- * How the plan calendar shows an entry, in its month and in its agenda: the name of its status
- * and the colours of its activity. An activity with no colour of its own is drawn in grey.
+ * How the plan calendar shows an entry, in its month and in its agenda: the colours of its
+ * activity. An activity with no colour of its own is drawn in grey. The name of its status is in
+ * statusLabels.ts.
  */
 
-import type { DraftCalendarActivity, CalendarEntryStatus } from '@/features/planning/types/draftPlanScreen';
-import type { TranslationKey } from '@/shared/i18n/i18n';
-
-/** The name of each status an entry can have. */
-export const entryStatusLabels = {
-  draft: 'planning.calendarDraft',
-  suggested: 'planning.calendarSuggested',
-  undated: 'planning.undated',
-  scheduled: 'planning.scheduled',
-  completed: 'activity.status.completed',
-  cancelled: 'activity.status.cancelled',
-} as const satisfies Record<CalendarEntryStatus, TranslationKey>;
+import type { DraftCalendarActivity } from '@/features/planning/types/draftPlanScreen';
 
 /** The border, fill and text of the activities drawn in a colour of their own. */
 export const entryActivityColors: Partial<Record<DraftCalendarActivity, string>> = {

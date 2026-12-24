@@ -2,7 +2,7 @@ import type { ActivityReview, RelatedActivity } from '@/domain/activities/activi
 import { committedGroupStatus, companionCrop, sowingCrop } from '@/domain/activities/draftActivities';
 import type { DraftSource } from '@/domain/activities/drafts';
 import { planCalendarEntry } from '@/features/planning/utils/planCalendarEntry';
-import type { TranslationKey } from '@/shared/i18n/i18n';
+import { statusLabels } from '@/features/planning/utils/statusLabels';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { formatDay } from '@/shared/units/days';
 
@@ -12,12 +12,6 @@ import type { GroupReaders } from './DraftActivityGroups';
 import { DraftCalendar } from './DraftCalendar';
 
 type RecordedKind = 'scheduled' | 'completed' | 'cancelled';
-
-const kindLabels = {
-  completed: 'activity.status.completed',
-  scheduled: 'planning.scheduled',
-  cancelled: 'activity.status.cancelled',
-} as const satisfies Record<RecordedKind, TranslationKey>;
 
 type RecordedItem = { id: string; activity: RelatedActivity; kind: RecordedKind };
 
@@ -66,7 +60,7 @@ export function RecordedPlan({ source, review, today, showHeading }: Props) {
               <DraftActivityDisclosure title={activity.title}>
                 {items.map(({ id, activity, kind }) => (
                   <p key={id} id={id} tabIndex={-1} className="text-sm">
-                    {formatDay(activity.completedDate ?? activity.date, locale)} · {t(kindLabels[kind])}
+                    {formatDay(activity.completedDate ?? activity.date, locale)} · {t(statusLabels[kind])}
                   </p>
                 ))}
               </DraftActivityDisclosure>
