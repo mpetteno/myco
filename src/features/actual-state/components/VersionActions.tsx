@@ -1,4 +1,3 @@
-import { recordWords } from '@/domain/records/composterChange';
 import type { ChangeAction } from '@/features/actual-state/types/gardenChange';
 import { shownScene } from '@/features/actual-state/utils/shownState';
 import type { ShownState } from '@/features/actual-state/utils/shownState';
@@ -35,8 +34,7 @@ export function VersionActions({ shownState, variant, busy, canEditLayout, onAct
     <div className="space-y-2">
       {variant === 'calendar' && shownState.kind === 'recorded' && (
         <p className="text-sm break-words">
-          {t('workspace.effective', { date: formatDay(shownState.record.date, locale) })} ·{' '}
-          {recordWords(shownState.record, { t, locale }).title}
+          {t('workspace.effective', { date: formatDay(shownState.record.date, locale) })} · {shownState.record.title}
         </p>
       )}
       {(variant === 'calendar' || variant === 'sheet') && activity && (

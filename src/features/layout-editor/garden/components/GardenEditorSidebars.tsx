@@ -19,7 +19,7 @@ export function GardenEditorSidebars({ editor }: Props) {
   const { t } = useI18n();
   const { layout, view, send, flags, draft, correctionBedId, selectedComposter, advicePlanning } = editor;
   const close = () => send({ type: 'panelClosed' });
-  // Someone who may not edit composters reads one in a panel, on a phone too.
+  // Where the composters cannot be edited, one is read in a panel, on a phone too.
   const ComposterPanel = flags.canEditComposters ? EditorSidebar : SidebarPanel;
   return (
     <>

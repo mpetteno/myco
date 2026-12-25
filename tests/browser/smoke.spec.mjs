@@ -9,7 +9,7 @@ import {
   onComputer,
   openPlanner,
   recordDone,
-  scheduleLayoutToday,
+  scheduleToday,
   showActualState,
   signIn,
   test,
@@ -133,7 +133,7 @@ test("a draft's layout work is scheduled on the chosen day", async ({ page, acco
   await newDraft(page);
   await addBed(page);
   await openPlanner(page);
-  await scheduleLayoutToday(page);
+  await scheduleToday(page);
   await expect(
     page
       .getByRole('region', { name: 'Month calendar' })
@@ -180,11 +180,31 @@ test('recorded layout work puts the bed in the actual state', async ({ page, acc
   await newDraft(page);
   await addBed(page);
   await openPlanner(page);
-  await scheduleLayoutToday(page);
+  await scheduleToday(page);
   await recordDone(page);
   await page.reload();
   await showActualState(page);
   await expect(gardenDrawing(page)).toHaveAccessibleName(/^Recorded garden, .* 1 bed\./);
+});
+
+test('a composter placed in a draft is in the actual state once its work is recorded', async ({ page, account }) => {
+  await signIn(page, account);
+  await createGarden(page);
+  await newDraft(page);
+  await page.getByRole('button', { name: 'Add composter' }).click();
+  const form = page.getByRole('complementary', { name: 'Add composter' });
+  await form.getByLabel('Name').fill('Rear bin');
+  await form.getByLabel(/^Side length/).fill('100');
+  await form.getByRole('button', { name: 'Add composter', exact: true }).click();
+  await expect(gardenDrawing(page)).toHaveAccessibleName(/Composters: 1\./);
+  await openPlanner(page);
+  await scheduleToday(page, 'Add composter · Rear bin');
+  await recordDone(page, { place: 'Whole garden', work: 'Add composter · Rear bin' });
+  await page.getByRole('button', { name: 'Back to draft' }).click();
+  await showActualState(page);
+  await expect(gardenDrawing(page)).toHaveAccessibleName(/Composters: 1\./);
+  await expect(page.getByRole('button', { name: 'Add composter' })).toBeHidden();
+  await expect(page.getByRole('button', { name: 'Add note' }).first()).toBeVisible();
 });
 
 test('the actual state shows recorded work without a reload', async ({ page, account }) => {
@@ -193,11 +213,39 @@ test('the actual state shows recorded work without a reload', async ({ page, acc
   await newDraft(page);
   await addBed(page);
   await openPlanner(page);
-  await scheduleLayoutToday(page);
+  await scheduleToday(page);
   await recordDone(page);
   await page.getByRole('button', { name: 'Back to draft', exact: true }).click();
   await showActualState(page);
   await expect(gardenDrawing(page)).toHaveAccessibleName(/^Recorded garden, .* 1 bed\./, { timeout: 5000 });
+});
+
+test('a bed renamed in the actual state has its new name in its draft too', async ({ page, account }) => {
+  await signIn(page, account);
+  await createGarden(page);
+  await newDraft(page);
+  await addBed(page);
+  await openPlanner(page);
+  await scheduleToday(page);
+  await recordDone(page);
+  await page.getByRole('button', { name: 'Back to draft', exact: true }).click();
+  await showActualState(page);
+  const openBed = async (open) => {
+    await gardenDrawing(page).focus();
+    await page.keyboard.press('ArrowRight');
+    await page.getByRole('button', { name: open }).click();
+  };
+  await openBed('Inspect bed');
+  await page.getByRole('button', { name: 'Rename bed' }).click();
+  await page.getByRole('dialog').getByLabel('Name').fill('Salad bed');
+  await page.getByRole('button', { name: 'Save name' }).click();
+  const renamed = page.getByRole('heading', { name: 'Salad bed', level: 1 });
+  await expect(renamed).toBeVisible();
+  await page.reload();
+  await page.getByRole('combobox', { name: 'Garden state' }).selectOption({ label: 'Drafts' });
+  await page.getByRole('button', { name: 'Go to draft' }).click();
+  await openBed('Edit bed');
+  await expect(renamed).toBeVisible();
 });
 
 test('the question mark lists the keyboard shortcuts, and closing the list gives the drawing its focus back', async ({
@@ -227,7 +275,7 @@ test("today's work, from the menu, opens work scheduled for today over the calen
   await newDraft(page);
   await addBed(page);
   await openPlanner(page);
-  await scheduleLayoutToday(page);
+  await scheduleToday(page);
   await page.getByRole('button', { name: 'Menu' }).click();
   await page.getByRole('button', { name: 'Today’s work' }).click();
   const work = page.getByRole('dialog', { name: 'Today’s work' });
@@ -277,7 +325,7 @@ test(
       await newDraft(computer);
       await addBed(computer);
       await openPlanner(computer);
-      await scheduleLayoutToday(computer);
+      await scheduleToday(computer);
       await recordDone(computer);
     });
     await signIn(page, account);

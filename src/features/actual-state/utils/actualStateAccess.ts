@@ -1,16 +1,12 @@
 /*
  * What the Actual state page lets you change on the day shown. Only the garden as it is
- * today takes composter changes, plant outcomes and notes, and none while the calendar is open
+ * today takes composter fills, plant outcomes, bed names and notes, and none while the calendar is open
  * or a day from it is under review. See docs/actual-state.md.
  */
 
 import { sameRecord } from '@/domain/records/records';
 import type { RecordVersion, RecordWithScene } from '@/domain/records/records';
-import type {
-  ActualStateComposters,
-  OpenItemNotes,
-  SavePlantOutcome,
-} from '@/features/actual-state/types/actualStatePage';
+import type { OpenItemNotes, SaveBedName, SavePlantOutcome } from '@/features/actual-state/types/actualStatePage';
 
 import type { ShownState } from './shownState';
 
@@ -21,8 +17,8 @@ export type ActualStateAccess = {
   readonly isTodaysRecord: boolean;
   /** The page shows the garden as it is now. */
   readonly showsToday: boolean;
-  readonly saveComposters?: ActualStateComposters['onSave'];
   readonly recordOutcome?: SavePlantOutcome;
+  readonly renameBed?: SaveBedName;
   readonly openNotes?: OpenItemNotes;
   readonly seedbedNotes?: OpenItemNotes;
   readonly seedbedCropNotes?: OpenItemNotes;
@@ -37,13 +33,12 @@ type AccessScope = {
   readonly loading: boolean;
   /** The latest record, which the current scene shows. */
   readonly currentLayout?: RecordVersion;
-  readonly inBed: boolean;
   readonly showingSeedbed: boolean;
   readonly calendarOpen: boolean;
   readonly calendarReviewing: boolean;
   readonly seedbedError: boolean;
-  readonly onSaveComposters?: ActualStateComposters['onSave'];
   readonly onPlantOutcome?: SavePlantOutcome;
+  readonly onBedName?: SaveBedName;
   readonly onNotes?: OpenItemNotes;
 };
 
@@ -61,8 +56,8 @@ export function actualStateAccess(shownState: ShownState, scope: AccessScope): A
     recorded,
     isTodaysRecord,
     showsToday,
-    saveComposters: showsToday && !scope.inBed && !scope.showingSeedbed && quiet ? scope.onSaveComposters : undefined,
     recordOutcome: showsToday && isTodaysRecord && quiet ? scope.onPlantOutcome : undefined,
+    renameBed: showsToday && isTodaysRecord && quiet ? scope.onBedName : undefined,
     openNotes,
     seedbedNotes,
     seedbedCropNotes: !scope.seedbedError ? seedbedNotes : undefined,

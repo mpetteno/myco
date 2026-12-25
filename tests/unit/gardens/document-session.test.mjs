@@ -173,3 +173,24 @@ test('the owner hears each status of the save as it changes, and nothing while i
     'a garden adopted or discarded while saved stays saved',
   );
 });
+
+test('a bed renamed elsewhere takes its name in every step, as the next version, and sends nothing', async () => {
+  const { made, sent } = session();
+  made.edit({ kind: 'bed-moved', bedId: bed.id, proposed: { xCm: 200, yCm: 100 } }, context);
+  await made.flush();
+  made.followRename({ bedId: bed.id, was: 'Bed A', name: 'Salad bed' });
+  const [shown] = made.getSnapshot().document.beds;
+  assert.deepEqual([shown.name, shown.xCm], ['Salad bed', 200]);
+  assert.deepEqual([made.lastSavedGarden().version, made.lastSavedGarden().beds[0].name], [3, 'Salad bed']);
+  assert.equal(sent.length, 1);
+  made.undo();
+  await made.flush();
+  assert.deepEqual(sent.at(-1).beds, [{ ...bed, name: 'Salad bed' }]);
+});
+
+test('a draft that calls the bed something else keeps its own name and its version', () => {
+  const { made } = session();
+  made.followRename({ bedId: bed.id, was: 'Raised bed', name: 'Salad bed' });
+  assert.equal(made.getSnapshot().document.beds[0].name, 'Bed A');
+  assert.equal(made.lastSavedGarden().version, 1);
+});

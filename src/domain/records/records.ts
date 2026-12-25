@@ -8,7 +8,6 @@ import type { GardenDocument } from '@/domain/gardens/gardenDocument';
 import type { Message } from '@/shared/i18n/i18n';
 import { parseDay } from '@/shared/units/days';
 
-import type { RecordedComposterChange } from './composterChange';
 import type { PlantOutcome } from './plantOutcomes';
 
 /** What a record changed. */
@@ -28,10 +27,7 @@ export type GardenRecord = RecordDetails & {
   readonly status?: 'planned' | 'completed';
   readonly bedId?: string;
   readonly plannedDate?: string;
-  readonly layoutOnly?: boolean;
   readonly plantOutcome?: PlantOutcome;
-  /** What happened to a composter; its words are written for each reader (`recordWords`). */
-  readonly composterChange?: RecordedComposterChange;
 };
 
 export type RecordWithScene = GardenRecord & { readonly scene: GardenDocument };

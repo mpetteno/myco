@@ -81,13 +81,14 @@ repository or an Edge Function. A helper belongs in `private`.
 | `…0008_layout_changes` | Reading a scene, and the change model |
 | `…0009_garden_tables` | Every table of a garden's drafts, records, activities, seedbed, notes and calendar feed |
 | `…0010_drafts` | Named drafts |
-| `…0011_records` | Dated records, corrections, plant outcomes, composters |
+| `…0011_records` | Dated records, corrections, plant outcomes, composter fill levels |
 | `…0012_activities` | Draft review, scheduling, revising and unplanning activities, planner rows |
 | `…0013_seedbed` | Seedbed events and balance |
 | `…0014_completion` | Completing and directly recording activities |
 | `…0015_notes` | Notes and their photos |
 | `…0016_calendar_sync` | Calendar subscriptions and the feed |
 | `…0017_garden_transfer` | Garden export and import, and the checks of an imported row |
+| `…0018_bed_names` | A new name for a recorded bed, everywhere it is written |
 
 Nothing refers to an object defined later: a file uses only what an earlier
 file, or an earlier part of the same file, defines.
@@ -114,8 +115,8 @@ like after work was done on a date.
 | `garden_draft_activities` | The planner's rows of a draft that are not scheduled yet: one versioned list per draft, which every member sees and edits. |
 | `garden_activities` | Planned, completed and cancelled work. `activity_changes` holds the frozen changes; `planned_snapshot` the draft they came from. |
 | `garden_activity_receipts` | One row per request that schedules work or records it directly, so a retry returns the same activities. |
-| `garden_records` | Dated states. `scene` is the whole garden after the record; `kind` is `layout` (whole garden) or `bed`. `composter_change` says what a record did to a composter, worked out again by a correction. |
-| `garden_record_revisions` | The previous version of a record that was corrected or deleted: a write-only log with no read rule or grant, for a restore by hand. Its copies go with their record. |
+| `garden_records` | Dated states. `scene` is the whole garden after the record; `kind` is `layout` (whole garden) or `bed`. |
+| `garden_record_revisions` | The previous version of a record that was corrected or deleted: a write-only log with no read rule or grant, for a restore by hand. Its copies go with their record. A bed's new name leaves none. |
 | `garden_seedbed_events` | Sowings, transplants, losses and discards that move the seedbed balance. |
 | `garden_composter_readings` | Fill levels recorded for a composter. |
 | `garden_notes` | Dated notes on the garden, a bed, an area, a composter, the seedbed or one of its crops. |
@@ -201,7 +202,7 @@ switch. The three of the service role are granted to it alone.
 | Drafts | `save_garden_draft`, `delete_garden_draft`, `set_garden_draft_closed`, `list_garden_draft_creators` |
 | Planning | `review_garden_draft`, `save_garden_draft_activities`, `schedule_garden_activities`, `revise_garden_activity`, `revise_garden_transplant`, `unplan_garden_activity` |
 | Completing | `complete_garden_activity`, `record_garden_activity` (schedule and complete in one step) |
-| Records | `record_garden_draft`, `save_garden_record`, `delete_garden_record`, `record_garden_plant_outcome`, `save_garden_composters`, `record_garden_composter_reading`, `record_garden_seedbed_adjustment` |
+| Records | `record_garden_draft`, `save_garden_record`, `delete_garden_record`, `rename_garden_bed` ([Rename a bed](actual-state.md#rename-a-bed)), `record_garden_plant_outcome`, `record_garden_composter_reading`, `record_garden_seedbed_adjustment` |
 | Notes | `save_garden_note`, `delete_garden_note`, `stage_note_photo` |
 | Calendar feed | `load_garden_calendar_subscription`, `save_garden_calendar_subscription`, `reset_garden_calendar_subscription`, `delete_garden_calendar_subscription`, `read_garden_calendar_feed` (service role) |
 | Catalogue | `save_crop`, `save_seed_mixture`, `save_catalogue_translations`, `delete_cultivar`, `delete_crop`, `delete_plant_family`, `delete_seed_mixture`, `delete_mulch_type`, `delete_mulch_category`, `delete_product_category`, `stage_catalogue_photo` |
@@ -240,7 +241,7 @@ and the same id with other content, or from another member, is refused with
 version fails with `40001` and the app asks the user to review. A late retry,
 after someone else changed the row, gets `40001` the same way, because the row
 remembers only its last request. Writes made on top of the garden as
-recorded (a plant outcome, composters, a fill reading, and scheduling or
+recorded (a plant outcome, a fill reading, and scheduling or
 recording work from a draft) name the record the user saw, and
 `private.seen_record` refuses them with `40001` when the latest record up to
 today is another one or has a newer version. A garden with no record yet is
@@ -259,7 +260,7 @@ Drafts and records store the garden as one JSON document:
 { name, dimensions: { widthCm, lengthCm },
   beds: [{ id, name, xCm, yCm, widthCm, lengthCm,
            areaPlan: { version: 6, respectAreaSpacing: false, areas: [...] } }],
-  composters: [...],          // never moved by a draft: changed through save_garden_composters, or by correcting a record
+  composters: [...],
   seedbed: {...} }            // drafts only
 ```
 
@@ -284,7 +285,7 @@ rows. The record trigger also keeps the bed's name in `bed_name`, which
 
 A draft becomes history through **changes**. `private.scene_changes` compares
 two scenes and returns a list of changes, each with a facet (`garden`, `bed`,
-`area`, `prepare-area`, `crop`, `mulch`, `transplant-positions`,
+`composter`, `area`, `prepare-area`, `crop`, `mulch`, `transplant-positions`,
 `green-manure-cut`). Scheduling freezes the changes an
 activity will make; completing it applies them to the latest record with
 `private.apply_changes` and stores the result as a new record.

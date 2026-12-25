@@ -2,7 +2,6 @@ import { wholeGarden } from '@/domain/notes/notes';
 import {
   ActualStateCommandsContext,
   ActualStateShownContext,
-  useActualStateCommands,
   useActualStateShown,
 } from '@/features/actual-state/hooks/actualStateContext';
 import { useActualStatePage } from '@/features/actual-state/hooks/useActualStatePage';
@@ -21,14 +20,13 @@ import { GardenSettingsPanel } from '@/features/layout-editor/garden/components/
 import { GardenSummaryPanel } from '@/features/layout-editor/garden/components/GardenSummaryPanel';
 import { useToday } from '@/shared/hooks/useToday';
 import { useI18n } from '@/shared/i18n/I18nProvider';
-import { useScopedId } from '@/shared/ui/FieldScope';
 import { formatDay } from '@/shared/units/days';
 import { formatSize } from '@/shared/units/length';
 
 import { ActualStateMoreSheet } from './ActualStateMoreSheet';
 import { ActualStateStage } from './ActualStateStage';
 import { ActualStateToolbar } from './ActualStateToolbar';
-import { ComposterEditor } from './ComposterEditor';
+import { RenameShownBed } from './RenameShownBed';
 import { ShownComposter } from './ShownComposter';
 
 type Props = {
@@ -53,7 +51,6 @@ export function ActualStatePage(props: Props) {
   const { bedFocus } = navigation;
   const controls = {
     note: shown.openSidebarNote && <AddNoteControl />,
-    composter: shown.saveComposters && <AddComposterControl />,
   };
   return (
     <ActualStateShownContext value={shown}>
@@ -85,6 +82,7 @@ export function ActualStatePage(props: Props) {
                 garden={shown.scene ?? emptyGarden(screen.garden)}
                 bed={shown.selectedBed}
                 afterCrops={records.renderPlantStatistics?.(shown.selectedBed?.id)}
+                actions={shown.selectedBed && <RenameShownBed bed={shown.selectedBed} />}
                 onClose={commands.closePanel}
               />
             )}
@@ -96,7 +94,6 @@ export function ActualStatePage(props: Props) {
                   onClose={commands.closePanel}
                 />
               )}
-              {shown.composterFormOpen && <ComposterEditor />}
             </div>
             {shownComposter && <ShownComposter composter={shownComposter} />}
             {calendar.panel}
@@ -124,26 +121,6 @@ function AddNoteControl() {
       label={t('notes.add')}
       disabled={shown.props.screen.busy}
       onClick={() => shown.openSidebarNote?.(shown.noteTarget ?? wholeGarden, 'new')}
-    />
-  );
-}
-
-// The sidebar button that opens the panel adding a composter.
-function AddComposterControl() {
-  const { t } = useI18n();
-  const buttonId = useScopedId('garden-add-composter-button');
-  const panelId = useScopedId('garden-add-composter');
-  const { addingComposter, props, settingsPending } = useActualStateShown();
-  const { startComposter } = useActualStateCommands();
-  return (
-    <CanvasControl
-      id={buttonId}
-      icon="add-composter"
-      label={t('composter.add')}
-      aria-expanded={addingComposter}
-      aria-controls={addingComposter ? panelId : undefined}
-      disabled={props.screen.busy || settingsPending}
-      onClick={startComposter}
     />
   );
 }

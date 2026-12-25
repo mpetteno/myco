@@ -14,7 +14,8 @@ lists of beds and composters when available.
 
 - Use **View garden map** or **Seedbed** to inspect the recorded drawing or
   stock. Open a bed from the list to see its area details, notes and statistics.
-  **View bed map** opens the drawing. **Edit bed** takes you to the draft flow.
+  **View bed map** opens the drawing. **Rename bed** gives it another name.
+  **Edit bed** takes you to the draft flow.
 - Open **Activities** for **Active** work grouped under Overdue, Today and
   Upcoming, or switch to **Completed**. Open an entry to read its instructions,
   preview the arrangement or record planned work.
@@ -50,8 +51,9 @@ open **Calendar** or **Summary** to switch between their panels. Selection, pan/
 area focus, mulch display and summaries do not create saves or Undo entries.
 Double-click a bed to inspect it. **Open full calendar** opens Activities and
 Seasonal guidance with a Back action to the same editor and panel.
-Use the action controls on today's recorded map to add observations, manage
-composters or [record plant outcomes](activities.md#record-pickings-harvests-and-plant-losses).
+Use the action controls on today's recorded map to add observations, record how
+full a composter is, [rename a bed](#rename-a-bed) or
+[record plant outcomes](activities.md#record-pickings-harvests-and-plant-losses).
 
 ## Drafts: design and schedule
 
@@ -174,6 +176,28 @@ earlier dates. Pending and cancelled activities never affect the balance.
 The recorded ledger is the `garden_seedbed_events` table, described in
 [Database](database.md#planning-and-history).
 
+## Rename a bed
+
+Select a bed on today's **Actual state** and choose **Rename bed** in its
+summary. On a phone, open the bed from Recap. A bed's name is a label, so a new
+one is no work: it makes no activity and no record, and there is nothing to
+confirm or date. Earlier days, frozen plans and corrections offer no renaming.
+
+The new name is written wherever the bed still has the old one: on every
+recorded day, in the drafts (open or closed), in planned and completed work, and
+in the seedbed's history. Planned work on the bed can still be recorded, and no
+draft proposes the change as work. A draft, or an earlier day, that calls the
+bed something else keeps its own name for it. To take a new name back, rename the bed again;
+no recovery copy is kept.
+
+An editor open on a draft in the same window saves first, then takes the new
+name in place: its selection, unfinished fields and Undo steps stay, and Undo
+does not bring the old name back. If that save fails, the bed is not renamed.
+An editor open elsewhere meets a newer version at its next save
+and offers to reload. The server checks the record the person was looking at, so
+if someone else has changed the garden the dialog offers **Reload**. The database
+function is `rename_garden_bed`.
+
 ## Correct and delete history
 
 Choose **Correct record** on **Actual state** to start a correction on **Drafts**, headed **Correcting record** and the date.
@@ -186,7 +210,7 @@ conflict asks before discarding local work. Bed-scoped corrections protect other
 beds. Saving returns to read-only inspection.
 
 The server checks the record's version and keeps the previous version as a
-recovery copy in `garden_record_revisions`. Corrections never propagate into
+recovery copy in `garden_record_revisions`. Unlike a bed's new name, corrections never propagate into
 later records, drafts or frozen plans. **Delete history record** confirms and
 soft-deletes only that record (one someone deleted first stays deleted, and the
 request succeeds); linked activities remain completed. The recovery

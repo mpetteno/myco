@@ -3,10 +3,10 @@ import { useI18n } from '@/shared/i18n/I18nProvider';
 
 type Props = { controls: ActualStateControls; seedbed: boolean };
 
-/** The narrow sidebar holding the add buttons, where no canvas navigation holds them. */
+/** The narrow sidebar holding the note button, where no canvas navigation holds it. */
 export function ActualStateSidebar({ controls, seedbed }: Props) {
   const { t } = useI18n();
-  if (!controls.note && !controls.composter) return null;
+  if (!controls.note) return null;
   return (
     <aside
       data-canvas-sidebar={seedbed ? 'seedbed' : 'garden'}
@@ -14,7 +14,6 @@ export function ActualStateSidebar({ controls, seedbed }: Props) {
       className="flex shrink-0 flex-col justify-center border-r border-stone-200 bg-white p-1 dark:border-stone-800 dark:bg-stone-900"
     >
       {controls.note}
-      {controls.composter}
     </aside>
   );
 }

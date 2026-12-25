@@ -16,7 +16,6 @@ import { useReducer, useState } from 'react';
 import { combineWork, filterWork } from '@/domain/calendar/calendarEntries';
 import type { CalendarEntry } from '@/domain/calendar/calendarEntries';
 import type { GardenListItem, SavedGarden } from '@/domain/gardens/gardenDocument';
-import { wordedRecords } from '@/domain/records/composterChange';
 import type { CalendarDates, CalendarHost, WorkFilterState } from '@/features/calendar/types/workCalendar';
 import {
   activeFilterCount,
@@ -90,7 +89,7 @@ export function useWorkCalendar({
   host: timeline,
   planRequest,
 }: WorkCalendarScope): ShownWorkCalendar {
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
   const today = useToday();
   const [state, send] = useReducer(workCalendarReducer, undefined, () =>
     initialWorkCalendar(garden.id, timeline.initialDay ?? today),
@@ -118,7 +117,7 @@ export function useWorkCalendar({
     failed: read.failed,
     onPlan: (title) => timeline.onPlan(day || today, title),
   });
-  const entries = combineWork(read.activities, wordedRecords(read.records, { t, locale }), today);
+  const entries = combineWork(read.activities, read.records, today);
   const shown = { gardenIds: read.ids, bed: filters.bedKey, status: filters.status, activity: filters.activity, month };
   const harvest = useHarvestCalendar({
     visible: visible && read.loaded,

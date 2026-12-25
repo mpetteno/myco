@@ -173,9 +173,10 @@ function calendarLimits(
   return { label: row.greenManureCut ? cutLabel : undefined, minDay: sowingDateForCut(row.greenManureCut?.sowingId) };
 }
 
-// The first line of a layout row is its work recap; a single sown crop is already the title.
+// The first line of a layout or composter row is its work recap; a single sown crop is already the title.
 function rowOverview(row: DraftActivity, crops: readonly string[]): string | undefined {
-  if (row.activityType === 'layout') return row.workRecap?.split('\n').slice(0, 2).join(' · ');
+  if (row.activityType === 'layout' || row.activityType === 'composter')
+    return row.workRecap?.split('\n').slice(0, 2).join(' · ');
   return row.activityType === 'seedbed_sowing' && crops.length === 1 ? undefined : crops.join(', ');
 }
 

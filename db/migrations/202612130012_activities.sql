@@ -7,8 +7,8 @@
 -- writes a record (see the completion migration).
 --
 -- An activity is frozen once scheduled: only its date, title, notes and
--- checklist can be revised. The exception is a planned transplant batch, whose
--- positions can be changed.
+-- checklist can be revised. The exceptions are a planned transplant batch,
+-- whose positions can be changed, and the name of a bed, which is only a label.
 --
 -- Its tables are in the garden_tables migration.
 
@@ -67,13 +67,18 @@ begin
     end if;
   end if;
 
-  -- What was scheduled stays as scheduled.
+  -- What was scheduled stays as scheduled, but for the names of its beds (see the bed_names migration).
   if old.activity_changes is not null and (
     new.activity_type is distinct from old.activity_type or new.bed_id is distinct from old.bed_id
-    or new.area_id is distinct from old.area_id or new.planned_snapshot is distinct from old.planned_snapshot
+    or new.area_id is distinct from old.area_id
+    or private.relabel_scene(new.planned_snapshot, null, null, '')
+      is distinct from private.relabel_scene(old.planned_snapshot, null, null, '')
     or new.green_manure_cut is distinct from old.green_manure_cut
     or new.green_manure_sowing is distinct from old.green_manure_sowing
-    or ((new.seedbed_lines is distinct from old.seedbed_lines or new.activity_changes is distinct from old.activity_changes)
+    or ((private.relabel_lines(new.seedbed_lines, null, null, '')
+        is distinct from private.relabel_lines(old.seedbed_lines, null, null, '')
+        or private.relabel_changes(new.activity_changes, null, null, '')
+        is distinct from private.relabel_changes(old.activity_changes, null, null, ''))
       and not coalesce(old.status = 'planned' and new.status = 'planned'
         and old.activity_changes#>'{0,transplantBatch}' is not null
         and new.activity_changes#>'{0,transplantBatch}' is not null, false))) then
@@ -104,21 +109,25 @@ for each row execute function private.check_activity_snapshot();
 -- ---------------------------------------------------------------------------
 
 -- Proposed work that turns `base` into `target`. Layout changes are grouped as
--- narrowly as they can be applied on their own: per area, else per bed, else
--- the whole garden. Plantings and mulch are proposed per area.
+-- narrowly as they can be applied on their own: per area, else per bed, and
+-- per composter, else the whole garden. Plantings and mulch are proposed per area.
 create function private.draft_proposals(base jsonb, target jsonb) returns jsonb
 language plpgsql immutable set search_path = '' as $$
 declare
   proposals jsonb := '[]'; layout jsonb; scoped jsonb; change jsonb; bed_id text;
+  composters jsonb := private.composter_changes(base,target);
 begin
   layout := private.scene_changes(base,target,'layout',null,null);
   if exists (select 1 from jsonb_array_elements(layout) where value->>'facet'='garden') or exists (
     select 1 from jsonb_array_elements(layout) where value->>'facet'='bed' and
       not private.changes_fit(base,private.scene_changes(base,target,'layout',value->>'bed',null))
+  ) or exists (
+    select 1 from jsonb_array_elements(composters) where not private.changes_fit(base,jsonb_build_array(value))
   ) then
     proposals := proposals || jsonb_build_array(jsonb_build_object('type','layout','changes',layout));
   else
-    for bed_id in select distinct value->>'bed' from jsonb_array_elements(layout) order by 1 loop
+    for bed_id in select distinct value->>'bed' from jsonb_array_elements(layout)
+      where value->>'facet'<>'composter' order by 1 loop
       scoped := private.scene_changes(base,target,'layout',bed_id,null);
       if exists (select 1 from jsonb_array_elements(scoped) where value->>'facet'='bed'
         or not private.changes_fit(base,jsonb_build_array(value))) then
@@ -129,6 +138,9 @@ begin
             'areaId',change->>'area','changes',jsonb_build_array(change)));
         end loop;
       end if;
+    end loop;
+    for change in select value from jsonb_array_elements(composters) loop
+      proposals := proposals || jsonb_build_array(jsonb_build_object('type','composter','changes',jsonb_build_array(change)));
     end loop;
   end if;
   for change in select value from jsonb_array_elements(private.scene_changes(base,target,'planting',null,null)
@@ -255,7 +267,7 @@ $$;
 
 -- Schedules the rows of a request and returns the new activity ids. Each row is
 -- { activityType, plannedDate, title, notes?, workRecap?, workItems?, bedId?,
--- areaId? } plus what its type needs: seedbedLines, sowingBatchId,
+-- areaId? } plus what its type needs: composterId, seedbedLines, sowingBatchId,
 -- transplantBatch, greenManureSowing, greenManureCut. A row that is refused is
 -- named in the error's detail by its place in the request, such as `activity 2`.
 create function private.schedule_activities(
@@ -267,7 +279,8 @@ declare
   latest public.garden_records;
   base jsonb; target jsonb; raw_draft jsonb; item jsonb; changes jsonb; seedbed jsonb; batch jsonb; batch_size integer;
   sowing_batch uuid;
-  bed jsonb; item_area_number integer; item_bed text; item_area text; item_type text; planned date;
+  bed jsonb; item_area_number integer; item_bed text; item_area text; item_composter text;
+  item_type text; planned date;
   ids uuid[] := '{}'; new_id uuid;
   cut jsonb; sowing public.garden_activities; material jsonb; target_area jsonb; next_crop_date date;
   is_green_manure_sowing boolean;
@@ -279,14 +292,16 @@ begin
   base := coalesce(latest.scene,private.empty_scene(garden));
   for item, item_position in select value, n from jsonb_array_elements(p_activities) with ordinality a(value, n) loop
     item_type := item->>'activityType'; item_bed := nullif(item->>'bedId',''); item_area := nullif(item->>'areaId','');
+    item_composter := nullif(item->>'composterId','');
     planned := (item->>'plannedDate')::date;
-    if item_type is null or item_type not in ('layout','planting','mulch','care','harvest','other','seedbed_sowing','transplant')
+    if item_type is null or item_type not in ('layout','composter','planting','mulch','care','harvest','other','seedbed_sowing','transplant')
       or planned is null or planned not between date '0001-01-01' and date '9999-12-31'
       or not private.valid_title(coalesce(item->>'title',''))
       or not private.valid_notes(coalesce(item->>'notes','')) or length(coalesce(item->>'workRecap',''))>4000
       or not private.valid_work_items(coalesce(item->'workItems','[]'))
       or (item_area is not null and item_bed is null)
-      or (item_type='seedbed_sowing' and item_bed is not null) then
+      or (item_type in ('seedbed_sowing','composter') and item_bed is not null)
+      or (item_type='composter') <> (item_composter is not null) then
       raise exception 'Check the activity details' using errcode='22023';
     end if;
     bed := coalesce(private.scene_bed(target,item_bed),private.scene_bed(base,item_bed));
@@ -356,7 +371,7 @@ begin
         'nextCropDate',next_crop_date,'material',material));
       changes := private.single_change('green-manure-cut',item_bed,item_area,null,null);
     else
-      changes := private.scene_changes(base,target,item_type,item_bed,item_area);
+      changes := private.scene_changes(base,target,item_type,item_bed,item_area,item_composter);
     end if;
     if is_green_manure_sowing and (item_type<>'planting' or item_area is null or jsonb_array_length(changes)<>1
       or changes#>>'{0,after,purpose}' is distinct from 'green_manure'
@@ -396,8 +411,8 @@ begin
       raise exception 'Choose a seedbed activity for seedling quantities' using errcode='22023';
     end if;
 
-    if item_type='layout' and changes='[]' then raise exception 'Choose a layout change' using errcode='22023'; end if;
-    if item_type='layout' and not private.changes_fit(base,changes) then
+    if item_type in ('layout','composter') and changes='[]' then raise exception 'Choose a layout change' using errcode='22023'; end if;
+    if item_type in ('layout','composter') and not private.changes_fit(base,changes) then
       raise exception 'Schedule the affected layout changes together or review the draft geometry' using errcode='P4511';
     end if;
     if exists (select 1 from jsonb_array_elements(changes) c
@@ -405,7 +420,7 @@ begin
         and private.position_crop(c->'before') = c->'after') then
       raise exception 'Finish transplanting the remaining crops separately' using errcode='P4510';
     end if;
-    -- Planned work must not overlap: one pending change per area and facet,
+    -- Planned work must not overlap: one pending change per composter, or per area and facet,
     -- except transplant batches of the same crop on different positions.
     if exists (
       select 1 from public.garden_activities t where t.garden_id=garden.id and t.status='planned' and
@@ -420,7 +435,8 @@ begin
             or (c->>'facet' in ('crop','transplant-positions') and pending->>'facet' in ('crop','transplant-positions')
               and c->>'facet'<>pending->>'facet') or
             (c->>'facet' in ('area','prepare-area') and pending->>'facet' in ('area','prepare-area')))
-            and c->'bed'=pending->'bed' and c->'area'=pending->'area'))
+            and c->'bed'=pending->'bed' and c->'area'=pending->'area'
+            and c->'composter' is not distinct from pending->'composter'))
         or (batch is null and seedbed is not null and t.activity_type=item_type and t.source_draft_id=p_draft_id and t.seedbed_lines=seedbed
           and (item_type<>'seedbed_sowing' or t.planned_date=planned)))
     ) then raise exception 'This work already has a pending activity' using errcode='P4513'; end if;

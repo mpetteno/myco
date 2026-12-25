@@ -11,12 +11,12 @@ import type { RefObject } from 'react';
 import type { Activity } from '@/domain/activities/activities';
 import type { GardenDraft } from '@/domain/activities/drafts';
 import type { CalendarEntry } from '@/domain/calendar/calendarEntries';
+import type { BedRename } from '@/domain/gardens/bedRename';
 import type { SavedGarden } from '@/domain/gardens/gardenDocument';
 import type { LifecycleStatistics, PlantOutcomeInput } from '@/domain/records/plantOutcomes';
 import type { ListedRecord, RecordWithScene } from '@/domain/records/records';
 import type { SeedbedEvent } from '@/domain/seedbed/recordedSeedbed';
 import type { SelectionAction } from '@/features/actual-state/components/VersionActions';
-import type { SaveComposters } from '@/features/actual-state/types/actualStatePage';
 import type { SubmitChange } from '@/features/actual-state/types/gardenChange';
 import type { BedFocus, GardenCorrection, ShownState } from '@/features/actual-state/utils/shownState';
 import type {
@@ -100,7 +100,7 @@ export type WorkspaceActualStateCommands = {
   readonly refreshToday: () => Promise<void>;
   readonly saveSeedbedAdjustment: SaveSeedbedAdjustment;
   readonly savePlantOutcome: (layout: RecordWithScene, bedId: string, outcome: PlantOutcomeInput) => Promise<void>;
-  readonly saveComposters: SaveComposters;
+  readonly saveBedName: (layout: RecordWithScene, rename: BedRename) => Promise<void>;
   readonly openNotes: (location: NotesLocation, origin?: HTMLElement) => void;
   /** Closes the composter a phone opened on its own, back to the recap. */
   readonly closeDirectComposter: () => void;

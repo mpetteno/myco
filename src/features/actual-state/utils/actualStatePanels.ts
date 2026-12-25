@@ -9,7 +9,7 @@
 import type { NoteTarget } from '@/domain/notes/notes';
 
 /** The side panel or sheet the page shows. */
-export type ActualStatePanel = 'summary' | 'settings' | 'more' | 'composter' | 'add-composter' | 'edit-composter';
+export type ActualStatePanel = 'summary' | 'settings' | 'more' | 'composter';
 
 /** What a bed shown shows beside it: its summary or the picked area. */
 export type BedTool = 'summary' | 'area';
@@ -20,12 +20,8 @@ export type ActualStatePanels = {
   /** The selected bed or composter of the garden. */
   readonly selected: string | null;
   readonly seedbedCrop: string | undefined;
-  /** The selected composter was just saved, which the page says until the next step. */
-  readonly composterSaved: boolean;
   /** A drag on the garden's canvas pans the view. */
   readonly panning: boolean;
-  /** The id a composter being added will get. */
-  readonly newComposterId: string | null;
   /** The tool of the bed `key` names, and whether its panel is open. */
   readonly bedTool: { readonly key: string; readonly tool: BedTool; readonly open: boolean } | undefined;
   /** The area of the bed `key` names that a new note is about. */
@@ -33,12 +29,7 @@ export type ActualStatePanels = {
 };
 
 export type ActualStatePanelsEvent =
-  | {
-      readonly type: 'shownStateChanged';
-      readonly directComposterId: string | undefined;
-      /** The composter saved with the record shown now. */
-      readonly savedComposterId?: string;
-    }
+  | { readonly type: 'shownStateChanged'; readonly directComposterId: string | undefined }
   | { readonly type: 'bedChanged' }
   | {
       readonly type: 'objectSelected';
@@ -51,37 +42,25 @@ export type ActualStatePanelsEvent =
   | { readonly type: 'settingsToggled' }
   | { readonly type: 'moreOpened' }
   | { readonly type: 'panelClosed' }
-  | { readonly type: 'composterStarted'; readonly id: string }
-  | { readonly type: 'composterEditStarted' }
-  | { readonly type: 'editorClosed'; readonly editing: boolean }
   | { readonly type: 'seedbedCropChosen'; readonly key: string | undefined }
   | { readonly type: 'panToggled' }
   | { readonly type: 'bedToolShown'; readonly key: string; readonly tool: BedTool; readonly open: boolean }
   | { readonly type: 'bedToolCleared' }
   | { readonly type: 'noteAreaChosen'; readonly key: string; readonly target: NoteTarget | undefined };
 
-const composterPanels: ReadonlySet<ActualStatePanel | undefined> = new Set([
-  'composter',
-  'edit-composter',
-  'add-composter',
-]);
-
 /** The panels of a page that opens now; a composter opened from the phone recap opens with its panel. */
 export function actualStatePanelsStart(directComposterId: string | undefined): ActualStatePanels {
   return {
     ...freshScene(directComposterId),
-    newComposterId: null,
     bedTool: undefined,
     noteArea: undefined,
   };
 }
 
-export function actualStatePanelsReducer(before: ActualStatePanels, event: ActualStatePanelsEvent): ActualStatePanels {
-  // The bed's tool starts afresh with the record a composter was saved in; any other step is the person's.
-  const state = event.type === 'bedChanged' ? before : { ...before, composterSaved: false };
+export function actualStatePanelsReducer(state: ActualStatePanels, event: ActualStatePanelsEvent): ActualStatePanels {
   switch (event.type) {
     case 'shownStateChanged':
-      return { ...state, ...freshScene(event.directComposterId, event.savedComposterId) };
+      return { ...state, ...freshScene(event.directComposterId) };
     case 'bedChanged':
       return { ...state, bedTool: undefined, noteArea: undefined };
     case 'objectSelected':
@@ -94,18 +73,6 @@ export function actualStatePanelsReducer(before: ActualStatePanels, event: Actua
       return { ...state, panel: 'more' };
     case 'panelClosed':
       return { ...state, panel: undefined };
-    case 'composterStarted':
-      return {
-        ...state,
-        newComposterId: event.id,
-        selected: null,
-        panning: false,
-        panel: 'add-composter',
-      };
-    case 'composterEditStarted':
-      return { ...state, panel: 'edit-composter' };
-    case 'editorClosed':
-      return { ...state, panel: event.editing ? 'composter' : undefined };
     case 'seedbedCropChosen':
       return { ...state, seedbedCrop: event.key };
     case 'panToggled':
@@ -119,13 +86,12 @@ export function actualStatePanelsReducer(before: ActualStatePanels, event: Actua
   }
 }
 
-// What another state shown starts afresh: all but the bed's tool and the new composter's id.
-function freshScene(directComposterId: string | undefined, savedComposterId?: string) {
+// What another state shown starts afresh: all but the bed's tool.
+function freshScene(directComposterId: string | undefined) {
   return {
     panel: directComposterId ? ('composter' as const) : undefined,
-    selected: directComposterId ?? savedComposterId ?? null,
+    selected: directComposterId ?? null,
     seedbedCrop: undefined,
-    composterSaved: savedComposterId !== undefined,
     panning: false,
   };
 }
@@ -138,7 +104,7 @@ function panelAfterSelection(
 ): ActualStatePanel | undefined {
   let panel = state.panel;
   if (openDetails && id && opensComposter) panel = 'composter';
-  else if (composterPanels.has(state.panel)) panel = undefined;
+  else if (state.panel === 'composter') panel = undefined;
   if (Boolean(id) !== Boolean(state.selected) && state.panel === 'summary') panel = undefined;
   return panel;
 }

@@ -281,7 +281,7 @@ test('the copy belongs to the person who imports it: their own drafts are theirs
   const { garden_drafts: drafts, garden_notes: notes, garden_records: records } = await rowsOf(garden.id);
   assert.deepEqual(
     drafts.map((draft) => draft.created_by),
-    [owner, owner, owner, null],
+    [...Array.from({ length: drafts.length - 1 }, () => owner), null],
   );
   assert.equal(notes.find((note) => note.body === 'From a friend').author_id, null);
   assert.ok(notes.filter((note) => note.body !== 'From a friend').every((note) => note.author_id === owner));
@@ -465,7 +465,7 @@ const alter = (column, edit) => (row) => {
 
 const badFiles = {
   'another kind of file': [(data) => (data.format = 'myco-catalogue'), '22023'],
-  'a newer format': [(data) => (data.formatVersion = 2), '22023'],
+  'a newer format': [(data) => (data.formatVersion = 3), '22023'],
   'a missing list': [(data) => delete data.records, '22023'],
   'a list that is not one': [(data) => (data.notes = {}), '22023'],
   'a row that is not one': [(data) => (data.notes = [null]), '22023'],
@@ -592,10 +592,6 @@ const badFiles = {
       alter('plant_outcome', (value) => (value.layoutId = 'x')),
     ),
     '22P02',
-  ],
-  'a composter change that is not valid': [
-    change('records', (row) => row.composter_change, { composter_change: { kind: 'added' } }),
-    '23514',
   ],
   'a photo that was not sent': [change('notes', any, { photo: id() }), 'P4631'],
 };

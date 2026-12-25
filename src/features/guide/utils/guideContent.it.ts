@@ -81,6 +81,7 @@ export const italianGuide = {
         'Dalla tastiera, sul disegno, Maiusc e le frecce muovono la vista, + e - cambiano lo zoom e, in una bozza, Alt e le frecce spostano di 5 cm la proda selezionata.',
         'Riepilogo mostra il numero di prode, la loro superficie e il totale delle piante. Il riepilogo della proda mostra anche misure delle aree, file, quantità di seme, pacciamatura e consociazioni. I totali seguono la disposizione visualizzata.',
         'In Stato attuale, scegli Esamina proda e seleziona un’area per consultarne coltivazione e pacciamatura. Sul computer, puoi aprire una proda o inquadrare un’area con un doppio clic.',
+        'Per rinominare una proda già presente nell’orto, selezionala in Stato attuale e scegli Rinomina proda nel suo riepilogo, oppure aprila dalla Panoramica sul telefono. Il nuovo nome sostituisce il vecchio nei giorni precedenti, nelle bozze e nei lavori pianificati, e non viene registrata alcuna attività.',
       ],
       keywords:
         'disegno mappa griglia sposta ridimensiona ruota zoom allineamento superficie distanza riepilogo canvas',
@@ -225,11 +226,12 @@ export const italianGuide = {
     observations: {
       title: 'Prendere note e gestire le compostiere',
       summary:
-        'Registra osservazioni con una data e una foto facoltativa. Gestisci le compostiere e il loro riempimento nello stato registrato.',
+        'Registra osservazioni con una data e una foto facoltativa. Disponi le compostiere in una bozza e registra quanto sono piene.',
       details: [
         'Apri Note o aggiungi una nota dall’orto, da una proda, da un’area, da una compostiera o dal semenzaio. Scegli la data, il luogo ed eventualmente una categoria. Scrivi la nota e, se vuoi, scatta o scegli una foto.',
         'Usa i filtri del taccuino per trovare le osservazioni. Usa i comandi di modifica o eliminazione sulla nota. Il luogo registrato nella nota rimane visibile anche se l’elemento viene rimosso.',
-        'Apri la mappa dell’orto in Stato attuale e aggiungi una compostiera. Selezionala per vedere capacità e cronologia del riempimento, modificare i dati o rimuoverla. Scegli una percentuale e usa Salva livello di riempimento. Quello che succede a una compostiera si trova in Attività e nel Calendario, alla voce Compostiera.',
+        'Apri una bozza e scegli Aggiungi compostiera sulla mappa dell’orto. Trascina una compostiera per spostarla, oppure selezionala per modificarla o rimuoverla. Pianifica bozza elenca poi ogni modifica come un lavoro a sé, da mettere in calendario o da registrare nel giorno in cui l’hai fatto.',
+        'In Stato attuale seleziona una compostiera per vederne la capacità e la cronologia del riempimento. Scegli una percentuale e usa Salva livello di riempimento.',
       ],
       keywords: 'diario taccuino osservazioni foto immagine fotocamera filtro compost compostiera riempimento capacità',
     },

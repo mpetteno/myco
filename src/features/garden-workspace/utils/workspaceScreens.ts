@@ -200,7 +200,7 @@ function actualStateCommands(parts: WorkspaceParts): WorkspaceActualStateCommand
     refreshToday: () => refresh('todaysGarden'),
     saveSeedbedAdjustment: parts.saveSeedbedAdjustment,
     savePlantOutcome: parts.savePlantOutcome,
-    saveComposters: parts.saveComposters,
+    saveBedName: parts.saveBedName,
     openNotes: parts.openNotes,
     closeDirectComposter: () => send({ type: 'phoneFocusClosed' }),
   };
@@ -237,6 +237,10 @@ function phoneRecap(parts: WorkspaceParts, shown: ScreenShown): PhoneRecapScreen
       onChooseGarden: parts.chooseGardens,
       onDrafts: () => parts.changePage('drafts'),
       onEditBed: parts.editPhoneBed,
+      onRenameBed:
+        actualRecord && currentRecap && workLoaded && !workError
+          ? (rename) => parts.saveBedName(actualRecord, rename)
+          : undefined,
       onRefresh: parts.refreshPhone,
       onMap: parts.openPhoneMap,
       onComposter: parts.openPhoneComposter,

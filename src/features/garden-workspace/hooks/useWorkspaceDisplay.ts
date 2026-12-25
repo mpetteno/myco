@@ -12,7 +12,6 @@ import { combineWork } from '@/domain/calendar/calendarEntries';
 import type { CalendarEntry } from '@/domain/calendar/calendarEntries';
 import { noteTargets } from '@/domain/notes/notes';
 import type { NoteTarget } from '@/domain/notes/notes';
-import { wordedRecords } from '@/domain/records/composterChange';
 import { lifecycleStatistics } from '@/domain/records/plantOutcomes';
 import type { LifecycleStatistics } from '@/domain/records/plantOutcomes';
 import type { ListedRecord, RecordWithScene } from '@/domain/records/records';
@@ -80,7 +79,7 @@ export type WorkspaceDisplay = WorkspaceShown & {
 
 /** What each screen shows. */
 export function useWorkspaceDisplay(workspace: Parts): WorkspaceDisplay {
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
   const display = useCatalogueText();
   const draftPlanHeading = useRef<HTMLHeadingElement>(null);
   const { place, navigate } = useAddress();
@@ -113,10 +112,7 @@ export function useWorkspaceDisplay(workspace: Parts): WorkspaceDisplay {
   }
   const currentRecord = latestRecorded(records, today);
   // Kept by hand: it joins every activity with its record.
-  const entries = useMemo(
-    () => combineWork(activities, wordedRecords(records, { t, locale }), today),
-    [activities, records, today, t, locale],
-  );
+  const entries = useMemo(() => combineWork(activities, records, today), [activities, records, today]);
   const targets = noteTargets(actualGarden, (area) => display.area(area, t), {
     events: seedbedEvents ?? [],
     today,

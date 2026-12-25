@@ -244,7 +244,7 @@ test('a layout refused for a composter names the bed and the composter; without 
   const named = refused(JSON.stringify({ bed: 'Herbs', composter: 'Composter' }));
   assert.equal(
     m.errorText(named, m.english),
-    '“Herbs” would overlap the composter “Composter”. Move the composter on the garden map, then record again.',
+    '“Herbs” would overlap the composter “Composter”. Move the composter in a draft and record that first.',
   );
   assert.equal(named.refusal, 'activityGeometry');
   for (const details of [undefined, null, '', 'activity 2', '{}', '{"bed":"Herbs"}', 'null'])

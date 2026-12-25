@@ -1,5 +1,6 @@
 /* The garden document an open editor lays out, and its save: what the editor's parts call on them. */
 
+import type { BedRename } from '@/domain/gardens/bedRename';
 import type { GardenDocument, SavedGarden } from '@/domain/gardens/gardenDocument';
 import type { Bed, BedCopy, BedDetails, BedPlanSave } from '@/domain/layout/bed';
 import type { ComposterDetails } from '@/domain/layout/composter';
@@ -46,4 +47,6 @@ export type GardenPersistence = {
   readonly discard: () => void;
   readonly lastSavedGarden: () => SavedGarden;
   readonly adopt: (garden: SavedGarden) => void;
+  /** Takes the new name the database gave a bed of the garden as last saved. */
+  readonly followRename: (rename: BedRename) => void;
 };

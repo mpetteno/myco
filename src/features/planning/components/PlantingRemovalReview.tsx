@@ -30,7 +30,9 @@ export function PlantingRemovalReview({ id, removals, busy, onUndo, onSave }: Pr
   const heading = `${id}-heading`;
   const removesTransplants = removals.some((row) => row.activityType === 'transplant' && row.seedbedLines?.length);
   const removesSowings = removals.some((row) => row.activityType === 'seedbed_sowing' && row.seedbedLines?.length);
-  const editsLayout = removals.some((row) => row.activityType === 'layout' && row.proposal?.changes?.length);
+  const editsLayout = removals.some(
+    (row) => (row.activityType === 'layout' || row.activityType === 'composter') && row.proposal?.changes?.length,
+  );
   const editsAreas = removals.some((row) =>
     row.proposal?.changes?.some((change) => change.facet === 'crop' || change.facet === 'mulch'),
   );

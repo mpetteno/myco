@@ -11,7 +11,8 @@
 -- leave to the functions that normally write them is checked here.
 --
 -- A change to what the export holds needs a new `formatVersion`, and the import
--- keeps reading the older ones.
+-- keeps reading the older ones. Version 1 also said of a record what it did to
+-- a composter, which its title says too: the import leaves that out.
 
 -- ---------------------------------------------------------------------------
 -- Export
@@ -28,7 +29,7 @@ declare
   me uuid := (select auth.uid());
   common constant text[] := array['garden_id', 'last_request_id', 'last_request_actor', 'last_request_hash'];
 begin
-  return jsonb_build_object('format', 'myco-garden', 'formatVersion', 1, 'exportedAt', now(),
+  return jsonb_build_object('format', 'myco-garden', 'formatVersion', 2, 'exportedAt', now(),
     'garden', jsonb_build_object('name', garden.name, 'width_cm', garden.width_cm, 'length_cm', garden.length_cm,
       'location', garden.location),
     'drafts', (select coalesce(jsonb_agg(to_jsonb(d) - common - 'created_by'
@@ -143,12 +144,13 @@ declare
   bounds jsonb;
 begin
   if jsonb_typeof(p_change) is distinct from 'object'
-    or p_change - array['facet', 'bed', 'area', 'before', 'after', 'bounds', 'cropKey', 'transplantBatch'] <> '{}'::jsonb
+    or p_change - array['facet', 'bed', 'area', 'before', 'after', 'bounds', 'composter', 'cropKey', 'transplantBatch'] <> '{}'::jsonb
     or jsonb_typeof(p_change->'before') is null
     or jsonb_typeof(p_change->'before') not in (case when facet = 'mulch' then 'array' else 'object' end, 'null')
-    or (facet = 'garden') is distinct from (p_change->>'bed' is null)
-    or (facet in ('garden', 'bed')) is distinct from (p_change->>'area' is null)
+    or (facet in ('garden', 'composter')) is distinct from (p_change->>'bed' is null)
+    or (facet in ('garden', 'bed', 'composter')) is distinct from (p_change->>'area' is null)
     or length(p_change->>'bed') > 128 or length(p_change->>'area') > 128
+    or (facet = 'composter') is distinct from (p_change ? 'composter')
     or (facet = 'transplant-positions') is distinct from (p_change ? 'transplantBatch')
     or (facet = 'transplant-positions') is distinct from (p_change ? 'cropKey') then return false; end if;
   select value into area from jsonb_array_elements(private.bed_areas(bed)) where value->>'id' = p_change->>'area';
@@ -159,6 +161,9 @@ begin
   case facet
     when 'garden' then leads_to := p_plan->'dimensions';
     when 'bed' then leads_to := bed - 'areaPlan';
+    when 'composter' then
+      select value into leads_to from jsonb_array_elements(coalesce(p_plan->'composters', '[]'))
+        where value->>'id' = p_change->>'composter';
     when 'area', 'prepare-area' then leads_to := private.bounds(area);
     when 'crop' then leads_to := private.area_crop(area);
     when 'mulch' then leads_to := area->'mulch';
@@ -204,12 +209,11 @@ begin
 end;
 $$;
 
--- What the outcome and composter functions write into a record.
+-- What the outcome function writes into a record.
 create function private.valid_stored_record(p_record public.garden_records) returns boolean
 language plpgsql immutable set search_path = '' as $$
 declare
   outcome jsonb := p_record.plant_outcome;
-  change jsonb := p_record.composter_change;
   item jsonb;
 begin
   if length(p_record.bed_id) > 128 then return false; end if;
@@ -232,19 +236,6 @@ begin
         or not (item ? 'weightGrams')
         or (item->'weightGrams' <> 'null' and (outcome->>'kind' = 'dead' or not private.valid_counts(item->'weightGrams')
           or (item->>'weightGrams')::numeric not between 1 and 1000000000)) then return false; end if;
-    end loop;
-  end if;
-  if change is not null then
-    if jsonb_typeof(change) <> 'object' or change - array['kind', 'composter', 'previous', 'reworded'] <> '{}'::jsonb
-      or coalesce(change->>'kind', '') not in ('added', 'removed', 'moved', 'edited', 'layout')
-      or (change->>'kind' = 'layout') = (change ? 'composter')
-      or (change->>'kind' = 'edited') <> (change ? 'previous')
-      or (change ? 'reworded' and change->'reworded' <> 'true') then return false; end if;
-    foreach item in array array[change->'composter', change->'previous'] loop
-      -- A composter as a change keeps it: without its id and its place.
-      if item is not null and (jsonb_typeof(item) <> 'object' or item ?| array['id', 'xCm', 'yCm']
-        or not private.valid_composters(null, null, '[]', jsonb_build_array(item
-          || '{"id": "00000000-0000-0000-0000-000000000000", "xCm": 0, "yCm": 0}'))) then return false; end if;
     end loop;
   end if;
   return true;
@@ -311,7 +302,7 @@ declare
   activity_ids uuid[];
 begin
   if jsonb_typeof(p_data) is distinct from 'object' or p_data->>'format' is distinct from 'myco-garden'
-    or p_data->'formatVersion' is distinct from '1'::jsonb then
+    or coalesce(p_data->'formatVersion' not in ('1', '2'), true) then
     raise exception 'This file is not a Myco garden this version reads' using errcode = '22023';
   end if;
   foreach section in array array['drafts', 'draftActivities', 'records', 'activities', 'seedbedEvents',
@@ -347,13 +338,13 @@ begin
     private.imported_planner_rows(garden.id, p.activities, activity_ids), p.version, gen_random_uuid(), 'imported'
   from jsonb_populate_recordset(null::public.garden_draft_activities, p_data->'draftActivities') p;
 
-  insert into public.garden_records(id, garden_id, record_date, kind, bed_id, title, notes, scene, layout_only,
-    plant_outcome, composter_change, activity_planned_date, source_draft_id, source_draft_version, version, actor_id,
+  insert into public.garden_records(id, garden_id, record_date, kind, bed_id, title, notes, scene,
+    plant_outcome, activity_planned_date, source_draft_id, source_draft_version, version, actor_id,
     recorded_at, updated_at, deleted_at)
   select private.imported_id(garden.id, r.id), garden.id, r.record_date, r.kind, r.bed_id, r.title, r.notes, r.scene,
-    r.layout_only, case when jsonb_typeof(r.plant_outcome) = 'object' then r.plant_outcome || jsonb_build_object(
+    case when jsonb_typeof(r.plant_outcome) = 'object' then r.plant_outcome || jsonb_build_object(
       'layoutId', private.imported_id(garden.id, (r.plant_outcome->>'layoutId')::uuid)) else r.plant_outcome end,
-    r.composter_change, r.activity_planned_date, private.imported_id(garden.id, r.source_draft_id),
+    r.activity_planned_date, private.imported_id(garden.id, r.source_draft_id),
     r.source_draft_version, r.version, case when item->'mine' = 'true' then me end, r.recorded_at, r.updated_at,
     r.deleted_at
   from jsonb_array_elements(p_data->'records') with ordinality as items(item, n),

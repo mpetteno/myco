@@ -64,7 +64,7 @@ to `useRecordSubmits.ts` or `useDraftSubmits.ts`. In a plan draft,
 `DraftPlanEditor.tsx` opens it through `recordDialog`, which
 `WorkspaceActionForm.tsx` hands down so that planning imports nothing of Actual
 state, and `features/planning/hooks/useRecording.ts` sends the answer. Both end in the repositories of `features/records/api/`.
-Plant outcomes, composter changes and seedbed adjustments have their own forms,
+Plant outcomes and seedbed adjustments have their own forms,
 saved by `useWorkspaceSaves.ts`.
 
 Inside a garden the page shown is React state of the workspace, which writes

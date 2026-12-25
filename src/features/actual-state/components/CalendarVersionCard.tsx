@@ -90,9 +90,7 @@ function VersionSummary({ shownState, title, status }: Pick<Props, 'shownState' 
     return <p className="text-sm">{t(status.historyReady ? 'workspace.noState' : 'workspace.versionUnavailable')}</p>;
   return (
     <>
-      <p className="text-sm font-semibold break-words">
-        {record?.layoutOnly ? t('workspace.layoutCheckpoint') : title}
-      </p>
+      <p className="text-sm font-semibold break-words">{title}</p>
       <p className="text-xs">
         {versionLabel(shownState, { t, locale })}
         {shownState.kind === 'planned' &&

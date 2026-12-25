@@ -7,7 +7,6 @@
 import { useMemo } from 'react';
 
 import type { CalendarEntry } from '@/domain/calendar/calendarEntries';
-import { recordWords } from '@/domain/records/composterChange';
 import { compareRecords } from '@/domain/records/records';
 import type {
   AdjacentRecords,
@@ -88,14 +87,13 @@ export function useGardenCalendar(
   const entry = daily.find((entry) =>
     record ? entry.record?.id === record.id : activity && entry.activity?.id === activity.id,
   );
-  const recordTitle = record && recordWords(record, { t, locale }).title;
   const layout = shownScene(shownState);
   return {
     filters,
     harvest,
     filtered,
     daily,
-    title: entry?.title ?? recordTitle ?? activity?.title ?? '',
+    title: entry?.title ?? record?.title ?? activity?.title ?? '',
     history: { first, start: first ? historyMarker(first.date, t, locale) : undefined },
     adjacent: { previous, next },
     selection: { entry, outcomeShown: !!record?.plantOutcome },
@@ -108,11 +106,7 @@ export function useGardenCalendar(
 function calendarRecords(records: CalendarPanelSource['records'], bedId: CalendarPanelSource['bedId']) {
   return records
     .filter(
-      (record) =>
-        !record.deleted &&
-        !record.layoutOnly &&
-        record.status !== 'planned' &&
-        (!bedId || !record.bedId || record.bedId === bedId),
+      (record) => !record.deleted && record.status !== 'planned' && (!bedId || !record.bedId || record.bedId === bedId),
     )
     .sort(compareRecords);
 }

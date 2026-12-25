@@ -35,12 +35,11 @@ async function openAt(t, now) {
 }
 
 // What a garden shows for today, however it got there: the new day's record, current, with the
-// actions that need the latest record on today (a note, a composter).
+// action that needs the latest record on today (a note).
 function assertTodaysGarden(shown) {
   assert.deepEqual(shown.heading, ['GardenCurrent state · Dec 11, 2026']);
   assert.deepEqual(shown.markedToday, ['11●'], 'the calendar marks the new day as today');
   assert.ok(shown.actions.includes('Add note'), shown.actions.join(', '));
-  assert.ok(shown.actions.includes('Add composter'), shown.actions.join(', '));
 }
 
 // What the garden left open across midnight showed, for the one opened after it to match. The two

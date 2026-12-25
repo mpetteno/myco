@@ -171,10 +171,11 @@ test('after an outcome of an earlier day the page stays on today, ready for the 
 });
 
 test('a workspace error shown before a language switch shows in the new language', async () => {
-  const composter = { id: crypto.randomUUID(), name: 'Bin', shape: 'cube', sideCm: 50, xCm: 450, yCm: 450 };
-  await open({ records: [record('current', day(), { ...garden, composters: [composter] })] });
-  f().failing('saveComposter');
-  await act(async () => canvasProps('garden').handlers.onMoveComposter(composter.id, { xCm: 300, yCm: 300 }));
+  await open({
+    timelineLoad: () => {
+      throw Object.assign(new TypeError('Failed to fetch'), { kind: 'offline' });
+    },
+  });
   const alerts = () => visible('[role="alert"]').map((item) => item.textContent);
   assert.ok(
     alerts().some((text) => noConnection.test(text)),

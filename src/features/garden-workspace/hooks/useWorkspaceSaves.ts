@@ -1,22 +1,23 @@
 /*
  * What the screens of the garden workspace save without a dialog of their own: a seedbed
- * adjustment, a plant outcome, the composters, and the draft as the editor changes it. A
+ * adjustment, a plant outcome, a bed's new name, and the draft as the editor changes it. A
  * record saved while its day is still shown is shown at once. Each save is named by what
  * it sends, so after a lost answer the same save goes again as the same request.
  */
 
 import type { GardenDraft } from '@/domain/activities/drafts';
+import type { BedRename } from '@/domain/gardens/bedRename';
 import { documentOf } from '@/domain/gardens/gardenDocument';
 import type { SavedGarden } from '@/domain/gardens/gardenDocument';
-import { describeComposterChange } from '@/domain/records/composterChange';
 import type { PlantOutcomeInput } from '@/domain/records/plantOutcomes';
+import { sameRecord } from '@/domain/records/records';
 import type { RecordWithScene } from '@/domain/records/records';
-import type { SaveComposters } from '@/features/actual-state/types/actualStatePage';
-import { saveComposters } from '@/features/composters/api/composterRepository';
+import { keptStateKey } from '@/features/actual-state/utils/shownState';
 import type { WorkspaceState } from '@/features/garden-workspace/types/workspaceTypes';
 import type { GardenEditorHost } from '@/features/layout-editor/garden/types/gardenEditorHost';
 import { saveDraft } from '@/features/records/api/draftRepository';
 import type { DraftChange } from '@/features/records/api/draftRepository';
+import { renameBed } from '@/features/records/api/recordCorrectionRepository';
 import { recordPlantOutcome } from '@/features/records/api/recordingRepository';
 import { recordSeedbedAdjustment } from '@/features/seedbed/api/recordedSeedbedRepository';
 import type { SaveSeedbedAdjustment } from '@/features/seedbed/types/seedbedAdjustment';
@@ -30,13 +31,13 @@ import type { WorkspaceRefresh } from './useWorkspaceRefresh';
 // The parts of the workspace this hook reads.
 type Parts = Pick<
   WorkspaceState,
+  | 'draftEditor'
   | 'draftListed'
   | 'recordSaved'
-  | 'showFailure'
   | 'shownState'
+  | 'shownStateRef'
   | 'isAlive'
   | 'garden'
-  | 'phoneFocus'
   | 'now'
   | 'send'
   | 'sendChange'
@@ -46,7 +47,8 @@ type Parts = Pick<
 export type WorkspaceSaves = {
   saveSeedbedAdjustment: SaveSeedbedAdjustment;
   savePlantOutcome: (layout: RecordWithScene, bedId: string, outcome: PlantOutcomeInput) => Promise<void>;
-  saveComposters: SaveComposters;
+  /** Gives a bed a new name; `layout` is the latest record, as the person saw it. */
+  saveBedName: (layout: RecordWithScene, rename: BedRename) => Promise<void>;
   draftSave: GardenEditorHost['save'];
   /** Keeps what the editor saved as the open draft. */
   draftSaved: (current: SavedGarden) => void;
@@ -61,7 +63,7 @@ export function useWorkspaceSaves(
   { showResult, dayRead }: ActualStateMoves,
   { refresh }: WorkspaceRefresh,
 ): WorkspaceSaves {
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
   const { garden, shownState, sendChange, isAlive, activitiesSaved, recordSaved } = workspace;
   // The editor's autosave runs inside a step that saves the open draft first, so it is not a
   // change of the workspace: it has a save of its own, one at a time in the editor's queue.
@@ -110,7 +112,7 @@ export function useWorkspaceSaves(
         if (!isAlive()) return;
         const stillOnTheDay = !dayRead.movedSince(dayMark);
         if (stillOnTheDay) workspace.send({ type: 'outcomeRecorded', shownState: { kind: 'recorded', date, record } });
-        recordSaved({ ...record, deleted: false, bedName: record.scene.beds.find((bed) => bed.id === bedId)?.name });
+        recordSaved({ ...record, deleted: false, bedName: bedNameOf(record) });
         void refresh(stillOnTheDay ? 'todaysGarden' : 'keepDay');
       },
     });
@@ -119,34 +121,29 @@ export function useWorkspaceSaves(
     if (sent.status === 'failed') throw sent.failure;
   }
 
-  const sendComposters: SaveComposters = async (composters, change, { inBanner = false, savedId } = {}) => {
-    const recorded = shownState.kind === 'recorded' ? shownState.record : undefined;
-    const layout = recorded ? { id: recorded.id, version: recorded.version } : null;
-    const date = shownState.date;
-    const details = { date, ...describeComposterChange(change, { t, locale }) };
+  async function saveBedName(layout: RecordWithScene, rename: BedRename) {
     const dayMark = dayRead.mark();
     const sent = await sendChange({
-      key: JSON.stringify(['composters', garden.id, layout, details, composters]),
+      key: JSON.stringify(['rename bed', layout.id, layout.version, rename]),
       send: async ([requestId]) => {
-        const target = { gardenId: garden.id, gardenVersion: garden.version, layout };
-        const record = await saveComposters(target, requestId, details, composters);
+        // The database renames the bed in the open draft too, so what its editor still saves goes first.
+        const unsaved = await workspace.draftEditor.current?.finishSaves?.();
+        if (unsaved) throw unsaved;
+        const record = await renameBed(layout, rename, requestId);
         if (!isAlive()) return;
-        if (!dayRead.movedSince(dayMark)) {
-          showResult({ kind: 'recorded', date, record, savedComposterId: savedId });
-          const { phoneFocus } = workspace;
-          if (phoneFocus?.composterId && !composters.some((composter) => composter.id === phoneFocus.composterId))
-            workspace.send({ type: 'phoneFocusClosed' });
-        }
-        recordSaved({ ...record, deleted: false });
-        void refresh('keepDay');
+        workspace.draftEditor.current?.followRename?.(rename);
+        const shown = workspace.shownStateRef.current;
+        const follows = !dayRead.movedSince(dayMark) && shown.kind === 'recorded' && sameRecord(shown.record, layout);
+        // The day keeps its panels: only a name on it changed.
+        if (follows)
+          workspace.send({ type: 'stateShown', shownState: { ...shown, record, follows: keptStateKey(shown) } });
+        recordSaved({ ...record, deleted: false, bedName: bedNameOf(record) });
+        void refresh(follows ? 'keepDay' : 'readDayAgain');
       },
     });
-    if (sent.status === 'saved') return null;
-    if (sent.status === 'busy') return dataError('workspace.busy');
-    // Each failure reaches the screen one way: the form that asked, or the banner for a drag.
-    if (inBanner) workspace.showFailure(sent.failure);
-    return sent.failure;
-  };
+    if (sent.status === 'busy') throw dataError('workspace.busy');
+    if (sent.status === 'failed') throw sent.failure;
+  }
 
   const draftSave: GardenEditorHost['save'] = async (current, document) => {
     const selected = workspace.now().openDraft?.saved;
@@ -173,8 +170,11 @@ export function useWorkspaceSaves(
       });
   }
 
-  return { saveSeedbedAdjustment, savePlantOutcome, saveComposters: sendComposters, draftSave, draftSaved };
+  return { saveSeedbedAdjustment, savePlantOutcome, saveBedName, draftSave, draftSaved };
 }
+
+// The name of the bed a record is about, as the work lists it.
+const bedNameOf = ({ bedId, scene }: RecordWithScene) => scene.beds.find((bed) => bed.id === bedId)?.name;
 
 // The title of a plant outcome record: a death, a picking, or a harvest.
 function outcomeTitleKey(

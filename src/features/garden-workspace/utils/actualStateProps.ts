@@ -120,30 +120,25 @@ function pageScreen(
   };
 }
 
-// Plant records: outcomes are saved on the latest record, once the work has been read.
+// The recorded garden: outcomes and a bed's name are saved on the latest record, once the work has been read.
 function pageRecords(
   { data, commands }: WorkspaceActualStateParts,
   renderPlantStatistics: ActualStateRecords['renderPlantStatistics'],
 ): ActualStateRecords {
-  const { workLoaded, workError, latestRecordShown } = data;
+  const { workLoaded, workError } = data;
+  const latest = workLoaded && !workError ? data.latestRecordShown : undefined;
   return {
     currentLayout: data.currentRecord ?? undefined,
-    onPlantOutcome:
-      workLoaded && !workError && latestRecordShown
-        ? (bedId, details) => commands.savePlantOutcome(latestRecordShown, bedId, details)
-        : undefined,
+    onPlantOutcome: latest && ((bedId, details) => commands.savePlantOutcome(latest, bedId, details)),
+    onBedName: latest && ((rename) => commands.saveBedName(latest, rename)),
     renderPlantStatistics,
     onReloadPlants: () => void commands.refreshToday(),
   };
 }
 
-// Composters: saved once the work has been read; a phone opens one straight from the recap.
-function pageComposters(
-  { model, shown, data, commands }: WorkspaceActualStateParts,
-  t: Translator,
-): ActualStateComposters {
+// Composters: a phone opens one straight from the recap.
+function pageComposters({ model, shown, commands }: WorkspaceActualStateParts, t: Translator): ActualStateComposters {
   return {
-    onSave: data.workLoaded && !data.workError ? commands.saveComposters : undefined,
     onRefresh: commands.refreshToday,
     onNotes: (target, mode, origin) =>
       commands.openNotes({ target, startInForm: mode === 'create', backLabel: t('phone.backToComposter') }, origin),

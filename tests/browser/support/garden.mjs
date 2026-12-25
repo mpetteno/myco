@@ -103,22 +103,22 @@ export async function openPlanner(page) {
   await expect(page.getByRole('heading', { name: 'Plan draft' })).toBeVisible();
 }
 
-/** Dates the draft's layout work today and schedules it. */
-export async function scheduleLayoutToday(page) {
-  await page.getByRole('region', { name: 'Undated' }).getByRole('button', { name: 'Layout work' }).click();
-  const card = page.getByRole('group', { name: 'Layout work' });
+/** Dates a work of the draft, by default its layout work, today and schedules it. */
+export async function scheduleToday(page, work = 'Layout work') {
+  await page.getByRole('region', { name: 'Undated' }).getByRole('button', { name: work }).click();
+  const card = page.getByRole('group', { name: work });
   await card.getByRole('button', { name: new RegExp(`^${today()}`) }).click();
   await card.getByRole('button', { name: 'Schedule', exact: true }).click();
-  await expect(page.getByRole('status').filter({ hasText: '“Layout work” was scheduled.' })).toBeVisible();
+  await expect(page.getByRole('status').filter({ hasText: `“${work}” was scheduled.` })).toBeVisible();
 }
 
-/** Records the scheduled work of the bed as done today. */
-export async function recordDone(page, bed = 'Herbs') {
-  await page.getByRole('group', { name: bed }).getByRole('button', { name: 'Record done' }).click();
+/** Records the scheduled work of a place, by default the bed's layout work, as done today. */
+export async function recordDone(page, { place = 'Herbs', work = 'Layout work' } = {}) {
+  await page.getByRole('group', { name: place }).getByRole('button', { name: 'Record done' }).click();
   const dialog = page.getByRole('dialog', { name: 'Record done' });
   await dialog.getByLabel('I confirm this work is done').check();
   await dialog.getByRole('button', { name: 'Record done' }).click();
-  await expect(page.getByRole('status').filter({ hasText: '“Layout work” was recorded.' })).toBeVisible();
+  await expect(page.getByRole('status').filter({ hasText: `“${work}” was recorded.` })).toBeVisible();
 }
 
 export async function showActualState(page) {

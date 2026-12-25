@@ -26,6 +26,11 @@ export function recorded<T>(history: UndoHistory<T>, next: T): UndoHistory<T> | 
   return { past: [...history.past, history.present].slice(-UNDO_STEPS), present: next, future: [] };
 }
 
+/** The history with every value changed the same way: a change from outside, which is no step of its own. */
+export function changedThroughout<T>(history: UndoHistory<T>, change: (value: T) => T): UndoHistory<T> {
+  return { past: history.past.map(change), present: change(history.present), future: history.future.map(change) };
+}
+
 /** The history one step back, or null when there is nothing to undo. */
 export function undone<T>(history: UndoHistory<T>): UndoHistory<T> | null {
   const previous = history.past.at(-1);

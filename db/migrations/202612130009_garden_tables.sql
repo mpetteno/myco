@@ -74,7 +74,8 @@ begin
         'greenManureDraft', 'greenManureCut'] <> '{}'::jsonb
       or jsonb_typeof(item->'id') is distinct from 'string' or not private.valid_id(item->>'id')
       or item->>'id' = any(ids)
-      or kind is null or kind not in ('layout', 'planting', 'mulch', 'care', 'harvest', 'other', 'seedbed_sowing', 'transplant')
+      or kind is null or kind not in ('layout', 'composter', 'planting', 'mulch', 'care', 'harvest', 'other', 'seedbed_sowing',
+        'transplant')
       or jsonb_typeof(item->'bedId') is distinct from 'string' or length(item->>'bedId') > 128
       or not private.optional_text(item, 'areaId', 128)
       or jsonb_typeof(item->'plannedDate') is distinct from 'string'
@@ -202,15 +203,8 @@ create table public.garden_records (
   title private.title_text not null,
   notes private.notes_text not null default '',
   scene jsonb not null,
-  -- True when only positions changed: layouts show the record, activity lists skip it.
-  layout_only boolean not null default false,
   -- Plants picked, harvested or lost, when the record is an outcome.
   plant_outcome jsonb,
-  -- What happened to the one composter the record changed, so that each reader's
-  -- language can word it: { kind, composter, previous?, reworded? }. `reworded`
-  -- is there once a correction gave the record words of its own. The kind is
-  -- `layout`, alone, once a correction left no composter changed, or several.
-  composter_change jsonb,
   -- The planned date of the activity this record completes; null for any other record.
   activity_planned_date date,
   source_draft_id uuid references public.garden_drafts(id) on delete set null,
@@ -276,7 +270,7 @@ grant select (id, garden_id, composter_id, reading_order, percent, recorded_at)
 create view public.garden_record_summaries with (security_invoker = true) as
 select r.id, r.garden_id, r.record_order, r.record_date, r.kind, r.bed_id,
   r.bed_name,
-  r.title, r.notes, r.layout_only, r.composter_change, r.activity_planned_date, r.source_draft_id, r.version, r.actor_id,
+  r.title, r.notes, r.activity_planned_date, r.source_draft_id, r.version, r.actor_id,
   r.recorded_at, r.updated_at, r.deleted_at,
   (r.plant_outcome - array['groups', 'layoutId', 'layoutVersion']) || jsonb_build_object('groups', (
     select jsonb_agg(g - array['positions', 'cropKey'] order by n)
@@ -294,7 +288,7 @@ create table public.garden_activities (
   garden_id uuid not null references public.gardens(id) on delete cascade,
   activity_order bigint generated always as identity unique,
   activity_type text not null check (activity_type in (
-    'layout', 'planting', 'mulch', 'care', 'harvest', 'other', 'seedbed_sowing', 'transplant',
+    'layout', 'composter', 'planting', 'mulch', 'care', 'harvest', 'other', 'seedbed_sowing', 'transplant',
     'seedbed_loss', 'seedbed_discard')),
   status text not null default 'planned' check (status in ('planned', 'completed', 'cancelled')),
   version bigint not null default 1 check (version > 0),

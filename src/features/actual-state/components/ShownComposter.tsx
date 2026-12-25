@@ -7,17 +7,16 @@ import { PhoneNoteActions } from '@/features/notes/components/PhoneNoteActions';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { EditorSidebar } from '@/shared/ui/EditorSidebar';
-import { StatusText } from '@/shared/ui/StatusText';
 
 type Props = { composter: Composter };
 
-/** The selected composter: its notes, its details, its fill on the day and the way to edit it. */
+/** The selected composter: its notes, its details and its fill on the day. */
 export function ShownComposter({ composter }: Props) {
   const { t } = useI18n();
   const shown = useActualStateShown();
   const commands = useActualStateCommands();
   const { shownState, screen, composters } = shown.props;
-  const { recorded, openNotes, panels } = shown;
+  const { recorded, openNotes } = shown;
   const target = { kind: 'composter', id: composter.id, label: composter.name } as const;
   return (
     <EditorSidebar
@@ -27,7 +26,6 @@ export function ShownComposter({ composter }: Props) {
       focusTarget={gardenCanvasId}
       onClose={commands.closeComposter}
     >
-      <StatusText>{panels.composterSaved ? t('composter.composterSaved') : ''}</StatusText>
       {openNotes &&
         (screen.phoneLayout && composters.onNotes ? (
           <PhoneNoteActions onOpen={composters.onNotes} target={target} />
@@ -37,11 +35,6 @@ export function ShownComposter({ composter }: Props) {
           </Button>
         ))}
       <ComposterDetailsPanel composter={composter} beds={shown.scene?.beds ?? []} />
-      {shown.saveComposters && (
-        <Button variant="secondary" disabled={screen.busy} onClick={commands.editComposter}>
-          {t('composter.edit')}
-        </Button>
-      )}
       {recorded && (
         <ComposterFill
           key={`${shown.key}:${shownState.date}:${composter.id}`}

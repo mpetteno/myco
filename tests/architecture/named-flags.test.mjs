@@ -1,6 +1,6 @@
 /*
- * A flag is named where it is passed. `saveComposters(composters, change, true)` cannot be read
- * without opening the function; `saveComposters(composters, change, { inBanner: true })` can. So a
+ * A flag is named where it is passed. `saveOutcome(plants, change, true)` cannot be read
+ * without opening the function; `saveOutcome(plants, change, { inBanner: true })` can. So a
  * call with several arguments does not pass a bare `true` or `false`: the function takes an
  * options object, or there are two functions with two names.
  *

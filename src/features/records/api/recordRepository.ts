@@ -8,7 +8,6 @@
 
 import { validateGarden, validDocumentShape } from '@/domain/gardens/gardenDocument';
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
-import type { RecordedComposterChange } from '@/domain/records/composterChange';
 import type { PlantOutcome } from '@/domain/records/plantOutcomes';
 import type { GardenRecord, RecordWithScene, RecordKind } from '@/domain/records/records';
 import { dataError, dataErrorOfKind } from '@/shared/errors/dataError';
@@ -24,7 +23,7 @@ import { recordTexts } from './recordErrors';
 const isRecordKind = oneOf<RecordKind>(['layout', 'bed']);
 
 const recordColumns =
-  'id,garden_id,record_order,record_date,title,notes,recorded_at,actor_id,kind,bed_id,activity_planned_date,version,updated_at,layout_only,plant_outcome,composter_change,scene';
+  'id,garden_id,record_order,record_date,title,notes,recorded_at,actor_id,kind,bed_id,activity_planned_date,version,updated_at,plant_outcome,scene';
 
 /** A record's own columns, without its scene: what the history and the calendars both read. */
 export function recordFromRow(row: DatabaseRow): GardenRecord {
@@ -43,9 +42,7 @@ export function recordFromRow(row: DatabaseRow): GardenRecord {
     status: 'completed',
     bedId: optionalText(row, 'bed_id'),
     plannedDate: optionalText(row, 'activity_planned_date'),
-    ...(row.layout_only === true ? { layoutOnly: true } : {}),
     ...(row.plant_outcome ? { plantOutcome: storedOutcome(row.plant_outcome) } : {}),
-    ...(row.composter_change ? { composterChange: storedComposterChange(row.composter_change) } : {}),
   };
 }
 
@@ -113,10 +110,4 @@ function isScene(value: unknown): value is GardenDocument {
 function storedOutcome(value: unknown): PlantOutcome {
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the database writes the outcome whole from the checked input; a guard would be a second model of it
   return value as PlantOutcome;
-}
-
-// What happened to a composter as stored: save_garden_composters works it out from the two layouts.
-function storedComposterChange(value: unknown): RecordedComposterChange {
-  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the database writes the change whole from checked layouts; a guard would be a second model of it
-  return value as RecordedComposterChange;
 }

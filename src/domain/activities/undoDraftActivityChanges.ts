@@ -1,7 +1,7 @@
 /*
  * Undoes the draft changes behind an activity: each returns to its value in the recorded garden,
- * so a bed the draft added is deleted and a moved one goes back. Seedbed links whose crop is no
- * longer in a row area are dropped.
+ * so a bed or a composter the draft added is deleted and a moved one goes back. Seedbed links whose
+ * crop is no longer in a row area are dropped.
  * See docs/suggestions.md, "Transplants from the seedbed".
  */
 
@@ -9,6 +9,7 @@ import type { GardenDocument } from '@/domain/gardens/gardenDocument';
 import { areaPlanFromBed } from '@/domain/layout/areaPlan';
 import type { PlanArea } from '@/domain/layout/areaPlan';
 import type { Bed } from '@/domain/layout/bed';
+import type { Composter } from '@/domain/layout/composter';
 import type { RectCm } from '@/domain/layout/geometry';
 import { withoutStaleLinks } from '@/domain/seedbed/seedbed';
 
@@ -20,8 +21,10 @@ export function undoDraftActivityChanges(
   changes: readonly ActivityChange[],
 ): GardenDocument {
   if (!changes.length) return document;
+  const composters = restoredComposters(document.composters, base, changes);
   return withoutStaleLinks({
     ...document,
+    ...(composters && { composters }),
     beds: restoredBeds(document.beds, base, changes),
     dimensions: changes.some((change) => change.facet === 'garden') ? base.dimensions : document.dimensions,
   });
@@ -56,6 +59,24 @@ function restoreAreas(bed: Bed, previous: Bed | undefined, changes: readonly Act
     }
   }
   return { ...bed, areaPlan: { ...plan, areas: [...areas.values()] } };
+}
+
+// The composters with each one the changes touch put back as the recorded garden has it, or deleted
+// when that garden has none.
+function restoredComposters(
+  current: GardenDocument['composters'],
+  base: GardenDocument,
+  changes: readonly ActivityChange[],
+): GardenDocument['composters'] {
+  const touched = changes.flatMap((change) => (change.composter ? [change.composter] : []));
+  if (!touched.length) return current;
+  const composters = new Map<string, Composter>((current ?? []).map((composter) => [composter.id, composter]));
+  for (const id of touched) {
+    const former = base.composters?.find((composter) => composter.id === id);
+    if (former) composters.set(id, former);
+    else composters.delete(id);
+  }
+  return [...composters.values()];
 }
 
 // The beds with each one the changes touch put back as the recorded garden has it: in its place,

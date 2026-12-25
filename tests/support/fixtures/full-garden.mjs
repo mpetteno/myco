@@ -103,7 +103,7 @@ export async function fullGarden(db) {
   const work = await scheduledWork({ db, one, ...calls }, draft);
   const records = await correctedRecords({ one, save }, garden);
   await outcomes(one, garden);
-  await composters(one, garden);
+  await composters({ one, save, ...calls }, garden);
   const photo = await notes(db, one, garden);
   await plannerRows({ one }, draft, work);
 
@@ -301,29 +301,17 @@ async function outcomes(one, garden) {
   }
 }
 
-async function composters(one, garden) {
+// A composter added by completed work, and a move still planned.
+async function composters({ one, save, schedule, complete }, garden) {
   const bin = { id: composterId, name: 'Big bin', shape: 'cube', sideCm: 50, xCm: 400, yCm: 0 };
-  const place = async (value, title) => {
-    const seen = await latestRecord(one, garden);
-    return one("select * from public.save_garden_composters($1,$2,$3,$4,'UTC',$5,$6,'')", [
-      garden,
-      seen.id,
-      seen.version,
-      id(),
-      title,
-      JSON.stringify([value]),
-    ]);
+  const plan = async (value, plannedDate, title) => {
+    const { scene } = await latestRecord(one, garden);
+    const draft = await save(garden, { ...scene, composters: [value] });
+    const [activity] = await schedule(draft, [{ activityType: 'composter', plannedDate, title, composterId }]);
+    return activity;
   };
-  await place(bin, 'Composter added');
-  const edited = await place({ ...bin, name: 'Old bin' }, 'Composter changed');
-  await one("select * from public.save_garden_record($1,$2,1,$3,$4,'UTC','Our words','',$5,'layout',null)", [
-    garden,
-    edited.id,
-    id(),
-    edited.record_date,
-    edited.scene,
-  ]);
-  await place({ ...bin, name: 'Old bin', yCm: 100 }, 'Composter moved');
+  await complete(await plan(bin, '2026-04-04', 'Add Big bin'), '2026-04-04');
+  await plan({ ...bin, yCm: 100 }, '2027-04-03', 'Move Big bin');
   let reading = null;
   for (const percent of [20, 60]) {
     const seen = await latestRecord(one, garden);
@@ -354,7 +342,7 @@ async function notes(db, one, garden) {
   await write('garden', { image: path });
   await write('bed', { target: 'raised', label: 'Bed raised' });
   await write('area', { target: 'tomatoes', bedId: 'raised', label: 'Tomatoes' });
-  await write('composter', { target: composterId, label: 'Old bin' });
+  await write('composter', { target: composterId, label: 'Big bin' });
   await write('seedbed');
   await write('seedbed_crop', { target: crop.id, label: crop.name });
   const gone = await write('garden', { body: 'Wrong garden' });

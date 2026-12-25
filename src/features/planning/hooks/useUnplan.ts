@@ -81,6 +81,7 @@ function restoration(plan: DraftPlanState, activity: Activity, scheduled: Relate
             type: activity.activityType,
             bedId: activity.bedId,
             areaId: activity.areaId,
+            changes: activity.activityChanges,
             seedbedLines: activity.seedbedLines,
           }),
         );
@@ -116,7 +117,8 @@ function restoredRow({ activity, scheduled, proposal, scope, savedGarden, restor
   return {
     id: activity.id,
     proposal,
-    activityType: activity.activityType,
+    // A composter the draft no longer changes leaves only its words, as work to describe by hand.
+    activityType: activity.activityType === 'composter' && !proposal ? 'other' : activity.activityType,
     bedId: scope.bedId ?? '',
     areaId: scope.areaId,
     transplantCropKey: proposal?.transplantCropKey ?? activity.transplantBatch?.cropKey,

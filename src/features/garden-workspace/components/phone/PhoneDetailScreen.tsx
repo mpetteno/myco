@@ -69,6 +69,8 @@ export function PhoneDetailScreen({ navigation, subject, place, status, work, ac
                 returnFocusTo();
                 actions.onEditBed({ id: bed.id, name: bed.name });
               }}
+              onRenameBed={actions.onRenameBed}
+              onReload={actions.onRefresh}
               onMap={() => onMap('layout', bed.id)}
             />
           )}

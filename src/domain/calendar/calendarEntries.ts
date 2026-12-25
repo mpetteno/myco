@@ -67,8 +67,7 @@ export function combineWork(
   const byId = new Map(records.map((record) => [record.id, record]));
   const linked = new Set(activities.map((activity) => activity.completionRecordId).filter(Boolean));
   const result: CalendarEntry[] = activities.map((activity) => activityEntry(activity, byId, today));
-  for (const record of records)
-    if (!record.deleted && !record.layoutOnly && !linked.has(record.id)) result.push(recordEntry(record));
+  for (const record of records) if (!record.deleted && !linked.has(record.id)) result.push(recordEntry(record));
   return result.sort((a, b) => a.date.localeCompare(b.date) || comparePlaceInDay(a, b) || a.id.localeCompare(b.id));
 }
 
@@ -146,9 +145,8 @@ function recordEntry(record: ListedRecord): CalendarEntry {
   };
 }
 
-// A composter's change is of its own kind and a harvest outcome counts as a harvest; other records by their kind.
+// A harvest outcome counts as a harvest; other records by their kind.
 function recordActivityType(record: ListedRecord): CalendarEntry['activityType'] {
-  if (record.composterChange) return 'composter';
   if (record.plantOutcome && record.plantOutcome.kind !== 'dead') return 'harvest';
   if (record.kind === 'mulch') return 'mulch';
   if (record.kind === 'planting') return 'planting';

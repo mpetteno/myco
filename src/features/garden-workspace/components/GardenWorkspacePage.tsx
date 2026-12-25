@@ -31,14 +31,14 @@ type DiscardProps = {
 
 /** The workspace of one garden: Actual state, Drafts, the notes and the full calendar. */
 export function GardenWorkspacePage(props: WorkspaceProps) {
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
   const { page, screens, header } = useWorkspaceController(props);
   const viewport = useVisualViewport();
   const { model, shown, data, commands } = page;
   const { phoneLayout } = shown;
   const { action, discard } = model;
   const { draft, notes, garden } = data;
-  useTabTitle(screenTitle(page, { t, locale }), garden.name);
+  useTabTitle(screenTitle(page, t), garden.name);
   const stepsCount = useContext(BackStepsScope);
   // The draft or the map under the planner or the notes stays open under them for the phone's Back.
   const covered = (!!notes || shown.draftPlanVisible) && !data.fullCalendarOpen;

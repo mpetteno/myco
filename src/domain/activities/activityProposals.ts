@@ -12,11 +12,12 @@ import type { Bed } from '@/domain/layout/bed';
 import { cropSelectionKey } from '@/domain/layout/cropSnapshot';
 import { seedbedLinesFor } from '@/domain/seedbed/recordedSeedbed';
 import type { SeedbedLine, SeedbedActivityType } from '@/domain/seedbed/recordedSeedbed';
-import type { Translator } from '@/shared/i18n/i18n';
+import type { I18n, Translator } from '@/shared/i18n/i18n';
 import { isObject } from '@/shared/types/isObject';
 import { isOneOf } from '@/shared/types/isOneOf';
 
 import type { ActivityType, ActivityDetails, ActivityStatus } from './activities';
+import { composterInstructions, proposalComposter } from './composterWork';
 import type { GreenManureCut, GreenManureCutInput } from './greenManurePlan';
 import { validTransplantBatch } from './transplantPositions';
 import type { TransplantBatch } from './transplantPositions';
@@ -25,6 +26,7 @@ import type { TransplantBatch } from './transplantPositions';
 const changeFacets = [
   'garden',
   'bed',
+  'composter',
   'area',
   'prepare-area',
   'crop',
@@ -41,6 +43,8 @@ export type ActivityChange = {
   readonly area: string | null;
   readonly before: unknown;
   readonly after: unknown;
+  /** The id of the composter a change of the `composter` facet is about. */
+  readonly composter?: string;
   readonly cropKey?: string;
   readonly transplantBatch?: TransplantBatch;
 };
@@ -86,6 +90,8 @@ export type ActivityReview = {
 
 export type ActivityToSchedule = Omit<ActivityDetails, 'gardenId'> & {
   readonly areaId?: string;
+  /** The composter that work of the `composter` type is about. */
+  readonly composterId?: string;
   readonly seedbedLines?: readonly SeedbedLine[];
   readonly sowingBatchId?: string;
   readonly transplantBatch?: TransplantBatch;
@@ -101,12 +107,12 @@ const activityPhase: Record<ActivityType, number> = {
   transplant: 0,
   seedbed_sowing: 1,
   layout: 2,
+  composter: 2,
   seedbed_loss: 3,
   seedbed_discard: 3,
   mulch: 4,
   care: 5,
   harvest: 6,
-  composter: 7,
   other: 7,
 };
 
@@ -205,8 +211,8 @@ export function scopedSeedbed(garden: GardenDocument, type: SeedbedActivityType,
 }
 
 /**
- * Identifies a proposal across reviews: its type, its place, its crops, and for each change the bed
- * and area it touches, whether it adds or removes them, and the crops or mulch it puts in place.
+ * Identifies a proposal across reviews: its type, its place, its crops, and for each change the bed,
+ * area or composter it touches, whether it adds or removes them, and the crops or mulch it puts in place.
  * Never their values, so a new spacing, depth or seed count keeps the key. The planner saves its
  * unscheduled rows with the draft under this key.
  */
@@ -222,7 +228,8 @@ export function matchesActivityScope(proposal: ActivityProposal, scheduled: Acti
   if (
     proposal.type !== scheduled.type ||
     (proposal.bedId || '') !== (scheduled.bedId || '') ||
-    (proposal.areaId || '') !== (scheduled.areaId || '')
+    (proposal.areaId || '') !== (scheduled.areaId || '') ||
+    proposalComposter(proposal) !== proposalComposter(scheduled)
   )
     return false;
   const crop = (lines: readonly SeedbedLine[] | undefined) =>
@@ -250,16 +257,18 @@ export function positionReservations(
   return { positions: changes.flatMap((change) => change.transplantBatch?.positions ?? []) };
 }
 
-/** The steps a proposal asks for, one work item each: its layout changes, or clearing a crop or a mulch. None for other work. */
+/** The steps a proposal asks for, one work item each: its layout and composter changes, or clearing a crop or a mulch. None for other work. */
 export function proposalInstructions(
   proposal: ActivityProposal,
   garden: GardenDocument,
   base: GardenDocument,
-  t: Translator,
+  i18n: I18n,
 ): readonly string[] {
-  if (proposal.type === 'layout') {
+  const { t } = i18n;
+  if (proposal.type === 'layout' || proposal.type === 'composter') {
     if (!proposal.changes?.length) return [t('work.layoutInstructions')];
-    return proposal.changes.map((change) => {
+    return proposal.changes.flatMap((change) => {
+      if (change.facet === 'composter') return composterInstructions(change, i18n);
       const scope = scopeLabel(garden, base, { bedId: change.bed ?? undefined, areaId: change.area ?? undefined }, t);
       if (change.facet === 'prepare-area') return t('work.layoutClear', { scope });
       if (change.before === null) return t('work.layoutAdd', { scope });
@@ -281,10 +290,11 @@ function distinctSorted(values: readonly string[]): string[] {
   return [...new Set(values)].sort();
 }
 
-function changeKey({ facet, bed, area, cropKey, before, after }: ActivityChange): string {
+function changeKey({ facet, bed, area, composter, cropKey, before, after }: ActivityChange): string {
   const placed = placedUnder[facet];
   const ids = placed ? distinctSorted(held(after, placed).flatMap(placedId)) : [];
-  return JSON.stringify([facet, bed, area, cropKey ?? null, before != null, after != null, ids]);
+  const parts = [facet, bed, area, cropKey ?? null, before != null, after != null, ids];
+  return JSON.stringify(composter ? [...parts, composter] : parts);
 }
 
 // Every value an area's value keeps under `name`, wherever its shape puts it.
@@ -307,6 +317,7 @@ function validActivityChange(value: unknown): boolean {
     isOneOf(changeFacets, value.facet) &&
     textOrNull(value.bed) &&
     textOrNull(value.area) &&
+    (value.composter === undefined || typeof value.composter === 'string') &&
     (value.cropKey === undefined || typeof value.cropKey === 'string') &&
     (value.transplantBatch === undefined || validTransplantBatch(value.transplantBatch))
   );

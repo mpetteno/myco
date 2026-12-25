@@ -117,11 +117,12 @@ $$;
 -- Changes: the difference between two scenes, and applying it
 -- ---------------------------------------------------------------------------
 --
--- A change is { facet, bed, area, before, after, bounds }. `before` is what the
+-- A change is { facet, bed, area, before, after, bounds, composter? }. `before` is what the
 -- change expects to find, so a change no longer applies once the garden has
 -- moved on. Facets:
 --   garden                 the garden's dimensions
 --   bed                    a bed without its plan; null `after` removes the bed
+--   composter              a composter, whose id the change names; null `after` removes it
 --   area                   an area's position and size; null `after` removes it
 --   prepare-area           a resize that clears the area's crop
 --   crop                   what grows in an area
@@ -146,10 +147,23 @@ language sql immutable set search_path = '' as $$
   where value is not null
 $$;
 
+-- The composters added, changed, moved or removed between two scenes, by id.
+create function private.composter_changes(base jsonb, target jsonb) returns jsonb
+language sql immutable set search_path = '' as $$
+  select coalesce(jsonb_agg(private.single_change('composter', null, null, before, after)->0
+      || jsonb_build_object('composter', id) order by id), '[]')
+  from (select coalesce(b.value->>'id', a.value->>'id') as id, b.value as before, a.value as after
+    from jsonb_array_elements(coalesce(base->'composters', '[]')) b
+    full join jsonb_array_elements(coalesce(target->'composters', '[]')) a on a.value->>'id' = b.value->>'id'
+    where a.value is distinct from b.value) differing
+$$;
+
 -- Changes that turn `base` into `target` for one kind of work, optionally
--- limited to a bed or an area. Composters are recorded on their own and are
--- never part of a draft's changes.
-create function private.scene_changes(base jsonb, target jsonb, activity_type text, scope_bed text, scope_area text) returns jsonb
+-- limited to a bed, an area or a composter. Layout work on the whole garden
+-- takes the composters with it.
+create function private.scene_changes(
+  base jsonb, target jsonb, activity_type text, scope_bed text, scope_area text, scope_composter text default null
+) returns jsonb
 language plpgsql immutable set search_path = '' as $$
 declare
   changes jsonb := '[]';
@@ -157,6 +171,10 @@ declare
   old_bed jsonb; new_bed jsonb; old_areas jsonb; new_areas jsonb;
   old_area jsonb; new_area jsonb; old_value jsonb; new_value jsonb; clear_crop boolean;
 begin
+  if activity_type='composter' then
+    return (select coalesce(jsonb_agg(value),'[]') from jsonb_array_elements(private.composter_changes(base,target))
+      where scope_composter is null or value->>'composter'=scope_composter);
+  end if;
   if activity_type not in ('layout','planting','mulch','transplant') then return changes; end if;
   if activity_type='layout' and scope_bed is null and base->'dimensions' is distinct from target->'dimensions' then
     changes := changes || private.single_change('garden',null,null,base->'dimensions',target->'dimensions');
@@ -206,6 +224,9 @@ begin
       end if;
     end loop;
   end loop;
+  if activity_type='layout' and scope_bed is null then
+    changes := changes || private.composter_changes(base,target);
+  end if;
   return changes;
 end;
 $$;
@@ -277,6 +298,9 @@ begin
     old_value := nullif(change->'before','null'); new_value := nullif(change->'after','null');
     if facet='garden' then
       current_value := scene->'dimensions';
+    elsif facet='composter' then
+      select value into current_value from jsonb_array_elements(coalesce(scene->'composters','[]'))
+        where value->>'id'=change->>'composter';
     elsif facet='bed' then
       current_value := case when new_value is null then bed else bed-'areaPlan' end;
     else
@@ -297,6 +321,10 @@ begin
 
     if facet='garden' then
       scene := jsonb_set(scene,'{dimensions}',new_value);
+      continue;
+    elsif facet='composter' then
+      scene := jsonb_set(scene,'{composters}',
+        private.replace_by_id(coalesce(scene->'composters','[]'),change->>'composter',new_value));
       continue;
     elsif facet='bed' then
       bed := case when new_value is not null then coalesce(bed,'{}') || new_value end;

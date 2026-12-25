@@ -30,7 +30,7 @@ const areaImports = {
       "Its calendar and harvest views draw the month grid and the harvest agenda, and an activity's work preview.",
     canvas: 'Its garden and bed drawings move with the camera.',
     catalogue: "It names crops in the person's language.",
-    composters: "It shows a composter's details, fill and form, and the work recorded on it.",
+    composters: "It shows a composter's details and records its fill.",
     'layout-editor': "It draws the garden and a bed's areas, with the garden's settings and summary.",
     notes: "Its composter and seedbed screens draw the phone's note actions.",
     planning: "It records work with the planner's work fields, transplant positions and green manure advice.",
@@ -50,7 +50,6 @@ const areaImports = {
   },
   composters: {
     canvas: "A composter is drawn with the garden's camera.",
-    records: "A change to the composters is saved as the garden's record of the day.",
   },
   drafts: {
     'actual-state': "A draft's history shows a plant's outcome as Actual state does.",
@@ -63,7 +62,6 @@ const areaImports = {
     'actual-state': 'The workspace shows Actual state, its change dialogs and its details.',
     calendar: "It opens the full calendar and previews an activity's work on a phone.",
     catalogue: "It names crops in the person's language.",
-    composters: "It saves the composters as the day's record and words the activity that records the change.",
     drafts: 'It shows the list of drafts, its actions, its page and its history.',
     gardens: 'The full calendar opens an entry of another garden by reading that garden.',
     'layout-editor': 'It shows the garden editor, its summary and its settings.',

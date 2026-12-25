@@ -12,8 +12,9 @@ import { isOneOf } from '@/shared/types/isOneOf';
 
 const GARDEN_FORMAT = 'myco-garden';
 
-// The newest format this app and its database write and read.
-const GARDEN_FORMAT_VERSION = 1;
+// The format this app and its database write, and the older ones they still read.
+const GARDEN_FORMAT_VERSION = 2;
+const readFormatVersions: readonly unknown[] = [1, GARDEN_FORMAT_VERSION];
 
 const BYTES_PER_MB = 1_048_576;
 
@@ -154,7 +155,7 @@ function isGardenRows(value: unknown): value is GardenRows {
   return (
     isObject(value) &&
     value.format === GARDEN_FORMAT &&
-    value.formatVersion === GARDEN_FORMAT_VERSION &&
+    readFormatVersions.includes(value.formatVersion) &&
     typeof value.exportedAt === 'string' &&
     isObject(value.garden) &&
     typeof value.garden.name === 'string' &&

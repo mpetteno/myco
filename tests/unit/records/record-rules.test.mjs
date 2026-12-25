@@ -142,7 +142,7 @@ test('an accepted completion saves the dialog fields as the record', () => {
 });
 
 // The day shown: today's record of the current layout, with every handler offered.
-const handlers = { onSaveComposters: () => {}, onPlantOutcome: () => {}, onNotes: () => {} };
+const handlers = { onPlantOutcome: () => {}, onNotes: () => {} };
 const recordOn = (date, id = 'record-1') => ({ kind: 'recorded', date, record: { id, version: 1 } });
 
 const scope = (values = {}) => ({
@@ -160,11 +160,10 @@ const scope = (values = {}) => ({
 
 const access = (shownState, values) => rules.actualStateAccess(shownState, scope(values));
 
-test("today's record of the current layout takes composter changes, plant outcomes and notes", () => {
+test("today's record of the current layout takes plant outcomes and notes", () => {
   const offered = access(recordOn(today));
   assert.equal(offered.isTodaysRecord, true);
   assert.equal(offered.showsToday, true);
-  assert.equal(offered.saveComposters, handlers.onSaveComposters);
   assert.equal(offered.recordOutcome, handlers.onPlantOutcome);
   assert.equal(offered.openNotes, handlers.onNotes);
 });
@@ -172,22 +171,15 @@ test("today's record of the current layout takes composter changes, plant outcom
 test('an earlier day takes no changes and no notes', () => {
   const offered = access(recordOn(dayFromToday(-1)));
   assert.deepEqual(
-    [
-      offered.isTodaysRecord,
-      offered.showsToday,
-      offered.saveComposters,
-      offered.recordOutcome,
-      offered.openNotes,
-      offered.seedbedNotes,
-    ],
-    [false, false, undefined, undefined, undefined, undefined],
+    [offered.isTodaysRecord, offered.showsToday, offered.recordOutcome, offered.openNotes, offered.seedbedNotes],
+    [false, false, undefined, undefined, undefined],
   );
 });
 
 test('a record of today that is not the current layout takes no changes', () => {
   const offered = access(recordOn(today, 'record-0'));
   assert.equal(offered.showsToday, false);
-  assert.equal(offered.saveComposters, undefined);
+  assert.equal(offered.recordOutcome, undefined);
 });
 
 test('a garden with no record yet shows the current scene today, without fills or plant outcomes', () => {
@@ -195,19 +187,15 @@ test('a garden with no record yet shows the current scene today, without fills o
   assert.equal(offered.showsToday, true);
   assert.equal(offered.isTodaysRecord, false);
   assert.equal(offered.recordOutcome, undefined);
-  assert.equal(offered.saveComposters, handlers.onSaveComposters);
 });
 
 test('while the day loads, it is not the current scene', () => {
   assert.equal(access(recordOn(today), { loading: true }).showsToday, false);
 });
 
-test('the open calendar hides composter changes, plant outcomes and garden notes, but not seedbed notes', () => {
+test('the open calendar hides plant outcomes and garden notes, but not seedbed notes', () => {
   const offered = access(recordOn(today), { calendarOpen: true });
-  assert.deepEqual(
-    [offered.saveComposters, offered.recordOutcome, offered.openNotes],
-    [undefined, undefined, undefined],
-  );
+  assert.deepEqual([offered.recordOutcome, offered.openNotes], [undefined, undefined]);
   assert.equal(offered.seedbedNotes, handlers.onNotes);
 });
 
@@ -215,11 +203,6 @@ test('a day under review from the calendar hides seedbed notes too', () => {
   const offered = access(recordOn(today), { calendarReviewing: true });
   assert.equal(offered.seedbedNotes, undefined);
   assert.equal(offered.openNotes, undefined);
-});
-
-test('composters are not changed from inside a bed or the seedbed', () => {
-  assert.equal(access(recordOn(today), { inBed: true }).saveComposters, undefined);
-  assert.equal(access(recordOn(today), { showingSeedbed: true }).saveComposters, undefined);
 });
 
 test('a seedbed that failed to load hides crop notes but keeps seedbed notes', () => {

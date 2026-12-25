@@ -2,6 +2,8 @@ import { bedAsGarden } from '@/domain/gardens/gardenDocument';
 import type { SavedGarden } from '@/domain/gardens/gardenDocument';
 import { bedNoteTarget } from '@/domain/notes/notes';
 import type { NoteTarget } from '@/domain/notes/notes';
+import { RenameBed } from '@/features/actual-state/components/RenameBed';
+import type { SaveBedName } from '@/features/actual-state/types/actualStatePage';
 import type { PhoneWork } from '@/features/garden-workspace/types/phoneWorkspace';
 import { GardenSummary } from '@/features/layout-editor/garden/components/GardenSummary';
 import { PhoneNoteActions } from '@/features/notes/components/PhoneNoteActions';
@@ -17,10 +19,13 @@ type Props = {
   renderPlantStatistics: PhoneWork['renderPlantStatistics'];
   onNotes: (target: NoteTarget, mode: PhoneNoteMode, origin: HTMLElement) => void;
   onEditBed: () => void;
+  onRenameBed: SaveBedName | undefined;
+  onReload: () => void;
   onMap: () => void;
 };
 
-export function PhoneBedDetail({ bed, garden, renderPlantStatistics, onNotes, onEditBed, onMap }: Props) {
+export function PhoneBedDetail(props: Props) {
+  const { bed, garden, renderPlantStatistics, onNotes, onEditBed, onMap } = props;
   const { t } = useI18n();
   return (
     <>
@@ -44,6 +49,7 @@ export function PhoneBedDetail({ bed, garden, renderPlantStatistics, onNotes, on
       <Button variant="secondary" onClick={onEditBed}>
         {t('editor.editBed')}
       </Button>
+      <RenameBed bed={bed} onSave={props.onRenameBed} onReload={props.onReload} />
       <Button variant="secondary" onClick={onMap}>
         {t('phone.viewBedMap')}
       </Button>

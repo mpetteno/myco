@@ -78,6 +78,7 @@ export const englishGuide = {
         'With the keyboard, on the drawing, Shift and the arrow keys move the view, + and - zoom, and in a draft Alt and the arrow keys move the selected bed by 5 cm.',
         'Summary shows total plants, number of beds and their footprint. Bed summary shows area sizes, plant and row counts, seed quantities, mulch and companion guidance. Totals follow the layout you are viewing.',
         'In Actual state, use Inspect bed and select an area to read its saved planting and mulch details. On desktop, double-click a bed to open it or an area to focus it.',
+        'To rename a bed that is already in the garden, select it in Actual state and choose Rename bed in its summary, or open it from Recap on a phone. The new name replaces the old one on earlier days, in drafts and in planned work, and no activity is recorded.',
       ],
       keywords:
         'canvas plot move enlarge dimensions resize handles rotate zoom pan summary recap measurements alignment gaps',
@@ -220,11 +221,12 @@ export const englishGuide = {
     observations: {
       title: 'Keep notes and track composters',
       summary:
-        'Record dated observations with an optional photo. Manage composters and fill readings from the recorded garden.',
+        'Record dated observations with an optional photo. Place composters in a draft and record how full they are.',
       details: [
         'Open Notes or use Add note in the garden, bed, area, composter or seedbed. Choose the observation date, location and optional category. Write the note and take or choose a photo if you want one.',
         'Use the notebook filters to find saved observations. Use the edit or delete action on a note. Its saved location label stays available if that item is removed.',
-        'Open the garden map in Actual state and choose Add composter. Select it to see capacity and fill history, change its details or remove it. Choose a percentage and use Save fill level. What happens to a composter is in Activities and Calendar, under Composter.',
+        'Open a draft and choose Add composter on the garden map. Drag a composter to move it, or select it to change or remove it. Plan draft then lists each change as its own work, to schedule or to record on the day you did it.',
+        'In Actual state, select a composter to see its capacity and fill history. Choose a percentage and use Save fill level.',
       ],
       keywords: 'journal notebook observations photo image camera upload filter compost bin cylinder fill volume',
     },

@@ -1,10 +1,13 @@
 /*
  * Corrects and deletes one record of a garden, through save_garden_record and
- * delete_garden_record. Each call names the version of the record the person saw and a request
- * id, so a retry is safe and a stale version is refused; the database keeps the previous version
- * in garden_record_revisions. See docs/actual-state.md, "Correct and delete history".
+ * delete_garden_record, and renames a bed in all of them, through rename_garden_bed. Each call
+ * names the version of the record the person saw and a request id, so a retry is safe and a stale
+ * version is refused; for a correction and a deletion the database keeps the previous version
+ * in garden_record_revisions. See docs/actual-state.md, "Correct and delete history" and
+ * "Rename a bed".
  */
 
+import type { BedRename } from '@/domain/gardens/bedRename';
 import { validateGarden } from '@/domain/gardens/gardenDocument';
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
 import type { GardenRecord, RecordWithScene, RecordDetails } from '@/domain/records/records';
@@ -21,15 +24,13 @@ import { recordWithSceneFromRow } from './recordRepository';
 export type RecordChange = {
   readonly scene: GardenDocument;
   readonly details: RecordDetails;
-  /** Whether the title and the notes are the ones the app wrote: a composter's record then stays worded for each reader. */
-  readonly wordsByApp: boolean;
 };
 
 /** Corrects `record`, the version the person saw: its kind and bed stay. */
 export async function saveRecord(
   gardenId: string,
   record: GardenRecord,
-  { scene, details, wordsByApp }: RecordChange,
+  { scene, details }: RecordChange,
   requestId: string,
 ): Promise<RecordWithScene> {
   const problem = invalidError(validateRecordDetails(details)) ?? invalidError(validateGarden(scene));
@@ -48,9 +49,32 @@ export async function saveRecord(
       p_document: scene,
       p_kind: record.kind,
       p_bed_id: record.bedId ?? null,
-      p_words_by_app: wordsByApp,
     },
     { oneRow: true, texts: { ...recordTexts, [errorCodes.bedConflict]: 'record.correctionBedConflict' } },
+  );
+  return recordWithSceneFromRow(data);
+}
+
+/**
+ * Gives a bed its new name on every day and in every draft and plan that calls it by the old one.
+ * `layout` is the latest record, as the person saw it: the answer is that record, renamed.
+ */
+export async function renameBed(
+  layout: RecordWithScene,
+  { bedId, name }: Omit<BedRename, 'was'>,
+  requestId: string,
+): Promise<RecordWithScene> {
+  const data = await call(
+    'rename_garden_bed',
+    {
+      p_garden_id: layout.gardenId,
+      p_bed_id: bedId,
+      p_seen_record_id: layout.id,
+      p_seen_record_version: layout.version,
+      p_request_id: requestId,
+      p_name: name,
+    },
+    { oneRow: true, texts: { ...recordTexts, [errorCodes.invalidInput]: 'editor.bedNameInvalid' } },
   );
   return recordWithSceneFromRow(data);
 }

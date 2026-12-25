@@ -57,8 +57,6 @@ const reads = () => ({ work: f().workReads ?? 0, seedbed: f().seedbedReads ?? 0,
 
 const canvasBeds = () => canvasProps('garden').beds;
 
-const composterForm = () => visible('aside form').find((form) => form.querySelector('#composter-name'));
-
 const alerts = () => visible('[role="alert"]').map((item) => item.textContent);
 
 // A first read of the work that finds no connection.
@@ -183,7 +181,7 @@ test('after a first load that failed, a focus that reads the work draws the day'
   for (let turn = 0; turn < 5; turn++) await act(async () => {});
   assert.deepEqual(alerts(), []);
   assert.equal(canvasBeds().length, 1, 'today is drawn');
-  assert.ok(button('Add composter'), 'with its record controls');
+  assert.ok(button('Add note'), 'with its record controls');
 });
 
 test('a failed read the workspace asked for does not come back over a read that answered after it', async (t) => {
@@ -378,7 +376,7 @@ test('while a focus reads the day again, nothing shows that it runs', async (t) 
   laterThanFresh(t);
   await focusWindow();
   assert.ok(reads().work > 1, 'the focus read the work');
-  assert.ok(button('Add composter'), 'the record controls stay');
+  assert.ok(button('Add note'), 'the record controls stay');
   assert.equal(canvasBeds()[0].xCm, 0, 'the day shows what it showed until the read answers');
   await calendar();
   assert.equal(button('Refresh calendar').disabled, false, 'Refresh stays clickable');
@@ -406,30 +404,6 @@ test('a day chosen while a focus reads the day again stays on screen', async (t)
   assert.equal(canvasBeds()[0].xCm, 0);
 });
 
-test('a composter saved while a focus reads the day again shows on the day', async (t) => {
-  await openWithRecords(t);
-  await click('Add composter');
-  await change(document.getElementById('composter-side'), '100');
-  const save = held();
-  f().composterSave = () => save.wait();
-  await act(async () => composterForm().requestSubmit());
-  // The other tab records an earlier day, so the record the composter is saved on stays the latest.
-  f().records.push({ ...record('elsewhere', '2026-12-08', garden), order: 3 });
-  const read = held();
-  f().historyLoad = async (id) => {
-    if (id === 'latest') await read.wait();
-    return structuredClone(f().records.find((item) => item.id === id));
-  };
-  const before = reads().work;
-  laterThanFresh(t);
-  await focusWindow();
-  assert.equal(reads().work, before + 1, 'the focus read the work');
-  await save.release();
-  for (let turn = 0; turn < 5; turn++) await act(async () => {});
-  await read.release();
-  assert.equal(canvasProps('garden').composters?.length, 1, 'the saved composter shows');
-});
-
 test('a focus read that fails shows nothing and keeps the controls, and the next one reads again', async (t) => {
   await openWithRecords(t);
   const before = reads().work;
@@ -438,7 +412,7 @@ test('a focus read that fails shows nothing and keeps the controls, and the next
   await focusWindow();
   assert.equal(reads().work, before + 1, 'the focus read the work');
   assert.equal(visible('[role="alert"]').filter((item) => /Could not connect/.test(item.textContent)).length, 0);
-  assert.ok(button('Add composter'));
+  assert.ok(button('Add note'));
   f().timelineLoad = undefined;
   f().records.push(madeElsewhere());
   laterThanFresh(t);
@@ -505,13 +479,13 @@ test('a focus whose read of the newer record failed reads it on the next focus',
   laterThanFresh(t);
   await focusWindow();
   assert.deepEqual(alerts(), [], 'the failure shows nothing');
-  assert.ok(button('Add composter'), 'the record controls stay');
+  assert.ok(button('Add note'), 'the record controls stay');
   assert.equal(canvasBeds()[0].xCm, 0);
   f().historyLoad = undefined;
   laterThanFresh(t);
   await focusWindow();
   assert.equal(canvasBeds()[0].xCm, 50, 'the next focus reads the day again');
-  assert.ok(button('Add composter'));
+  assert.ok(button('Add note'));
 });
 
 test('on a phone, a focus whose newer record cannot be read leaves the recap as it was', async (t) => {
@@ -547,7 +521,7 @@ test('today chosen while its read runs, as a focus brings a newer record, shows 
   assert.equal(inspectedDay(), readableDay(today));
   assert.equal(canvasBeds()[0].xCm, 50, 'today shows the newer record');
   await click('Calendar');
-  assert.ok(button('Add composter'), 'with its record controls');
+  assert.ok(button('Add note'), 'with its record controls');
 });
 
 test('today chosen while a focus follows newer work shows the newer record', async (t) => {
@@ -567,7 +541,7 @@ test('today chosen while a focus follows newer work shows the newer record', asy
   assert.equal(inspectedDay(), readableDay(today));
   assert.equal(canvasBeds()[0].xCm, 50, 'today shows the newer record');
   await click('Calendar');
-  assert.ok(button('Add composter'), 'with its record controls');
+  assert.ok(button('Add note'), 'with its record controls');
 });
 
 test('after a focus followed a newer record, a correction made elsewhere and a Refresh start the scene afresh', async (t) => {
