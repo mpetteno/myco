@@ -1,4 +1,9 @@
-# Myco
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/myco-logo-dark.png" />
+    <img src="docs/images/myco-logo.png" alt="Myco" width="220" />
+  </picture>
+</p>
 
 Myco is a browser app for planning a vegetable garden and keeping a dated record
 of what was actually done in it. You draw the garden and its beds to scale, plan
@@ -122,11 +127,12 @@ and what they share, and [Code style](docs/code-style.md) the rules behind lint.
 | `src/features` | Screens, hooks and backend access, one folder for each area of the app |
 | `src/domain` | What Myco saves and the rules about it, in plain TypeScript |
 | `src/shared` | The interface kit, navigation, messages in both languages, units, the backend client |
+| `public` | The logo and the icons made from it, copied into the build as they are |
 | `db` | The database's migrations (tables, access rules and the functions the app calls) and the sample catalogue |
 | `supabase` | The local stack's settings and the two Edge Functions (calendar feed, photo cleanup) |
 | `scripts` | The migration runner, the account command and the project's own lint rules |
 | `tests` | Unit, interface, repository, database, architecture and browser tests |
-| `docs` | The guides below |
+| `docs` | The guides below, and the README's logo |
 
 The frontend is a Vite, React and TypeScript app with Konva canvases, Tailwind
 CSS and TanStack Query. Supabase supplies Auth, PostgreSQL, Storage and the

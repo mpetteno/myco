@@ -22,7 +22,7 @@ export const gardenTransferMessages = {
   'gardenTransfer.unreadable': 'This file could not be read. Choose it again.',
   'gardenTransfer.notGarden': 'This file is not a Myco garden.',
   'gardenTransfer.damaged': 'This file is damaged or was changed. Export the garden again.',
-  'gardenTransfer.newer': 'This file comes from a newer version of Myco. Reload the page and try again.',
+  'gardenTransfer.newer': 'This file comes from a newer version of Myco. Close Myco, open it again and try once more.',
   'gardenTransfer.notCovered': 'This garden’s region has no planting calendar here, so it cannot be imported.',
   'gardenTransfer.tooLarge': 'This file is too large to import.',
   'gardenTransfer.photosExpired': 'The photos took too long to send. Try again.',
@@ -51,7 +51,7 @@ export const italianGardenTransferMessages: Record<keyof typeof gardenTransferMe
   'gardenTransfer.unreadable': 'Non è stato possibile leggere questo file. Sceglilo di nuovo.',
   'gardenTransfer.notGarden': 'Questo file non è un orto di Myco.',
   'gardenTransfer.damaged': 'Questo file è danneggiato o è stato modificato. Esporta di nuovo l’orto.',
-  'gardenTransfer.newer': 'Questo file proviene da una versione più recente di Myco. Ricarica la pagina e riprova.',
+  'gardenTransfer.newer': 'Questo file proviene da una versione più recente di Myco. Chiudi Myco, riaprilo e riprova.',
   'gardenTransfer.notCovered':
     'La regione di questo orto non ha un calendario di semina qui, quindi l’orto non può essere importato.',
   'gardenTransfer.tooLarge': 'Questo file è troppo grande per essere importato.',

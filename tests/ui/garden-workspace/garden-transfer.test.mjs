@@ -231,7 +231,7 @@ test('each file that cannot be imported says why, and asks nothing', async () =>
     [file(changed((data) => delete data.notes)), 'This file is damaged or was changed. Export the garden again.'],
     [
       file(changed((data) => (data.formatVersion = 2))),
-      'This file comes from a newer version of Myco. Reload the page and try again.',
+      'This file comes from a newer version of Myco. Close Myco, open it again and try once more.',
     ],
     [file(sample, { size: 300_000_000 }), 'This file is too large to import.'],
     [file(sample, { text: unreadable }), 'This file could not be read. Choose it again.'],

@@ -37,8 +37,9 @@ export const englishGuide = {
         'Choose View garden map or Seedbed to inspect the recorded state. Open a bed from the list to see its areas, or choose View bed map to use the drawing.',
         'Open Activities for overdue, today and upcoming work, or switch to Completed. Open a planned activity to read instructions, preview the layout or record it when the work is done.',
         'Use Notes for the garden notebook. Drafts and Garden settings are on Recap. The full calendar is in Menu → Calendar.',
+        'To open Myco like an app, add it to the home screen from the browser’s Share button or menu. It then opens full screen from its own icon. On an iPhone you sign in once more the first time.',
       ],
-      keywords: 'mobile phone recap map tabs overview drafts settings agenda',
+      keywords: 'mobile phone recap map tabs overview drafts settings agenda home screen install app icon',
     },
     sharing: {
       title: 'Share a garden and recover saves',

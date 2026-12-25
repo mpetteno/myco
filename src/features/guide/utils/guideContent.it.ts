@@ -38,8 +38,10 @@ export const italianGuide = {
         'Scegli Vedi mappa dell’orto o Semenzaio per consultare lo stato registrato. Apri una proda dall’elenco per vedere le sue aree oppure scegli Vedi mappa della proda per aprire il disegno.',
         'Apri Attività per vedere i lavori in ritardo, quelli di oggi e quelli in arrivo. Passa a Completate per rivedere quelli svolti. Apri un’attività pianificata per leggere le istruzioni, vedere l’anteprima o registrarne l’esecuzione.',
         'Usa Note per aprire il taccuino. Le Bozze e le Impostazioni dell’orto sono nella Panoramica. Il calendario completo è in Menu → Calendario.',
+        'Per aprire Myco come un’app, aggiungilo alla schermata Home dal pulsante Condividi o dal menu del browser. Si apre poi a tutto schermo dalla sua icona. Su iPhone, la prima volta accedi di nuovo.',
       ],
-      keywords: 'telefono cellulare panoramica riepilogo mappa schede bozze impostazioni agenda mobile',
+      keywords:
+        'telefono cellulare panoramica riepilogo mappa schede bozze impostazioni agenda mobile schermata home installa app icona',
     },
     sharing: {
       title: 'Condividere un orto e recuperare le modifiche',
