@@ -332,3 +332,17 @@ test('a correction whose open bed has unfinished area fields asks before the Cal
   assert.equal(visible('[data-workspace-screen="calendar"]').length, 0);
   assert.equal(document.getElementById('planting-plant-spacing').value, '');
 });
+
+test('a correction of a harvested area keeps it empty when its rows are corrected', async () => {
+  const harvested = rows({ lengthCm: 100, occupiedPlantPositions: [] });
+  const emptied = { ...garden, beds: [{ ...garden.beds[0], areaPlan: areaPlan(harvested) }] };
+  await open({ records: [record('existing', '2026-01-01', emptied)] });
+  await inspectAction('Correct record');
+  await click('Select fixture bed');
+  await click('Edit bed');
+  await act(async () => canvasProps().selection.onSelect('area-a'));
+  await change(document.getElementById('planting-plant-spacing'), '25');
+  const [corrected] = canvasProps().plan.areas;
+  assert.equal(corrected.pattern.plantSpacingCm, 25);
+  assert.deepEqual(corrected.occupiedPlantPositions, []);
+});

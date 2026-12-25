@@ -11,6 +11,7 @@ import type { SizeCm } from '@/domain/layout/garden';
 import { previewPlan } from '@/domain/layout/planPreview';
 import type { PlanPreview } from '@/domain/layout/planPreview';
 import type { RowComponent } from '@/domain/layout/rowPattern';
+import { withStandingPlants } from '@/domain/layout/standingPlants';
 import { sameData } from '@/shared/types/sameData';
 
 export type PatternReplacementIssue =
@@ -47,17 +48,14 @@ export function replacePatternCrop(
   const next: AreaPlan = {
     ...plan,
     areas: plan.areas.map((candidate) =>
-      candidate.id === areaId
-        ? {
-            ...area,
-            pattern: updatedPattern,
-          }
-        : candidate,
+      candidate.id === areaId ? withStandingPlants(area, { ...area, pattern: updatedPattern }, bed) : candidate,
     ),
   };
   const preview = previewPlan(next, bed);
   if (preview.error) return { issue: 'suggestions.patternInvalid' };
-  if (!sameLayout(before, preview)) return { issue: 'suggestions.patternChangesLayout' };
+  // Every position is compared, planted or not: a new crop fills those a harvest left empty.
+  if (!sameLayout(previewPlan(plan, bed, { planned: true }), previewPlan(next, bed, { planned: true })))
+    return { issue: 'suggestions.patternChangesLayout' };
   return { plan: next, preview };
 }
 

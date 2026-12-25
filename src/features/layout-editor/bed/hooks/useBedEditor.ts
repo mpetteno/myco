@@ -137,6 +137,8 @@ export type BedEditorOptions = {
   onBack: () => void;
   gardenBeds?: readonly Bed[];
   initialAreaId?: string;
+  /** Whether the bed is one of a record being corrected, not of a draft. */
+  correctingRecord?: boolean;
   /** Told before each new plan is saved: what the page said about the change before it no longer holds. */
   onEdit?: () => void;
 };
@@ -148,6 +150,7 @@ export function useBedEditor({
   onBack,
   gardenBeds,
   initialAreaId,
+  correctingRecord = false,
   onEdit,
 }: BedEditorOptions): BedPlanEditor {
   const { t } = useI18n();
@@ -201,7 +204,15 @@ export function useBedEditor({
   const validationError = problem && messageText(t, problem, display.entry);
   const leave = useBedLeave({ beforeLeaving, onBack, showError });
   const sources = { catalogue, mixtures, bed };
-  const changes = useAreaChanges({ plan, selected, send, sources, loading, suggestionComponentId });
+  const changes = useAreaChanges({
+    plan,
+    selected,
+    send,
+    sources,
+    loading,
+    suggestionComponentId,
+    correctingRecord,
+  });
   const layers = useMulchLayers({ selected, mulchCatalogue, updateArea: changes.updateArea });
   // Corrected or undone meanwhile: nothing is left to ask about, nor later unless Back is pressed again.
   if (useChanged([dirty]) && !dirty && leave.confirmLeave) leave.dismissPrompt();

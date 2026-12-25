@@ -608,6 +608,28 @@ test('the rest of a partly transplanted area cannot be scheduled with a differen
   );
 });
 
+test('another crop is transplanted into an area once every plant of the last one is gone, not before', async () => {
+  const oldCrop = { ...cropArea.pattern, crop: { ...cropArea.pattern.crop, id: 'old-crop', name: 'Old crop' } };
+  const plant = cropArea.pattern.crop;
+  const links = [{ bedId: bed.id, areaId: cropArea.id, cropKey: plant.id, transplantOnly: true }];
+  const source = { bedId: bed.id, areaId: cropArea.id, bedName: bed.name, areaNumber: 1, count: 6 };
+  const batch = work('transplant', plantingDate, {
+    ...areaScope,
+    seedbedLines: [{ crop: plant, planned: 6, buffer: 0, sources: [source] }],
+    transplantBatch: { cropKey: plant.id, positions: positionsOf(4), seedbedCount: 0 },
+  });
+  const replant = async (standing) => {
+    const garden = await createGarden(layout([{ ...cropArea, pattern: oldCrop, occupiedPlantPositions: standing }]));
+    const draft = await save(garden, layout([cropArea], { seedbed: { links, manual: [] } }));
+    return schedule(draft, await review(draft), [batch]);
+  };
+  await rejectsWith(replant(['0:0:0']), 'P4510');
+  const [transplant] = await replant([]);
+  const [area] = (await scene(await completeTransplant(transplant, plantingDate, 4))).beds[0].areaPlan.areas;
+  assert.equal(area.pattern.crop.id, plant.id);
+  assert.deepEqual(area.occupiedPlantPositions, positionsOf(4));
+});
+
 test('revising a transplant after another crop was recorded in its area is refused and keeps the batch', async () => {
   const { garden, transplant, batch } = await transplantAfterOtherCrop();
   await rejectsWith(

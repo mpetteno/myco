@@ -34,6 +34,8 @@ export type AreaChangeOptions = {
   readonly sources: AreaSources;
   readonly loading: boolean;
   readonly suggestionComponentId: string | null;
+  /** A record is corrected: the plants it holds stood that day, whatever crop they are said to be. */
+  readonly correctingRecord: boolean;
 };
 
 /** Every change the editor makes to the areas. */
@@ -55,8 +57,9 @@ export type AreaChanges = {
 
 /** Changes the areas through the editing core, so each change can be undone. */
 export function useAreaChanges(options: AreaChangeOptions): AreaChanges {
-  const { plan, selected, send, sources, loading, suggestionComponentId } = options;
-  const updateArea = (id: string, values: Partial<PlanArea>) => send({ type: 'areaUpdated', id, values });
+  const { plan, selected, send, sources, loading, suggestionComponentId, correctingRecord } = options;
+  const replantedIn = correctingRecord ? undefined : sources.bed;
+  const updateArea = (id: string, values: Partial<PlanArea>) => send({ type: 'areaUpdated', id, values, replantedIn });
   const showError = (error: Message | null) => send({ type: 'errorShown', error: invalidError(error) });
   // Applies a change to one area, or shows why it cannot; unless keepError, it drops an earlier problem.
   function apply(id: string, edit: AreaEdit, { keepError = false }: { keepError?: boolean } = {}) {
@@ -106,7 +109,10 @@ export function useAreaChanges(options: AreaChangeOptions): AreaChanges {
       if (selected) apply(selected.id, mixtureChoice(selected, id, sources), { keepError: true });
     },
     changePattern: (kind: RowPattern['kind'], keptComponentId?: string) => {
-      if (selected) send({ type: 'planChanged', plan: changeRowPattern(plan, selected.id, kind, keptComponentId) });
+      if (!selected) return;
+      const { areas } = changeRowPattern(plan, selected.id, kind, keptComponentId);
+      const area = areas.find((item) => item.id === selected.id);
+      if (area) send({ type: 'areaReplaced', id: area.id, area, replantedIn });
     },
     changeKind: (kind: AreaKind, purpose: AreaPurpose = selected?.purpose ?? 'crop', keptComponentId?: string) => {
       if (selected) apply(selected.id, kindChange(selected, { kind, purpose, keptComponentId }, sources));
