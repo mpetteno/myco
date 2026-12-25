@@ -122,11 +122,11 @@ below it offers **Plant rows** or **Broadcast sowing**. Green manure uses broadc
 sowing automatically and hides the method selector. Area names automatically
 use the selected cultivar name, crop name when no cultivar is selected, or seed
 mixture name. There is no Area name field. Choose planting settings and optional
-mulch layers. Crop planting has one
-**Crop or cultivar** field, which finds a crop by its name, a cultivar's or its
-family's; a crop picked alone plants no cultivar. A saved cultivar remains visible if later removed from
+mulch layers. Crop planting has a
+**Crop** field, which finds a crop by its name or its family's, and a **Cultivar
+(optional)** field with the cultivars of that crop. A saved cultivar remains visible if later removed from
 the catalogue. Green manure shows only a **Seed mixture** selector. Harvest
-areas have the **Crop or cultivar** field alone, with no sowing-material
+areas have the **Crop** and **Cultivar** fields alone, with no sowing-material
 selector. Seed mixtures are exclusive to Green manure. Switching from a mixture
 to Harvest crop clears its density so a crop-specific rate can be entered.
 If a crop is available, new areas begin with its row settings. With only seed

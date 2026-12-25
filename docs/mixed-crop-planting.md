@@ -219,7 +219,7 @@ shared Rows run, Number of rows (or Automatic) and target row distance controls
 before Pattern (Single crop, Alternating rows and Alternating plants within
 rows), the same for every pattern.
 
-Mixed controls show an ordered list with one field for the crop or cultivar, the
+Mixed controls show an ordered list with a crop field, an optional cultivar field, the
 plant distance and Reset for each component. Each crop is headed by the letter it
 has in the example above the list (Crop A, Crop B). Add, Remove and Move earlier/later
 controls work with mouse, touch and keyboard. Reordering moves the component and

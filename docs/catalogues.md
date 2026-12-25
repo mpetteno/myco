@@ -430,7 +430,7 @@ activity does not apply; it is not converted to missing guidance.
 - Previous/Next uses the displayed list's order and filters captured when opened. Related child links start a sequence of those children. End buttons are disabled; saving a rename does not reorder the active sequence.
 - Back to catalogue returns to the originating category with its search, scroll and focus restored after refresh. Dirty navigation uses Save and leave, Discard and leave, or Stay.
 - Read-only users can follow all links; editing permissions and saved revisions are unchanged.
-- Every place that plants a crop has one field, **Crop or cultivar** (`CropPickerField.tsx`). Pressing it lists the crops from A to Z with their families; typing finds a crop, a cultivar or a family by any of its words, ignoring case and accents, and lists cultivars as "San Marzano · Tomato". On a phone the list fills the screen. Looking plants nothing: leaving the field, or Escape, brings back the crop planted. A crop or cultivar that left the catalogue is shown as a saved reference.
+- Every place that plants a crop has two fields (`CropPickerField.tsx`), **Crop** and **Cultivar (optional)**. Pressing Crop lists the crops from A to Z with their families; typing finds a crop by any word of its name or its family's, ignoring case and accents. On a phone the list fills the screen. Looking plants nothing: leaving the field, or Escape, brings back the crop planted. Cultivar offers the cultivars of the crop chosen, or Unspecified cultivar for the crop alone; with none to offer it is disabled and says so. Another crop starts without a cultivar; the same crop chosen again keeps its own. A crop or cultivar that left the catalogue is shown as a saved reference.
 
 ## Remove catalogue entries
 

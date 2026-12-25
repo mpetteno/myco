@@ -11,12 +11,10 @@ export type CropPickerProps = {
   catalogue: PlantCatalogue;
   /** The crop planted, in words; empty without one. */
   shown: string;
-  /** The picker key of the crop or cultivar planted; empty without one. */
+  /** The id of the crop planted; empty without one. */
   chosen: string;
-  /** The crop planted, or that of the cultivar planted: its row while nothing is searched. */
-  chosenCrop: string;
   /** What is wrong with the crop. */
   error?: string;
-  /** Takes the picker key of the crop or cultivar chosen. */
-  onPick: (key: string) => void;
+  /** Takes the id of the crop chosen. */
+  onPick: (cropId: string) => void;
 };

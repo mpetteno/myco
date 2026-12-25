@@ -12,13 +12,11 @@ import { TextField } from '@/shared/ui/TextField';
  * The crop field on a phone. Pressing it opens a page with the search and the list, which fills the
  * screen: the keyboard comes only once the search is pressed.
  */
-export function CropPage({ id, catalogue, shown, chosen, chosenCrop, error, onPick }: CropPickerProps) {
+export function CropPage({ id, catalogue, shown, chosen, error, onPick }: CropPickerProps) {
   const { t } = useI18n();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const choices = useCropChoices(catalogue, open, query);
-  // Before a search the list has no cultivars, so the planted one is marked by its crop.
-  const current = query.trim() ? chosen : chosenCrop;
   function close() {
     setOpen(false);
     setQuery('');
@@ -27,12 +25,12 @@ export function CropPage({ id, catalogue, shown, chosen, chosenCrop, error, onPi
     <>
       <TextField
         id={id}
-        label={t('planting.cropOrCultivar')}
+        label={t('catalogue.label.crop')}
         role="combobox"
         aria-haspopup="dialog"
         aria-expanded={open}
         readOnly
-        placeholder={t('catalogue.choosePlant')}
+        placeholder={t('editor.chooseCrop')}
         value={shown}
         error={error}
         onClick={() => setOpen(true)}
@@ -43,11 +41,11 @@ export function CropPage({ id, catalogue, shown, chosen, chosenCrop, error, onPi
         }}
       />
       {open && (
-        <Sheet full title={t('planting.cropOrCultivar')} onClose={close}>
+        <Sheet full title={t('catalogue.label.crop')} onClose={close}>
           <div className="space-y-4">
             <TextField
               id={`${id}-search`}
-              label={t('planting.searchCropsCultivars')}
+              label={t('planting.searchCrops')}
               type="search"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
@@ -61,13 +59,13 @@ export function CropPage({ id, catalogue, shown, chosen, chosenCrop, error, onPi
             <StatusText>{query.trim() && !choices.length && t('catalogue.noMatches')}</StatusText>
             <ul className="space-y-2">
               {choices.map((choice) => (
-                <li key={choice.key}>
+                <li key={choice.id}>
                   <ListRow
-                    title={choice.label}
+                    title={choice.name}
                     detail={choice.family}
-                    aria-current={choice.key === current || undefined}
+                    aria-current={choice.id === chosen || undefined}
                     onClick={() => {
-                      onPick(choice.key);
+                      onPick(choice.id);
                       close();
                     }}
                   />

@@ -10,6 +10,7 @@ import { Hint } from '@/shared/ui/Hint';
 
 import { CropComboBox } from './CropComboBox';
 import { CropPage } from './CropPage';
+import { CultivarField } from './CultivarField';
 
 type CropPickerFieldProps = {
   catalogue: PlantCatalogue;
@@ -22,29 +23,40 @@ type CropPickerFieldProps = {
 };
 
 /**
- * Picks a crop or one of its cultivars in one field, by the name of either or of the family: from a
- * list under the field or, on a phone, from one that fills the screen. It hands back the crop.
+ * Picks a crop and, in a second field, one of its cultivars if wanted. The crop is found by its name
+ * or its family's, from a list under the field or, on a phone, from one that fills the screen. Either
+ * field hands back the crop with its cultivar.
  */
 export function CropPickerField({ catalogue, crop, onCrop, idPrefix = 'planting', error }: CropPickerFieldProps) {
   const { t } = useI18n();
   const display = useCatalogueText();
   const phoneLayout = usePhoneLayout();
   const Picker = phoneLayout ? CropPage : CropComboBox;
+  const pick = (key: string) => {
+    const next = snapshotFromPickerKey(key, catalogue);
+    if (next) onCrop(next);
+  };
   return (
-    <div className="space-y-2">
+    <div className="space-y-3">
       <Picker
         id={`${idPrefix}-crop`}
         catalogue={catalogue}
         shown={chosenCropText(crop, catalogue, display, t)}
-        chosen={crop?.cultivarId ? pickerKey('cultivar', crop.cultivarId) : (crop?.id ?? '')}
-        chosenCrop={crop?.id ?? ''}
+        chosen={crop?.id ?? ''}
         error={error}
-        onPick={(key) => {
-          const next = snapshotFromPickerKey(key, catalogue);
-          if (next) onCrop(next);
-        }}
+        // The crop already planted, chosen again, keeps its cultivar.
+        onPick={(cropId) => pick(selectionKey(cropId, cropId === crop?.id ? crop.cultivarId : undefined))}
       />
       {!catalogue.crops.length && <Hint size="sm">{t('planting.noCrops')}</Hint>}
+      <CultivarField
+        id={`${idPrefix}-cultivar`}
+        catalogue={catalogue}
+        crop={crop}
+        onPick={(cultivarId) => pick(selectionKey(crop?.id ?? '', cultivarId))}
+      />
     </div>
   );
 }
+
+const selectionKey = (cropId: string, cultivarId: string | undefined) =>
+  cultivarId ? pickerKey('cultivar', cultivarId) : pickerKey('crop', cropId);
