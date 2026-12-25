@@ -58,6 +58,8 @@ export function TestGardenPage(props: Omit<GardenEditorInput, 'host'>) {
     kind: 'draft',
     bridge,
     renderHeader: plainHeader,
+    // Nothing is recorded: a bed's name is the draft's own.
+    bedNames: { recorded: undefined },
     save: async (current, document) => {
       const data = fixture();
       if (!data.saves) data.saves = [];

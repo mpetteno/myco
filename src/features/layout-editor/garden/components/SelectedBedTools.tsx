@@ -9,11 +9,15 @@ type Props = {
   editable: boolean;
   onEdit: () => void;
   onResize: () => void;
+  /** Absent where beds are not renamed, as in a correction. */
+  onRename?: () => void;
+  /** Whether the bed may be renamed now. */
+  renamable: boolean;
   onMore?: () => void;
 };
 
-/** The tools of the selected bed beside the garden drawing: open it, resize it, and More. */
-export function SelectedBedTools({ name, resizing, editable, onEdit, onResize, onMore }: Props) {
+/** The tools of the selected bed beside the garden drawing: open it, resize it, rename it, and More. */
+export function SelectedBedTools({ name, resizing, editable, onEdit, onResize, onRename, renamable, onMore }: Props) {
   const { t } = useI18n();
   return (
     <>
@@ -25,6 +29,15 @@ export function SelectedBedTools({ name, resizing, editable, onEdit, onResize, o
         disabled={!editable}
         onClick={onResize}
       />
+      {onRename && (
+        <CanvasControl
+          icon="name"
+          label={t('editor.renameBed')}
+          aria-haspopup="dialog"
+          disabled={!renamable}
+          onClick={onRename}
+        />
+      )}
       {onMore && (
         <CanvasControl icon="more" label={t('editor.moreBedActions')} aria-haspopup="dialog" onClick={onMore} />
       )}

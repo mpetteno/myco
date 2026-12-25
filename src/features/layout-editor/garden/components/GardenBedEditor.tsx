@@ -9,6 +9,7 @@ import type {
   BedPageHost,
 } from '@/features/layout-editor/bed/types/bedPage';
 import type { GardenEditorModel } from '@/features/layout-editor/garden/types/gardenEditor';
+import { bedNaming, namingUnread } from '@/features/layout-editor/garden/utils/bedNaming';
 
 type Props = { editor: GardenEditorModel; bed: Bed; feedback: ReactNode };
 
@@ -17,6 +18,7 @@ export function GardenBedEditor({ editor, bed, feedback }: Props) {
   const { host, draft, correction, persistence, layout, view, send, viewActions, garden: saved, active } = editor;
   const draftHistory = draft?.draftHistory;
   const fromRecap = draft?.phoneBedOrigin === bed.id;
+  const naming = draft && (draft.bedNames ? bedNaming(bed, draft.bedNames, layout) : namingUnread);
   const garden: BedPageGarden = {
     gardenId: saved.id,
     lastSavedGarden: editor.savedGarden,
@@ -49,6 +51,7 @@ export function GardenBedEditor({ editor, bed, feedback }: Props) {
   const frame: BedPageFrame = { feedback, renderHeader: host.renderHeader, handle: editor.bedPage };
   const actions: BedPageActions = {
     onSaveDetails: (details) => layout.saveBed(details, bed.id),
+    renaming: naming?.recorded ? naming : undefined,
     onSavePlan: (plans, size) => layout.saveBedPlan(bed.id, plans, size),
     onPosition: (position) => layout.positionBed(bed.id, position),
     beforeLeaving: persistence.beforeLeaving,

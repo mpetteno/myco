@@ -6,6 +6,7 @@ import type { GardenDocument, SavedGarden } from '@/domain/gardens/gardenDocumen
 import type { AreaPlan } from '@/domain/layout/areaPlan';
 import type { Bed } from '@/domain/layout/bed';
 import type { GardenAdviceSession } from '@/features/advice/types/gardenAdvice';
+import type { DraftBedNames } from '@/features/layout-editor/garden/types/bedNames';
 import type { EditorHeaderRenderer } from '@/features/layout-editor/garden/types/editorHeader';
 import type { GardenSettingsOptions } from '@/features/layout-editor/garden/types/gardenSettings';
 import type { DataError } from '@/shared/errors/dataError';
@@ -28,6 +29,8 @@ type EditorHostBase = {
 export type DraftEditorHost = EditorHostBase & {
   readonly kind: 'draft';
   readonly settings?: GardenSettingsOptions;
+  /** How its beds are renamed; absent until the recorded garden has been read. */
+  readonly bedNames?: DraftBedNames;
   readonly draftHistory?: {
     readonly render: (
       scope: DraftHistoryScope,

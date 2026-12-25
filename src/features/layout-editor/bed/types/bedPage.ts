@@ -11,6 +11,7 @@ import type { SizeCm } from '@/domain/layout/garden';
 import type { AdviceDraft } from '@/features/advice/types/gardenAdvice';
 import type { GardenSaveStatus } from '@/features/gardens/utils/GardenSaveQueue';
 import type { AreaClipboard } from '@/features/layout-editor/area/hooks/useAreaClipboard';
+import type { BedNaming } from '@/features/layout-editor/garden/types/bedNames';
 import type { EditorHeaderRenderer } from '@/features/layout-editor/garden/types/editorHeader';
 import type { DraftHistoryScope } from '@/features/layout-editor/garden/types/gardenEditorHost';
 import type { DataError } from '@/shared/errors/dataError';
@@ -72,6 +73,8 @@ export type BedPageFrame = {
 /** What the bed editor saves, and the ways out of it. */
 export type BedPageActions = {
   onSaveDetails: (details: BedDetails) => Message | null;
+  /** Given for a recorded bed of a draft, whose new name goes everywhere and not with its size. */
+  renaming?: BedNaming;
   /** Saves the plan; with a size, the bed takes that size in the same change (Undo across a resize). */
   onSavePlan: (plans: BedPlanSave, size?: SizeCm) => Message | null;
   onPosition?: (position: { xCm: number; yCm: number }) => Message | null;

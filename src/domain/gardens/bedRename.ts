@@ -1,5 +1,5 @@
 /*
- * A bed's new name, given in Actual state and written wherever the bed still has the old one. The
+ * A bed's new name, given in Actual state or in a draft and written wherever the bed still has the old one. The
  * database writes it in the records, the drafts and the planned work (`rename_garden_bed`); here
  * the documents a page holds open take it the same way. See docs/actual-state.md, "Rename a bed".
  */

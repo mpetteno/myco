@@ -17,6 +17,7 @@ export function WorkspaceDraftEditor({ shown, data, commands, header, draft }: P
     kind: 'draft',
     renderHeader: (context) => <WorkspacePageHeader page={header} context={context} />,
     settings: commands.settings,
+    bedNames: data.bedNames,
     bridge: commands.bridge,
     draftHistory: {
       render: (scope, onClose, onSelectArea) => (

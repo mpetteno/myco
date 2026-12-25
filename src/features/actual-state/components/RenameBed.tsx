@@ -1,11 +1,10 @@
 import { useState } from 'react';
 
 import type { Bed } from '@/domain/layout/bed';
-import type { SaveBedName } from '@/features/actual-state/types/actualStatePage';
+import { BedNameSheet } from '@/features/layout-editor/garden/components/BedNameSheet';
+import type { SaveBedName } from '@/features/layout-editor/garden/types/bedNames';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
-
-import { BedNameSheet } from './BedNameSheet';
 
 type Props = {
   bed: Pick<Bed, 'id' | 'name'>;
@@ -25,7 +24,15 @@ export function RenameBed({ bed, onSave, onReload, disabled }: Props) {
       <Button type="button" variant="secondary" disabled={disabled || !onSave} onClick={() => setOpen(true)}>
         {t('editor.renameBed')}
       </Button>
-      {open && onSave && <BedNameSheet bed={bed} onSave={onSave} onReload={onReload} onClose={() => setOpen(false)} />}
+      {open && onSave && (
+        <BedNameSheet
+          bed={bed}
+          help={t('editor.renameBedHelp')}
+          onSave={onSave}
+          onReload={onReload}
+          onClose={() => setOpen(false)}
+        />
+      )}
     </>
   );
 }

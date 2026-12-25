@@ -2,7 +2,7 @@ import { useState } from 'react';
 
 import { MAX_NAME_LENGTH } from '@/domain/fieldLimits';
 import type { Bed } from '@/domain/layout/bed';
-import type { SaveBedName } from '@/features/actual-state/types/actualStatePage';
+import type { SaveBedName } from '@/features/layout-editor/garden/types/bedNames';
 import { errorText } from '@/shared/errors/dataError';
 import { useSave } from '@/shared/hooks/useSave';
 import { useI18n } from '@/shared/i18n/I18nProvider';
@@ -16,14 +16,16 @@ import { TextField } from '@/shared/ui/TextField';
 
 type Props = {
   bed: Pick<Bed, 'id' | 'name'>;
+  /** Where the new name goes. */
+  help: string;
   onSave: SaveBedName;
   /** Reads the garden again, once someone else has changed it. */
   onReload: () => void;
   onClose: () => void;
 };
 
-/** The dialog with a recorded bed's name, which closes once the new one is saved. */
-export function BedNameSheet({ bed, onSave, onReload, onClose }: Props) {
+/** The dialog with a bed's name, which closes once the new one is saved. */
+export function BedNameSheet({ bed, help, onSave, onReload, onClose }: Props) {
   const { t } = useI18n();
   const [name, setName] = useState(bed.name);
   // The last save was refused before it was sent: the name is empty.
@@ -65,7 +67,7 @@ export function BedNameSheet({ bed, onSave, onReload, onClose }: Props) {
           error={refused ? t('editor.bedNameInvalid') : undefined}
           onChange={(event) => setName(event.target.value)}
         />
-        <Hint size="sm">{t('editor.renameBedHelp')}</Hint>
+        <Hint size="sm">{help}</Hint>
         {failure && <ErrorText role="alert">{errorText(failure, t)}</ErrorText>}
         {conflict ? (
           <Button

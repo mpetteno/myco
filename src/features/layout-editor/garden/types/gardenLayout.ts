@@ -23,6 +23,7 @@ export type GardenLayout = GardenDocument & {
   positionBed: (bedId: string, position: PointCm) => Message | null;
   resizeBed: (bedId: string, bounds: RectCm) => void;
   pasteBed: (copied: BedCopy) => Bed | null;
+  renameBed: (bedId: string, name: string) => void;
   deleteBed: (bedId: string) => void;
   renameGarden: (name: string) => Message | null;
   /** Saves a bed's plan; with a size, the bed takes it in the same change. */

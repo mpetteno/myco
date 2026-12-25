@@ -81,7 +81,7 @@ export const italianGuide = {
         'Dalla tastiera, sul disegno, Maiusc e le frecce muovono la vista, + e - cambiano lo zoom e, in una bozza, Alt e le frecce spostano di 5 cm la proda selezionata.',
         'Riepilogo mostra il numero di prode, la loro superficie e il totale delle piante. Il riepilogo della proda mostra anche misure delle aree, file, quantità di seme, pacciamatura e consociazioni. I totali seguono la disposizione visualizzata.',
         'In Stato attuale, scegli Esamina proda e seleziona un’area per consultarne coltivazione e pacciamatura. Sul computer, puoi aprire una proda o inquadrare un’area con un doppio clic.',
-        'Per rinominare una proda già presente nell’orto, selezionala in Stato attuale e scegli Rinomina proda nel suo riepilogo, oppure aprila dalla Panoramica sul telefono. Il nuovo nome sostituisce il vecchio nei giorni precedenti, nelle bozze e nei lavori pianificati, e non viene registrata alcuna attività.',
+        'Per rinominare una proda, selezionala in una bozza e scegli Rinomina proda accanto alla mappa. In Stato attuale, Rinomina proda è nel riepilogo della proda, o nella sua schermata se la apri dalla Panoramica sul telefono. Una proda non ancora registrata cambia nome solo in quella bozza. Per una proda registrata, il nuovo nome sostituisce il vecchio nei giorni precedenti, nelle bozze e nei lavori pianificati, e non viene registrata alcuna attività.',
       ],
       keywords:
         'disegno mappa griglia sposta ridimensiona ruota zoom allineamento superficie distanza riepilogo canvas',

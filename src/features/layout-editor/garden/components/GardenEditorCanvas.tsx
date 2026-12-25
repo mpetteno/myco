@@ -35,6 +35,8 @@ export function GardenEditorCanvas({ editor, feedback }: Props) {
               editable={!editor.locked}
               onEdit={() => viewActions.editBed(shownSelection.id)}
               onResize={viewActions.toggleResize}
+              onRename={editor.draft ? () => viewActions.togglePanel('rename-bed') : undefined}
+              renamable={!editor.locked && !!editor.draft?.bedNames}
               onMore={flags.bedActionsInSidebar ? () => viewActions.togglePanel('more') : undefined}
             />
           ) : (

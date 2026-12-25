@@ -5,6 +5,7 @@ import { CropColorIndexContext } from '@/features/layout-editor/planting/hooks/C
 import { EditorScreen } from '@/shared/ui/EditorScreen';
 
 import { GardenBedEditor } from './GardenBedEditor';
+import { GardenBedNameSheet } from './GardenBedNameSheet';
 import { GardenEditorCanvas } from './GardenEditorCanvas';
 import { GardenEditorHeader } from './GardenEditorHeader';
 import { GardenEditorSidebars } from './GardenEditorSidebars';
@@ -67,6 +68,7 @@ export function GardenEditor(input: GardenEditorInput) {
             actions={editor.moreActions}
           />
         }
+        <GardenBedNameSheet editor={editor} />
       </EditorScreen>
     </CropColorIndexContext>
   );

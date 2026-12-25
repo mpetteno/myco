@@ -25,6 +25,7 @@ import type { BedAdvicePlanning, BedPageInput } from '@/features/layout-editor/b
 import { saveBedDetails } from '@/features/layout-editor/bed/utils/bedDetails';
 import type { BedEditorTool } from '@/features/layout-editor/bed/utils/bedPanel';
 import { bedPlanReasons } from '@/features/layout-editor/bed/utils/bedPlanReasons';
+import type { BedNaming } from '@/features/layout-editor/garden/types/bedNames';
 import { useChanged } from '@/shared/hooks/useChanged';
 import { usePhoneLayout } from '@/shared/hooks/usePhoneLayout';
 import { useWideLayout } from '@/shared/hooks/useWideLayout';
@@ -77,6 +78,8 @@ export type BedInspectorPanel = {
 export type BedSettingsTool = {
   /** Saves the bed's name and size; returns why they were refused, or null. */
   readonly saveDetails: (details: BedDetails) => Message | null;
+  /** How a recorded bed is renamed; without it, the name is saved with the size. */
+  readonly renaming: BedNaming | undefined;
   readonly position: ((position: { xCm: number; yCm: number }) => Message | null) | undefined;
   readonly remove: () => void;
   readonly copy: () => void;
@@ -257,6 +260,7 @@ export function useBedPage({ bed, garden, host, frame, actions }: BedPageInput):
           recordResize: act.recordResize,
           onSaveDetails: actions.onSaveDetails,
         }),
+      renaming: actions.renaming,
       position: actions.onPosition,
       remove: actions.onDelete,
       copy: actions.onCopy,

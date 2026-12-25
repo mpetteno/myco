@@ -115,6 +115,7 @@ function gardenLayout(session: GardenDocumentSession, snapshot: GardenDocumentSn
       if ('error' in outcome) return null;
       return session.getSnapshot().document.beds.find((bed) => bed.id === outcome.id) ?? null;
     },
+    renameBed: (bedId, name) => void edit({ kind: 'bed-renamed', bedId, name }),
     deleteBed: (bedId) => void edit({ kind: 'bed-deleted', bedId }),
     renameGarden: (name) => refusal({ kind: 'renamed', name }),
     saveBedPlan: (bedId, plans, size) => refusal({ kind: 'bed-planned', bedId, plans, size }),

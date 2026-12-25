@@ -15,6 +15,7 @@ import type { SeedbedEvent } from '@/domain/seedbed/recordedSeedbed';
 import type { LayoutsRead, LoadedRecords } from '@/features/drafts/types/historyPanel';
 import type { WorkspaceModel } from '@/features/garden-workspace/types/workspaceModel';
 import type { ScreenShown } from '@/features/garden-workspace/types/workspaceScreens';
+import type { DraftBedNames } from '@/features/layout-editor/garden/types/bedNames';
 import type { EditorBridge } from '@/features/layout-editor/garden/types/editorBridge';
 import type { GardenEditorHost } from '@/features/layout-editor/garden/types/gardenEditorHost';
 import type { GardenScreenCallbacks } from '@/features/layout-editor/garden/types/gardenScreenCallbacks';
@@ -72,6 +73,8 @@ export type DraftEditorData = {
   readonly recordsRevision: string;
   /** Counts the drafts opened: the editor starts again on each. */
   readonly editorRevision: number;
+  /** How the beds are renamed, once the recorded garden has been read. */
+  readonly bedNames: DraftBedNames | undefined;
   readonly bedToOpen: { id: string } | undefined;
   /** The phone bed the editor was opened from, to go back to its recap. */
   readonly phoneBedOrigin: string | undefined;

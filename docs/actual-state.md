@@ -179,9 +179,16 @@ The recorded ledger is the `garden_seedbed_events` table, described in
 ## Rename a bed
 
 Select a bed on today's **Actual state** and choose **Rename bed** in its
-summary. On a phone, open the bed from Recap. A bed's name is a label, so a new
+summary. On a phone, open the bed from Recap. In a draft, select the bed on the
+garden map and choose **Rename bed** beside it. A bed's name is a label, so a new
 one is no work: it makes no activity and no record, and there is nothing to
 confirm or date. Earlier days, frozen plans and corrections offer no renaming.
+
+A bed that only the draft has takes the name in that draft, as any other change
+that Undo takes back. A recorded bed takes it everywhere, from either place; if
+the draft called it something else, the draft takes the new name too. The **Name**
+field in the bed's **Settings** does the same: a new size saved with it stays a
+change of the draft, and is kept if the name cannot be saved.
 
 The new name is written wherever the bed still has the old one: on every
 recorded day, in the drafts (open or closed), in planned and completed work, and
