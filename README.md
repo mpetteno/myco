@@ -1,9 +1,9 @@
-<h1 align="center">
+<p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/images/myco-logo-dark.png" />
     <img src="docs/images/myco-logo.png" alt="Myco" width="220" />
   </picture>
-</h1>
+</p>
 
 Myco is a browser app for planning a vegetable garden and keeping a dated record
 of what was actually done in it. You draw the garden and its beds to scale, plan
