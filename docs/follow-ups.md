@@ -38,6 +38,11 @@ held on a button beside a drawing, and VoiceOver on a drawing (one element to
 it, so a swipe does not reach the beds), on the questions, on "Note saved" and
 on the inside of the planner's summaries.
 
+**A logo, for later.** Myco has no logo and no icon in the browser's tab, and
+never had one. Its name is written in three places: at the top left of a
+garden's pages on a window of 1,024 px or more, under the title of the cards
+shown before a garden is open, and in the tab's title.
+
 ## Before sign-up is opened
 
 Not needed while Myco is invite-only. Today anyone with an account can put a
