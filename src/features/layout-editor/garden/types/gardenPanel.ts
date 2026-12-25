@@ -8,4 +8,5 @@ export type GardenPanel =
   | 'add-bed'
   | 'add-composter'
   | 'composter'
+  | 'rename-bed'
   | 'more';

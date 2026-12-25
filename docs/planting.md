@@ -22,6 +22,8 @@ opposite edge or corner fixed. Resizing scales the areas with the bed and
 commits bed and area changes together. Garden size changes must still contain
 all beds. The camera fits and may rotate the view to the available space.
 Zoom, pan, fit and focus preserve the underlying centimetre coordinates.
+**Rename bed**, beside the drawing too, gives the selected bed another name
+([Rename a bed](actual-state.md#rename-a-bed)).
 Scrolling moves the view and a pinch, or the wheel with Ctrl or Cmd, zooms; on
 the drawing, Shift and the arrow keys move the view and + and - zoom
 ([areas.md](areas.md#editor)).

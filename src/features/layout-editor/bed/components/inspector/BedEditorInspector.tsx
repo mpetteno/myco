@@ -118,7 +118,7 @@ export function BedEditorInspector({
         )}
         {tool === 'bed' && (
           <>
-            <BedForm bed={bed} onSave={settings.saveDetails} />
+            <BedForm bed={bed} onSave={settings.saveDetails} renaming={settings.renaming} />
             {settings.position && (
               <GeometryForm
                 id="bed-position"

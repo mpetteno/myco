@@ -6,7 +6,6 @@
 
 import type { ComponentProps, ReactNode } from 'react';
 
-import type { BedRename } from '@/domain/gardens/bedRename';
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
 import type { Composter } from '@/domain/layout/composter';
 import type { NoteTarget } from '@/domain/notes/notes';
@@ -18,6 +17,7 @@ import type { ActualStateAccess } from '@/features/actual-state/utils/actualStat
 import type { ActualStateFocus } from '@/features/actual-state/utils/actualStateFocus';
 import type { BedTool, ActualStatePanels } from '@/features/actual-state/utils/actualStatePanels';
 import type { BedFocus, ShownState } from '@/features/actual-state/utils/shownState';
+import type { SaveBedName } from '@/features/layout-editor/garden/types/bedNames';
 import type { EditorHeaderRenderer } from '@/features/layout-editor/garden/types/editorHeader';
 import type { GardenSettingsOptions } from '@/features/layout-editor/garden/types/gardenSettings';
 import type { PhoneNoteActions } from '@/features/notes/components/PhoneNoteActions';
@@ -29,9 +29,6 @@ export type OpenItemNotes = (target: NoteTarget, mode?: 'new', origin?: HTMLElem
 
 /** Saves what happened to the plants of an area of a bed. */
 export type SavePlantOutcome = (bedId: string, outcome: PlantOutcomeInput) => Promise<void>;
-
-/** Gives a bed a new name. */
-export type SaveBedName = (rename: BedRename) => Promise<void>;
 
 /** The screen the page sits in. */
 export type ActualStateScreen = {

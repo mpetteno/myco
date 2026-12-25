@@ -2,10 +2,14 @@ import { useState } from 'react';
 import type { FormEvent } from 'react';
 
 import { MAX_NAME_LENGTH } from '@/domain/fieldLimits';
+import type { BedRename } from '@/domain/gardens/bedRename';
 import type { Bed, BedDetails } from '@/domain/layout/bed';
 import { dimensionProblem, GRID_SIZE_CM, parseDimensionCm } from '@/domain/layout/garden';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
+import type { BedNaming } from '@/features/layout-editor/garden/types/bedNames';
+import { errorText } from '@/shared/errors/dataError';
 import { useChanged } from '@/shared/hooks/useChanged';
+import { useSave } from '@/shared/hooks/useSave';
 import { messageText } from '@/shared/i18n/i18n';
 import type { Message } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
@@ -24,6 +28,8 @@ import { TextField } from '@/shared/ui/TextField';
 type BedFormProps = {
   bed?: Bed;
   onSave: (details: BedDetails) => Message | null;
+  /** How a recorded bed is renamed, apart from its size; without it, the name is saved with the size. */
+  renaming?: BedNaming;
   showHeading?: boolean;
 };
 
@@ -35,7 +41,7 @@ type Refusal = {
   readonly whole?: Message;
 };
 
-export function BedForm({ bed, onSave, showHeading = true }: BedFormProps) {
+export function BedForm({ bed, onSave, renaming, showHeading = true }: BedFormProps) {
   const { t, locale } = useI18n();
   const display = useCatalogueText();
   const helpId = useScopedId('bed-help'),
@@ -49,6 +55,8 @@ export function BedForm({ bed, onSave, showHeading = true }: BedFormProps) {
   const [refusal, setRefusal] = useState<Refusal>({});
   const [saved, setSaved] = useState<{ bed: BedDetails; rounded: RoundedSizes }>();
 
+  const rename = useSave({ name: 'bed-name', save: async (next: BedRename) => renaming?.save(next) });
+
   // A bed read again or saved elsewhere replaces what the form shows, but for a field still being typed.
   const bedChanged = useChanged([bed?.name, bed?.widthCm, bed?.lengthCm]);
   if (bedChanged && bed) {
@@ -61,9 +69,10 @@ export function BedForm({ bed, onSave, showHeading = true }: BedFormProps) {
     if (saved && (saved.bed.widthCm !== bed.widthCm || saved.bed.lengthCm !== bed.lengthCm)) setSaved(undefined);
   }
 
-  function handleSubmit(event?: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event?: FormEvent<HTMLFormElement>) {
     event?.preventDefault();
     setSaved(undefined);
+    rename.clear();
     const widthCm = parseDimensionCm(width);
     const lengthCm = parseDimensionCm(length);
     const wrongName = !name.trim() || name.trim().length > MAX_NAME_LENGTH;
@@ -72,8 +81,11 @@ export function BedForm({ bed, onSave, showHeading = true }: BedFormProps) {
       refuse();
       return false;
     }
-    const details = { name: name.trim(), widthCm, lengthCm };
-    const problem = onSave(details);
+    const renamed =
+      bed && renaming && name.trim() !== bed.name ? { bedId: bed.id, was: bed.name, name: name.trim() } : undefined;
+    const details = { name: renamed?.was ?? name.trim(), widthCm, lengthCm };
+    const sameSize = widthCm === bed?.widthCm && lengthCm === bed.lengthCm;
+    const problem = renamed && sameSize ? null : onSave(details);
     setRefusal(problem ? { whole: problem } : {});
     if (problem) return false;
     setShown(details);
@@ -81,7 +93,7 @@ export function BedForm({ bed, onSave, showHeading = true }: BedFormProps) {
     setName(bed ? name.trim() : '');
     setWidth(bed ? String(widthCm) : '');
     setLength(bed ? String(lengthCm) : '');
-    return true;
+    return !renamed || (await rename.run(renamed)).status === 'saved';
   }
   const dirty =
     name !== (bed?.name ?? '') ||
@@ -89,7 +101,8 @@ export function BedForm({ bed, onSave, showHeading = true }: BedFormProps) {
     length !== (bed ? String(bed.lengthCm) : '');
   const leave = useFormLeave({
     dirty,
-    submit: async (event) => handleSubmit(event),
+    pending: rename.pending,
+    submit: handleSubmit,
     discard: () => {
       setName(bed?.name ?? '');
       setWidth(bed ? String(bed.widthCm) : '');
@@ -100,7 +113,7 @@ export function BedForm({ bed, onSave, showHeading = true }: BedFormProps) {
   const { form, refuse } = useInvalidFocus(leave);
 
   return (
-    <form ref={form} noValidate onSubmit={handleSubmit} className="space-y-4">
+    <form ref={form} noValidate onSubmit={(event) => void handleSubmit(event)} className="space-y-4">
       <div className="space-y-1">
         {showHeading && <h3 className="font-semibold">{bed ? t('editor.editBed') : t('editor.addABed')}</h3>}
         <Hint size="sm" className="leading-relaxed" id={helpId}>
@@ -117,6 +130,7 @@ export function BedForm({ bed, onSave, showHeading = true }: BedFormProps) {
         error={refusal.name ? t('editor.bedNameInvalid') : undefined}
         onChange={(event) => {
           setName(event.target.value);
+          rename.clear();
           setRefusal({ ...refusal, name: false });
         }}
         aria-describedby={errorId}
@@ -152,8 +166,22 @@ export function BedForm({ bed, onSave, showHeading = true }: BedFormProps) {
       <div data-phone-form-actions className="space-y-2">
         <ErrorText id={errorId} role="alert">
           {refusal.whole && messageText(t, refusal.whole, display.entry)}
+          {rename.failure && errorText(rename.failure, t)}
         </ErrorText>
-        <Button type="submit">{bed ? t('editor.saveBed') : t('editor.addBed')}</Button>
+        {rename.failure?.kind === 'conflict' && (
+          <Button
+            variant="secondary"
+            onClick={() => {
+              rename.clear();
+              renaming?.onReload();
+            }}
+          >
+            {t('common.reload')}
+          </Button>
+        )}
+        <Button type="submit" busy={rename.pending} busyLabel={t('common.saving')}>
+          {bed ? t('editor.saveBed') : t('editor.addBed')}
+        </Button>
         <StatusText>{bed && saved && roundedText(saved.rounded, { t, locale })}</StatusText>
       </div>
     </form>

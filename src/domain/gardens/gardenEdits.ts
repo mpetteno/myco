@@ -34,6 +34,7 @@ export type GardenChange =
   | { readonly kind: 'bed-positioned'; readonly bedId: string; readonly position: PointCm }
   | { readonly kind: 'bed-resized'; readonly bedId: string; readonly bounds: RectCm }
   | { readonly kind: 'bed-pasted'; readonly copied: BedCopy }
+  | { readonly kind: 'bed-renamed'; readonly bedId: string; readonly name: string }
   | { readonly kind: 'bed-deleted'; readonly bedId: string }
   | { readonly kind: 'renamed'; readonly name: string }
   // A bed's plan; with a size, the bed takes it in the same change.
@@ -79,6 +80,11 @@ export function editGarden(
       return withBeds(document, resizedBeds(document, change.bedId, change.bounds));
     case 'bed-pasted':
       return withBedPasted(document, change.copied, context);
+    case 'bed-renamed':
+      return withBeds(
+        document,
+        document.beds.map((bed) => (bed.id === change.bedId ? { ...bed, name: change.name } : bed)),
+      );
     case 'bed-deleted':
       return withBeds(
         document,

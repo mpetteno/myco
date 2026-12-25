@@ -11,6 +11,7 @@ import type {
   DraftsScreen,
 } from '@/features/garden-workspace/types/draftScreens';
 import type { ScreenShown } from '@/features/garden-workspace/types/workspaceScreens';
+import type { DraftBedNames } from '@/features/layout-editor/garden/types/bedNames';
 
 /** Drafts: the list, and which editor shows in its place. */
 export function draftsScreen(parts: WorkspaceParts, shown: ScreenShown): DraftsScreen {
@@ -56,6 +57,7 @@ export function draftEditorScreen(parts: WorkspaceParts, shown: ScreenShown): Dr
       busy: parts.busy,
       recordsRevision: parts.recordsRevision,
       editorRevision: parts.editorRevision,
+      bedNames: bedNames(parts),
       bedToOpen: parts.bedToOpen,
       phoneBedOrigin: parts.phoneBedEdit?.id,
     },
@@ -108,6 +110,21 @@ export function draftActionsScreen(parts: WorkspaceParts): DraftActionsScreen {
       duplicate: () => parts.beginCopy(undefined, { duplicate: true }),
       begin: (kind) => parts.openDraftDialog(kind),
       setClosed: parts.changeDraftClosed,
+    },
+  };
+}
+
+// How a draft's beds are renamed: a recorded one on its latest record. Nothing until the work and that record are read.
+function bedNames(parts: WorkspaceParts): DraftBedNames | undefined {
+  const { actualRecord, currentRecap, currentRecord, workLoaded, workError } = parts;
+  if (!workLoaded || workError) return undefined;
+  if (!currentRecord) return { recorded: undefined };
+  if (!actualRecord || !currentRecap) return undefined;
+  return {
+    recorded: {
+      beds: actualRecord.scene.beds,
+      save: (rename) => parts.saveBedName(actualRecord, rename),
+      onReload: () => void parts.refresh('readDayAgain'),
     },
   };
 }

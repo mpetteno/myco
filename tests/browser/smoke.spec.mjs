@@ -248,6 +248,37 @@ test('a bed renamed in the actual state has its new name in its draft too', asyn
   await expect(renamed).toBeVisible();
 });
 
+test('a bed renamed on the map of its draft has its new name in the actual state too', async ({ page, account }) => {
+  await signIn(page, account);
+  await createGarden(page);
+  await newDraft(page);
+  await addBed(page);
+  const rename = async (name) => {
+    await page.getByRole('button', { name: 'Rename bed' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Rename bed' });
+    await dialog.getByLabel('Name').fill(name);
+    await dialog.getByRole('button', { name: 'Save name' }).click();
+    await expect(dialog).toBeHidden();
+  };
+  await rename('Tomato bed');
+  await openPlanner(page);
+  await scheduleToday(page);
+  await recordDone(page, { place: 'Tomato bed' });
+  await page.getByRole('button', { name: 'Back to draft', exact: true }).click();
+  await rename('Salad bed');
+  await page.getByRole('button', { name: 'Edit bed' }).click();
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  await page.getByLabel('Name', { exact: true }).fill('Bean bed');
+  await page.getByRole('button', { name: 'Save bed' }).click();
+  await expect(page.getByRole('heading', { name: 'Bean bed', level: 1 })).toBeVisible();
+  await page.getByRole('button', { name: 'Back to garden' }).click();
+  await showActualState(page);
+  await gardenDrawing(page).focus();
+  await page.keyboard.press('ArrowRight');
+  await page.getByRole('button', { name: 'Inspect bed' }).click();
+  await expect(page.getByRole('heading', { name: 'Bean bed', level: 1 })).toBeVisible();
+});
+
 test('the question mark lists the keyboard shortcuts, and closing the list gives the drawing its focus back', async ({
   page,
   account,

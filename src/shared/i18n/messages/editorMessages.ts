@@ -96,6 +96,7 @@ export const editorMessages = {
   'editor.renameBed': 'Rename bed',
   'editor.renameBedHelp':
     'The new name replaces the old one on every day, in your drafts and in planned work. Renaming is not recorded as an activity.',
+  'editor.renameDraftBedHelp': 'This bed is not recorded yet, so its name changes in this draft only.',
   'editor.deleteGarden': 'Delete garden',
   'editor.updateGarden': 'Update garden',
   'editor.moreGardenActions': 'More garden actions',
@@ -426,6 +427,7 @@ export const italianEditorMessages: Record<keyof typeof editorMessages, string> 
   'editor.renameBed': 'Rinomina proda',
   'editor.renameBedHelp':
     'Il nuovo nome sostituisce il vecchio in ogni giorno, nelle bozze e nelle attività pianificate. La modifica del nome non viene registrata come attività.',
+  'editor.renameDraftBedHelp': 'Questa proda non è ancora registrata: il nome cambia solo in questa bozza.',
   'editor.deleteGarden': 'Elimina orto',
   'editor.updateGarden': 'Aggiorna orto',
   'editor.moreGardenActions': 'Altre azioni dell’orto',

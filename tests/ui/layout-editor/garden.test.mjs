@@ -130,7 +130,7 @@ test('selecting a garden bed swaps the sidebar tools and keeps the bed’s butto
   assert.equal(button('Resize bed').disabled, false);
   assert.deepEqual(
     [...rail.querySelectorAll('button')].map((item) => item.getAttribute('aria-label')),
-    ['Edit bed', 'Resize bed', 'More bed actions'],
+    ['Edit bed', 'Resize bed', 'Rename bed', 'More bed actions'],
   );
   assert.deepEqual(
     [...footer.querySelectorAll('button')].map((item) => item.textContent),

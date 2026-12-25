@@ -6,7 +6,8 @@
 
 import { sameRecord } from '@/domain/records/records';
 import type { RecordVersion, RecordWithScene } from '@/domain/records/records';
-import type { OpenItemNotes, SaveBedName, SavePlantOutcome } from '@/features/actual-state/types/actualStatePage';
+import type { OpenItemNotes, SavePlantOutcome } from '@/features/actual-state/types/actualStatePage';
+import type { SaveBedName } from '@/features/layout-editor/garden/types/bedNames';
 
 import type { ShownState } from './shownState';
 

@@ -15,6 +15,7 @@ const icons = {
   'add-note': 'M13 21H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h10l4 4v5M8 8h6m-6 4h5m5 3v6m-3-3h6',
   'add-composter': 'M3 8h12m-10 0 1 11h6l1-11M7 8V5h4v3m6 5h5m-2.5-2.5v5',
   edit: 'm14 6 4 4M4 20l5-1L20 8l-4-4L5 15l-1 5Z',
+  name: 'M4 12V5a1 1 0 0 1 1-1h7l8 8-8 8-8-8Zm4-4h.01',
   paste: 'M9 5H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3M9 3h6v4H9z',
   more: 'M5 12h.01M12 12h.01M19 12h.01',
   settings: 'M4 6h5m4 0h7M4 12h10m4 0h2M4 18h2m4 0h10M9 4v4m9 2v4m-12 2v4',

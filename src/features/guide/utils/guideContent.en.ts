@@ -78,7 +78,7 @@ export const englishGuide = {
         'With the keyboard, on the drawing, Shift and the arrow keys move the view, + and - zoom, and in a draft Alt and the arrow keys move the selected bed by 5 cm.',
         'Summary shows total plants, number of beds and their footprint. Bed summary shows area sizes, plant and row counts, seed quantities, mulch and companion guidance. Totals follow the layout you are viewing.',
         'In Actual state, use Inspect bed and select an area to read its saved planting and mulch details. On desktop, double-click a bed to open it or an area to focus it.',
-        'To rename a bed that is already in the garden, select it in Actual state and choose Rename bed in its summary, or open it from Recap on a phone. The new name replaces the old one on earlier days, in drafts and in planned work, and no activity is recorded.',
+        'To rename a bed, select it in a draft and choose Rename bed beside the map. In Actual state, Rename bed is in the bed’s summary, or on its screen when you open it from Recap on a phone. A bed not recorded yet changes its name in that draft only. For a recorded bed, the new name replaces the old one on earlier days, in drafts and in planned work, and no activity is recorded.',
       ],
       keywords:
         'canvas plot move enlarge dimensions resize handles rotate zoom pan summary recap measurements alignment gaps',
