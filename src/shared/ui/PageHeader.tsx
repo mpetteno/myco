@@ -5,7 +5,7 @@ import { usePhoneLayout } from '@/shared/hooks/usePhoneLayout';
 type Props = {
   /** The page's title: a `PageTitle`. */
   children: ReactNode;
-  /** The page's Back: a `BackButton`. Without one the header keeps its place empty. */
+  /** The page's Back: a `BackButton`, or the logo on a page with no way back. Without either the header keeps its place empty. */
   back?: ReactNode;
   actions?: ReactNode;
   /** `draft` colours the header amber, to set an editing mode apart from the normal screen. */

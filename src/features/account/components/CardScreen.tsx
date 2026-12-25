@@ -9,6 +9,7 @@ import { useTabTitle } from '@/shared/navigation/useTabTitle';
 import { WorkspaceMenu } from '@/shared/navigation/WorkspaceMenu';
 import { ThemeToggle } from '@/shared/theme/ThemeToggle';
 import { BackButton } from '@/shared/ui/BackButton';
+import { Logo } from '@/shared/ui/Logo';
 import { PageHeader } from '@/shared/ui/PageHeader';
 import { PageTitle } from '@/shared/ui/PageTitle';
 
@@ -37,7 +38,15 @@ export function CardScreen({ title, children, actions, back }: CardScreenProps) 
       className="fixed top-(--card-top) left-0 flex h-(--card-height) w-full flex-col overflow-hidden bg-stone-50 pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)] font-sans text-stone-900 dark:bg-stone-950 dark:text-stone-100"
     >
       <PageHeader
-        back={phoneLayout && back && <BackButton {...back} />}
+        back={
+          phoneLayout ? (
+            back && <BackButton {...back} />
+          ) : (
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center">
+              <Logo drawing="mark" size={32} />
+            </div>
+          )
+        }
         actions={
           <>
             <ThemeToggle />
@@ -56,6 +65,10 @@ export function CardScreen({ title, children, actions, back }: CardScreenProps) 
           }
         >
           <section className="w-full max-w-sm space-y-6 rounded-2xl border border-stone-200 bg-white p-6 sm:p-8 dark:border-stone-800 dark:bg-stone-900">
+            <p className="flex items-center justify-center gap-3 text-3xl font-semibold text-green-800 dark:text-green-400">
+              <Logo drawing="full" size={56} />
+              Myco
+            </p>
             {children}
           </section>
         </div>

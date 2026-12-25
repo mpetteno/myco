@@ -38,10 +38,9 @@ held on a button beside a drawing, and VoiceOver on a drawing (one element to
 it, so a swipe does not reach the beds), on the questions, on "Note saved" and
 on the inside of the planner's summaries.
 
-**A logo, for later.** Myco has no logo and no icon in the browser's tab, and
-never had one. Its name is written in three places: at the top left of a
-garden's pages on a window of 1,024 px or more, under the title of the cards
-shown before a garden is open, and in the tab's title.
+The same holds for Myco opened from the home screen, where the browser's bars
+are gone: signing in, going back, **Export garden** (a download with no browser
+around it) and **Take photo**.
 
 ## Before sign-up is opened
 
@@ -86,6 +85,8 @@ the new dev project before production is made.
   real garden's, photos included, and how long it needs. Import it on dev before
   production, and delete that copy afterwards.
 - The release smoke checks by hand, on a computer and on a phone.
+- Installing Myco on an Android phone, which offers it only from an `https`
+  address: the icon, cropped to the phone's shape, and the app opened from it.
 - The first monthly pull request of Dependabot.
 
 ## Fresh start checklist

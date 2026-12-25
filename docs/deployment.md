@@ -676,6 +676,9 @@ its layout work, and reads the recorded garden on a computer and on a phone (see
 - In production, check that **Catalogue → Data** offers export only.
 - Check the desktop and phone layouts in a real browser. Verify keyboard
   navigation and photo capture on a physical device.
+- On a phone, add Myco to the home screen. Its icon is the logo, and it opens
+  without the browser's bars: sign in, go back between screens, export a garden
+  and take a note photo there.
 
 [Supabase public API keys](https://supabase.com/docs/guides/getting-started/api-keys) ·
 [Supabase Row Level Security](https://supabase.com/docs/guides/database/postgres/row-level-security)

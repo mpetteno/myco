@@ -93,3 +93,44 @@ contrast and preserving in-progress bed edits. Main and small grey text and the
 primary/destructive button colour pairs, hovered too, pass 4.5:1 contrast; the outline of a field, plain and
 invalid, passes 3:1 against the page and the panel in both modes. Browser pixel and native device review
 remain manual.
+
+## Logo
+
+A lion's mane mushroom with a sprig growing over it, in two drawings, both in
+`public/`, which Vite copies into the build as it is:
+
+- `logo.svg`, the whole logo, for about 48 px and more: the cards shown before
+  a garden is open and the icons of a home screen.
+- `favicon.svg`, the same shape with a plain fringe and one sprig of three
+  leaves, for the sizes of an icon, where the fur and the thin stems of the
+  whole logo blur: the browser's tab, beside the name at the top left of a
+  garden's pages on a window of 1,024 px or more, and at the top left of the
+  cards' pages on a computer.
+
+The app draws either with `<Logo>` (`src/shared/ui/Logo.tsx`). Both keep their
+colours in the light and the dark theme, and write them as plain attributes:
+the [security headers](deployment.md#security-headers) refuse a style inside a
+file. The word "Myco" is not part of either; the app writes it as text beside
+the drawing, in the green of the name.
+
+The other files are pictures of these two, made once. Make them again when a
+drawing changes:
+
+| File | From | Size | Background | For |
+| --- | --- | --- | --- | --- |
+| `favicon.ico` | `favicon.svg` | 16, 32 and 48 px | none | Browsers that take no SVG icon |
+| `apple-touch-icon.png` | `logo.svg` at 80% of the side | 180 px | `#fffcf6`, no transparency: iOS paints it black | The home screen of an iPhone or iPad |
+| `icon-192.png`, `icon-512.png` | `logo.svg` at 80% | 192 and 512 px | `#fffcf6` | Android and an installed app on a computer |
+| `icon-maskable-512.png` | `logo.svg` at 62%, inside the circle Android may crop to | 512 px | `#fffcf6` | Android's shaped icons |
+
+The README shows the logo with the name under it, as it was first drawn:
+`docs/images/myco-logo.png`, and `myco-logo-dark.png` for GitHub's dark theme,
+the same picture with the name in a lighter green, since the dark green of the
+first is lost there. Both are 520 px wide, twice the width they are shown at.
+
+`index.html` names the icons and `manifest.webmanifest`, which says that Myco
+added to a home screen opens on its own, without the browser's bars. There is
+no service worker: Myco needs a connection, and each opening gets the current
+version. `tests/unit/shared/app-icons.test.mjs` checks that every file named
+exists, has the size it is given as, and that the two drawings hold no style
+or script.
