@@ -61,7 +61,7 @@ export async function loadTranslations(): Promise<CatalogueTranslations> {
     ),
   ]);
   return {
-    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the select names the columns of the table, and the domain type names the same (question 6zm-3)
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the select names the columns of the table, and the domain type names the same
     entries: entries as TranslationEntry[],
     translations: translationsOf(translations),
   };
@@ -90,6 +90,6 @@ export async function saveEntryTranslations(
 
 // The rows as the domain type, which names the columns of the table and of the function's answer.
 function translationsOf(rows: unknown): CatalogueTranslation[] {
-  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the select and the function name the columns, and the domain type names the same (question 6zm-3)
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the select and the function name the columns, and the domain type names the same
   return rows as CatalogueTranslation[];
 }

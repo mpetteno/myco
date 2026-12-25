@@ -4,7 +4,7 @@ The garden layout editor’s **Advice** sidebar shows **Upcoming work** and
 **Crop ideas**. Upcoming work reviews the saved draft against recorded history
 and lists unscheduled direct sowing, seedbed sowing, and transplanting.
 Open **Plan activity** to schedule a single item. The header **Plan draft** button
-still opens the full draft review. Crop ideas previews choices for a selected
+opens the full draft review. Crop ideas previews choices for a selected
 bed and area. **Open bed Advice** carries the area and advice date into the
 bed editor, where you can apply a choice.
 
@@ -89,10 +89,10 @@ back from the transplant date using the
 maximum and minimum growing times. When a sowing batch supplies multiple
 transplants in the draft, its calendar looks for days that fit the transplant
 dates you’ve chosen. The suggestion uses the regional sowing window and the
-same moon and weekend preferences. From a transplant that uses the draft’s seedbed,
-**Open seedbed sowing** takes you to its matching batch. **Add seedbed sowing**
-brings the batch into a focused planner view. The shortcut fills a blank date
-when a suggestion is available. You can also choose the date manually.
+same moon and weekend preferences. On a transplant date that uses home-grown seedlings,
+**Open sowing** shows the linked batch, **Use existing sowing** links another,
+and **Plan sowing** adds a new batch without a date to the crop’s **Seedbed
+sowing** card, where you choose its date.
 Confirm activities separately with **Schedule** or together with **Schedule activities**.
 
 Plan adds activities automatically from draft editor changes. Use **Add
@@ -109,7 +109,10 @@ seeds to remove. Undo the removal or choose **Save draft changes** to update the
 draft seedbed. Review the refreshed activities before scheduling.
 
 Removing a transplant batch returns its positions to the pool you can schedule.
-To change the crops planned for the area, edit the draft layout.
+**Remove from draft** on a transplant, once saved, takes that crop out of the
+draft area with its seedbed link, and an area left with no crop or mulch is
+removed. To change the crops planned for the area in any other way, edit the
+draft layout.
 
 Catalogue administrators can set the minimum and maximum number of days from
 sowing to transplanting. Cultivars inherit both values unless they specify their
@@ -194,8 +197,7 @@ entry.
 Applying a replacement is one normal autosave and Undo/Redo step. Suggestions
 captured for another target or an older pattern are rejected and recomputed.
 Opening advice, changing targets and browsing dates never change saved planting,
-record completed history or regenerate existing activity text. English and Italian
-messages are provided.
+record completed history or regenerate existing activity text.
 
 ## What history establishes
 
@@ -237,9 +239,7 @@ continues to mean unknown rather than safe rotation.
 ## Care and reliability
 
 Care sections show catalogue sunlight, feeding, watering, and planting-depth
-guidance. The planner can suggest a first watering date from the planting date
-and estimate a total when the crops share a documented rate. For mixed areas
-with different rates, review the crop-by-crop guidance. Bed preparation
+guidance. Bed preparation
 suggestions use the planned footprint and recorded history. See
 [preparation and maintenance](activities.md#preparation-maintenance-and-harvest).
 

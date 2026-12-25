@@ -8,8 +8,6 @@ import { ComposterFill } from '@/features/composters/components/ComposterFill';
 import { GardenCanvas, gardenCanvasId } from '@/features/layout-editor/garden/components/GardenCanvas';
 import { EditorSidebar } from '@/shared/ui/EditorSidebar';
 
-const readOnlyMode = { readOnly: true };
-
 export function PreviewGarden({ scene, day, gardenId }: { scene: GardenDocument; day: string; gardenId?: string }) {
   const [selected, setSelected] = useState<string | null>(null);
   const camera = useCameraControls();
@@ -29,9 +27,9 @@ export function PreviewGarden({ scene, day, gardenId }: { scene: GardenDocument;
             dimensions={scene.dimensions}
             beds={scene.beds}
             composters={scene.composters}
-            selection={{ selectedId: selected, onSelect: setSelected }}
+            selectedId={selected}
+            onSelect={setSelected}
             camera={camera}
-            mode={readOnlyMode}
           />
         </div>
       </div>

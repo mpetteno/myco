@@ -10,6 +10,7 @@ import {
 } from '@/features/catalogue/plants/utils/plantDetailTargets';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
+import { Disclosure } from '@/shared/ui/Disclosure';
 import { Hint } from '@/shared/ui/Hint';
 
 type Props = {
@@ -65,12 +66,12 @@ export function PlantDetailLinks({ catalogue, target, siblings, onOpen }: Props)
           </Button>
         )}
         {target.kind !== 'cultivar' && (
-          <details>
-            <summary className="min-h-11 cursor-pointer py-3 text-sm font-medium">
-              {t(target.kind === 'family' ? 'catalogue.relatedCrops' : 'catalogue.relatedCultivars', {
-                count: children.length,
-              })}
-            </summary>
+          <Disclosure
+            inline
+            title={t(target.kind === 'family' ? 'catalogue.relatedCrops' : 'catalogue.relatedCultivars', {
+              count: children.length,
+            })}
+          >
             {children.length ? (
               <ul className="space-y-2">
                 {children.map((child) => (
@@ -93,7 +94,7 @@ export function PlantDetailLinks({ catalogue, target, siblings, onOpen }: Props)
                 {t(target.kind === 'family' ? 'catalogue.noRelatedCrops' : 'catalogue.noRelatedCultivars')}
               </Hint>
             )}
-          </details>
+          </Disclosure>
         )}
       </nav>
     </div>

@@ -8,7 +8,7 @@
 import type { GardenDraft } from '@/domain/activities/drafts';
 import type { LeaveMove, LeaveStep } from '@/features/garden-workspace/types/workspaceModel';
 import type { WorkspaceState, WorkspaceSteps } from '@/features/garden-workspace/types/workspaceTypes';
-import { leaveSteps } from '@/features/garden-workspace/utils/workspaceModel';
+import { leaveSteps } from '@/features/garden-workspace/utils/leaveSteps';
 import { DataError } from '@/shared/errors/dataError';
 import { useWorkspaceNavigation } from '@/shared/navigation/workspaceNavigationContext';
 import { watchScreen } from '@/shared/ui/screenInFront';
@@ -17,12 +17,10 @@ import { watchScreen } from '@/shared/ui/screenInFront';
 type Parts = Pick<
   WorkspaceState,
   | 'action'
-  | 'clearCorrection'
   | 'clearError'
-  | 'correctionRef'
+  | 'now'
   | 'correctionUnsaved'
   | 'draftListed'
-  | 'draftOpened'
   | 'draftEditor'
   | 'reportUnopenedDraft'
   | 'restoreDone'
@@ -61,7 +59,7 @@ export function useWorkspaceSteps(workspace: Parts): WorkspaceSteps {
   }
 
   function leave(move: LeaveMove, then: () => void | Promise<void> = () => {}) {
-    void follow(leaveSteps(move, { dialog: !!workspace.action, correction: !!workspace.correctionRef.current }), then);
+    void follow(leaveSteps(move, { dialog: !!workspace.action, correction: !!workspace.now().correction }), then);
   }
 
   function browserLeave(move: LeaveMove, go: () => void): boolean {
@@ -107,11 +105,10 @@ export function useWorkspaceSteps(workspace: Parts): WorkspaceSteps {
   // Ends the correction, after asking when it has changes, then goes on.
   function giveUpCorrection(next: () => void | Promise<void>) {
     const end = () => {
-      workspace.clearCorrection();
+      workspace.send({ type: 'correctionCleared' });
       void next();
     };
-    if (workspace.correctionRef.current && workspace.correctionUnsaved())
-      workspace.send({ type: 'discardAsked', run: end });
+    if (workspace.now().correction && workspace.correctionUnsaved()) workspace.send({ type: 'discardAsked', run: end });
     else end();
   }
 
@@ -120,7 +117,7 @@ export function useWorkspaceSteps(workspace: Parts): WorkspaceSteps {
     // Any draft opened replaces the one the tab remembered.
     workspace.restoreDone();
     workspace.reportUnopenedDraft();
-    workspace.draftOpened(value, bedId);
+    workspace.send({ type: 'draftOpened', draft: value, bedId });
     workspace.draftListed(value);
   }
 

@@ -1,3 +1,4 @@
+import { writtenWork } from '@/domain/activities/activityWork';
 import type { DraftActivity } from '@/domain/activities/draftActivities';
 import { rowProposal } from '@/domain/activities/draftActivities';
 import { greenManureCutWork } from '@/domain/activities/greenManurePlan';
@@ -9,6 +10,7 @@ import { usePlannerActions, usePlannerView } from '@/features/planning/hooks/pla
 import { SeedbedLinesPreview } from '@/features/seedbed/components/SeedbedLinesPreview';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { plainInput } from '@/shared/ui/classNames';
+import { Disclosure } from '@/shared/ui/Disclosure';
 
 /** The folded details of a draft activity: title, notes and the work to do. */
 export function DraftRowDetails({ row }: { row: DraftActivity }) {
@@ -18,8 +20,7 @@ export function DraftRowDetails({ row }: { row: DraftActivity }) {
   const seedbed = isSeedbedActivityType(row.activityType) ? row.activityType : undefined;
   const activity = rowProposal(row);
   return (
-    <details className="text-sm">
-      <summary className="min-h-11 cursor-pointer content-center">{t('planning.activityDetails')}</summary>
+    <Disclosure inline className="text-sm" title={t('planning.activityDetails')}>
       <div className="space-y-3">
         <label className="block">
           {t('activity.title')}
@@ -45,7 +46,7 @@ export function DraftRowDetails({ row }: { row: DraftActivity }) {
           <SeedbedLinesPreview type={seedbed} lines={row.seedbedLines ?? []} />
         ) : (
           <ActivityWorkFields
-            work={{ workRecap: row.workRecap ?? '', workItems: row.workItems ?? [] }}
+            work={writtenWork(row)}
             busy={busy}
             recapId={`activity-recap-${row.id}`}
             onChange={(work) => changeRow(row.id, work)}
@@ -56,6 +57,6 @@ export function DraftRowDetails({ row }: { row: DraftActivity }) {
           />
         )}
       </div>
-    </details>
+    </Disclosure>
   );
 }

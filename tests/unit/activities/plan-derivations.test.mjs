@@ -217,14 +217,12 @@ test('a card sorts its positions: reserved, taken by its other days, free for th
     use({ drafts, activeDraftId: 'active', otherEdits: [edited] }),
   );
 
-  assert.deepEqual(positions.planted, []);
-  assert.deepEqual(positions.scheduled, [reservedPosition]);
-  assert.deepEqual(positions.assigned, [otherDay]);
+  assert.deepEqual(positions.taken, { planted: [], scheduled: [reservedPosition], assigned: [otherDay] });
   assert.deepEqual(positions.available, [activeDay, ...free]);
   assert.deepEqual(positions.counts, { scheduled: 1, planted: 0, remaining: all.length - 3 });
 
   const editing = transplantCardPositions(target, cropKey, reserved, use({ editedActivityId: 'activity' }));
-  assert.deepEqual(editing.scheduled, []);
+  assert.deepEqual(editing.taken.scheduled, []);
   assert.deepEqual(editing.available, all);
   assert.equal(editing.counts.scheduled, 1);
 });

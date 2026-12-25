@@ -1,6 +1,6 @@
 import type { CalendarEntry } from '@/domain/calendar/calendarEntries';
-import type { ListedRecord } from '@/domain/records/records';
 import type {
+  AdjacentRecords,
   CalendarNavigation,
   CalendarPanelState,
   HistoryStart,
@@ -12,9 +12,6 @@ import { RecordSteps } from '@/features/calendar/components/RecordSteps';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { plainInput } from '@/shared/ui/classNames';
 import { FIRST_DAY, LAST_DAY, monthOf } from '@/shared/units/days';
-
-// The records just before and after the one shown, to step through the history.
-type AdjacentRecords = { previous?: ListedRecord; next?: ListedRecord };
 
 type Props = {
   day: string;

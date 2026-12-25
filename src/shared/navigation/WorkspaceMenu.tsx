@@ -3,11 +3,13 @@ import { useContext, useRef, useState } from 'react';
 import { useSession } from '@/shared/account/SessionProvider';
 import { usePhoneLayout } from '@/shared/hooks/usePhoneLayout';
 import { useI18n } from '@/shared/i18n/I18nProvider';
+import { useShortcutsList } from '@/shared/keyboard/KeyboardShortcuts';
 import { ThemeOptions } from '@/shared/theme/ThemeOptions';
 import { Button } from '@/shared/ui/Button';
 import { Sheet } from '@/shared/ui/Sheet';
 
 import { SheetPanelScope } from './SheetMenuScope';
+import { TodaysWorkOpenerScope } from './TodaysWorkOpenerScope';
 import { useWorkspaceMenuActions } from './useWorkspaceMenuActions';
 import type { WorkspaceMenuOptions } from './useWorkspaceMenuActions';
 import { WorkspacePanelsScope } from './WorkspacePanelsScope';
@@ -29,6 +31,8 @@ export function WorkspaceMenu({
   const { t } = useI18n();
   const phoneLayout = usePhoneLayout();
   const AccountPanel = useContext(WorkspacePanelsScope)?.Account;
+  const showShortcuts = useShortcutsList();
+  const showTodaysWork = useContext(TodaysWorkOpenerScope);
   const menu = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
@@ -60,7 +64,7 @@ export function WorkspaceMenu({
         className="inline-flex min-h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center rounded-lg px-2 text-sm font-medium hover:bg-stone-100 focus-visible:outline-2 focus-visible:outline-green-600 disabled:opacity-40 in-data-phone-top-row:min-h-[44px] in-data-phone-top-row:min-w-[44px] dark:hover:bg-stone-800"
         onClick={() => setOpen(true)}
       >
-        <MenuButtonContent phoneLayout={phoneLayout} compact={compact} label={title} />
+        <MenuButtonContent compact={compact} label={title} />
       </button>
       {open && (
         <Sheet title={title} onClose={() => setOpen(false)}>
@@ -89,6 +93,11 @@ export function WorkspaceMenu({
                 {t('editor.calendar')}
               </Button>
             )}
+            {showTodaysWork && (
+              <Button variant="secondary" onClick={choose(showTodaysWork)}>
+                {t('menu.todaysWork')}
+              </Button>
+            )}
             {help && (
               <Button
                 variant="secondary"
@@ -96,6 +105,11 @@ export function WorkspaceMenu({
                 onClick={choose(openHelp)}
               >
                 {t('guide.open')}
+              </Button>
+            )}
+            {showShortcuts && (
+              <Button variant="secondary" onClick={choose(showShortcuts)}>
+                {t('shortcuts.title')}
               </Button>
             )}
             {accountOffered && AccountPanel && (
@@ -127,7 +141,8 @@ export function WorkspaceMenu({
 }
 
 // Three dots on a phone; dots or the word Menu by width when the header asks for it.
-function MenuButtonContent({ phoneLayout, compact, label }: { phoneLayout: boolean; compact: boolean; label: string }) {
+function MenuButtonContent({ compact, label }: { compact: boolean; label: string }) {
+  const phoneLayout = usePhoneLayout();
   if (phoneLayout) return <MenuDots />;
   if (!compact) return label;
   return (

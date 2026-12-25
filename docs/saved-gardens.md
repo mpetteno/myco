@@ -106,8 +106,8 @@ The file is untrusted. The tables' checks stay on, `import_garden` checks what
 they do not, and a file that fails any of them is refused as a whole, as damaged
 or changed. So is one with work dated after today. Entries the catalogue does not
 have are no reason to refuse it: layouts keep their own copy of each crop. The
-region must have a planting calendar here. A file may have 200 MB, and an import
-60 seconds.
+region must have a planting calendar here. A file may have 200 MB, and an export
+or an import 60 seconds: a garden past either says it is too large.
 
 A change to what the file holds, a new column of a garden's table included, needs
 a new format number while the older ones are still read. Two tests stop a change

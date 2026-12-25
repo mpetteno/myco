@@ -52,8 +52,7 @@ if [ "$unformatted" -ne 0 ]; then
   exit 1
 fi
 
-# Lint errors stop the commit. Warnings do not: their counts are held by
-# `npm run lint`, which CI runs.
+# Lint errors stop the commit.
 grep -E '\.(ts|tsx|mjs|js)$' "$lists/staged" > "$lists/code" || true
 if [ -s "$lists/code" ]; then
   if ! output=$(tr '\n' '\0' < "$lists/code" | xargs -0 "$oxlint" --quiet 2>&1); then

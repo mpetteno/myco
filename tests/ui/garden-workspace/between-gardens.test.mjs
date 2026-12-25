@@ -167,7 +167,7 @@ test('after Back to another garden whose read failed, a garden chosen from the l
   await until(() => opened('Garden'));
   assert.equal(path(), '/g/garden-a');
   assert.ok(opened('Garden'));
-  assert.ok(visible('[data-garden-page]')[0], "the garden's page shows");
+  assert.ok(visible('section:is([aria-label="Actual state"], [aria-label="Drafts"])')[0], "the garden's page shows");
   assert.deepEqual(alert(), []);
 });
 

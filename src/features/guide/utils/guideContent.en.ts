@@ -73,7 +73,8 @@ export const englishGuide = {
       details: [
         'Use Add bed in a draft. Drag a bed to move it, or use Resize bed to reveal its handles. Beds snap to the 5 cm grid and must stay inside the garden without overlapping.',
         'Choose Edit bed to open the bed editor. Its Settings controls let you enter the bed’s name, size and position. More bed actions contains Copy bed and Delete bed. Clear the selection to use Paste bed.',
-        'Wheel or pinch to zoom, enable Pan to move the view, and use Focus bed or Focus area to zoom to a selection. Fit garden or Fit bed restores the full drawing. The view can rotate to fit while positions still follow the original axes.',
+        'Scroll with two fingers or the mouse wheel to move the view. To zoom, pinch, or hold Ctrl or Cmd and turn the wheel. Pan view lets you drag the view, and Focus bed or Focus area zooms to a selection. Fit garden or Fit bed restores the full drawing. The view can rotate to fit while positions still follow the original axes.',
+        'With the keyboard, on the drawing, Shift and the arrow keys move the view, + and - zoom, and in a draft Alt and the arrow keys move the selected bed by 5 cm.',
         'Summary shows total plants, number of beds and their footprint. Bed summary shows area sizes, plant and row counts, seed quantities, mulch and companion guidance. Totals follow the layout you are viewing.',
         'In Actual state, use Inspect bed and select an area to read its saved planting and mulch details. On desktop, double-click a bed to open it or an area to focus it.',
       ],
@@ -169,14 +170,14 @@ export const englishGuide = {
         'tasks reminders schedule unschedule unplan completion log done watering care harvest checklist snapshot overdue',
     },
     preparation: {
-      title: 'Plan bed preparation',
+      title: 'Plan the preparation of the ground',
       summary:
-        'Open the bed preparation activity in Plan draft to review timing, ground history and any amendment suggestion.',
+        'The ground is prepared by the Layout work that creates a bed or changes its areas. Open it in Plan draft to review timing, ground history and any amendment suggestion.',
       details: [
-        'The bed preparation date covers the whole bed. Myco suggests dates 10–15 days before the earliest assigned transplant, or before the earliest chosen direct sowing if the bed has no transplants.',
-        'Review the amendment suggestion and its amount for the bed or area. Apply it to add an editable checklist item, or enter a category and amount yourself.',
+        'There is no separate preparation activity, and the date of Layout work covers the areas it changes. Myco suggests dates 10–15 days before the earliest transplant with plants assigned in those areas, or before the earliest direct sowing with a date if they have no transplants.',
+        'Review the suggested amendment and its amount for the bed or area. Use Apply suggestion to add an editable checklist item, or open Plan a product manually to choose a category and enter an amount yourself.',
       ],
-      keywords: 'soil preparation amendment compost manure fertilizer rate dose feed checklist',
+      keywords: 'soil bed preparation layout work amendment compost manure fertilizer rate dose feed checklist',
     },
     calendar: {
       title: 'Browse the calendar and harvest guidance',
@@ -185,6 +186,7 @@ export const englishGuide = {
       details: [
         'In Actual state, open Calendar and choose a date in the field or on the month. Select an entry to review that planned or completed version. A bed’s calendar includes whole-garden work as well as work for that bed.',
         'Use Open full calendar or Menu → Calendar. In Activities, filter by garden, bed, status or activity. Use All dates, view a month or select one day. The list shows the newest dates first. In harvest season flags crops to check for ripeness.',
+        'On a computer, Menu → Today’s work lists the garden’s overdue activities and those planned for today. Choose one to open it over the full calendar.',
         'In Activities, use Plan activity to start planning for the selected date. Pick a draft if you have none open, then review the proposed work or add your own activity.',
         'In Seasonal guidance, browse the monthly or annual view and filter by crop, cultivar or activity. In this garden limits the list to its crops. If local coverage is missing, choose an available reference calendar.',
         'Garden owners can enable Calendar sync in Activities and add the read-only link to Google Calendar or Apple Calendar. On phones, find Calendar sync under Tools. Use Reset link to replace the URL or Disable sync to revoke it.',
@@ -246,8 +248,8 @@ export const englishGuide = {
       details: [
         'Sign in with the email and password you were given; Myco asks for a password of your own the first time. If you forget it, ask the person who gave you access. Open Account to see the signed-in email, change your password or sign out.',
         'Choose English, Italiano or Use browser language under Interface language. This choice follows your account. The theme follows your device until you choose Light or Dark in Menu or press the theme button. Same as device makes it follow your device again.',
-        'Use Ctrl/Cmd+Z to undo and Ctrl/Cmd+Shift+Z or Ctrl+Y to redo. Garden and bed editors keep up to 20 local edits each while open. A new edit clears redo.',
-        'With the drawing focused, use the arrow keys to select, Enter to open and Escape to deselect. Use Ctrl/Cmd+C and Ctrl/Cmd+V to copy and paste a selected bed or area. Areas can be pasted into another bed in the same garden if there is space. Delete or Backspace removes the selected bed in the garden editor. Among the plants of a transplant, the arrow keys move from one to the next.',
+        'On a computer, press ? or choose Menu → Keyboard shortcuts to see every key. Use Ctrl/Cmd+Z to undo and Ctrl/Cmd+Shift+Z or Ctrl+Y to redo. Garden and bed editors keep up to 20 local edits each while open. A new edit clears redo.',
+        'With the drawing focused, use the arrow keys to select, Enter to open and Escape to deselect; Shift and the arrow keys move the view, + and - zoom, and Alt and the arrow keys move the selected bed. Use Ctrl/Cmd+C and Ctrl/Cmd+V to copy and paste a selected bed or area. Areas can be pasted into another bed in the same garden if there is space. Delete or Backspace removes the selected bed in the garden editor. Among the plants of a transplant, the arrow keys move from one to the next.',
       ],
       keywords:
         'login signup email forgot reset password logout settings translation Italian appearance dark light hotkeys keyboard undo redo copy paste',

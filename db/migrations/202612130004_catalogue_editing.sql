@@ -466,7 +466,7 @@ begin
           'organic_feed_level', 'feed_in_planting_hole', 'monthly_feed', 'reduce_water_before_harvest',
           'stop_water_before_harvest', 'watering_notes'];
         optional := array['seedbed_transplant_min_days', 'seedbed_transplant_max_days',
-          'seedbed_survival_percent', 'preparation_category_id', 'irrigation_l_m2_per_watering'];
+          'seedbed_survival_percent', 'preparation_category_id'];
       when 'plant_depths' then
         required := array['crop_id', 'cultivar_id', 'planting_method', 'depth_cm', 'notes'];
       when 'companion_rules' then

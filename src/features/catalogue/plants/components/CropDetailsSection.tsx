@@ -74,7 +74,7 @@ export function CropDetailsSection({ view, actions, photo }: Props) {
           path={typeof owner.photo_path === 'string' ? owner.photo_path : null}
           value={photo.value}
           onChange={actions.changePhoto}
-          onBlocked={photo.setBlocked}
+          onBlocked={photo.reportBlocked}
           name={display.name('plant_cultivars', { ...owner, name: String(owner.name) })}
           disabled={locked}
         />

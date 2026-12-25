@@ -1,5 +1,6 @@
 import type { CalendarEntry } from '@/domain/calendar/calendarEntries';
 import type { CalendarFilterState } from '@/features/actual-state/hooks/useCalendarFilters';
+import type { AgendaBeds, AgendaSelection } from '@/features/actual-state/types/gardenCalendar';
 import { usePhoneLayout } from '@/shared/hooks/usePhoneLayout';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { squareButton } from '@/shared/ui/classNames';
@@ -9,16 +10,6 @@ import { formatDay } from '@/shared/units/days';
 
 import { AgendaEntry } from './AgendaEntry';
 import { CalendarFilterFields } from './CalendarFilterFields';
-
-// The activity open in Actual state, if it is on this day.
-type AgendaSelection = {
-  entry?: CalendarEntry;
-  /** Whether its plant outcome is shown above, with its notes. */
-  outcomeShown: boolean;
-};
-
-// The beds with work, by id, offered unless the calendar is limited to one bed.
-type AgendaBeds = { choices: ReadonlyMap<string, string>; bedId?: string };
 
 type Props = {
   day: string;

@@ -2,6 +2,7 @@ import type { Bed } from '@/domain/layout/bed';
 import type { BedClipboard } from '@/features/layout-editor/garden/hooks/useBedClipboard';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
+import { StatusText } from '@/shared/ui/StatusText';
 
 type BedTouchActionsProps = {
   bed?: Bed;
@@ -54,12 +55,7 @@ export function BedTouchActions({
       <Button variant="danger" disabled={!bed} onClick={onDelete}>
         {t('editor.deleteBed')}
       </Button>
-      <p
-        role={clipboard.feedback.error ? 'alert' : 'status'}
-        className="text-sm break-words text-stone-600 empty:sr-only dark:text-stone-400"
-      >
-        {clipboard.feedback.text}
-      </p>
+      <StatusText alert={clipboard.feedback.error}>{clipboard.feedback.text}</StatusText>
     </div>
   );
 }

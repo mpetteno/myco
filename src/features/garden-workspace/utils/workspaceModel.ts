@@ -2,16 +2,15 @@
  * How each move changes where the garden workspace stands: a move sends one event, and the
  * reducer gives the model that follows. Also where the workspace starts, which screen shows
  * (with what lies outside the model passed in), and what the address says. Nothing here
- * reads the backend or React. The types are in types/workspaceModel.ts.
+ * reads the backend or React. The types are in types/workspaceModel.ts, and what a move that
+ * leaves something does first in leaveSteps.ts.
  */
 
+import { sameDocument } from '@/domain/gardens/gardenDocument';
 import { isSeedbedOnlyActivity } from '@/domain/seedbed/recordedSeedbed';
 import { shownScene } from '@/features/actual-state/utils/shownState';
 import type { BedFocus, ShownState } from '@/features/actual-state/utils/shownState';
 import type {
-  LeaveMove,
-  LeaveSituation,
-  LeaveStep,
   StartingView,
   WorkspaceAround,
   WorkspaceEvent,
@@ -171,51 +170,29 @@ const steps: { [Type in keyof WorkspacePayloads]: Step<Type> } = {
   draftActionsClosed: (model) => ({ ...model, draftActionsOpen: false }),
   discardAsked: (model, { run }) => ({ ...model, discard: { run } }),
   discardAnswered: (model) => ({ ...model, discard: undefined }),
-};
-
-// Each move's steps, by what is open: the first case that holds decides. A correction
-// usually decides before a dialog; the phone's Back from a draft closes a dialog and stays.
-const leaveTable: {
-  [Move in LeaveMove]: readonly (readonly [keyof LeaveSituation | 'always', readonly LeaveStep[]])[];
-} = {
-  actualStatePage: [
-    ['correction', ['forms', 'correction', 'move']],
-    ['dialog', ['forms', 'dialog', 'move']],
-    ['always', ['move']],
-  ],
-  draftsPage: [
-    ['dialog', ['forms', 'dialog', 'move']],
-    ['always', ['move']],
-  ],
-  phoneRecap: [
-    ['dialog', ['forms', 'dialog']],
-    ['correction', ['forms', 'correction', 'move']],
-    ['always', ['forms', 'saveDraft', 'move']],
-  ],
-  gardens: [
-    ['correction', ['forms', 'saveDraft', 'correction', 'move']],
-    ['always', ['forms', 'saveDraft', 'move']],
-  ],
-  calendar: [
-    ['correction', ['forms', 'correction', 'actualState', 'saveDraft', 'dialog', 'move']],
-    ['always', ['saveDraft', 'dialog', 'move']],
-  ],
-  newDraft: [
-    ['correction', ['forms', 'correction', 'move']],
-    ['always', ['move']],
-  ],
-  correctionClosed: [['always', ['forms', 'correction', 'actualState']]],
-  // The shared prompt has asked about the forms before a Back or Forward reaches this check. The
-  // correction's own dialog needs the correction, so it closes with it.
-  browserCalendar: [
-    ['correction', ['correction', 'actualState', 'dialog', 'move']],
-    ['always', ['move']],
-  ],
-  // As choosing a garden from its list, the forms asked already.
-  browserGarden: [
-    ['correction', ['saveDraft', 'correction', 'move']],
-    ['always', ['saveDraft', 'move']],
-  ],
+  draftOpened: (model, { draft, bedId }) => ({
+    ...model,
+    openDraft: { opened: draft, saved: draft },
+    bedToOpen: bedId && draft.document.beds.some((bed) => bed.id === bedId) ? { id: bedId } : undefined,
+    editorRevision: model.editorRevision + 1,
+  }),
+  openDraftSaved: (model, { draft }) => {
+    const open = model.openDraft;
+    if (open?.saved.id !== draft.id) return model;
+    // A rename shows its title; the editor keeps the draft it opened.
+    const opened = open.opened.title === draft.title ? open.opened : { ...open.opened, title: draft.title };
+    return { ...model, openDraft: { opened, saved: draft } };
+  },
+  openDraftGone: (model) => ({ ...model, openDraft: undefined, bedToOpen: undefined }),
+  bedOpened: (model, { id }) => ({ ...model, bedToOpen: id === undefined ? undefined : { id } }),
+  correctionOpened: (model, { correction }) => ({ ...model, correction, correctionDirty: false }),
+  correctionCleared: (model) => ({ ...model, correction: undefined, correctionDirty: false }),
+  correctionSaved: (model, { garden }) => {
+    const dirty = !!model.correction && !sameDocument(garden, model.correction.record.scene);
+    return dirty === model.correctionDirty ? model : { ...model, correctionDirty: dirty };
+  },
+  notesOpened: (model, { location }) => ({ ...model, notes: location }),
+  notesClosed: (model) => ({ ...model, notes: undefined }),
 };
 
 /** Where this garden's workspace starts: the page the address names, else the page the person came from. */
@@ -223,7 +200,7 @@ export function startingView(place: Place, previous: Place | undefined, gardenId
   return viewOf(place, gardenId) ?? (previous && viewOf(previous, gardenId));
 }
 
-/** The model a workspace opens with. On a phone the seedbed's address opens its screen; any other, the recap. */
+/** The model a workspace opens with. On a phone the seedbed's address opens its screen, and any other address of Actual state the recap. */
 export function startingModel(
   view: StartingView | undefined,
   { phoneLayout, today }: { phoneLayout: boolean; today: string },
@@ -244,6 +221,12 @@ export function startingModel(
     action: undefined,
     draftActionsOpen: false,
     discard: undefined,
+    openDraft: undefined,
+    bedToOpen: undefined,
+    editorRevision: 0,
+    correction: undefined,
+    correctionDirty: false,
+    notes: undefined,
   };
 }
 
@@ -258,13 +241,19 @@ export function workspaceReducer<Type extends keyof WorkspacePayloads>(
 
 /** Which screen shows. */
 export function shown(
-  model: Pick<WorkspaceModel, 'page' | 'action' | 'draftListOpen' | 'discard' | 'phoneFocus'>,
+  model: Pick<
+    WorkspaceModel,
+    'page' | 'action' | 'draftListOpen' | 'discard' | 'phoneFocus' | 'openDraft' | 'correction' | 'notes'
+  >,
   around: WorkspaceAround,
 ): WorkspaceShown {
   const { page, action, draftListOpen, discard } = model;
-  const { notes, fullCalendarOpen, correcting } = around;
+  const { fullCalendarOpen } = around;
+  const notes = !!model.notes;
+  const correcting = !!model.correction;
+  const draftOpen = !!model.openDraft;
   const draftPlanVisible =
-    action?.kind === 'plan' && !!around.draftId && (action.surface !== 'fullCalendar' || fullCalendarOpen);
+    action?.kind === 'plan' && draftOpen && (action.surface !== 'fullCalendar' || fullCalendarOpen);
   const covered = notes || fullCalendarOpen || draftPlanVisible;
   const phoneVisible = around.phoneLayout && !model.phoneFocus && page === 'actualState' && !covered;
   const overEditor = !!action || !!discard || draftListOpen;
@@ -273,12 +262,12 @@ export function shown(
     phoneVisible,
     actualStateVisible: page === 'actualState' && !phoneVisible && !covered,
     draftVisible: page === 'drafts' && !covered,
-    draftListShown: !around.correcting && (draftListOpen || !around.draftId),
+    draftListShown: !correcting && (draftListOpen || !draftOpen),
     inlineDialogSurface: action?.surface && inlineKinds.has(action.kind) ? action.surface : undefined,
     editorActive:
       around.active && !notes && !fullCalendarOpen && !around.busy && page === 'drafts' && !correcting && !overEditor,
     editorHidden: notes || fullCalendarOpen || overEditor,
-    editorUnderneath: page === 'drafts' && !draftListOpen && (!!around.draftId || correcting),
+    editorUnderneath: page === 'drafts' && !draftListOpen && (draftOpen || correcting),
   };
 }
 
@@ -287,18 +276,14 @@ export function shown(
  * only while its screen is open: the recap has no view) and the draft open in the editor.
  */
 export function addressParts(
-  model: Pick<WorkspaceModel, 'page' | 'gardenView' | 'draftListOpen' | 'phoneFocus'>,
-  around: Pick<WorkspaceAround, 'phoneLayout' | 'draftId' | 'correcting'>,
+  model: Pick<WorkspaceModel, 'page' | 'gardenView' | 'draftListOpen' | 'phoneFocus' | 'openDraft' | 'correction'>,
+  around: Pick<WorkspaceAround, 'phoneLayout'>,
 ): Required<Pick<StartingView, 'page' | 'view'>> & Pick<StartingView, 'draftId'> {
   const { page } = model;
   const view = page === 'actualState' && !(around.phoneLayout && !model.phoneFocus) ? model.gardenView : 'layout';
-  const draftId = page === 'drafts' && !model.draftListOpen && !around.correcting ? around.draftId : undefined;
+  const draftId =
+    page === 'drafts' && !model.draftListOpen && !model.correction ? model.openDraft?.opened.id : undefined;
   return { page, view, draftId };
-}
-
-/** What `move` does first, and in which order, with what is open now. See types/workspaceModel.ts, `LeaveStep`. */
-export function leaveSteps(move: LeaveMove, situation: LeaveSituation): readonly LeaveStep[] {
-  return leaveTable[move].find(([when]) => when === 'always' || situation[when])?.[1] ?? ['move'];
 }
 
 /** The screen a shown state opens on: the seedbed for seedbed work, else the layout. */

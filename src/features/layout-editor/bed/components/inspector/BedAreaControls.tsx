@@ -3,6 +3,7 @@ import type { BedPlanActions, BedPlanView } from '@/features/layout-editor/bed/h
 import type { BedAreaTools } from '@/features/layout-editor/bed/hooks/useBedPage';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
+import { Disclosure } from '@/shared/ui/Disclosure';
 import { Hint } from '@/shared/ui/Hint';
 
 type Props = { plan: BedPlanView; act: BedPlanActions; tools: BedAreaTools };
@@ -13,21 +14,22 @@ export function BedAreaControls({ plan, act, tools }: Props) {
   const { selected } = plan;
   const full = plan.areaPlan.areas.length >= MAX_AREAS;
   return (
-    <details open className="space-y-3">
-      <summary className="min-h-11 cursor-pointer py-3 text-sm font-medium">{t('editor.areaActions')}</summary>
-      {selected?.kind === 'rows' && selected.pattern.kind !== 'single' && <Hint>{t('editor.splitHelp')}</Hint>}
-      <Button variant="secondary" disabled={!tools.copy} onClick={tools.copy}>
-        {t('editor.copyArea')}
-      </Button>
-      <Button variant="secondary" disabled={!tools.paste || full} onClick={tools.paste}>
-        {t('editor.pasteArea')}
-      </Button>
-      <Button variant="secondary" disabled={!selected || full} onClick={act.splitSelected}>
-        {t('editor.splitArea')}
-      </Button>
-      <Button variant="danger" disabled={!selected} onClick={act.removeSelected}>
-        {t('editor.removeArea')}
-      </Button>
-    </details>
+    <Disclosure inline open className="space-y-3" title={t('editor.areaActions')}>
+      <div className="space-y-3">
+        {selected?.kind === 'rows' && selected.pattern.kind !== 'single' && <Hint>{t('editor.splitHelp')}</Hint>}
+        <Button variant="secondary" disabled={!tools.copy} onClick={tools.copy}>
+          {t('editor.copyArea')}
+        </Button>
+        <Button variant="secondary" disabled={!tools.paste || full} onClick={tools.paste}>
+          {t('editor.pasteArea')}
+        </Button>
+        <Button variant="secondary" disabled={!selected || full} onClick={act.splitSelected}>
+          {t('editor.splitArea')}
+        </Button>
+        <Button variant="danger" disabled={!selected} onClick={act.removeSelected}>
+          {t('editor.removeArea')}
+        </Button>
+      </div>
+    </Disclosure>
   );
 }

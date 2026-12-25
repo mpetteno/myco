@@ -26,7 +26,7 @@ import type { WorkspaceRefresh } from './useWorkspaceRefresh';
 // The parts of the workspace this hook reads.
 type Parts = Pick<
   WorkspaceState,
-  'action' | 'leaveFullCalendar' | 'garden' | 'otherWorkChanged' | 'savedDraft' | 'send' | 'sendChange'
+  'action' | 'leaveFullCalendar' | 'garden' | 'otherWorkChanged' | 'now' | 'send' | 'sendChange'
 > &
   Pick<WorkspaceSteps, 'leave'>;
 
@@ -59,7 +59,14 @@ export function useActionSubmit(
 
   async function submit({ details, recordDetails, actual }: ChangeSubmission) {
     if (!action) return;
-    const input = { action, current: action.garden, selected: workspace.savedDraft(), details, recordDetails, actual };
+    const input = {
+      action,
+      current: action.garden,
+      selected: workspace.now().openDraft?.saved,
+      details,
+      recordDetails,
+      actual,
+    };
     const opened: { draft?: GardenDraft } = {};
     const change = dialogChange(input, (draft) => {
       opened.draft = draft;

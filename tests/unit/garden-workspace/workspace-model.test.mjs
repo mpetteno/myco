@@ -404,64 +404,67 @@ test('the drafts page opened on a bed of the open draft closes the list of draft
   assert.deepEqual([next.page, next.gardenView, next.draftListOpen], ['drafts', 'layout', false]);
 });
 
-const around = {
-  phoneLayout: false,
-  active: true,
-  notes: false,
-  fullCalendarOpen: false,
-  busy: false,
-  draftId: 'd1',
-  correcting: false,
-};
+// What lies outside the model.
+const around = { phoneLayout: false, active: true, fullCalendarOpen: false, busy: false };
+
+const draft = (id, values = {}) => ({
+  id,
+  title: `Draft ${id}`,
+  version: 1,
+  document: { name: 'Garden', beds: [bed('b1')] },
+  ...values,
+});
+
+const open = (id) => ({ opened: draft(id), saved: draft(id) });
+const correcting = { correction: { key: 'c1', record: recorded(today).record } };
+const notes = { notes: {} };
+
+// A workspace with the draft d1 open, and nothing over it.
+const startOpen = (values = {}, options = {}) => start({ openDraft: open('d1'), ...values }, options);
 
 test("on a phone the recap shows on Actual state's page until a bed, the seedbed or a composter opens", async () => {
-  const { model, at } = await start({}, { phoneLayout: true });
+  const { model, at } = await startOpen({}, { phoneLayout: true });
   const phone = { ...around, phoneLayout: true };
   assert.equal(model.shown(at, phone).phoneVisible, true);
   assert.equal(model.shown(at, phone).actualStateVisible, false);
   const map = { ...at, phoneFocus: { bedId: 'b1' } };
   assert.deepEqual([model.shown(map, phone).phoneVisible, model.shown(map, phone).actualStateVisible], [false, true]);
-  assert.equal(model.shown(at, { ...phone, notes: true }).phoneVisible, false);
+  assert.equal(model.shown({ ...at, ...notes }, phone).phoneVisible, false);
   assert.equal(model.shown(at, { ...phone, fullCalendarOpen: true }).phoneVisible, false);
   assert.equal(model.shown(at, around).phoneVisible, false);
   assert.equal(model.shown(at, around).actualStateVisible, true);
 });
 
 test('the notes and the full calendar cover the pages; the planner alone covers them too', async () => {
-  const { model, at } = await start({ page: 'drafts' });
+  const { model, at } = await startOpen({ page: 'drafts' });
   assert.equal(model.shown(at, around).draftVisible, true);
-  assert.equal(model.shown(at, { ...around, notes: true }).draftVisible, false);
+  assert.equal(model.shown({ ...at, ...notes }, around).draftVisible, false);
   assert.equal(model.shown(at, { ...around, fullCalendarOpen: true }).draftVisible, false);
   const planning = { ...at, action: action('plan') };
   assert.equal(model.shown(planning, around).draftPlanVisible, true);
   assert.equal(model.shown(planning, around).draftVisible, false);
-  assert.equal(model.shown(planning, { ...around, draftId: undefined }).draftPlanVisible, false);
+  assert.equal(model.shown({ ...planning, openDraft: undefined }, around).draftPlanVisible, false);
   const fromFull = { ...at, action: action('plan', 'fullCalendar') };
   assert.equal(model.shown(fromFull, around).draftPlanVisible, false);
   assert.equal(model.shown(fromFull, { ...around, fullCalendarOpen: true }).draftPlanVisible, true);
 });
 
 test('the editor is active on the drafts page with nothing over it, and hidden under a dialog', async () => {
-  const { model, at } = await start({ page: 'drafts' });
+  const { model, at } = await startOpen({ page: 'drafts' });
   assert.equal(model.shown(at, around).editorActive, true);
   assert.equal(model.shown(at, around).editorHidden, false);
   for (const covered of [{ draftListOpen: true }, { action: action('rename') }, { discard: { run() {} } }]) {
     assert.equal(model.shown({ ...at, ...covered }, around).editorActive, false);
     assert.equal(model.shown({ ...at, ...covered }, around).editorHidden, true);
   }
-  for (const outside of [
-    { busy: true },
-    { correcting: true },
-    { active: false },
-    { notes: true },
-    { fullCalendarOpen: true },
-  ])
+  for (const outside of [{ busy: true }, { active: false }, { fullCalendarOpen: true }])
     assert.equal(model.shown(at, { ...around, ...outside }).editorActive, false);
+  for (const inside of [correcting, notes]) assert.equal(model.shown({ ...at, ...inside }, around).editorActive, false);
   assert.equal(model.shown({ ...at, page: 'actualState' }, around).editorActive, false);
 });
 
 test('a copy, a rename and a revision show inside the screen they were opened on', async () => {
-  const { model, at } = await start();
+  const { model, at } = await startOpen();
   assert.equal(model.shown({ ...at, action: action('copy', 'draftList') }, around).inlineDialogSurface, 'draftList');
   assert.equal(
     model.shown({ ...at, action: action('revise', 'actualState') }, around).inlineDialogSurface,
@@ -472,25 +475,25 @@ test('a copy, a rename and a revision show inside the screen they were opened on
 });
 
 test('the editor underneath is the drafts page with a draft or a correction and no list of drafts', async () => {
-  const { model, at } = await start({ page: 'drafts' });
+  const { model, at } = await startOpen({ page: 'drafts' });
   assert.equal(model.shown(at, around).editorUnderneath, true);
-  assert.equal(model.shown(at, { ...around, draftId: undefined }).editorUnderneath, false);
-  assert.equal(model.shown(at, { ...around, draftId: undefined, correcting: true }).editorUnderneath, true);
+  assert.equal(model.shown({ ...at, openDraft: undefined }, around).editorUnderneath, false);
+  assert.equal(model.shown({ ...at, openDraft: undefined, ...correcting }, around).editorUnderneath, true);
   assert.equal(model.shown({ ...at, draftListOpen: true }, around).editorUnderneath, false);
   // The view is Actual state's: it says nothing of a draft.
   assert.equal(model.shown({ ...at, gardenView: 'seedbed' }, around).editorUnderneath, true);
 });
 
 test('the drafts show their list while the list of drafts is open or no draft is, unless a record is corrected', async () => {
-  const { model, at } = await start({ page: 'drafts' });
+  const { model, at } = await startOpen({ page: 'drafts' });
   assert.equal(model.shown(at, around).draftListShown, false);
   assert.equal(model.shown({ ...at, draftListOpen: true }, around).draftListShown, true);
-  assert.equal(model.shown(at, { ...around, draftId: undefined }).draftListShown, true);
-  assert.equal(model.shown({ ...at, draftListOpen: true }, { ...around, correcting: true }).draftListShown, false);
+  assert.equal(model.shown({ ...at, openDraft: undefined }, around).draftListShown, true);
+  assert.equal(model.shown({ ...at, draftListOpen: true, ...correcting }, around).draftListShown, false);
 });
 
 test("the address names the page, Actual state's view and the open draft", async () => {
-  const { model, at } = await start({ gardenView: 'seedbed' });
+  const { model, at } = await startOpen({ gardenView: 'seedbed' });
   assert.deepEqual(model.addressParts(at, around), { page: 'actualState', view: 'seedbed', draftId: undefined });
   const phone = { ...around, phoneLayout: true };
   assert.deepEqual(model.addressParts(at, phone), { page: 'actualState', view: 'layout', draftId: undefined });
@@ -498,5 +501,123 @@ test("the address names the page, Actual state's view and the open draft", async
   const drafts = { ...at, page: 'drafts' };
   assert.deepEqual(model.addressParts(drafts, around), { page: 'drafts', view: 'layout', draftId: 'd1' });
   assert.equal(model.addressParts({ ...drafts, draftListOpen: true }, around).draftId, undefined);
-  assert.equal(model.addressParts(drafts, { ...around, correcting: true }).draftId, undefined);
+  assert.equal(model.addressParts({ ...drafts, ...correcting }, around).draftId, undefined);
+});
+
+test('a workspace starts with no draft open, no correction and the notes closed', async () => {
+  const { at } = await start();
+  assert.deepEqual(
+    [at.openDraft, at.bedToOpen, at.editorRevision, at.correction, at.correctionDirty, at.notes],
+    [undefined, undefined, 0, undefined, false, undefined],
+  );
+});
+
+test('a draft opens in a new editor, on the bed asked for when the draft has it', async () => {
+  const { model, at } = await start();
+  const first = model.workspaceReducer(at, { type: 'draftOpened', draft: draft('d1'), bedId: 'b1' });
+  assert.deepEqual(first.openDraft, { opened: draft('d1'), saved: draft('d1') });
+  assert.deepEqual([first.bedToOpen, first.editorRevision], [{ id: 'b1' }, 1]);
+
+  const missing = model.workspaceReducer(first, { type: 'draftOpened', draft: draft('d2'), bedId: 'b9' });
+  assert.deepEqual([missing.openDraft.opened.id, missing.bedToOpen, missing.editorRevision], ['d2', undefined, 2]);
+
+  // The same draft opened again starts its editor again, on the garden.
+  const again = model.workspaceReducer(missing, { type: 'draftOpened', draft: draft('d2') });
+  assert.deepEqual([again.bedToOpen, again.editorRevision], [undefined, 3]);
+});
+
+test('a save of the open draft is what it was last saved as; the editor keeps the draft it opened', async () => {
+  const { model, at } = await start();
+  const opened = model.workspaceReducer(at, { type: 'draftOpened', draft: draft('d1'), bedId: 'b1' });
+  const saved = draft('d1', { version: 2, document: { name: 'Garden', beds: [] } });
+
+  const next = model.workspaceReducer(opened, { type: 'openDraftSaved', draft: saved });
+  assert.equal(next.openDraft.saved, saved);
+  assert.equal(next.openDraft.opened, opened.openDraft.opened);
+  assert.deepEqual([next.bedToOpen, next.editorRevision], [{ id: 'b1' }, 1]);
+
+  // A rename shows its title, and nothing else of the save.
+  const renamed = draft('d1', { version: 3, title: 'Spring', document: { name: 'Garden', beds: [] } });
+  const titled = model.workspaceReducer(next, { type: 'openDraftSaved', draft: renamed });
+  assert.equal(titled.openDraft.saved, renamed);
+  assert.deepEqual(titled.openDraft.opened, draft('d1', { title: 'Spring' }));
+  assert.equal(titled.editorRevision, 1);
+});
+
+test('a save of another draft, or with no draft open, changes nothing', async () => {
+  const { model, at } = await start();
+  const opened = model.workspaceReducer(at, { type: 'draftOpened', draft: draft('d1') });
+  assert.equal(model.workspaceReducer(opened, { type: 'openDraftSaved', draft: draft('d2', { version: 5 }) }), opened);
+  assert.equal(model.workspaceReducer(at, { type: 'openDraftSaved', draft: draft('d1') }), at);
+});
+
+test('the open draft closed or removed closes the editor and forgets its bed', async () => {
+  const { model, at } = await start();
+  const opened = model.workspaceReducer(at, { type: 'draftOpened', draft: draft('d1'), bedId: 'b1' });
+  const gone = model.workspaceReducer(opened, { type: 'openDraftGone' });
+  assert.deepEqual([gone.openDraft, gone.bedToOpen, gone.editorRevision], [undefined, undefined, 1]);
+});
+
+test('the editor is sent to a bed with a new value each time, and to the garden with none', async () => {
+  const { model, at } = await startOpen();
+  const first = model.workspaceReducer(at, { type: 'bedOpened', id: 'b1' });
+  const again = model.workspaceReducer(first, { type: 'bedOpened', id: 'b1' });
+  assert.deepEqual([first.bedToOpen, again.bedToOpen], [{ id: 'b1' }, { id: 'b1' }]);
+  // The same bed asked for again opens again: the editor tells by the value, not by the id.
+  assert.notEqual(again.bedToOpen, first.bedToOpen);
+  assert.equal(model.workspaceReducer(again, { type: 'bedOpened' }).bedToOpen, undefined);
+  assert.equal(again.openDraft, at.openDraft);
+});
+
+test('a correction starts with nothing changed, and has changes while its garden differs from the record', async () => {
+  const { model, at } = await start();
+  const { record } = recorded(today, [bed('b1')]);
+  const opened = model.workspaceReducer(at, { type: 'correctionOpened', correction: { key: 'c1', record } });
+  assert.deepEqual([opened.correction, opened.correctionDirty], [{ key: 'c1', record }, false]);
+
+  const changed = model.workspaceReducer(opened, {
+    type: 'correctionSaved',
+    garden: { id: 'g1', version: 4, name: 'Garden', beds: [bed('b1'), bed('b2')] },
+  });
+  assert.equal(changed.correctionDirty, true);
+  assert.equal(changed.correction, opened.correction);
+
+  // Put back as the record holds it: nothing is left to lose. The garden's id and version are not compared.
+  const back = model.workspaceReducer(changed, {
+    type: 'correctionSaved',
+    garden: { id: 'g1', version: 5, name: 'Garden', beds: [bed('b1')] },
+  });
+  assert.equal(back.correctionDirty, false);
+  // A save that leaves it as it was gives the same model.
+  assert.equal(model.workspaceReducer(back, { type: 'correctionSaved', garden: { ...record.scene } }), back);
+});
+
+test('a correction read again starts afresh, and one that ended leaves nothing to lose', async () => {
+  const { model, at } = await start();
+  const { record } = recorded(today, [bed('b1')]);
+  const dirty = sendAll(
+    model,
+    at,
+    { type: 'correctionOpened', correction: { key: 'c1', record } },
+    { type: 'correctionSaved', garden: { name: 'Garden', beds: [] } },
+  );
+  assert.equal(dirty.correctionDirty, true);
+
+  const read = model.workspaceReducer(dirty, { type: 'correctionOpened', correction: { key: 'c2', record } });
+  assert.deepEqual([read.correction.key, read.correctionDirty], ['c2', false]);
+
+  const cleared = model.workspaceReducer(dirty, { type: 'correctionCleared' });
+  assert.deepEqual([cleared.correction, cleared.correctionDirty], [undefined, false]);
+  // The editor's last save, arriving after the correction ended, is nothing to lose.
+  const late = model.workspaceReducer(cleared, { type: 'correctionSaved', garden: { name: 'Garden', beds: [] } });
+  assert.equal(late, cleared);
+});
+
+test('the notes open on a place and close, and nothing else moves', async () => {
+  const { model, at } = await startOpen({ page: 'drafts' });
+  const location = { target: { kind: 'garden' }, startInForm: true, backLabel: 'Recap' };
+  const opened = model.workspaceReducer(at, { type: 'notesOpened', location });
+  assert.equal(opened.notes, location);
+  assert.deepEqual({ ...opened, notes: undefined }, at);
+  assert.deepEqual(model.workspaceReducer(opened, { type: 'notesClosed' }), at);
 });

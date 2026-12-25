@@ -1,4 +1,5 @@
 import type { PhoneNoteView, PhoneNotesScope } from '@/features/garden-workspace/types/phoneWorkspace';
+import { noteOpening } from '@/features/garden-workspace/utils/phoneDetail';
 import { GardenNotes } from '@/features/notes/components/GardenNotes';
 
 type Props = {
@@ -14,15 +15,11 @@ export function PhoneNoteOverlay({ view, notes, active, backLabel, onClose, onSa
   return (
     <GardenNotes
       garden={notes.garden}
-      opening={{
-        startInForm: view.mode === 'create',
-        defaultTarget: view.target,
-        target: view.mode === 'view' ? view.target : undefined,
-        backLabel,
-      }}
-      display={{ phoneLayout: true, active }}
+      opening={noteOpening(view, backLabel)}
+      active={active}
       onClose={onClose}
-      events={{ onSaved, onChooseGardens: notes.onChooseGardens }}
+      onSaved={onSaved}
+      onChooseGardens={notes.onChooseGardens}
     />
   );
 }

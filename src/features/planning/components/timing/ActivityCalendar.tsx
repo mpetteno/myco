@@ -11,6 +11,7 @@ import { adviceLegend, dayAdvice, toneLabels } from '@/features/planning/utils/d
 import { phaseSymbols } from '@/features/planning/utils/moonSymbols';
 import type { Translator } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
+import { Disclosure } from '@/shared/ui/Disclosure';
 import { formatDay, monthOf } from '@/shared/units/days';
 
 /** The calendar's heading and the first day it allows. */
@@ -34,10 +35,14 @@ export function ActivityCalendar({ timing, date, today, month, limits, onMonth, 
   const [open, setOpen] = useState(true);
   const { label, minDay } = limits;
   return (
-    <details className="space-y-2" open={open} onToggle={(event) => setOpen(event.currentTarget.open)}>
-      <summary ref={summaryRef} className="min-h-11 cursor-pointer content-center text-sm font-medium">
-        {label ?? t('calendar.title')}
-      </summary>
+    <Disclosure
+      inline
+      summaryRef={summaryRef}
+      className="space-y-2"
+      open={open}
+      onToggle={(event) => setOpen(event.currentTarget.open)}
+      title={label ?? t('calendar.title')}
+    >
       {open && (
         <MonthGrid inSection month={month} minDay={minDay}>
           {/* Today is offered only while it can be chosen. */}
@@ -61,7 +66,7 @@ export function ActivityCalendar({ timing, date, today, month, limits, onMonth, 
           />
         </MonthGrid>
       )}
-    </details>
+    </Disclosure>
   );
 }
 

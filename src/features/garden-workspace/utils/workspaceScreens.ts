@@ -47,6 +47,8 @@ export function pageScreen(parts: WorkspaceParts, shown: ScreenShown): PageScree
       phoneVisited: parts.phoneVisited,
       fullCalendarOpen: parts.fullCalendarOpen,
       fullCalendarVisited: parts.fullCalendarVisited,
+      entries: parts.entries,
+      work: { loaded: parts.workLoaded, failed: parts.workError },
     },
     commands: {
       discard: () => {
@@ -58,6 +60,7 @@ export function pageScreen(parts: WorkspaceParts, shown: ScreenShown): PageScree
       closeNotes: parts.closeNotes,
       chooseGardens: parts.chooseGardens,
       openCalendar: parts.openCalendarFromMenu,
+      openWorkEntry: parts.openEntryFromMenu,
     },
   };
 }

@@ -1,5 +1,6 @@
 import type { Ref } from 'react';
 
+import { usePhoneLayout } from '@/shared/hooks/usePhoneLayout';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import type { PageBackAction } from '@/shared/navigation/pageBackContext';
 
@@ -14,26 +15,16 @@ type Props = {
   back: PageBackAction | undefined;
   dismissible: boolean;
   onClose: () => void;
-  phoneLayout: boolean;
   /** The title is a question, which a phone shows whole: it names what is asked about. */
   question?: boolean;
 };
 
 /** The header of a sheet that does not fill the screen: back, title and a close button. */
-export function SheetHeader({
-  title,
-  titleId,
-  headingRef,
-  back,
-  dismissible,
-  onClose,
-  phoneLayout,
-  question = false,
-}: Props) {
+export function SheetHeader({ title, titleId, headingRef, back, dismissible, onClose, question = false }: Props) {
   const { t } = useI18n();
+  const phoneLayout = usePhoneLayout();
   return (
     <header
-      data-dialog-header
       data-phone-top-row={phoneLayout || undefined}
       className={`${phoneLayout ? 'phone-top-row grid-cols-[44px_minmax(0,1fr)_44px]' : 'min-h-18 grid-cols-[2.75rem_minmax(0,1fr)_2.75rem] gap-3 px-4 py-2'} grid shrink-0 items-center border-b border-stone-200 dark:border-stone-800`}
     >

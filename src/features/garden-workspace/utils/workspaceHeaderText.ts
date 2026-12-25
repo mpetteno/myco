@@ -4,6 +4,7 @@
  * control does on the screen under the header.
  */
 
+import { wholeSeedbed } from '@/domain/notes/notes';
 import type { NoteTarget } from '@/domain/notes/notes';
 import { recordWords } from '@/domain/records/composterChange';
 import type { HeaderControls, HeaderData, HeaderPage } from '@/features/garden-workspace/types/workspaceHeader';
@@ -95,6 +96,6 @@ export function headerControls(
 
 // The notes a screen keeps: the seedbed's, or the open bed's when the screen names one.
 function headerNoteScope(data: HeaderData, context: EditorHeaderContext): NoteTarget | undefined {
-  if (data.page === 'actualState' && data.gardenView === 'seedbed') return { kind: 'seedbed' };
+  if (data.page === 'actualState' && data.gardenView === 'seedbed') return wholeSeedbed;
   return context.bedId ? context.noteTarget : undefined;
 }

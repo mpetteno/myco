@@ -32,7 +32,7 @@ const notes = [1, 2, 3, 4, 5].map((day) => ({
 }));
 
 const shown = () =>
-  [...document.querySelectorAll('[data-notes-page] article')].map(
+  [...document.querySelectorAll('section[aria-label="Notes"] article')].map(
     (item) => item.textContent.match(/Note of day \d/)[0],
   );
 
@@ -82,7 +82,9 @@ test('on a computer, notes opened on a new note keep the loaded notes after a de
 const focusWindow = () => act(async () => window.dispatchEvent(new window.Event('focus')));
 
 const statusLines = () =>
-  visible('[data-notes-page] [role="status"], [data-notes-page] [role="alert"]').map((item) => item.textContent);
+  visible('section[aria-label="Notes"] [role="status"], section[aria-label="Notes"] [role="alert"]').map(
+    (item) => item.textContent,
+  );
 
 test('a read of the notes the store makes on a focus fails quietly while notes are shown', async (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: new Date() });
@@ -113,7 +115,7 @@ test('Load more that fails says so, and tries the same page again', async () => 
   assert.match(statusLines().join(' '), /Could not connect/);
   f().notesLoad = undefined;
   // The list's own button, under the notes, after the one beside the filters.
-  const retry = visible('[data-notes-page] button')
+  const retry = visible('section[aria-label="Notes"] button')
     .filter((item) => item.textContent === 'Refresh notes')
     .at(-1);
   await act(async () => retry.click());

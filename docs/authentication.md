@@ -68,7 +68,8 @@ Passwords are submitted to Supabase and are not stored by the app.
 ### Making an account in the app
 
 A build with `VITE_SIGN_UP=open` offers **Create an account** under the sign-in
-form. `.env.development` sets it for `npm run dev`; no other build has it. If
+form. `.env.development` sets it for `npm run dev` and for the build the browser
+smoke tests run on; no hosted build has it. If
 email confirmation is required, the app asks to check the inbox and returns to
 the sign-in form; a valid confirmation link can also restore the session
 through the Supabase client. Before opening it to strangers, read

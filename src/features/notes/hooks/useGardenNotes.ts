@@ -26,6 +26,7 @@ import type {
   NotesOpening,
   NoteScreen,
 } from '@/features/notes/types/gardenNotes';
+import { usePhoneLayout } from '@/shared/hooks/usePhoneLayout';
 import { useBackStep } from '@/shared/navigation/AddressProvider';
 import { backLevels } from '@/shared/navigation/backSteps';
 import { useGuardedBack } from '@/shared/navigation/workspaceNavigationContext';
@@ -93,7 +94,8 @@ export function useGardenNotes({
   heading: headingRef,
   scroll: scrollRef,
 }: NotesScreenOptions): NotesScreenState {
-  const { phoneLayout, active = true } = display;
+  const { active = true } = display;
+  const phoneLayout = usePhoneLayout();
   const { onScreenChange, onSaved } = events;
   const client = useQueryClient();
   const returnFocus = useRef<HTMLElement>(null);
@@ -211,7 +213,7 @@ export function useGardenNotes({
     listRead: { pending: reads.running > 0, failed: reads.failed, retry: () => void readAgain() },
     // Discard drops the form's changes and shows the list.
     formEvents: {
-      onPending: setPending,
+      onPending: (saving) => setPending(saving),
       onDirty: () => setDirty(true),
       onSaved: noteSaved,
       onCancel: goBack,

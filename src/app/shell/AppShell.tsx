@@ -8,7 +8,6 @@ import type { FullCalendarFrame, ShellActions } from '@/features/garden-workspac
 import { GardensPicker } from '@/features/gardens/components/GardensPicker';
 import type { GardenWays } from '@/features/gardens/components/GardensPicker';
 import { useGardens } from '@/features/gardens/hooks/useGardens';
-import { useSignedInUser } from '@/shared/account/SessionProvider';
 import { usePhoneLayout } from '@/shared/hooks/usePhoneLayout';
 import type { TranslationKey } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
@@ -32,8 +31,7 @@ const editorBackKeys: Record<EditorContext, TranslationKey> = {
 
 export function AppShell() {
   const { t } = useI18n();
-  const userId = useSignedInUser().id;
-  const store = useGardens(userId);
+  const store = useGardens();
   const phoneLayout = usePhoneLayout();
   const settled = !store.loading && !store.error;
   const { destination, behind, catalogueVisited, list, openList, closeList, navigate, back, showGarden } =

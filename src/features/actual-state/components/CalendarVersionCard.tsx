@@ -1,11 +1,10 @@
 import { useRef } from 'react';
 
-import type { CalendarEntry } from '@/domain/calendar/calendarEntries';
 import { workStatusLabels } from '@/domain/calendar/calendarEntries';
 import type {
+  CalendarHistory,
   CalendarNavigation,
   CalendarPanelState,
-  HistoryStart,
 } from '@/features/actual-state/types/gardenCalendar';
 import { shownScene, plannedSowing } from '@/features/actual-state/utils/shownState';
 import type { ShownState } from '@/features/actual-state/utils/shownState';
@@ -17,14 +16,11 @@ import { formatDay } from '@/shared/units/days';
 
 import { PlantOutcomeDetails } from './PlantOutcomeDetails';
 
-// The first recorded activity and the mark on its day.
-type History = { first?: CalendarEntry; start?: HistoryStart };
-
 type Props = {
   shownState: ShownState;
   /** The title of the record or activity shown. */
   title: string;
-  history: History;
+  history: CalendarHistory;
   status: CalendarPanelState;
   navigation: CalendarNavigation;
 };

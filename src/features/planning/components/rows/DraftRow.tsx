@@ -8,6 +8,7 @@ import { transplantReadiness } from '@/domain/activities/transplantReadiness';
 import { isRecommendedDay } from '@/domain/advice/activityTiming';
 import { areaKey } from '@/domain/layout/areaPlan';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
+import type { CalendarLimits } from '@/features/planning/components/timing/ActivityCalendar';
 import { ActivityDateAdvice } from '@/features/planning/components/timing/ActivityDateAdvice';
 import { ActivityReadiness } from '@/features/planning/components/timing/ActivityReadiness';
 import { SowingWindowAdvice } from '@/features/planning/components/timing/SowingWindowAdvice';
@@ -75,6 +76,7 @@ export function DraftRow({ row, sharedSowingCalendar = false }: Props) {
   const outsideTiming = !!row.plannedDate && !!timing?.recommended.length && !isRecommendedDay(timing, row.plannedDate);
   const crops = row.proposal && isPlanting ? [...new Set(activityCrops(garden, activity).map(display.crop))] : [];
   const overview = rowOverview(row, crops);
+  const limits = calendarLimits(row, sowingDateForCut, t('greenManure.cutDate'));
   return (
     <fieldset
       key={row.id}
@@ -124,10 +126,7 @@ export function DraftRow({ row, sharedSowingCalendar = false }: Props) {
           today={today}
           constraint={sowingWindows.length ? 'seedbed_sowing' : undefined}
           outside={outsideReadiness || outsideTiming}
-          calendar={{
-            label: row.greenManureCut ? t('greenManure.cutDate') : undefined,
-            minDay: sowingDateForCut(row.greenManureCut?.sowingId),
-          }}
+          calendar={limits}
           missingDate={invalidRows.has(row.id) && !parseDay(row.plannedDate)}
           onDate={(plannedDate) => changeRow(row.id, { plannedDate })}
         />
@@ -163,6 +162,15 @@ export function DraftRow({ row, sharedSowingCalendar = false }: Props) {
       <DraftRowActions row={row} />
     </fieldset>
   );
+}
+
+// A green manure cut's calendar is named for the cut and does not go back before its sowing.
+function calendarLimits(
+  row: DraftActivity,
+  sowingDateForCut: DraftPlanner['sowingDateForCut'],
+  cutLabel: string,
+): CalendarLimits {
+  return { label: row.greenManureCut ? cutLabel : undefined, minDay: sowingDateForCut(row.greenManureCut?.sowingId) };
 }
 
 // The first line of a layout row is its work recap; a single sown crop is already the title.

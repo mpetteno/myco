@@ -7,6 +7,7 @@ import type { DraftPlanEditorProps } from '@/features/planning/types/draftPlan';
 import { SeedbedPage } from '@/features/seedbed/components/SeedbedPage';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { useFormLeave } from '@/shared/navigation/workspaceNavigationContext';
+import { Disclosure } from '@/shared/ui/Disclosure';
 
 import { DraftCalendar } from './DraftCalendar';
 import { DraftPlanActions } from './DraftPlanActions';
@@ -54,14 +55,12 @@ export function DraftPlanEditor(props: DraftPlanEditorProps) {
           </div>
         </form>
         {/* Open from the start when a sowing's dialog comes back after a reload: a closed part hides it. */}
-        <details
+        <Disclosure
           ref={seedbedSection}
           open={!!seedbed.typed || undefined}
-          className="mt-4 rounded-xl border border-stone-200 dark:border-stone-700"
+          className="mt-4"
+          title={t('planning.seedbed')}
         >
-          <summary className="min-h-11 cursor-pointer content-center px-3 text-sm font-semibold">
-            {t('planning.seedbed')}
-          </summary>
           <SeedbedPage
             draft={seedbed.garden}
             location={seedbed.garden.location}
@@ -70,7 +69,7 @@ export function DraftPlanEditor(props: DraftPlanEditorProps) {
             typed={seedbed.typed}
             onSave={(crop, count) => seedbed.save(setManualSowing(seedbed.garden.seedbed ?? emptySeedbed, crop, count))}
           />
-        </details>
+        </Disclosure>
         {record && props.draft.recordDialog(record)}
       </PlannerActionsContext>
     </PlannerViewContext>

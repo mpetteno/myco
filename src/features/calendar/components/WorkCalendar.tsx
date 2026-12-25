@@ -50,13 +50,7 @@ export function WorkCalendar({ garden, visible, planRequest, onOpenSync, host: t
     </Button>
   );
   const fields = (
-    <WorkFilterFields
-      values={filters.values}
-      beds={work.beds}
-      gardenName={work.gardenName}
-      phoneLayout={phoneLayout}
-      onChange={filters.change}
-    />
+    <WorkFilterFields values={filters.values} beds={work.beds} gardenName={work.gardenName} onChange={filters.change} />
   );
   const gardenChoice = <GardenChoice gardens={work.gardens} values={filters.values} onChange={filters.change} />;
   return (

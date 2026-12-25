@@ -18,6 +18,7 @@ import type { GardenListItem } from '@/domain/gardens/gardenDocument';
 import type { ListedRecord, RecordWithScene } from '@/domain/records/records';
 import { fetchWithPlantCatalogue, referenceRead } from '@/features/catalogue/api/queries';
 import { loadRecord } from '@/features/records/api/recordRepository';
+import { useSignedInUser } from '@/shared/account/SessionProvider';
 import { utcDay, monthNumberOf, parseDay } from '@/shared/units/days';
 
 // A store of loads, filled as the calendar asks; a new one starts for each user, visibility and
@@ -57,7 +58,6 @@ type HarvestDays = {
 };
 
 export function useHarvestCalendar({
-  userId,
   visible,
   gardens,
   records,
@@ -67,7 +67,6 @@ export function useHarvestCalendar({
   bedKey,
   span = 'month',
 }: {
-  userId: string;
   visible: boolean;
   gardens: readonly GardenListItem[];
   records: readonly ListedRecord[];
@@ -79,6 +78,7 @@ export function useHarvestCalendar({
   span?: 'month' | 'day';
 }): HarvestCalendar {
   const client = useQueryClient();
+  const userId = useSignedInUser().id;
   const [loaded, setLoaded] = useState<Loaded>();
   // Kept by hand: one cache for each person, view and set of records; a new one reads every record again.
   const cache = useMemo(() => newCache({ userId, visible, records }), [userId, visible, records]);

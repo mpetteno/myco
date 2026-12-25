@@ -1,3 +1,4 @@
+import type { TakenPositions } from '@/domain/activities/planPositions';
 import type { RowDirection } from '@/domain/layout/areaRows';
 import type { RectCm } from '@/domain/layout/geometry';
 import { usePositionPicking } from '@/features/planning/hooks/usePositionPicking';
@@ -19,18 +20,12 @@ const rangeHelp = {
   last: 'planning.rangeLast',
 } as const satisfies Record<Exclude<RangeStep, undefined>, TranslationKey>;
 
-/** Positions other activities already use: scheduled, assigned to another batch, or planted. */
-export type TakenPositions = {
-  scheduled?: readonly string[];
-  assigned?: readonly string[];
-  planted?: readonly string[];
-};
-
 type Props = {
   layout: { area: RectCm & { readonly rowDirection: RowDirection }; points: readonly PickerPoint[] };
   selected: readonly string[];
   selectable?: readonly string[];
-  taken?: TakenPositions;
+  /** Positions other activities already use: scheduled, assigned to another batch, or planted. */
+  taken?: Partial<TakenPositions>;
   onChange?: (positions: readonly string[]) => void;
   recording?: boolean;
   heading?: string;

@@ -3,6 +3,7 @@
  * the positions, the transplant being edited and what the card can change.
  */
 
+import type { TakenPositions } from '@/domain/activities/planPositions';
 import type { TransplantArea, TransplantBatch } from '@/domain/activities/transplantPositions';
 import type { ActivityTiming } from '@/domain/advice/activityTiming';
 
@@ -29,9 +30,7 @@ export type TransplantCalendar = {
 export type TransplantPositions = {
   layout: TransplantArea;
   available: readonly string[];
-  assigned: readonly string[];
-  scheduled: readonly string[];
-  planted: readonly string[];
+  taken: TakenPositions;
   cropKey: string;
 };
 

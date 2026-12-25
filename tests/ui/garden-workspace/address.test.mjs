@@ -13,6 +13,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
+import { undoToast } from '../../support/ui/dom.mjs';
 import {
   act,
   button,
@@ -85,7 +86,11 @@ test('what follows the garden in an address is kept when the garden opens', asyn
 test('the address of a garden the person cannot open says so and offers their gardens', async () => {
   startAt('/g/someone-elses');
   await openShell({ gardens: [garden, orchard] });
-  assert.equal(document.querySelector('[data-garden-page]'), null, 'no other garden opens in its place');
+  assert.equal(
+    document.querySelector('section:is([aria-label="Actual state"], [aria-label="Drafts"])'),
+    null,
+    'no other garden opens in its place',
+  );
   assert.deepEqual(alert(), ['This garden is no longer available, or your access was removed.']);
   assert.equal(path(), '/g/someone-elses', 'a reload says the same');
   await click('Choose a garden');
@@ -98,7 +103,7 @@ test('the address of a garden the person cannot open says so and offers their ga
 test('an address the app does not have says the page does not exist and offers the gardens', async () => {
   startAt('/gardens/everything');
   await openShell({ gardens: [garden] });
-  assert.equal(document.querySelector('[data-garden-page]'), null);
+  assert.equal(document.querySelector('section:is([aria-label="Actual state"], [aria-label="Drafts"])'), null);
   assert.deepEqual(alert(), ['This page does not exist.']);
   assert.ok(button('Choose a garden'));
 });
@@ -200,7 +205,7 @@ test("a garden's calendar address opens that garden's calendar", async () => {
 test('the calendar address of a garden the person cannot open shows the message, not a calendar', async () => {
   startAt('/g/someone-elses/calendar');
   await openShell({ gardens: [garden] });
-  assert.equal(document.querySelector('[data-garden-page]'), null);
+  assert.equal(document.querySelector('section:is([aria-label="Actual state"], [aria-label="Drafts"])'), null);
   assert.deepEqual(alert(), ['This garden is no longer available, or your access was removed.']);
   assert.equal(path(), '/g/someone-elses/calendar');
 });
@@ -357,7 +362,6 @@ test("Discard and leave on the browser's Back closes the sheet of the form it le
 });
 
 test('the Undo message of a removed bed goes when the editor is left for another screen or page', async () => {
-  const undoToast = () => document.querySelector('[data-undo-toast]');
   const removeBed = async () => {
     await act(async () => canvasProps('garden').selection.onSelect('bed-a', {}));
     await act(async () =>

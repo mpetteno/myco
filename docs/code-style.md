@@ -14,7 +14,6 @@ new and changed code.
 | `npm run format:check` | Fails when a file is not in that format. Changes nothing. |
 | `npm run lint` | Runs Oxlint (`.oxlintrc.json`), including the rules that read types and the project's own rules in `scripts/lint/react-budgets.mjs` and `scripts/lint/file-layout.mjs`. |
 | `npx oxlint --fix` | Fixes what a rule can fix by itself, such as the comment style and the blank lines of `file-layout`. |
-| `npm run lint:baseline` | Records the warning counts after a clean-up lowered them. |
 | `npm run test:architecture` | Runs the rules that are written as tests. |
 
 Two things run them, so nobody has to remember:
@@ -25,37 +24,19 @@ Two things run them, so nobody has to remember:
   out of the commit: its staged copy is checked for formatting instead. Lint
   reads such a file as it is on disk, so for it CI's lint has the last word.
   `git commit --no-verify` skips the hook once.
-- In CI the `lint` job runs `format:check` and `lint`, and the `validate` job
-  runs the tests, the type check and the build
-  (`.github/workflows/deploy.yml`). Nothing deploys unless both pass. CI never
+- In CI the `lint` job runs `format:check` and `lint`. The `tests` and `build`
+  jobs run the tests, the type check and the build, and `validate` passes only
+  when both did (`.github/workflows/deploy.yml`). Nothing deploys unless
+  `lint` and `validate` pass. CI never
   rewrites code: the fix is `npm run format` on your machine.
 
-### Errors, and counts that only go down
+### Every rule is an error
 
-A lint **error** fails the check. Every rule the code already keeps everywhere
-is an error.
-
-A lint **warning** is a rule the code does not keep everywhere yet.
-`scripts/lint/baseline.mjs` counts the warnings of each rule and compares them
-with `lint-baseline.json`:
-
-- a count above the recorded one fails, because the change added a violation;
-- a count below it fails too, until `npm run lint:baseline` records the lower
-  number, so a clean-up cannot be undone unnoticed.
-
-Two rules are counted today, `react-budgets/max-props` and
-`react-budgets/no-object-literal-props`. What they still find is in the five
-screens (the workspace, the planner, Actual state, the garden editor and the
-bed editor): most are groups of values a screen packs for a part, so that the
-part stays under eight props. Every other part of the app keeps both.
-
-When a rule reaches zero, make it an error in `.oxlintrc.json`. A rule newly
-set to `"warn"` is recorded with
-`npm run lint:baseline -- --add-rule="<rule>"`, and a test holds the file to
-exactly the rules set to warn. [`lint-tooling.test.mjs`]
-
-The pre-commit hook stops on errors only, so a new warning is first seen by
-`npm run lint`.
+A lint finding fails the check: every rule that is switched on is an error,
+and `npm run lint` fails on a warning too. A rule the code does not keep yet
+is not switched on as a warning: clean the code first, then make the rule an
+error in `.oxlintrc.json`. A test holds that file to no rule and no category
+set to warn. [`lint-tooling.test.mjs`]
 
 To switch a rule off for one line, write the reason after two dashes:
 `// oxlint-disable-next-line no-magic-numbers -- months of the year`. A disable
@@ -67,8 +48,9 @@ reason. [`documentation.test.mjs`]
 The formatter decides the layout, never a person: 120 columns, two spaces,
 single quotes, semicolons, trailing commas, one statement on a line. Imports
 are sorted into packages, `@/` paths and relative paths, and Tailwind classes
-are sorted. `db/`, `docs/`, `dist/`, Markdown, workflow files and
-`package-lock.json` are never formatted.
+are sorted. `db/`, `docs/`, `dist/`, Markdown, `.github/`, `index.html`,
+`supabase/` outside its functions, `package-lock.json` and the generated JSON
+fixtures are never formatted (`.oxfmtrc.json`).
 
 ## Files and names
 
@@ -112,7 +94,8 @@ are sorted. `db/`, `docs/`, `dist/`, Markdown, workflow files and
 - Types are written with `type` and imported with `import type`. [lint]
 - A name says what the value is and carries its unit: `widthCm`,
   `GRID_SIZE_CM`. No abbreviations, except `t` for the translator, `a` and `b` for the two
-  values a sort compares, and `e` for the event of a handler on one line.
+  values a sort or a comparison takes, and `e` for the event of a handler on
+  one line.
 
 ## Inside a file
 
@@ -193,9 +176,9 @@ not add them. [lint: `file-layout/blank-lines`, which fixes it]
   switch-off comment is where the reason goes:
   `// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- reason`.
   The ones that stay are at the database's edge, where the select or the
-  function names the shape (question 6zm-3), and two more: the area plan's
+  function names the shape, and two more: the area plan's
   check reads a plan as the plan's type to check it, and the bed editor's
-  area edit waits for its screen's rebuild. An assertion that changes nothing
+  area edit joins an area with fields of its own kind. An assertion that changes nothing
   is refused. `as const` and `satisfies` are not casts. [lint:
   `typescript/no-explicit-any`, `typescript/no-unsafe-type-assertion`,
   `typescript/no-non-null-assertion`,
@@ -247,7 +230,13 @@ not add them. [lint: `file-layout/blank-lines`, which fixes it]
     written in place counts as its members, a rest element as what lies
     behind it, and a props type from another file is read there. A prop is
     not an object built in the JSX (`handlers={{ … }}`): each value is a prop
-    of its own. [lint: `react-budgets/no-object-literal-props`]
+    of its own. Values that belong together are one value of a named type,
+    built once where its members come from: by a function of the domain
+    (`writtenWork`), by the part's own hook (`useTransplantCard`), or, for
+    what a screen hands to another feature's page, by a builder beside the
+    screen (`actualStatePage` in the workspace's `utils/actualStateProps.ts`),
+    which takes what is drawn as an argument.
+    [lint: `react-budgets/no-object-literal-props`]
   - A kit control that passes a browser element's own attributes through
     (`ComponentProps<'button'>`) is measured by the props it adds. A part
     that passes on only some names them
@@ -260,7 +249,12 @@ not add them. [lint: `file-layout/blank-lines`, which fixes it]
     inside; `EditorSidebar` has one `header` slot, for a `SidebarSubtitle`
     or for controls (a subtitle takes its look from where the slot stands, a
     panel's header or a page's row of tools, not from the window's width); `MonthGrid` has `MonthSteps` or `RecordSteps`,
-    `MonthDays` and the legend inside. An option nobody uses is deleted,
+    `MonthDays` and the legend inside; `GardenToolbar` has the garden's tools
+    inside (`GardenEditorTools`); the phone's `PhoneRecapTab` has
+    `PhoneRecapGarden`, the places and `PhoneRecapButtons` inside, and
+    `PhoneAgendaTab` the agenda. A part that shows one of two sets of
+    controls is two parts, and the screen draws the one it needs
+    (`SelectedBedTools`, `AddBedTools`). An option nobody uses is deleted,
     not passed along.
   - The rule reads types by their text, through aliases, `@/` and relative
     imports, parts joined with `&` and alternatives written with `|` (a name
@@ -325,12 +319,9 @@ not add them. [lint: `file-layout/blank-lines`, which fixes it]
   keep one]
 - Every component and hook compiles. The build and the tests stop on one the
   compiler cannot compile, with the line and the reason: write it in a shape
-  the compiler takes. The functions that could not be compiled when the
-  compiler was turned on say so in their first lines, `'use no memo'` under
-  its reason (a comment after the directive leaves it out all the same, and
-  counts), and their list only gets shorter. In such a function a
-  hand-written memo is the only memo. [`compiler-opt-outs.test.mjs`,
-  `test-loader.test.mjs`]
+  the compiler takes. No function is left out with `'use no memo'` (a comment
+  after the directive leaves it out all the same, and counts).
+  [`compiler-opt-outs.test.mjs`, `test-loader.test.mjs`]
 - The compiler keeps a value only between hook calls: a costly value read after
   a hook call is made after it. It keeps a lookup apart from what reads it only
   when it knows the reads change nothing: a `Map` or `Set` made in the
@@ -411,7 +402,8 @@ not add them. [lint: `file-layout/blank-lines`, which fixes it]
   wrong. It stays in the page while it is empty (`empty:sr-only`, never
   `empty:hidden`), so its text is announced when it arrives: write
   `<StatusText>{saved && t(…)}</StatusText>`, not the line only once there is
-  something to say. [`buttons.test.mjs`, `buttons-types.tsx`]
+  something to say. [`buttons.test.mjs`, `buttons-types.tsx`; `kit.test.mjs`
+  refuses `empty:hidden`]
 - What opens or moves after an awaited answer checks first that the person is
   still where they asked: `watchScreen()` (`shared/ui/screenInFront.ts`)
   before the wait, the check it returns after it. A button switched off
@@ -461,11 +453,10 @@ not add them. [lint: `file-layout/blank-lines`, which fixes it]
   or alert role on an element of its own (`<p>`, `<div>`, `<span>`…), no
   field whose class list sets 14 px text, and no save guard written by hand,
   which is a `finally`, or a promise's `.finally()`, that sets a pending
-  flag back: that is `useSave`. No field writes 14 px text any more; the files
-  that still have one of the others are on four lists that may only get
-  shorter. Two files keep a button of their own for
-  good, each named in the check with its reason: the menu button
-  (`WorkspaceMenu`) and the theme chip (`ThemeToggle`). [`kit.test.mjs`]
+  flag back: that is `useSave`. A file that keeps a button, a `<details>` or
+  a status line of its own is a named exception in the check, with its
+  reason: a day of a month grid, a tab of the phone, an amber warning, a red
+  bar. A new exception is a look agreed first. [`kit.test.mjs`]
 - A page header that ends with the theme chip and the menu draws
   `shared/navigation/HeaderMenu.tsx`. Three place the two themselves: the
   sign-in shell, whose menu is optional; a phone's full sheet, whose menu
@@ -473,14 +464,12 @@ not add them. [lint: `file-layout/blank-lines`, which fixes it]
   out on a narrow window, as the menu holds the themes.
 - A component gets its data and its actions as props, or reads server data
   through a query hook. It does not import a repository: loading and saving
-  follow [State](#state).
+  follow [State](#state). [`server-reads.test.mjs`]
 
 ### State
 
 Ask first what kind of value it is. Each kind below has one home, and only
 interface state is placed by how far apart the components that read it are.
-A few places in the large screens do not keep all of these rules;
-[Follow-ups](follow-ups.md#tidying-inside-the-five-screens) lists them.
 
 1. **Worked out, not stored.** A value that can be worked out from props,
    state or loaded data is not state: compute it while rendering. Keep the
@@ -492,9 +481,11 @@ A few places in the large screens do not keep all of these rules;
    and not kept in a context. A reload keeps the last data on screen, and a
    hidden screen does not reload. Each kind of data has one reload policy,
    set once for all of its queries in `src/app/queryClient.ts`: garden data
-   reloads on window focus when it is out of date; catalogue data does not.
-   An area's keys and queries live in its `api/queries.ts`; a key starts
-   with `garden` or `catalogue`, and no query sets a retry, a fresh time or
+   reloads on window focus when it is out of date; catalogue data does not;
+   a photo is read once and kept while the app is open.
+   An area's keys and queries live in its `api/queries.ts`, a photo's in
+   `shared/photos/queries.ts`; a key starts
+   with `garden`, `catalogue` or `photo`, and no query sets a retry, a fresh time or
    a focus rule of its own. No component file imports a repository, but
    `src/main.tsx`, which hands the app its account service, and no other
    file listens for window focus to reload. See
@@ -554,8 +545,9 @@ A few places in the large screens do not keep all of these rules;
    on a phone, takes that entry's place. [`navigation.test.mjs`,
    `address-store.test.mjs`]
 6. **Browser storage goes through one typed module per concern.** Its key
-   names its owner and a version, what it reads is checked, it is read
-   through `useSyncExternalStore` and never while rendering, and it says when
+   names its owner, what it reads is checked, it is never read while
+   rendering (the theme through `useSyncExternalStore`, the garden a tab had
+   open when the gardens load), and it says when
    its keys are removed. The theme is the model (`shared/theme/theme.ts`).
    No other file names `localStorage` or `sessionStorage`.
    [`storage.test.mjs`]
@@ -570,7 +562,12 @@ A few places in the large screens do not keep all of these rules;
    reducer with named events: a pure function, tested without rendering
    (the garden editor's view, `layout-editor/garden/utils/gardenView.ts`
    [`garden-view.test.mjs`]). An event that changes nothing gives the same
-   state back. Move state down again when one child is its only user.
+   state back. Where a request asks, once it is answered, how the screen
+   stands by then, the hook that holds the reducer's state also keeps it in
+   a ref, written only by the function that sends events, and offers it as
+   a function (`now` of the workspace's `useWorkspaceModel`): it answers at
+   once, and what is drawn still reads the state.
+   Move state down again when one child is its only user.
    [lint: `react-budgets/max-use-state`]
 9. **Lifted state has one owner.** The closest common parent owns it and
    passes down values and actions named for what they do, never a setter. A
@@ -582,11 +579,17 @@ A few places in the large screens do not keep all of these rules;
     services. For one screen: the provider sits at the top of the screen,
     state and actions are two contexts, actions keep their identity between
     renders, no setter is in either value, and each holds what its readers
-    need. The hook that reads a context throws when no provider is above it,
-    and no component adds a fallback provider. A frame may also share the
+    need. The hook that reads a screen's context throws when no provider is
+    above it, and no component adds a fallback provider; a shared scope whose
+    default means something (the language, a field prefix,
+    `ScreenShownScope`) states it where the context is made. A frame may also share the
     values it is given with the parts placed inside it, through a context
     that only those parts read (`MonthGrid`, `monthGridContext.ts`): the
-    screen then says each value once.
+    screen then says each value once. A screen may likewise place around a
+    drawing what may be changed on it, once, where the default means
+    "nothing": `GardenCanvas` takes the garden and the selection, and is
+    read-only unless `GardenEditingContext` around it says what moves, what
+    opens and who hears of it.
 11. **No store library without a measured need.** A store comes only where a
     profile shows readers rendering too often after the rules above. It is
     then scoped to that screen and reached through context.
@@ -704,8 +707,9 @@ works. A comment carries only what neither can. [`documentation.test.mjs`]
   rule, a reason, a unit, a side effect, an error the caller must handle.
 - Write `/** one sentence */` only where an editor shows it on hover: on an
   export, and on a member of a type, a class or an object (a prop, a field).
-  Every other comment is `//`, private helpers and constants included. No
-  `@param`, no `@returns`. [lint: `file-layout/doc-comment`, which fixes it]
+  Every other comment is `//`, private helpers and constants included.
+  [lint: `file-layout/doc-comment`, which fixes it] No `@param`, no
+  `@returns`: the types say both.
 - In `src/shared/ui`, a prop whose effect its name does not show has such a
   sentence.
 - A file or a heading that a comment names must exist. A file that moves takes
@@ -730,7 +734,11 @@ deleted, not kept. When something has to stay for a while, mark it
 - A test compares what a person can see or a screen reader announces: a
   role, a label, `aria-pressed`, `disabled`, a labelled region. It does not
   check class names, walk the DOM tree or read attributes that exist only for
-  tests; a class is checked only where it is the behaviour (`hidden`).
+  tests; a class is checked only where it is the behaviour (`hidden`). Five
+  marks are kept for the tests, where a region with a name would only add
+  noise for a screen reader: `data-editor-mode`, `data-timeline-form`,
+  `data-calendar-legend`, `data-selection-status` and
+  `data-testid="bed-notice"`. No new one is added.
 - A UI test finds a control by the label a person reads, so tests keep that
   text and are exempt from the text rule.
 - A helper only one test file uses stays in that file. What the tests of one
@@ -740,7 +748,8 @@ deleted, not kept. When something has to stay for a while, mark it
   catching a violation ("the check catches …"), so a check that stopped
   looking fails.
 - A bug fix is two commits. The first adds the test that shows the bug,
-  marked `{ todo: 'red: …' }` so the suite stays green; the second removes
+  marked `{ todo: 'red: …' }` (a browser test: `test.fail(true, 'red: …')`)
+  so the suite stays green; the second removes
   `todo` and changes the code. A known bug that is not being fixed yet keeps
   its `todo` test, and an assertion never pins the wrong result.
 - A new feature may come in one commit with its tests. A commit that changes

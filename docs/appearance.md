@@ -42,7 +42,8 @@ Colours are defined in `src/app/styles.css` (Tailwind scales) and
 ### Writing colours in code
 
 - A colour written as a number goes in `src/shared/theme/canvasPalette.ts`,
-  under a name for what it colours, with its light and dark value. Drawing code
+  under a name for what it colours, with its light and dark value (mulch and
+  the seedbed's grid have one for both). Drawing code
   asks `canvasPalette(dark)` for it.
 - Everything else is coloured with Tailwind classes. A paragraph of secondary
   text is `<Hint>` (`size="sm"` for a paragraph of its own), a message about a
@@ -58,8 +59,10 @@ Colours are defined in `src/app/styles.css` (Tailwind scales) and
 - Lists that only place things, such as `flex flex-wrap gap-2`, are written
   where they are used.
 
-`tests/architecture/styling.test.mjs` refuses a hex colour outside the palette
-file and a colour list written out a third time.
+`tests/architecture/styling.test.mjs` refuses a hex colour in the TypeScript of
+`src` outside the palette file, a colour list written out a third time, and
+text in a grey too light to read (`text-stone-500`, or `text-stone-400` in the
+light theme).
 
 Planting colours use muted botanical and mushroom accents, with brighter versions
 on dark soil and solid plant markers. Mulch materials retain their stable

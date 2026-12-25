@@ -43,19 +43,22 @@ writeFileSync(
   gardenCanvas,
   `import { createElement, useEffect, useState } from 'react';
   import { useScopedId } from ${JSON.stringify(resolve('src/shared/ui/FieldScope.tsx'))};
+  import { useGardenEditing } from ${JSON.stringify(resolve('src/features/layout-editor/garden/hooks/GardenEditingContext.ts'))};
   export const gardenCanvasId = 'garden-canvas';
   export const GardenCanvas = (props) => {
+    const editing = useGardenEditing();
+    const selection = { selectedId: props.selectedId, onSelect: props.onSelect };
     ${recorder}
     return createElement('button', {
       id: useScopedId(gardenCanvasId),
       ref: (node) => {
         if (!node) return;
-        node.fixtureProps = props;
+        node.fixtureProps = { ...props, selection, handlers: editing, mode: editing };
         node.cameraMoves = moves;
       },
       'data-editor-drawing': '',
       disabled: !props.beds.length,
-      onClick: () => props.selection.onSelect(props.beds[0].id, { openDetails: true }),
+      onClick: () => props.onSelect(props.beds[0].id, { openDetails: true }),
     }, 'Select fixture bed');
   };`,
 );
@@ -93,8 +96,10 @@ export const loadEditor = () =>
 export const cleanupEditor = cleanupModules;
 
 /**
- * The props the stand-in canvas last received, grouped as the real canvas takes them: the
- * bed's area drawing, or with 'garden' the garden drawing on screen (undefined when none is).
+ * The props the stand-in canvas last received: the bed's area drawing, grouped as the real canvas
+ * takes them, or with 'garden' the garden drawing on screen (undefined when none is). The garden
+ * drawing's are given with its `selection`, and with what the screen placed around it to say
+ * what may be changed, as `handlers` and as `mode`.
  */
 export function canvasProps(drawing = 'area') {
   if (drawing === 'area') return globalThis.__areaCanvas;

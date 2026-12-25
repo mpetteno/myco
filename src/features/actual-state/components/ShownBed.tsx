@@ -13,6 +13,7 @@ import { useShownBed } from '@/features/actual-state/hooks/useShownBed';
 import { CanvasControl } from '@/features/canvas/components/CanvasControl';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { useScopedId } from '@/shared/ui/FieldScope';
+import { StatusText } from '@/shared/ui/StatusText';
 
 import { OutcomeDialogs } from './OutcomeDialogs';
 import { OutcomePlantTools } from './OutcomePlantTools';
@@ -66,9 +67,9 @@ export function ShownBed({ bed, scene, sidebarActions }: Props) {
           {mode && <OutcomePlantTools id={plantToolsId} outcome={outcome} disabled={screen.busy} />}
         </RecordedBedCanvas>
         {outcome.saved && !mode && (
-          <p role="status" className="px-3 py-1 text-sm">
-            {t('plants.outcomeSaved')}
-          </p>
+          <div className="px-3 py-1">
+            <StatusText>{t('plants.outcomeSaved')}</StatusText>
+          </div>
         )}
       </div>
       <OutcomeDialogs

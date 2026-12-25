@@ -20,15 +20,7 @@ import type { ActualStateMoves } from './useActualStateMoves';
 // The parts of the workspace this hook reads.
 type Parts = Pick<
   WorkspaceState,
-  | 'draftListed'
-  | 'draftUnlisted'
-  | 'draftEditor'
-  | 'garden'
-  | 'openDraftGone'
-  | 'openDraftSaved'
-  | 'bedForNextDraft'
-  | 'send'
-  | 'userId'
+  'draftListed' | 'draftUnlisted' | 'draftEditor' | 'garden' | 'bedForNextDraft' | 'send'
 > &
   Pick<WorkspaceSteps, 'adoptDraft'>;
 
@@ -87,7 +79,7 @@ export function useDraftSubmits(workspace: Parts, { showResult }: ActualStateMov
           { id: selected.id, currentVersion: current.version, title: details.title, document },
           requestId,
         );
-        workspace.openDraftSaved(value);
+        workspace.send({ type: 'openDraftSaved', draft: value });
         workspace.draftListed(value);
         workspace.draftEditor.current?.adopt?.({ ...current, version: value.version });
       },
@@ -119,7 +111,7 @@ export function useDraftSubmits(workspace: Parts, { showResult }: ActualStateMov
       send: async () => {
         if (!selected) return;
         await deleteDraft({ ...selected, version: current.version });
-        workspace.openDraftGone();
+        workspace.send({ type: 'openDraftGone' });
         workspace.draftUnlisted(selected.id);
       },
     };

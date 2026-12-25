@@ -88,9 +88,9 @@ export function correctionEditorScreen(parts: WorkspaceParts, shown: ScreenShown
       cancel,
       review: parts.reviewCorrection,
       bridge: parts.correctionEditor,
-      hasLocalChanges: parts.isCorrectionDirty,
+      hasLocalChanges: () => parts.now().correctionDirty,
       editorActions: {
-        onSaved: parts.correctionSaved,
+        onSaved: (current) => parts.send({ type: 'correctionSaved', garden: current }),
         onReload: parts.reloadEditor,
         onDiscardChanges: cancel,
         onEditorContextChange: parts.reportEditorContext,

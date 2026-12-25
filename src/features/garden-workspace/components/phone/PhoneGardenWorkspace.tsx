@@ -19,12 +19,16 @@ import { useTabTitle } from '@/shared/navigation/useTabTitle';
 import { Button } from '@/shared/ui/Button';
 
 import { PhoneActivityList } from './PhoneActivityList';
+import { PhoneAgenda } from './PhoneAgenda';
 import { PhoneAgendaTab } from './PhoneAgendaTab';
 import { PhoneDetailScreen } from './PhoneDetailScreen';
 import { PhoneMainHeader } from './PhoneMainHeader';
 import { PhoneNoteOverlay } from './PhoneNoteOverlay';
 import { PhoneNoteSaved } from './PhoneNoteSaved';
 import { PhoneNotesTab } from './PhoneNotesTab';
+import { PhoneRecapButtons } from './PhoneRecapButtons';
+import { PhoneRecapGarden } from './PhoneRecapGarden';
+import { PhoneRecapPlaces } from './PhoneRecapPlaces';
 import { PhoneRecapTab } from './PhoneRecapTab';
 import { PhoneRetry } from './PhoneRetry';
 import { PhoneTabBar } from './PhoneTabBar';
@@ -68,13 +72,12 @@ export function PhoneGardenWorkspace({ display, place, status, work, actions }: 
     <PhoneRetry message="phone.loadWorkFailed" disabled={status.refreshing} onRetry={actions.onRefresh} />
   );
   const savedNotice = <PhoneNoteSaved saved={navigation.noteSaved} />;
+  const openActivity = (item: CalendarEntry) => navigation.openDetail({ activityId: item.id });
   const recentWork = showsWork(status, entries) && (
-    <PhoneRecentWork
-      entries={entries}
-      onOpen={(item) => navigation.openDetail({ activityId: item.id })}
-      onShowCompleted={showCompleted}
-    />
+    <PhoneRecentWork entries={entries} onOpen={openActivity} onShowCompleted={showCompleted} />
   );
+
+  const openBed = (bedId: string) => navigation.openDetail({ bedId });
 
   function showCompleted() {
     setCompleted(true);
@@ -87,7 +90,7 @@ export function PhoneGardenWorkspace({ display, place, status, work, actions }: 
   }
 
   function noteSaved() {
-    navigation.setNoteSaved(true);
+    navigation.showNoteSaved();
     navigation.closeNotes();
   }
 
@@ -117,30 +120,47 @@ export function PhoneGardenWorkspace({ display, place, status, work, actions }: 
       <PhoneRecapTab
         shown={mainVisible && tab === 'recap'}
         scrollRef={refs.recapScroll}
-        place={place}
         status={status}
-        renderPlantStatistics={work.renderPlantStatistics}
-        notices={{ saved: savedNotice, retry: retryWork, recent: recentWork }}
+        notices={
+          <>
+            {savedNotice}
+            {retryWork}
+          </>
+        }
         onNotes={navigation.openNotes}
-        recapActions={{
-          onBed: (bedId) => navigation.openDetail({ bedId }),
-          onComposter: openComposter,
-          onMap: showMap,
-          onDrafts: actions.onDrafts,
-          onSettings: () => setSettingsOpen(true),
-          onRefresh: actions.onRefresh,
-        }}
-      />
+        onRefresh={actions.onRefresh}
+      >
+        <PhoneRecapGarden place={place} status={status}>
+          {work.renderPlantStatistics?.()}
+          {recentWork}
+        </PhoneRecapGarden>
+        {place.recordedDate && <PhoneRecapPlaces garden={garden} onBed={openBed} onComposter={openComposter} />}
+        <PhoneRecapButtons
+          place={place}
+          status={status}
+          onMap={showMap}
+          onDrafts={actions.onDrafts}
+          onSettings={() => setSettingsOpen(true)}
+          onRefresh={actions.onRefresh}
+        />
+      </PhoneRecapTab>
       <PhoneAgendaTab
         shown={mainVisible && tab === 'activities'}
         scrollRef={refs.agendaScroll}
         status={status}
-        entries={entries}
-        filter={{ completed, onFilter: setCompleted }}
         retry={retryWork}
-        onOpen={(item) => navigation.openDetail({ activityId: item.id })}
         onRefresh={actions.onRefresh}
-      />
+      >
+        {showsWork(status, entries) && (
+          <PhoneAgenda
+            entries={entries}
+            today={status.today}
+            completed={completed}
+            onFilter={setCompleted}
+            onOpen={openActivity}
+          />
+        )}
+      </PhoneAgendaTab>
       {navigation.notesVisited && (
         <PhoneNotesTab
           shown={notesVisible}

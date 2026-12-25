@@ -14,6 +14,7 @@ import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import type { GardenDraft, DraftListItem } from '@/domain/activities/drafts';
 import type { ListedRecord } from '@/domain/records/records';
 import type { WorkspaceState, WorkspaceSteps } from '@/features/garden-workspace/types/workspaceTypes';
+import { createNewestOnly } from '@/features/garden-workspace/utils/newestOnly';
 import { readAgain, readDate, readFollowing } from '@/features/garden-workspace/utils/workspaceReads';
 import { loadDraft } from '@/features/records/api/draftRepository';
 import { localDay } from '@/shared/units/days';
@@ -39,7 +40,7 @@ type Parts = Pick<
   | 'reportUnopenedDraft'
   | 'restoreDone'
   | 'restoreDraftId'
-  | 'savedDraft'
+  | 'now'
   | 'send'
   | 'showStoredWork'
 > &
@@ -71,8 +72,9 @@ export function useWorkspaceRefresh(
   const { answered, restoreDraftId } = workspace;
   // The first load starts with the workspace.
   const [refreshing, setRefreshing] = useState(true);
-  const refreshGeneration = useRef(0);
-  const followGeneration = useRef(0);
+  // Of the refreshes, and of the followings of new work, only the newest one's answer counts.
+  const refreshes = useRef(createNewestOnly());
+  const follows = useRef(createNewestOnly());
   // The reads of the work a refresh is waiting for: each shows the work it brings itself.
   const asked = useRef(0);
 
@@ -80,12 +82,12 @@ export function useWorkspaceRefresh(
   // load, Try again, a refresh, or the store on a focus. A failed read is no answer, and a draft
   // the person opens meanwhile wins; the list says why the remembered one did not open.
   async function restoreDraft(summaries: readonly DraftListItem[], draftId: string) {
-    const restored = workspace.savedDraft()
+    const restored = workspace.now().openDraft?.saved
       ? undefined
       : await rememberedDraft(summaries, { draftId, gardenId: garden.id });
     if (!isAlive()) return;
-    if (!workspace.savedDraft() && typeof restored === 'object') workspace.adoptDraft(restored);
-    else if (!workspace.savedDraft() && typeof restored === 'string') workspace.reportUnopenedDraft(restored);
+    if (!workspace.now().openDraft?.saved && typeof restored === 'object') workspace.adoptDraft(restored);
+    else if (!workspace.now().openDraft?.saved && typeof restored === 'string') workspace.reportUnopenedDraft(restored);
     // Only the first answer restores: a later one must not open it over the person's choice.
     workspace.restoreDone();
   }
@@ -99,13 +101,13 @@ export function useWorkspaceRefresh(
 
   // The first load shows the day the workspace starts on; a refresh does what its mode says.
   async function read(mode: RefreshMode | 'first') {
-    const id = ++refreshGeneration.current;
+    const newest = refreshes.current.start();
     const day = dayRead.mark();
     void workspace.readDrafts(mode === 'first');
     asked.current++;
     const records = await workspace.reads.readWork(mode === 'first');
     asked.current--;
-    if (!isAlive() || id !== refreshGeneration.current) return;
+    if (!isAlive() || !newest()) return;
     setRefreshing(false);
     if (!records) return;
     workspace.showStoredWork();
@@ -131,14 +133,14 @@ export function useWorkspaceRefresh(
   // the work stays held until it ends. The work shows with the day's answer, while nothing else
   // was shown; a failure, or another state shown meanwhile, leaves it held.
   function followWork(stored: readonly ListedRecord[]) {
-    const id = ++followGeneration.current;
+    const newest = follows.current.start();
     if (asked.current > 0 || refreshing || reading) return;
     const selected = workspace.shownStateRef.current;
     const mark = dayRead.mark();
     const day = readFollowing(selected, workspace.reads.historyOf(stored))();
     void Promise.all([day, workspace.reads.fetchLatestRecord(stored)]).then(
       ([next]) => {
-        if (!isAlive() || id !== followGeneration.current) return;
+        if (!isAlive() || !newest()) return;
         if (dayRead.movedSince(mark) || selected !== workspace.shownStateRef.current) return;
         workspace.send({ type: 'stateShown', shownState: next });
         workspace.showStoredWork();
@@ -160,10 +162,10 @@ export function useWorkspaceRefresh(
   const firstLoad = useEffectEvent(() => void read('first'));
   useEffect(() => {
     firstLoad();
-    // The counters are refs that live as long as the workspace: bumping them drops late answers.
-    const counters = [refreshGeneration, followGeneration];
+    // The counts live as long as the workspace: when its garden goes, late answers are dropped.
+    const counts = [refreshes.current, follows.current];
     return () => {
-      for (const counter of counters) counter.current++;
+      for (const count of counts) count.drop();
     };
   }, [props.garden.id]);
 

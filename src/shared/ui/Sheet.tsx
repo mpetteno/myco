@@ -114,7 +114,6 @@ export function Sheet({
         aria-labelledby={titleId}
         aria-describedby={describedBy}
         style={viewportStyle}
-        data-phone-overlay={overlayKind(phoneLayout, full)}
         onCancel={(event) => {
           // React also passes on the Escape of a sheet opened from inside this one, which is not for it.
           if (event.target !== event.currentTarget) return;
@@ -165,7 +164,6 @@ export function Sheet({
                 back={back}
                 dismissible={dismissible}
                 onClose={close}
-                phoneLayout={phoneLayout}
                 question={role === 'alertdialog'}
               />
             )}
@@ -188,12 +186,6 @@ export function Sheet({
       </dialog>
     </ScreenNavigationScope>
   );
-}
-
-// How the sheet covers a phone screen: all of it, or a panel from the bottom.
-function overlayKind(phoneLayout: boolean, full: boolean): 'full' | 'compact' | undefined {
-  if (!phoneLayout) return undefined;
-  return full ? 'full' : 'compact';
 }
 
 // A page has the page's own colour behind it: an iPhone shows it under its clock and around its keyboard.

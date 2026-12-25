@@ -11,6 +11,7 @@ import type {
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { plainInput } from '@/shared/ui/classNames';
 import { CountField } from '@/shared/ui/CountField';
+import { Disclosure } from '@/shared/ui/Disclosure';
 
 import { TransplantBatchButtons } from './TransplantBatchButtons';
 
@@ -39,7 +40,7 @@ export function TransplantBatchForm({
   renderSowing,
 }: Props) {
   const { t } = useI18n();
-  const { layout, available, assigned, scheduled, planted, cropKey } = positions;
+  const { layout, available, taken, cropKey } = positions;
   const { activeDraft, editing, draftNotes } = selection;
   const batchKey = activeScheduled?.id ?? day;
   const batch =
@@ -66,7 +67,7 @@ export function TransplantBatchForm({
         layout={layout}
         selected={batch.positions}
         selectable={available}
-        taken={{ assigned, scheduled, planted }}
+        taken={taken}
         onChange={(chosen) => updateBatch(chosen, Math.min(homeGrown, chosen.length))}
       />
       {batch.positions.length > 0 && (
@@ -86,8 +87,7 @@ export function TransplantBatchForm({
           </div>
           {homeGrown > 0 && !activeScheduled && activeDraft && renderSowing?.(activeDraft, homeGrown)}
           {activeDraft && !activeScheduled && (
-            <details>
-              <summary className="min-h-11 cursor-pointer content-center text-sm">{t('activity.notes')}</summary>
+            <Disclosure inline title={t('activity.notes')}>
               <textarea
                 className={plainInput}
                 value={draftNotes ?? ''}
@@ -95,7 +95,7 @@ export function TransplantBatchForm({
                 aria-label={t('activity.notes')}
                 onChange={(event) => actions.onDraftNotes(event.target.value)}
               />
-            </details>
+            </Disclosure>
           )}
         </>
       )}

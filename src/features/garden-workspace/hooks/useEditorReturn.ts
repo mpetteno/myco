@@ -9,7 +9,7 @@ import { useEffect, useState } from 'react';
 
 import type { EditorContext } from '@/shared/navigation/address';
 
-/** Reports the screen Back returns to, and returns the setter the editors report through. */
+/** Reports the screen Back returns to, and returns what the editors report theirs through. */
 export function useEditorReturn(
   editorUnderneath: boolean,
   report: ((context: EditorContext) => void) | undefined,
@@ -17,5 +17,5 @@ export function useEditorReturn(
   const [reported, setReported] = useState<EditorContext>('garden');
   const context = editorUnderneath ? reported : 'garden';
   useEffect(() => report?.(context), [context, report]);
-  return setReported;
+  return (shown) => setReported(shown);
 }

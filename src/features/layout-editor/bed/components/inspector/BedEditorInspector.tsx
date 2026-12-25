@@ -16,6 +16,7 @@ import { useFieldPrefix } from '@/shared/ui/FieldScope';
 import { focusFirstInvalid } from '@/shared/ui/focusFirstInvalid';
 import { GeometryForm } from '@/shared/ui/GeometryForm';
 import { Hint } from '@/shared/ui/Hint';
+import { StatusText } from '@/shared/ui/StatusText';
 
 import { BedAreaControls } from './BedAreaControls';
 import { BedAreaScopeField } from './BedAreaScopeField';
@@ -134,9 +135,7 @@ export function BedEditorInspector({
                   <Button variant="secondary" onClick={settings.copy}>
                     {t('editor.copyBed')}
                   </Button>
-                  <p role="status" className="text-sm empty:sr-only">
-                    {settings.copyMessage}
-                  </p>
+                  <StatusText>{settings.copyMessage}</StatusText>
                 </div>
                 <Button variant="danger" onClick={settings.remove}>
                   {t('editor.deleteBed')}

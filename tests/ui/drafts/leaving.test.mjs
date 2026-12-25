@@ -88,7 +88,7 @@ test("the browser's Back to another garden after a failed draft save keeps the d
   assert.match(document.body.textContent, /Could not connect/);
   assert.equal(f().drafts[0].document.beds[0].xCm, garden.beds[0].xCm, 'the draft was not saved');
   assert.equal(canvasProps('garden').beds[0].xCm, 75, 'the editor keeps the change');
-  assert.ok(visible('[data-garden-page]')[0], "the garden's page stays");
+  assert.ok(visible('section:is([aria-label="Actual state"], [aria-label="Drafts"])')[0], "the garden's page stays");
 });
 
 test('leaving with two changed forms asks about each, and Stay on the second keeps its changes', async () => {

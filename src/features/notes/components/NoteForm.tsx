@@ -3,6 +3,7 @@ import type { Note, NoteTarget } from '@/domain/notes/notes';
 import { useNoteForm } from '@/features/notes/hooks/useNoteForm';
 import type { NoteFormEvents } from '@/features/notes/hooks/useNoteForm';
 import type { NotesGarden } from '@/features/notes/types/gardenNotes';
+import { usePhoneLayout } from '@/shared/hooks/usePhoneLayout';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { PhotoField } from '@/shared/photos/PhotoField';
 import { Button } from '@/shared/ui/Button';
@@ -21,15 +22,13 @@ type Props = {
   /** A field was changed since the form opened. */
   dirty: boolean;
   events: NoteFormEvents;
-  phoneLayout?: boolean;
 };
 
-export function NoteForm({ garden, note, initialTarget, pending, dirty, events, phoneLayout }: Props) {
-  // The React Compiler cannot compile this: it reads, while rendering, an object that holds a ref.
-  'use no memo';
+export function NoteForm({ garden, note, initialTarget, pending, dirty, events }: Props) {
   const { t, locale } = useI18n();
+  const phoneLayout = usePhoneLayout();
   const draft = useNoteForm({ gardenId: garden.id, note, initialTarget, pending, dirty, events });
-  const { values, edit, photo, error, submit } = draft;
+  const { values, edit, photo, error, submit, form } = draft;
 
   const details = <NoteDetailsFields draft={draft} garden={garden} pending={pending} />;
   const bodyField = (
@@ -48,7 +47,7 @@ export function NoteForm({ garden, note, initialTarget, pending, dirty, events, 
     <PhotoField
       path={note?.photoPath}
       value={photo.value}
-      onBlocked={photo.setBlocked}
+      onBlocked={photo.reportBlocked}
       disabled={pending}
       cameraFallback={phoneLayout}
       onChange={edit.photo}
@@ -67,7 +66,7 @@ export function NoteForm({ garden, note, initialTarget, pending, dirty, events, 
   );
   if (phoneLayout)
     return (
-      <form ref={draft.form} onSubmit={submit} className="flex min-h-0 flex-1 flex-col">
+      <form ref={form} onSubmit={submit} className="flex min-h-0 flex-1 flex-col">
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-3">
           <div className="mx-auto max-w-xl space-y-4">
             {bodyField}
@@ -91,7 +90,7 @@ export function NoteForm({ garden, note, initialTarget, pending, dirty, events, 
     );
 
   return (
-    <form ref={draft.form} onSubmit={submit} className="space-y-5">
+    <form ref={form} onSubmit={submit} className="space-y-5">
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(16rem,1fr)_minmax(0,2fr)]">
         {details}
         <div className="space-y-5">

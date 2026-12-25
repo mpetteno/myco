@@ -26,6 +26,7 @@ import { createGarden, deleteGarden, listGardens, loadGarden } from '@/features/
 import { gardenKey, gardenListKey } from '@/features/gardens/api/queries';
 import { leaveGarden } from '@/features/gardens/api/sharingRepository';
 import { readActiveGarden, writeActiveGarden } from '@/features/gardens/utils/workspaceSession';
+import { useSignedInUser } from '@/shared/account/SessionProvider';
 import type { DataError } from '@/shared/errors/dataError';
 import { errorText, toDataError } from '@/shared/errors/dataError';
 import { useChanged } from '@/shared/hooks/useChanged';
@@ -60,8 +61,9 @@ export type GardenList = {
   retry: () => void;
 };
 
-export function useGardens(userId: string): GardenList {
+export function useGardens(): GardenList {
   const { t } = useI18n();
+  const userId = useSignedInUser().id;
   const [gardens, setGardens] = useState<readonly GardenListItem[]>([]);
   const [active, setActive] = useState<SavedGarden | null>(null);
   const [loading, setLoading] = useState(true);

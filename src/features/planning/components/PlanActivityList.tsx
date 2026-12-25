@@ -4,9 +4,11 @@ import { plantingActivity } from '@/domain/activities/draftActivityTiming';
 import { groupStatus } from '@/domain/activities/planCards';
 import type { PlanGroup } from '@/domain/activities/planCards';
 import type { PlanListPart } from '@/features/planning/types/draftPlanScreen';
-import type { I18n, TranslationKey } from '@/shared/i18n/i18n';
+import { statusLabels } from '@/features/planning/utils/statusLabels';
+import type { I18n } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
+import { StatusText } from '@/shared/ui/StatusText';
 import { formatDay } from '@/shared/units/days';
 
 import { PlanItemCard } from './cards/PlanItemCard';
@@ -15,12 +17,6 @@ import { TransplantCard } from './cards/TransplantCard';
 import { DraftActivityDisclosure } from './DraftActivityDisclosure';
 import { DraftActivityGroups } from './DraftActivityGroups';
 import type { GroupReaders } from './DraftActivityGroups';
-
-const statusLabels = {
-  scheduled: 'planning.scheduled',
-  completed: 'activity.status.completed',
-  cancelled: 'activity.status.cancelled',
-} as const satisfies Record<Exclude<PlanItem['kind'], 'draft'>, TranslationKey>;
 
 /** The activities of a plan draft by bed, each as its card. */
 export function PlanActivityList({ list }: { list: PlanListPart }) {
@@ -45,9 +41,7 @@ export function PlanActivityList({ list }: { list: PlanListPart }) {
           (row) => row.activityType === 'seedbed_sowing' || plantingActivity(rowProposal(row)),
         ) && (
           <div className="space-y-2">
-            <p role="status" className="text-sm">
-              {t('suggestions.referencesFailed')}
-            </p>
+            <StatusText>{t('suggestions.referencesFailed')}</StatusText>
             <Button type="button" variant="secondary" onClick={reference.retry}>
               {t('suggestions.retry')}
             </Button>

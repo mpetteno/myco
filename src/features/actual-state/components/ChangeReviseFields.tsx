@@ -1,5 +1,6 @@
 import type { ActivityDetails } from '@/domain/activities/activities';
 import { activityTypeLabels } from '@/domain/activities/activities';
+import { writtenWork } from '@/domain/activities/activityWork';
 import { isSeedbedActivityType } from '@/domain/seedbed/recordedSeedbed';
 import type { SeedbedLine } from '@/domain/seedbed/recordedSeedbed';
 import { ActivityWorkFields } from '@/features/planning/components/work/ActivityWorkFields';
@@ -52,7 +53,7 @@ export function ChangeReviseFields({ details, types, seedbedLines, pending, onDe
       ) : (
         <ActivityWorkFields
           busy={pending}
-          work={{ workRecap: details.workRecap ?? '', workItems: details.workItems ?? [] }}
+          work={writtenWork(details)}
           onChange={(work) => onDetails({ ...details, ...work })}
           onGenerate={onGenerate}
         />

@@ -75,7 +75,8 @@ export const italianGuide = {
       details: [
         'In una bozza, scegli Aggiungi proda. Trascinala per spostarla o scegli Ridimensiona proda per mostrare le maniglie. Le prode seguono la griglia di 5 cm e devono rimanere entro l’orto senza sovrapporsi.',
         'Apri Modifica proda. In Impostazioni puoi immettere nome, dimensioni e posizione. In Altre azioni della proda puoi copiarla o eliminarla. Deselezionala per usare Incolla proda.',
-        'Usa la rotella o due dita per lo zoom e attiva Sposta per spostare la vista. Usa Inquadra selezione o Inquadra area per ingrandire un elemento, oppure Inquadra orto o Inquadra proda per tornare alla vista completa. Le misure seguono gli assi originali anche se la vista ruota.',
+        'Scorri con due dita o con la rotella per muovere la vista. Per lo zoom pizzica, oppure tieni premuto Ctrl o Cmd e gira la rotella. Con Sposta vista puoi trascinare la vista. Usa Inquadra selezione o Inquadra area per ingrandire un elemento, oppure Inquadra orto o Inquadra proda per tornare alla vista completa. Le misure seguono gli assi originali anche se la vista ruota.',
+        'Dalla tastiera, sul disegno, Maiusc e le frecce muovono la vista, + e - cambiano lo zoom e, in una bozza, Alt e le frecce spostano di 5 cm la proda selezionata.',
         'Riepilogo mostra il numero di prode, la loro superficie e il totale delle piante. Il riepilogo della proda mostra anche misure delle aree, file, quantità di seme, pacciamatura e consociazioni. I totali seguono la disposizione visualizzata.',
         'In Stato attuale, scegli Esamina proda e seleziona un’area per consultarne coltivazione e pacciamatura. Sul computer, puoi aprire una proda o inquadrare un’area con un doppio clic.',
       ],
@@ -172,14 +173,14 @@ export const italianGuide = {
         'lavori calendario promemoria programma completamento lista checklist data irrigazione raccolta scadenze task',
     },
     preparation: {
-      title: 'Pianificare la preparazione della proda',
+      title: 'Pianificare la preparazione del terreno',
       summary:
-        'In Pianifica bozza, apri l’attività di preparazione della proda per controllare i tempi, la cronologia del terreno e l’eventuale suggerimento per un ammendante.',
+        'Il terreno si prepara con i Lavori di preparazione che creano una proda o ne cambiano le aree. Aprili in Pianifica bozza per controllare i tempi, la cronologia del terreno e l’eventuale apporto consigliato.',
       details: [
-        'La data di preparazione vale per tutta la proda. Myco propone date da 10 a 15 giorni prima del primo trapianto con piante assegnate o, se non ci sono trapianti, della prima semina diretta con una data.',
-        'Controlla l’ammendante proposto e la quantità stimata per la proda o l’area. Applica il suggerimento per aggiungere una voce modificabile alla lista delle operazioni, oppure scegli una categoria e inserisci la quantità.',
+        'Non c’è un’attività di preparazione a parte, e la data dei Lavori di preparazione vale per le aree che cambiano. Myco propone date da 10 a 15 giorni prima del primo trapianto con piante assegnate in quelle aree o, se non ci sono trapianti, della prima semina diretta con una data.',
+        'Controlla l’apporto consigliato e la quantità stimata per la proda o l’area. Usa Applica il consiglio per aggiungere una voce modificabile alla checklist, oppure apri Pianifica un prodotto manualmente per scegliere una categoria e inserire la quantità.',
       ],
-      keywords: 'terreno preparazione ammendante compost letame concime dose operazioni',
+      keywords: 'terreno proda preparazione lavori ammendante apporto compost letame concime dose checklist',
     },
     calendar: {
       title: 'Consultare il calendario e i periodi di raccolta',
@@ -188,6 +189,7 @@ export const italianGuide = {
       details: [
         'In Stato attuale, apri il Calendario e scegli una data nel campo o nel mese. Seleziona una voce per esaminare la versione pianificata o registrata. Il calendario di una proda include anche i lavori per tutto l’orto.',
         'Scegli Apri il calendario completo o Menu → Calendario. In Attività puoi filtrare per orto, proda, stato o attività. Usa Tutte le date, consulta il mese o scegli un giorno. L’elenco parte dalle date più recenti. In stagione di raccolta indica quali colture controllare per verificare la maturità.',
+        'Sul computer, Menu → Lavori di oggi elenca le attività dell’orto in ritardo e quelle in programma per oggi. Scegline una per aprirla sul calendario completo.',
         'Nella scheda Attività, usa Pianifica attività per partire dalla data selezionata. Se non hai una bozza aperta, scegline una. Puoi rivedere il lavoro proposto o aggiungere un’attività.',
         'In Indicazioni stagionali, passa dalla vista mensile a quella annuale e filtra per coltura, varietà o attività. In questo orto limita l’elenco alle colture dell’orto. Se la tua regione non è coperta, scegli un calendario di riferimento disponibile.',
         'Chi possiede l’orto può attivare la sincronizzazione da Attività e aggiungere il link di sola lettura a Google Calendar o Apple Calendar. Sul telefono, la sincronizzazione è nel menu Strumenti. Puoi sostituire il link o disattivare la sincronizzazione.',
@@ -250,8 +252,8 @@ export const italianGuide = {
       details: [
         'Accedi con l’email e la password che hai ricevuto; la prima volta Myco ti chiede di sceglierne una tua. Se la dimentichi, chiedi a chi ti ha dato accesso. Apri Account per vedere quale indirizzo stai usando, cambiare la password o uscire.',
         'In Lingua dell’interfaccia, scegli English, Italiano o Usa la lingua del browser. La scelta vale per il tuo account. Il tema segue il dispositivo finché non scegli Chiaro o Scuro nel Menu o non premi il pulsante del tema. Scegli Come il dispositivo per tornare a seguirlo.',
-        'Usa Ctrl/Cmd+Z per annullare e Ctrl/Cmd+Maiusc+Z o Ctrl+Y per ripetere. Gli editor dell’orto e della proda conservano fino a 20 modifiche ciascuno finché rimangono aperti. Una nuova modifica azzera le azioni da ripetere.',
-        'Con il disegno attivo, usa le frecce per selezionare, Invio per aprire ed Esc per deselezionare. Usa Ctrl/Cmd+C e Ctrl/Cmd+V per copiare e incollare prode o aree. Puoi incollare un’area in un’altra proda dello stesso orto se c’è spazio. Canc o Backspace elimina la proda selezionata nell’editor dell’orto. Tra le piante di un trapianto, le frecce passano dall’una all’altra.',
+        'Sul computer, premi ? o scegli Menu → Scorciatoie da tastiera per vedere tutti i tasti. Usa Ctrl/Cmd+Z per annullare e Ctrl/Cmd+Maiusc+Z o Ctrl+Y per ripetere. Gli editor dell’orto e della proda conservano fino a 20 modifiche ciascuno finché rimangono aperti. Una nuova modifica azzera le azioni da ripetere.',
+        'Con il disegno attivo, usa le frecce per selezionare, Invio per aprire ed Esc per deselezionare; Maiusc e le frecce muovono la vista, + e - cambiano lo zoom, Alt e le frecce spostano la proda selezionata. Usa Ctrl/Cmd+C e Ctrl/Cmd+V per copiare e incollare prode o aree. Puoi incollare un’area in un’altra proda dello stesso orto se c’è spazio. Canc o Backspace elimina la proda selezionata nell’editor dell’orto. Tra le piante di un trapianto, le frecce passano dall’una all’altra.',
       ],
       keywords:
         'accesso registrazione password dimenticata login logout preferenze interfaccia inglese italiano tema chiaro scuro tastiera annulla ripeti copia incolla',

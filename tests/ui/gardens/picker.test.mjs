@@ -118,12 +118,16 @@ test('the open garden says Open now, and is the current one', async () => {
 
 test('choosing the open garden only closes the list', async () => {
   await open({ gardens: [garden, orchard] });
-  const page = document.querySelector('[data-garden-page]');
+  const page = document.querySelector('section:is([aria-label="Actual state"], [aria-label="Drafts"])');
   await openList();
   f().gardens = [{ ...garden, name: 'Renamed elsewhere' }, orchard];
   await pick('Garden');
   assert.equal(title(), undefined);
-  assert.equal(document.querySelector('[data-garden-page]'), page, 'the same page, with its Undo and its place');
+  assert.equal(
+    document.querySelector('section:is([aria-label="Actual state"], [aria-label="Drafts"])'),
+    page,
+    'the same page, with its Undo and its place',
+  );
   assert.ok(gardenButton());
 });
 

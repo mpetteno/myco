@@ -2,6 +2,7 @@ import { noteCategories, noteCategoryLabels, noteTargetKindLabels, noteTargetKin
 import type { NoteTarget } from '@/domain/notes/notes';
 import type { NoteFilterState } from '@/features/notes/hooks/useNoteFilters';
 import type { CategoryFilter } from '@/features/notes/types/gardenNotes';
+import { usePhoneLayout } from '@/shared/hooks/usePhoneLayout';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { SelectField } from '@/shared/ui/SelectField';
@@ -17,13 +18,13 @@ type Props = {
   targets: readonly NoteTarget[];
   /** The screen shows one place's notes, so the place cannot be chosen. */
   fixedTarget: boolean;
-  phoneLayout: boolean | undefined;
   onRefresh: () => void;
 };
 
 /** The place, kind of place and category the notes list is narrowed to. */
-export function NoteFilterFields({ filters, targets, fixedTarget, phoneLayout, onRefresh }: Props) {
+export function NoteFilterFields({ filters, targets, fixedTarget, onRefresh }: Props) {
   const { t } = useI18n();
+  const phoneLayout = usePhoneLayout();
   const { fields, update } = filters;
 
   return (

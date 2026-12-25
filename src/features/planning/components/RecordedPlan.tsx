@@ -2,8 +2,9 @@ import type { ActivityReview, RelatedActivity } from '@/domain/activities/activi
 import { committedGroupStatus, companionCrop, sowingCrop } from '@/domain/activities/draftActivities';
 import type { DraftSource } from '@/domain/activities/drafts';
 import { planCalendarEntry } from '@/features/planning/utils/planCalendarEntry';
-import type { TranslationKey } from '@/shared/i18n/i18n';
+import { statusLabels } from '@/features/planning/utils/statusLabels';
 import { useI18n } from '@/shared/i18n/I18nProvider';
+import { StatusText } from '@/shared/ui/StatusText';
 import { formatDay } from '@/shared/units/days';
 
 import { DraftActivityDisclosure } from './DraftActivityDisclosure';
@@ -12,12 +13,6 @@ import type { GroupReaders } from './DraftActivityGroups';
 import { DraftCalendar } from './DraftCalendar';
 
 type RecordedKind = 'scheduled' | 'completed' | 'cancelled';
-
-const kindLabels = {
-  completed: 'activity.status.completed',
-  scheduled: 'planning.scheduled',
-  cancelled: 'activity.status.cancelled',
-} as const satisfies Record<RecordedKind, TranslationKey>;
 
 type RecordedItem = { id: string; activity: RelatedActivity; kind: RecordedKind };
 
@@ -54,7 +49,7 @@ export function RecordedPlan({ source, review, today, showHeading }: Props) {
   return (
     <section className="space-y-3">
       {showHeading && <h2 className="font-semibold">{t('planning.title')}</h2>}
-      <p role="status">{t('planning.versionRecorded')}</p>
+      <StatusText>{t('planning.versionRecorded')}</StatusText>
       <div className="grid min-w-0 items-start gap-4 lg:grid-cols-[minmax(0,4fr)_minmax(0,5fr)]">
         <DraftCalendar today={today} entries={items.map((item) => planCalendarEntry(item, { ...documents, t }))} />
         <div className="space-y-3">
@@ -66,7 +61,7 @@ export function RecordedPlan({ source, review, today, showHeading }: Props) {
               <DraftActivityDisclosure title={activity.title}>
                 {items.map(({ id, activity, kind }) => (
                   <p key={id} id={id} tabIndex={-1} className="text-sm">
-                    {formatDay(activity.completedDate ?? activity.date, locale)} · {t(kindLabels[kind])}
+                    {formatDay(activity.completedDate ?? activity.date, locale)} · {t(statusLabels[kind])}
                   </p>
                 ))}
               </DraftActivityDisclosure>

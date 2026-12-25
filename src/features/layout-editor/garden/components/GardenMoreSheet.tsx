@@ -14,14 +14,23 @@ type GardenMoreSheetProps = {
   /** The selected bed, if a bed is selected. */
   selected: Bed | undefined;
   clipboard: BedClipboard;
-  /** The bed a correction is limited to; locked, when the garden changed elsewhere, holds its changes until Reload. */
-  garden: { correctionBedId?: string; locked?: boolean };
+  /** The bed a correction is limited to. */
+  bedScope: string | undefined;
+  /** Whether the garden changed elsewhere, which holds its changes until Reload. */
+  locked: boolean;
   actions: GardenPanelActions;
 };
 
 /** The More sheet of the garden editor. */
-export function GardenMoreSheet({ panel, onClose, selected, clipboard, garden, actions }: GardenMoreSheetProps) {
-  const { correctionBedId, locked = false } = garden;
+export function GardenMoreSheet({
+  panel,
+  onClose,
+  selected,
+  clipboard,
+  bedScope,
+  locked,
+  actions,
+}: GardenMoreSheetProps) {
   const { t, locale } = useI18n();
   if (panel !== 'more') return null;
   const title = selected ? `${selected.name} · ${formatSize(selected, locale)}` : t('editor.moreGardenActions');
@@ -30,7 +39,7 @@ export function GardenMoreSheet({ panel, onClose, selected, clipboard, garden, a
       <GardenActions
         selected={selected}
         clipboard={clipboard}
-        bedScope={correctionBedId}
+        bedScope={bedScope}
         locked={locked}
         actions={actions}
         onClose={onClose}

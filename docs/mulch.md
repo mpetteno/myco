@@ -28,9 +28,9 @@ direct table deletion is denied to clients.
 
 ## Layers attached to an area
 
-Open a bed, choose **Areas**, select an area, and use **Add mulch layer** in its
-settings or focused area editor. Plant rows and broadcast sowing areas
-can all have zero to eight layers. There is no separate mulch area or toolbar.
+Open a bed and select an area (on a phone, then choose **Edit area**): its
+fields open in the **Areas** panel, with **Add mulch layer** among them. Plant
+rows and broadcast sowing areas can all have zero to eight layers. There is no separate mulch area or toolbar.
 Layers share the area's position and dimensions and move/resize with it.
 
 Choose a catalogue material for each layer. **Lower**, **Higher** and **Remove**
@@ -88,12 +88,17 @@ editor computes displayed quantities from those inputs and the current area
 dimensions. Scheduling mulch work saves the reviewed instructions and the
 layer change. Recording completion applies the change to Actual state.
 
-Quantities are displayed as whole litres and square metres, and as kilograms
-with a decimal under 10 kg. Totals are calculated before rounding. Enter a bulk density or sheet weight on a
-layer to use your own material data. The starter weights are approximate.
+Litres are displayed whole. Square metres are whole from 1 m²; a smaller
+surface keeps two significant digits. Kilograms are whole from 10 kg, with
+one decimal from 1 kg and two below. Totals are calculated before rounding.
+Enter a bulk density or sheet weight on a layer to use your own material
+data. The starter weights are approximate, and a material gets one only when
+its name is exactly one of those below, in English or Italian
+(`defaultMulchWeightPerUnit` in `domain/layout/mulchEstimate.ts`); any other
+material has a weight only once one is entered on the layer.
 Hay and straw use loose-material densities, leaves and grass clippings use
 yard-waste estimates, and bark uses a softwood bark reference. Compost uses
-the app's existing 4 kg/m² at 3 cm. Cardboard and landscape fabric use
+the composter's reference of 4 kg/m² at 3 cm. Cardboard and landscape fabric use
 representative sheet weights.
 [University of Maryland Extension](https://extension.umd.edu/sites/extension.umd.edu/files/2021-04/Density%20of%20Bedding%20Table.pdf),
 [Cornell Waste Management Institute](https://compost.css.cornell.edu/yardwastecomposting2.pdf),
@@ -113,8 +118,10 @@ for the displayed arrangement.
 
 ## Categories and living mulch
 
-Materials belong to organic, synthetic or living categories. Every saved
-material has an organic or synthetic category. Categories can be managed by
+Materials belong to organic, synthetic or living categories, the only three
+the database accepts. A new database has none: they arrive with the catalogue
+import, like the materials. Every saved material has an organic or synthetic
+category. Categories can be managed by
 selecting **Mulch categories** on the catalogue page. Only catalogue administrators can manage either materials or
 categories; all signed-in users can browse and use eligible materials.
 
@@ -128,6 +135,11 @@ and historical snapshots remain valid. The client filters unavailable materials,
 and the database independently checks newly applied layers when a draft is saved.
 A living layer is a material reference, without generated planting points or activities.
 
+Two materials can carry a role that the app's own work uses: cutting a green
+manure leaves the material with the role `green_manure_cuttings` on the bed,
+and bed preparation counts the one with the role `compost` as organic cover.
+The role comes with the catalogue import and is not editable in the app; see
+[Products and preparation](catalogues.md#products-and-preparation).
 
 ## Living choices and material rows
 
@@ -137,4 +149,4 @@ Material rows use the same compact layout and inline actions as Plants. Previous
 
 ## Living-plant links
 
-Each living entry has View plant, opening its crop or cultivar through the existing plant-detail navigation. Normal plant-catalogue permissions and unsaved-change protection apply. Back to catalogue restores mulch search, scroll and focus and reloads flag-derived choices after editing. If the entry is no longer eligible, focus returns to search. Living materials still have no independent Edit/Remove controls here.
+Each living entry has View plant, opening its crop or cultivar through the existing plant-detail navigation. Normal plant-catalogue permissions and unsaved-change protection apply. Back to catalogue restores mulch search, scroll and focus and reloads flag-derived choices after editing. If the entry is no longer eligible, focus returns to search. Living materials have no Edit or Remove controls of their own here.

@@ -4,6 +4,7 @@ import { resolve, join } from 'node:path';
 import { after, test } from 'node:test';
 
 import { cleanupModules, loadModule, moduleDirectory as directory } from '../../support/loader.mjs';
+import { account, signedIn } from '../../support/session.mjs';
 import { gardensFixture } from '../../support/stand-ins/fixtureBuilders.ts';
 import { standInPlugin } from '../../support/stand-ins/plugin.mjs';
 import { act, createElement, createRoot, setRoot, unmount } from '../../support/ui/dom.mjs';
@@ -15,18 +16,21 @@ writeFileSync(
   [
     `export {useGardens} from ${JSON.stringify(resolve('src/features/gardens/hooks/useGardens.ts'))}`,
     `export {AddressProvider} from ${JSON.stringify(resolve('src/shared/navigation/AddressProvider.tsx'))}`,
+    `export {SessionProvider} from ${JSON.stringify(resolve('src/shared/account/SessionProvider.tsx'))}`,
   ].join('\n'),
 );
 
-const { useGardens, AddressProvider } = await loadModule(entry, 'store', {
+const { useGardens, AddressProvider, SessionProvider } = await loadModule(entry, 'store', {
   plugins: [standInPlugin(['gardenRepository'])],
   external: ['react', 'react/jsx-runtime'],
 });
 
 after(cleanupModules);
 
-// The hook reads the open garden from the browser's address, as under the app's shell.
-const underAddress = (element) => createElement(AddressProvider, null, element);
+// The hook reads the open garden from the browser's address and the person from the session, as
+// under the app's shell.
+const underAddress = (element, owner = 'owner') =>
+  createElement(SessionProvider, { store: signedIn(account(owner)) }, createElement(AddressProvider, null, element));
 
 test('failed deletion keeps the active garden; success and late refreshes cannot restore a deleted garden', async () => {
   const first = {
@@ -42,7 +46,7 @@ test('failed deletion keeps the active garden; success and late refreshes cannot
   globalThis.__fixture = gardensFixture({ gardens: [first, second], gardenDeletions: [] });
   let store;
   function Probe() {
-    store = useGardens('owner');
+    store = useGardens();
     return null;
   }
   const root = setRoot(createRoot(document.getElementById('root')));
@@ -98,7 +102,7 @@ test('two refreshes answering out of order keep the list of the later one', asyn
   globalThis.__fixture = gardensFixture({ gardens: [garden('first')] });
   let store;
   function Probe() {
-    store = useGardens('owner');
+    store = useGardens();
     return null;
   }
   const root = setRoot(createRoot(document.getElementById('root')));
@@ -141,14 +145,14 @@ test('a reload opens the garden of the address, the plain address the garden tha
   const second = { id: 'second', name: 'Other garden', beds: [] };
   globalThis.__fixture = gardensFixture({ gardens: [first, second] });
   let store;
-  function Probe({ owner }) {
-    store = useGardens(owner);
+  function Probe() {
+    store = useGardens();
     return null;
   }
   async function mount(owner) {
     await unmount();
     const root = setRoot(createRoot(document.getElementById('root')));
-    await act(async () => root.render(underAddress(createElement(Probe, { owner }))));
+    await act(async () => root.render(underAddress(createElement(Probe), owner)));
   }
 
   // Each mount is a reload. At the plain address the first garden opens and gives it its address.
@@ -195,7 +199,7 @@ test('a list read before a garden was opened keeps that garden when it answers a
   globalThis.__fixture = gardensFixture({ gardens: [garden('first')] });
   let store;
   function Probe() {
-    store = useGardens('owner');
+    store = useGardens();
     return null;
   }
   const root = setRoot(createRoot(document.getElementById('root')));
@@ -229,7 +233,7 @@ test('the garden the app opens comes from the list just read, with no read of it
   globalThis.__fixture = gardensFixture({ gardens: [first], deniedGardenId: 'first' });
   let store;
   function Probe() {
-    store = useGardens('owner');
+    store = useGardens();
     return null;
   }
   const root = setRoot(createRoot(document.getElementById('root')));

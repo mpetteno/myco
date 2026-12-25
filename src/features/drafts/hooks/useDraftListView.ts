@@ -13,14 +13,26 @@ import { useSignedInUser } from '@/shared/account/SessionProvider';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
 export function useDraftListView(drafts: readonly DraftListItem[], closableIds: ReadonlySet<string>): DraftListView {
-  // The React Compiler cannot compile this: it refers to a function above its declaration.
-  'use no memo';
   const { t } = useI18n();
   const userId = useSignedInUser().id;
   const [activeAuthor, setActiveAuthor] = useState(userId);
   const [closedAuthor, setClosedAuthor] = useState('all');
   const [choice, setChoice] = useState<string>();
   const [showClosed, setShowClosed] = useState(false);
+
+  function authorLabel(draft: DraftListItem) {
+    if (draft.createdBy === userId) return t('draft.you');
+    if (!draft.createdBy) return t('draft.unknownCreator');
+    if (draft.creatorLeft) return t('draft.formerMember');
+    return draft.creatorLabel || t('draft.collaborator', { id: draft.createdBy.slice(-6) });
+  }
+
+  function missingAuthorLabel(id: string) {
+    const draft = drafts.find((value) => (value.createdBy ?? '') === id);
+    if (draft) return authorLabel(draft);
+    return id ? t('draft.collaborator', { id: id.slice(-6) }) : t('draft.unknownCreator');
+  }
+
   const hasClosedDrafts = drafts.some((draft) => draft.closedAt);
   const closed = hasClosedDrafts && showClosed;
   const author = closed ? closedAuthor : activeAuthor;
@@ -36,19 +48,6 @@ export function useDraftListView(drafts: readonly DraftListItem[], closableIds: 
   const defaultDraft = author === userId || closed ? options[0] : undefined;
   const chosen = options.find((draft) => draft.id === choice) ?? defaultDraft;
   const canClose = !closed && !!chosen && closableIds.has(chosen.id);
-
-  function authorLabel(draft: DraftListItem) {
-    if (draft.createdBy === userId) return t('draft.you');
-    if (!draft.createdBy) return t('draft.unknownCreator');
-    if (draft.creatorLeft) return t('draft.formerMember');
-    return draft.creatorLabel || t('draft.collaborator', { id: draft.createdBy.slice(-6) });
-  }
-
-  function missingAuthorLabel(id: string) {
-    const draft = drafts.find((value) => (value.createdBy ?? '') === id);
-    if (draft) return authorLabel(draft);
-    return id ? t('draft.collaborator', { id: id.slice(-6) }) : t('draft.unknownCreator');
-  }
 
   function viewDrafts(next: boolean) {
     setShowClosed(next);
@@ -73,6 +72,6 @@ export function useDraftListView(drafts: readonly DraftListItem[], closableIds: 
     viewDrafts,
     showActive: () => setShowClosed(false),
     chooseAuthor,
-    choose: setChoice,
+    choose: (id) => setChoice(id),
   };
 }

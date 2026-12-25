@@ -21,7 +21,7 @@ test('a note that fails to delete says why and stays in the list', async () => {
   f().failing('deleteNote', { code: 'XX000' });
   await click('Delete note');
   await click('Delete note');
-  const page = document.querySelector('[data-notes-page]');
+  const page = document.querySelector('section[aria-label="Notes"]');
   assert.match(page.textContent, /Could not delete the note/);
   await click('Cancel');
   assert.match(page.textContent, /Frost on the lettuce/);
@@ -34,7 +34,7 @@ test('a note of a garden the person was removed from says the access was removed
   f().failing('deleteNote', { code: '42501' });
   await click('Delete note');
   await click('Delete note');
-  const page = document.querySelector('[data-notes-page]');
+  const page = document.querySelector('section[aria-label="Notes"]');
   assert.match(page.textContent, /This is no longer available, or your access to the garden was removed\./);
 });
 
@@ -44,6 +44,6 @@ test('a note deleted without a connection says so in the words every screen uses
   f().failing('deleteNote');
   await click('Delete note');
   await click('Delete note');
-  const page = document.querySelector('[data-notes-page]');
+  const page = document.querySelector('section[aria-label="Notes"]');
   assert.match(page.textContent, /Could not connect\. Check your connection and try again\./);
 });

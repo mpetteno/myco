@@ -21,7 +21,7 @@ const lineComment = /^\s*\/\//;
 // The files with a hand-written memo, and how many each has.
 const kept = {
   'src/features/account/components/AuthServiceProvider.tsx': 1,
-  'src/features/actual-state/components/GardenCalendar.tsx': 1,
+  'src/features/actual-state/hooks/useGardenCalendar.ts': 1,
   'src/features/actual-state/hooks/useTransplantRecording.ts': 1,
   'src/features/advice/components/AreaIdeas.tsx': 1,
   'src/features/advice/components/BedCropIdeas.tsx': 1,

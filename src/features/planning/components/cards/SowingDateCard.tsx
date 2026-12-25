@@ -7,34 +7,14 @@ import { MonthDays } from '@/features/calendar/components/MonthDays';
 import { MonthGrid } from '@/features/calendar/components/MonthGrid';
 import { MonthSteps } from '@/features/calendar/components/MonthSteps';
 import { ActivityWindow } from '@/features/planning/components/timing/ActivityWindow';
+import type { SowingDate, SowingDateActions } from '@/features/planning/types/sowingDates';
 import { adviceLegend, dayAdvice, toneLabels } from '@/features/planning/utils/dayAdvice';
+import { statusLabels } from '@/features/planning/utils/statusLabels';
 import { useChanged } from '@/shared/hooks/useChanged';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { Hint } from '@/shared/ui/Hint';
 import { entriesByDate, formatDay, monthOf } from '@/shared/units/days';
-
-export type SowingDate = {
-  id: string;
-  date: string;
-  count: number;
-  actual?: number;
-  status: 'draft' | 'scheduled' | 'completed' | 'cancelled';
-};
-
-const statusLabel = {
-  draft: 'planning.calendarDraft',
-  scheduled: 'planning.scheduled',
-  completed: 'activity.status.completed',
-  cancelled: 'activity.status.cancelled',
-} as const;
-
-/** What the sowing calendar can change: which sowing is chosen, its date, and a new sowing. */
-export type SowingDateActions = {
-  onSelect: (id: string) => void;
-  onDate: (id: string, date: string) => void;
-  onAdd: (date: string) => void;
-};
 
 type Props = {
   today: string;
@@ -83,7 +63,7 @@ export function SowingDateCard({ today, dates, active, timing, disabled, actions
                 formatDay(date, locale),
                 tone && t(toneLabels[tone]),
                 ...(byDay.get(date) ?? []).map(
-                  (entry) => `${t(statusLabel[entry.status])} · ${entry.actual ?? entry.count}`,
+                  (entry) => `${t(statusLabels[entry.status])} · ${entry.actual ?? entry.count}`,
                 ),
               ]
                 .filter(Boolean)
@@ -118,7 +98,7 @@ export function SowingDateCard({ today, dates, active, timing, disabled, actions
               {entry.actual === undefined
                 ? t('seedbed.plannedSeeds', { count: entry.count })
                 : t('seedbed.sownCount', { count: entry.actual })}
-              <span className="block text-xs">{t(statusLabel[entry.status])}</span>
+              <span className="block text-xs">{t(statusLabels[entry.status])}</span>
             </button>
           </li>
         ))}

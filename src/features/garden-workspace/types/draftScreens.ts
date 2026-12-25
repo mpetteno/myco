@@ -8,14 +8,13 @@
 import type { RefObject } from 'react';
 
 import type { Activity } from '@/domain/activities/activities';
-import type { DraftListItem } from '@/domain/activities/drafts';
+import type { DraftListItem, GardenDraft } from '@/domain/activities/drafts';
 import type { CalendarEntry } from '@/domain/calendar/calendarEntries';
 import type { SavedGarden } from '@/domain/gardens/gardenDocument';
 import type { SeedbedEvent } from '@/domain/seedbed/recordedSeedbed';
 import type { LayoutsRead, LoadedRecords } from '@/features/drafts/types/historyPanel';
 import type { WorkspaceModel } from '@/features/garden-workspace/types/workspaceModel';
 import type { ScreenShown } from '@/features/garden-workspace/types/workspaceScreens';
-import type { WorkspaceCorrection, WorkspaceDraft } from '@/features/garden-workspace/types/workspaceTypes';
 import type { EditorBridge } from '@/features/layout-editor/garden/types/editorBridge';
 import type { GardenEditorHost } from '@/features/layout-editor/garden/types/gardenEditorHost';
 import type { GardenScreenCallbacks } from '@/features/layout-editor/garden/types/gardenScreenCallbacks';
@@ -24,8 +23,8 @@ import type { DataError } from '@/shared/errors/dataError';
 
 /** What the list of drafts draws. */
 export type DraftsData = {
-  readonly draft: WorkspaceDraft['draft'];
-  readonly correction: WorkspaceCorrection['correction'];
+  readonly draft: GardenDraft | undefined;
+  readonly correction: WorkspaceModel['correction'];
   readonly drafts: readonly DraftListItem[];
   /** The list has answered, and the draft to open again has opened or said why not. */
   readonly loaded: boolean;

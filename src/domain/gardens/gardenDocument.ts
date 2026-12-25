@@ -97,6 +97,11 @@ export function validateGarden(document: GardenDocument): Message | null {
   return validateComposters(document.composters, document.beds);
 }
 
+/** One bed as a garden of its own: the bed's name and size, and the bed alone. For what sums up a garden. */
+export function bedAsGarden<T extends GardenDocument>(garden: T, bed: T['beds'][number]): T {
+  return { ...garden, name: bed.name, dimensions: bed, beds: [bed] };
+}
+
 /** A deep copy of what a draft or a record stores. The location stays out: it belongs to the garden. */
 export const documentOf = ({ name, dimensions, beds, seedbed, composters }: GardenDocument): GardenDocument => ({
   name,

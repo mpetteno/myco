@@ -298,7 +298,7 @@ test('a bed read on a day before any record says no garden state was recorded, a
     (item) => !item.getAttribute('aria-label').startsWith(readableDay(day())),
   );
   await act(async () => earlier.click());
-  const page = visible('[data-garden-page="actualState"]')[0].textContent.replace(
+  const page = visible('section[aria-label="Actual state"]')[0].textContent.replace(
     visible('aside[aria-label="Calendar"]')[0].textContent,
     '',
   );
@@ -341,7 +341,7 @@ async function sowingInGardenView(t, historyLoad) {
   f().historyLoad = historyLoad;
   await switchView('layout');
   await act(async () => {});
-  const page = visible('[data-garden-page="actualState"]')[0];
+  const page = visible('section[aria-label="Actual state"]')[0];
   return page.textContent.replace(visible('aside[aria-label="Calendar"]')[0]?.textContent ?? '', '');
 }
 

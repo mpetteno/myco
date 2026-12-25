@@ -51,6 +51,7 @@ export type NoteTarget =
     };
 
 export const wholeGarden: NoteTarget = { kind: 'garden' };
+export const wholeSeedbed: NoteTarget = { kind: 'seedbed' };
 export const MAX_NOTE_BODY_LENGTH = 5000;
 
 /** The name of what a note is about, kept with the note. */
@@ -70,6 +71,11 @@ export type Note = {
 export function noteTargetKey(target: NoteTarget): string {
   if (!('id' in target)) return target.kind;
   return JSON.stringify([target.kind, target.kind === 'area' ? target.bedId : null, target.id]);
+}
+
+/** The note target of a bed, labelled with its name. */
+export function bedNoteTarget(bed: { readonly id: string; readonly name: string }): NoteTarget {
+  return { kind: 'bed', id: bed.id, label: bed.name };
 }
 
 /** The note target of an area of `bed`, which `name` names: labelled with the bed, then the area. */
@@ -92,7 +98,7 @@ export function noteTargets(
 ): NoteTarget[] {
   return [
     wholeGarden,
-    { kind: 'seedbed' },
+    wholeSeedbed,
     ...remainingInSeedbed(seedbed.events, seedbed.today).map((group) => ({
       kind: 'seedbed_crop' as const,
       id: group.key,
@@ -100,7 +106,7 @@ export function noteTargets(
     })),
     ...document.beds.flatMap<NoteTarget>((bed) => {
       const areaTargets = (bed.areaPlan?.areas ?? []).map((area) => areaNoteTarget(bed, area, areaName(area)));
-      return [{ kind: 'bed', id: bed.id, label: bed.name }, ...areaTargets];
+      return [bedNoteTarget(bed), ...areaTargets];
     }),
     ...(document.composters ?? []).map((composter) => ({
       kind: 'composter' as const,

@@ -15,6 +15,7 @@ import { useToday } from '@/shared/hooks/useToday';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { Hint } from '@/shared/ui/Hint';
+import { StatusText } from '@/shared/ui/StatusText';
 import { LAST_DAY } from '@/shared/units/days';
 
 export function UpcomingWork({
@@ -40,19 +41,14 @@ export function UpcomingWork({
   const today = useToday();
   const read = useDraftReview(source, today, `${recordsRevision}|${session.reviewRevision}`);
 
-  if (saving || read.reading)
-    return (
-      <p role="status" className="text-sm">
-        {t('workspace.readingVersion')}
-      </p>
-    );
+  if (saving || read.reading) return <StatusText>{t('workspace.readingVersion')}</StatusText>;
   const review = read.review;
   if (!source && saveFailed)
     return <p className="text-sm">{t(saveConflict ? 'planning.reloadForUpcoming' : 'planning.saveForUpcoming')}</p>;
   if (!source || !review)
     return (
       <div className="space-y-2 text-sm">
-        <p role="status">{t('planning.reviewFailed')}</p>
+        <StatusText>{t('planning.reviewFailed')}</StatusText>
         {source && (
           <Button variant="secondary" onClick={read.retry}>
             {t('suggestions.retry')}
@@ -79,7 +75,7 @@ export function UpcomingWork({
     <div className="space-y-3">
       {reference.loadFailed && (
         <div className="space-y-2 text-sm">
-          <p role="status">{t('suggestions.referencesFailed')}</p>
+          <StatusText>{t('suggestions.referencesFailed')}</StatusText>
           <Button variant="secondary" onClick={reference.retry}>
             {t('suggestions.retry')}
           </Button>
@@ -95,9 +91,7 @@ export function UpcomingWork({
             </h3>
             <Hint>{scopeLabel(garden, review.base, proposal, t)}</Hint>
             {reference.loading ? (
-              <p role="status" className="text-xs">
-                {t('suggestions.loading')}
-              </p>
+              <StatusText>{t('suggestions.loading')}</StatusText>
             ) : (
               <ActivityWindow timing={timing} />
             )}

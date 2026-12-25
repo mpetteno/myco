@@ -271,7 +271,7 @@ export async function change(element, value) {
 }
 
 export const currentForm = () =>
-  document.querySelector('dialog[open] form, [data-notes-page] form') ??
+  document.querySelector('dialog[open] form, section[aria-label="Notes"] form') ??
   visible('form[data-timeline-form], #garden-settings-panel form')[0];
 
 export const field = (label) =>
@@ -355,7 +355,12 @@ export async function submit() {
   await act(async () => (schedule ? schedule.click() : form.requestSubmit()));
 }
 
-export const selectedPage = () => visible('[data-garden-page]')[0].dataset.gardenPage;
+/** A page of a garden, by the name a screen reader hears, in English or Italian. */
+export const gardenPage =
+  'section:is([aria-label="Actual state"], [aria-label="Drafts"], [aria-label="Stato attuale"], [aria-label="Bozze"])';
+
+export const selectedPage = () =>
+  ['Drafts', 'Bozze'].includes(visible(gardenPage)[0].getAttribute('aria-label')) ? 'drafts' : 'actualState';
 
 /**
  * Signs in as owner-a and opens the workspace through the app's shell, as the app does. The
@@ -364,7 +369,7 @@ export const selectedPage = () => visible('[data-garden-page]')[0].dataset.garde
  */
 export async function open(options = {}) {
   await openShell(options);
-  assert.ok(document.querySelector('[data-garden-page]'), "The garden's page did not open");
+  assert.ok(document.querySelector(gardenPage), "The garden's page did not open");
 }
 
 /**
@@ -376,7 +381,7 @@ export async function openShell(options = {}) {
   globalThis.__fixture = startingFixture(shown, options);
   setRoot(createRoot(document.getElementById('root')));
   await act(async () => root.render(h(I18nProvider, { locale: options.locale ?? 'en' }, h(AppShell))));
-  for (let turn = 0; turn < 10 && !document.querySelector('[data-garden-page]'); turn++) await act(async () => {});
+  for (let turn = 0; turn < 10 && !document.querySelector(gardenPage); turn++) await act(async () => {});
 }
 
 /** Puts the browser at `path`, as a link or a typed address does, before the app is opened. */
@@ -531,7 +536,7 @@ export function plantingProposalsFor({ garden: { beds } }) {
   );
 }
 
-export const plantSelectionPanel = () => visible('aside[data-canvas-side="right"][aria-label="Select plants"]')[0];
+export const plantSelectionPanel = () => visible('aside[aria-label="Select plants"]')[0];
 
 // The fixture `open` starts from: one draft, one record and an empty catalogue, then the
 // options that are fixture keys. `garden` and `locale` are the harness's own.

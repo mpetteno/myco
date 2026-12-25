@@ -140,8 +140,10 @@ begin
 end;
 $$;
 
--- Closes a draft whose activities are all done, or reopens it, at the version
--- the caller loaded. Closing leaves `version` alone: plans and records refer to it.
+-- Closes a draft, or reopens it, at the version the caller loaded. A draft is
+-- closed once something from it is recorded, by completing an activity scheduled
+-- from it or by recording it without scheduling, and nothing from it is still
+-- planned. Closing leaves `version` alone: plans and records refer to it.
 create function public.set_garden_draft_closed(
   p_garden_id uuid, p_draft_id uuid, p_expected_version bigint, p_closed boolean
 ) returns public.garden_drafts
@@ -162,9 +164,12 @@ begin
   end if;
   if p_closed and (
     exists (select 1 from public.garden_activities where garden_id = p_garden_id and source_draft_id = p_draft_id and status = 'planned')
-    or not exists (select 1 from public.garden_activities where garden_id = p_garden_id and source_draft_id = p_draft_id and status = 'completed')
+    or not (
+      exists (select 1 from public.garden_activities where garden_id = p_garden_id and source_draft_id = p_draft_id and status = 'completed')
+      or exists (select 1 from public.garden_records where garden_id = p_garden_id and source_draft_id = p_draft_id and deleted_at is null)
+    )
   ) then
-    raise exception 'Complete the draft activities before closing' using errcode = 'P4523';
+    raise exception 'Record work from the draft, and complete what is planned, before closing' using errcode = 'P4523';
   end if;
   -- Keep the content version used by existing plans and history.
   update public.garden_drafts

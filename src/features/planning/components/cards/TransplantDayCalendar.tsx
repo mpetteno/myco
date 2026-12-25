@@ -5,7 +5,8 @@ import { MonthSteps } from '@/features/calendar/components/MonthSteps';
 import { useShownMonth } from '@/features/planning/hooks/useShownMonth';
 import type { TransplantCalendar } from '@/features/planning/types/transplantDays';
 import { adviceLegend, dayAdvice, toneLabels } from '@/features/planning/utils/dayAdvice';
-import { dayCount, dayMark, dayStatusLabel, statusMarks } from '@/features/planning/utils/transplantDayStatus';
+import { statusLabels } from '@/features/planning/utils/statusLabels';
+import { dayCount, dayMark, statusMarks } from '@/features/planning/utils/transplantDayStatus';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { entriesByDate, formatDay, monthOf } from '@/shared/units/days';
 
@@ -35,7 +36,7 @@ export function TransplantDayCalendar({ calendar, disabled }: { calendar: Transp
             label: [
               formatDay(date, locale),
               ...(tone ? [t(toneLabels[tone])] : []),
-              ...batches.map((entry) => `${t(dayStatusLabel(entry.status))} · ${dayCount(entry)}`),
+              ...batches.map((entry) => `${t(statusLabels[entry.status])} · ${dayCount(entry)}`),
             ].join('. '),
           };
         }}
@@ -53,7 +54,7 @@ export function TransplantDayCalendar({ calendar, disabled }: { calendar: Transp
       <DayLegend
         entries={[
           ...adviceLegend(timing, t),
-          ...statusMarks.map(([status, symbol]) => ({ symbol, label: t(dayStatusLabel(status)) })),
+          ...statusMarks.map(([status, symbol]) => ({ symbol, label: t(statusLabels[status]) })),
         ]}
       />
     </MonthGrid>

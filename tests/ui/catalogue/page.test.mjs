@@ -210,7 +210,7 @@ test('garden creation uses the sheet header Back to return to its list without c
   await click('Your gardens');
   await click('Create another garden');
   assert.equal(document.querySelector('dialog h2').textContent, 'Create garden');
-  assert.ok(button('Back to gardens').closest('dialog [data-dialog-header]'));
+  assert.ok(button('Back to gardens').closest('dialog header:not([data-page-header])'));
   await click('Back to gardens');
   assert.equal(document.querySelector('dialog h2').textContent, 'Your gardens');
   assert.ok(document.querySelector('dialog'));

@@ -38,6 +38,7 @@ import { productMessages } from './messages/productMessages';
 import { recordMessages } from './messages/recordMessages';
 import { seasonalMessages } from './messages/seasonalMessages';
 import { seedbedMessages } from './messages/seedbedMessages';
+import { shortcutsMessages } from './messages/shortcutsMessages';
 import { suggestionsMessages } from './messages/suggestionsMessages';
 import { translationMessages } from './messages/translationMessages';
 import { workMessages } from './messages/workMessages';
@@ -79,6 +80,7 @@ export const en = {
   ...recordMessages,
   ...seasonalMessages,
   ...seedbedMessages,
+  ...shortcutsMessages,
   ...suggestionsMessages,
   ...translationMessages,
   ...workMessages,

@@ -1,4 +1,4 @@
-# Garden inspection and named drafts
+# Actual state and Drafts
 
 **Actual state** shows the recorded garden and its dated activities. **Drafts**
 holds editable arrangements and seedbed plans. On the drawing screens, use
@@ -80,7 +80,9 @@ recorded against, and includes whole-garden work. In the Seedbed draft view,
 **History** shows the recorded balance and recent sowings, transplants, losses
 and discards. Use **Actual state → Calendar** to browse records by date or
 inspect an activity's frozen arrangement. Within a day the calendar lists what was
-recorded first, in the order it was recorded, then the work still planned.
+recorded first, in the order it was recorded, then the work that has no record
+(planned, cancelled, or completed without changing the garden), in the order it
+was scheduled.
 
 Use **Actual state / Drafts** in the bed header to switch between the recorded
 bed and its draft. If you haven't opened a matching draft yet, choose one from
@@ -102,8 +104,9 @@ change each activity will apply. Until then, **Save draft changes** saves the
 unscheduled work review with the draft. Later edits or deletion of the draft
 leave scheduled snapshots intact. See [What Myco calculates and saves](data-lifecycle.md).
 
-Use **Close draft** in the list of drafts once the draft has completed work and no
-pending scheduled activities. Use **Closed drafts → Reopen draft** to resume
+Use **Close draft** in the list of drafts once something from the draft is
+recorded, through an activity scheduled from it or with **Record this draft
+without scheduling**, and none of its activities is still planned. Use **Closed drafts → Reopen draft** to resume
 work. The list of drafts also links to the draft's scheduled and recorded activities.
 
 Actual state/Drafts browsing preserves invalid and unapplied fields. Changing draft or

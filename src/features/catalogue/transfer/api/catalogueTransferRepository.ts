@@ -28,7 +28,7 @@ export const importCatalogue = (data: CatalogueExport): Promise<CatalogueImportR
 // Waits for a call and words its failure. The answer is the function's own JSON, not checked here.
 async function run<T>(request: Promise<unknown>): Promise<T> {
   try {
-    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- each function answers with JSON it builds itself, in the shape the type names (question 6zm-3)
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- each function answers with JSON it builds itself, in the shape the type names
     return (await request) as T;
   } catch (problem) {
     throw transferFailure(problem);

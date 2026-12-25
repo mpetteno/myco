@@ -8,7 +8,9 @@ areas.
 
 In **Drafts**, add a rectangular bed with a name, width and length. New beds
 occupy the first free grid position scanned from the top left. Drag to move a
-bed, or enter a numeric position in its settings. The position snaps to 5 cm
+bed, or enter a numeric position in its settings. With the focus on the drawing,
+Alt and an arrow key move the selected bed one 5 cm step the arrow's way on the
+screen; each step can be undone. The position snaps to 5 cm
 and is bounded by the garden and neighbouring beds. Guides show the gap on each
 side to the nearest bed, composter or border, and exact alignments during editing.
 A side of a new bed, or of a new garden, is brought to the 5 cm step when its field
@@ -20,6 +22,9 @@ opposite edge or corner fixed. Resizing scales the areas with the bed and
 commits bed and area changes together. Garden size changes must still contain
 all beds. The camera fits and may rotate the view to the available space.
 Zoom, pan, fit and focus preserve the underlying centimetre coordinates.
+Scrolling moves the view and a pinch, or the wheel with Ctrl or Cmd, zooms; on
+the drawing, Shift and the arrow keys move the view and + and - zoom
+([areas.md](areas.md#editor)).
 A button beside the drawing shows its name under a mouse, with the keyboard's
 focus, and while a finger is held on it; letting go then presses nothing.
 
@@ -31,6 +36,11 @@ gives it focus), never while a menu or sheet is open. Undo and Redo follow the
 active editor and use normal draft autosave. Each editor keeps up to 20 recent
 steps. Ctrl/Cmd+Z undoes and Ctrl/Cmd+Shift+Z or Ctrl+Y redoes. Text inputs keep native keyboard
 behavior. Inspection and inactive editors do not process editing shortcuts.
+
+On a computer, **?** opens **Keyboard shortcuts**, the list of all these keys as the
+keyboard in use marks them (⌘ on a Mac, Ctrl elsewhere), and so does **Menu** →
+**Keyboard shortcuts**. A field that is being typed in and an open dialog keep the
+key. A phone, and the pages before sign-in, have neither the key nor the entry.
 
 A bed removed from the garden is gone at once, and "Bed removed · Undo" shows
 at the bottom for eight seconds, longer while it is pointed at or holds the
@@ -66,9 +76,10 @@ can use **Harvest crop** or **Green manure**, and any area can have optional mul
 layers. **Split selected area**
 in **Areas** controls
 divides its longer side into two grid-aligned rectangles; select a different
-type for the new area as desired. Drag areas and their edge/corner handles with
-mouse or touch to move or resize them. Select an area in the drawing to open its
-controls. With the drawing focused, use the arrow keys to select an area and
+type for the new area as desired. Drag an area with mouse or touch to move it.
+Select **Resize area** to show its edge and corner handles (a new area shows
+them at once); **Done resizing** hides them. On a computer, selecting an area in
+the drawing opens its controls; on a phone, choose **Edit area**. With the drawing focused, use the arrow keys to select an area and
 Enter to open its controls.
 
 Each area chooses rows along the original bed width or length in **Areas**
@@ -93,8 +104,9 @@ gaps share the remaining space. If they would fall below the crop’s saved
 minimum border distance (15 cm by default), rows move closer
 to keep that minimum. Rows remain on the 5 cm grid; compressed neighbouring gaps
 and opposite borders can differ by 5 cm. One row is
-centred within the space left by the edge minimums. The controls show the resulting minimum/maximum gap, replacing the
-row-spacing input while a count is set. Too many rows for the physical grid
+centred within the space left by the edge minimums. With one crop and a given number of rows the
+row-distance field is hidden: the drawing labels the row gaps, and the controls warn when the smallest
+is under the recommendation. A mixed pattern always keeps its target row distance. Too many rows for the physical grid
 show an error instead of silently reducing the count.
 
 **Area position & size** edits the area rectangle from the bed’s original
@@ -111,10 +123,11 @@ minimum places them at x = 50 and 85 cm, with a 35 cm row gap. A smaller area
 must still fit both minimums and the chosen rows. Automatic mode recalculates
 the row count; spacing between individual plants remains the chosen spacing.
 
-Plant-type spacing inherits each missing distance from the family. A missing
+A crop's spacing inherits each missing distance from the family. A missing
 plant spacing has to be entered by hand as a positive distance; a missing row
 spacing is filled in (see "Placement and overrides"). The form shows
-the saved reference, chosen distances and actual grid spacing. Reset brings back
+the chosen distances, the saved border minimum and the actual clearances;
+warnings name the saved recommendation. Reset brings back
 the saved values, not the catalogue's current ones.
 
 Open **Drafts** to edit. Valid planting and mulch changes autosave through one
@@ -128,14 +141,14 @@ Horizontal and vertical edges can adjust several neighbours together, including
 diagonal neighbours during corner drags. Neighbours retain their opposite borders,
 crops, orientations and chosen row counts; plant positions/counts recompute.
 The complete resize is rejected if any affected area cannot keep its grid,
-saved plant-type clearances or rows. Spacing warnings remain advisory. Moving an area still
+saved crop clearances or rows. Spacing warnings remain advisory. Moving an area still
 stops at other areas; shrinking an area leaves free space instead of expanding
 its neighbours. Live previews use the same checks as the atomic save.
 
-**Bed** controls save the bed name and size immediately through the
+**Settings** saves the bed name and size immediately through the
 garden save queue. Size changes must leave enough room for every scaled area and its planting.
 **Summary** has **Delete all areas**, which asks first and is autosaved. The rest of it is read-only:
-plant totals grouped by type, per-area plant/row counts and dimensions, bed and
+plant totals grouped by crop and cultivar, per-area plant/row counts and dimensions, bed and
 assigned surface sizes in m², space outside planting areas, companion guidance
 and mulch-area/layer totals. Counts follow the current preview using each area's row and border spacing. Broadcast seed quantities are shown separately from
 individual plant counts. Invalid drafts explain why counts are unavailable.
@@ -148,7 +161,7 @@ are inactive inside the bed editor to protect the bed while working with areas.
 
 ## Garden summary
 
-The garden toolbar also has **Summary**. It groups plants by their saved type ID
+The garden toolbar also has **Summary**. It groups plants by crop and cultivar
 across every displayed bed, using the same geometry, spacing overrides and
 per-area border clearances as the drawing. It shows the total bed footprint in m²,
 including beds with no planting plan. When a record is displayed, totals follow
@@ -158,7 +171,7 @@ explains why complete plant totals are unavailable.
 
 ## Placement and overrides
 
-- Every area respects its saved plant-type minimum at row sides and row ends
+- Every area respects its saved crop minimum at row sides and row ends
   (15 cm by default).
   Row-side clearances grow to split the space left over at the chosen row spacing.
 - Coordinates are relative to the bed and lie on the 5 cm grid.
@@ -199,14 +212,15 @@ Adjacent row guides also turn red when their gap is too small. The same warning
 appears in text above the drawing and in area controls. These are advisory:
 compressed rows remain applicable while margins and the physical grid fit.
 
-The measurements use the saved type/family reference selected for the plan.
+The measurements use the saved crop/family reference selected for the plan.
 The **Automatic** button beside Number of rows lets the row distance decide how
 many fit; pressing it again, or typing a number, fixes the number. The
 **Reset** beside Between plants in a row restores that field’s saved catalogue
 recommendation; it is disabled if no recommendation was saved. Each reset leaves
 the other field unchanged. Selecting a crop captures its current catalogue
-reference. A maximum of eight
-labels is shown per selected area to keep large plans readable. Measurements
+reference. At most four gap
+labels (the first, the last, the smallest and the largest) are shown beside the
+border labels of a selected area, to keep large plans readable. Measurements
 and the size bar use transient drag geometry, so they update before release.
 
 Enter custom spacing to override reference values within an area. Adjacent
@@ -229,11 +243,11 @@ rest of a draft. Plans require no secret keys, storage bucket or administrator
 role.
 
 Each row area keeps its stable ID, a `pattern` holding a snapshot of every
-chosen crop or cultivar (plant/family IDs, names, catalogue versions and
+chosen crop or cultivar (crop/family IDs, names, catalogue versions and
 reference distances), the chosen distances, its own `rowDirection` and a
 nullable `rowCount`. Rows are
-centred at the chosen spacing and compress only to keep the captured plant-type
-border distance. The snapshot's optional `plant.borderDistanceCm` field is
+centred at the chosen spacing and compress only to keep the captured crop
+border distance. The crop snapshot's optional `borderDistanceCm` field is
 validated in the client and the database; 15 cm applies when it is absent. Rows
 and points are generated deterministically from this configuration. Both client
 and database validate each explicit count against the physical grid and the
@@ -247,7 +261,7 @@ settings and mulch layers. The resize is rejected if the result cannot fit its
 areas, minimum clearances or chosen rows. Copies receive independent plan data
 and fresh area IDs. New bed IDs use UUIDs.
 
-Opening an existing plan retains its saved spacing and type snapshots. Companion
+Opening an existing plan retains its saved spacing and crop snapshots. Companion
 guidance is computed from the loaded catalogue and is not saved with the plan.
 Catalogue edits do not silently rearrange saved plant positions.
 
@@ -265,14 +279,14 @@ editor in [`tests/ui/layout-editor`](../tests/ui/layout-editor), with the canvas
 and the backend stubbed. The browser smoke tests draw a bed on the real canvas
 ([Verify changes](architecture.md#verify-changes)).
 
-The plan corpus (`tests/support/plan-corpus/plan-corpus.mjs`) holds about 1,450 plans:
+The plan corpus (`tests/support/plan-corpus/plan-corpus.mjs`) holds about 1,400 plans:
 every kind of area and pattern, with each field at its limits and just past
 them. Two files beside it record what the code does with each plan today:
 
 - `plan-corpus.client.json`: the validation message, the preview error, the
   plants and rows per area, and a digest of the preview and of the measurements;
 - `plan-corpus.database.json`: the plans the client and the database judge
-  differently.
+  differently. Today there is none, and the file is empty.
 
 `tests/unit/layout/plan-corpus.test.mjs` and
 `tests/database/layout-document/plan-corpus.test.mjs` fail when a result
@@ -280,7 +294,7 @@ differs from its record. After a deliberate change, record again with
 `UPDATE_PLAN_CORPUS=1 node --test tests/unit/layout/plan-corpus.test.mjs tests/database/layout-document/plan-corpus.test.mjs`
 and review the changed lines: each is one plan.
 
-For browser review, create a bed and add an area, choose a catalogue type, split
-the area, choose another type, resize/move it and edit spacing. Reopen the bed,
+For browser review, create a bed and add an area, choose a crop, split
+the area, choose another crop, resize/move it and edit spacing. Reopen the bed,
 reload the page and verify positions/counts. Check the same
 flow with touch on a phone and with an account sharing the garden.

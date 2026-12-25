@@ -79,6 +79,14 @@ type BedWork = {
   readonly inScope: (area: { id: string }) => boolean;
 };
 
+/** The work written for an activity or a draft row, empty where none is. */
+export function writtenWork(source: {
+  readonly workRecap?: string;
+  readonly workItems?: readonly WorkItem[];
+}): ActivityWork {
+  return { workRecap: source.workRecap ?? '', workItems: source.workItems ?? [] };
+}
+
 /** Whether a stored value is a work list: items each with an id, a text and whether it is done. */
 export function validWorkItems(value: unknown): value is readonly WorkItem[] {
   return (

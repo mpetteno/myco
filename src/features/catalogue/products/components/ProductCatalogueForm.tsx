@@ -106,7 +106,7 @@ export function ProductCatalogueForm({
               path={existingProduct?.photo_path}
               value={photo.value}
               onChange={form.changePhoto}
-              onBlocked={photo.setBlocked}
+              onBlocked={photo.reportBlocked}
               name={existingProduct ? title : name}
               disabled={pending}
             />

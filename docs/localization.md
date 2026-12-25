@@ -48,7 +48,7 @@ The ordinary form edits original names, notes and growing facts. Save a new entr
 or changed original text before translating that text; the dialog explains this
 and never silently submits the original form. The dialog shows the translations
 the app already holds and reads nothing when it opens; a save against text or
-a translation that changed since is refused, and **Reload** reads them again. Inherited guidance can be inspected
+a translation that changed since is refused, and **Reload languages and discard changes** reads them again. Inherited guidance can be inspected
 without changing the parent plant's translations; save an own override first to
 translate it separately.
 
@@ -122,7 +122,7 @@ and shared across the catalogue and editors. Reads paginate with stable
 entity/entry/language order. Every catalogue save, a translation's included,
 reads them again with the rest of the catalogue before its form is ready, so
 the source revisions follow ordinary catalogue edits. Original text
-stays readable if the request fails, and the dialog offers a retry.
+stays readable if the request fails, and the dialog offers **Refresh translations**.
 
 `useCatalogueText()` resolves labels at render time. Lists/search, planting
 selectors, mixed-pattern labels/legends, mulch choices, summaries, seasonal
@@ -158,8 +158,12 @@ Buttons, labels and other fixed application text belong in `src/shared/i18n/`:
   The keys of `en.ts` are the type of a message key.
 - `i18n.ts`: the message tables, the fallback to English, named interpolation
   and the word that goes with a count.
-- `I18nProvider.tsx`: React context and locale resolution.
+- `I18nProvider.tsx`: the React context; it follows the browser's language
+  and sets the document's `lang`. Which language a locale gets is decided in
+  `i18n.ts`.
 - `userLanguage.ts`: the interface languages an account can choose.
+- `searchText.ts` and `textOrder.ts`: how text is matched by a search and
+  put in order, in the reader's language.
 
 `features/account/components/UserLanguageProvider.tsx` holds the signed-in account's
 preference, saves it and falls back to the browser language.
@@ -194,8 +198,9 @@ and the guide's content. Code passes a message key and the screen translates it:
   more than those do. See [Error codes](database.md#error-codes). The error's
   `message` is the English text, for logs.
 - A domain check or edit refuses with a `Message` (`shared/i18n/i18n.ts`):
-  a key and its values, a value being a string, a number or another
-  message, as the fit of an area holds its row count and a refused resize
+  a key and its values, a value being a string, a number, another
+  message or the name of a catalogue entry, worded in the reader's language,
+  as the fit of an area holds its row count and a refused resize
   holds why it failed. It takes no translator. A screen words it with
   `messageText(t, message)` while it draws; a repository returns it as its
   invalid error with `invalidError(message)`, which `errorText` words the

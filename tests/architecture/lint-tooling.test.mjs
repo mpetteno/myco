@@ -1,9 +1,9 @@
 /*
- * The lint ratchet and the project's own lint rules are code like any other, so
- * they are tested: scripts/lint/baseline.mjs keeps warning counts from rising,
+ * The project's own lint rules are code like any other, so they are tested:
  * scripts/lint/react-budgets.mjs counts props and useState calls, and
  * scripts/lint/file-layout.mjs checks and fixes how a file is laid out, and
  * .githooks/pre-commit checks what is staged, in a scratch repository.
+ * .oxlintrc.json is held to errors only.
  */
 
 import assert from 'node:assert/strict';
@@ -15,115 +15,30 @@ import { dirname, join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-import { compareWithBaseline, countWarnings, nextBaseline } from '../../scripts/lint/baseline.mjs';
+// Reads .oxlintrc.json, which is JSON with whole-line `//` comments.
+function readLintConfig() {
+  const text = readFileSync('.oxlintrc.json', 'utf8');
+  return JSON.parse(text.replaceAll(/^\s*\/\/.*$/gm, ''));
+}
 
-const warning = (code) => ({ severity: 'warning', code });
-
-test('warnings are counted per rule and errors are left out', () => {
-  const counts = countWarnings([
-    warning('eslint(max-depth)'),
-    warning('eslint(max-depth)'),
-    warning('react(refs)'),
-    { severity: 'error', code: 'eslint(no-empty)' },
-  ]);
-
-  assert.deepEqual(counts, { 'eslint(max-depth)': 2, 'react(refs)': 1 });
-});
-
-test('a count above the baseline is reported as higher, and one below as lower', () => {
-  const baseline = { 'eslint(max-depth)': 2, 'react(refs)': 3, 'eslint(max-params)': 1 };
-
-  const same = compareWithBaseline({ 'eslint(max-depth)': 2, 'react(refs)': 3, 'eslint(max-params)': 1 }, baseline);
-  const changed = compareWithBaseline({ 'eslint(max-depth)': 3, 'react(refs)': 2, 'eslint(max-lines)': 1 }, baseline);
-
-  assert.deepEqual(same, { higher: [], lower: [] });
-  assert.deepEqual(changed.higher, [
-    { rule: 'eslint(max-depth)', found: 3, allowed: 2 },
-    // A rule the baseline does not list is allowed no warnings.
-    { rule: 'eslint(max-lines)', found: 1, allowed: 0 },
-  ]);
-  assert.deepEqual(changed.lower, [
-    // A rule with no warnings left still differs from its recorded count.
-    { rule: 'eslint(max-params)', found: 0, allowed: 1 },
-    { rule: 'react(refs)', found: 2, allowed: 3 },
-  ]);
-});
-
-test('recording the baseline accepts lower counts and refuses higher ones and unlisted rules', () => {
-  const baseline = { 'eslint(max-depth)': 2, 'react(refs)': 3 };
-
-  const first = nextBaseline({ 'react(refs)': 3, 'eslint(max-depth)': 2 }, undefined);
-  const lower = nextBaseline({ 'eslint(max-depth)': 1 }, baseline);
-  const higher = nextBaseline({ 'eslint(max-depth)': 3, 'react(refs)': 3 }, baseline);
-  const unlisted = nextBaseline({ 'eslint(max-depth)': 2, 'eslint(max-lines)': 4 }, baseline);
-  const added = nextBaseline({ 'eslint(max-depth)': 2, 'eslint(max-lines)': 4 }, baseline, ['eslint(max-lines)']);
-
-  assert.deepEqual(first.refused, []);
-  assert.deepEqual(Object.keys(first.recorded), ['eslint(max-depth)', 'react(refs)']);
-  assert.deepEqual(lower, { recorded: { 'eslint(max-depth)': 1 }, refused: [] });
-  assert.deepEqual(higher.refused, ['eslint(max-depth): 3 found, 2 allowed']);
-  assert.deepEqual(unlisted.refused, ['eslint(max-lines): not in the baseline (4 found)']);
-  assert.deepEqual(added.refused, []);
-});
-
-test('the rules a config sets to warn are listed by the code Oxlint prints', async () => {
-  const { rulesSetToWarn } = await import('../../scripts/lint/baseline.mjs');
-  const config = {
-    categories: { correctness: 'error' },
-    rules: {
-      'max-depth': ['warn', { max: 3 }],
-      'react/refs': 'warn',
-      'typescript/no-explicit-any': 'error',
-      'react-budgets/max-props': ['warn', { max: 8 }],
-      'no-empty': 'off',
-    },
-    overrides: [
-      { files: ['*.ts'], rules: { 'typescript/no-unsafe-type-assertion': 'warn', 'no-console': 'error' } },
-      { files: ['*.mjs'], rules: { 'max-depth': 'off', 'react/refs': 'warn' } },
-    ],
-  };
-
-  assert.deepEqual(rulesSetToWarn(config), [
-    'eslint(max-depth)',
-    'react(refs)',
-    'react-budgets(max-props)',
-    'typescript(no-unsafe-type-assertion)',
-  ]);
-});
-
-test('the recorded baseline lists exactly the rules .oxlintrc.json sets to warn', async () => {
-  const { readLintConfig, rulesSetToWarn } = await import('../../scripts/lint/baseline.mjs');
+test('no rule and no category of .oxlintrc.json is set to warn: lint has errors only', () => {
   const config = readLintConfig();
-  const baseline = JSON.parse(readFileSync('lint-baseline.json', 'utf8'));
-
-  assert.deepEqual(
-    Object.keys(baseline).sort(),
-    rulesSetToWarn(config),
-    'A rule set to "warn" has its count in lint-baseline.json (npm run lint:baseline -- --add-rule="<rule>"), and a rule with no count is an error.',
+  const blocks = [config.rules ?? {}, ...(config.overrides ?? []).map((override) => override.rules ?? {})];
+  const warned = blocks.flatMap((rules) =>
+    Object.entries(rules)
+      .filter(([, setting]) => [setting].flat()[0] === 'warn')
+      .map(([name]) => name),
   );
-  // A whole category as warnings would be counted under rules nobody chose.
+
+  assert.deepEqual(warned, [], 'Clean the code first, then switch the rule on as an error.');
   assert.deepEqual(
     Object.entries(config.categories).filter(([, level]) => level === 'warn'),
     [],
   );
+  assert.match(JSON.parse(readFileSync('package.json', 'utf8')).scripts.lint, /--deny-warnings/);
 });
 
-test('a count that differs from the baseline becomes one GitHub annotation per rule', async () => {
-  const { baselineAnnotations } = await import('../../scripts/lint/baseline.mjs');
-
-  const lines = baselineAnnotations({
-    higher: [{ rule: 'eslint(max-depth)', found: 3, allowed: 2 }],
-    lower: [{ rule: 'react(refs)', found: 0, allowed: 1 }],
-  });
-
-  assert.deepEqual(lines, [
-    '::error title=eslint(max-depth)::3 warnings, 2 allowed by lint-baseline.json. Fix the new ones; the job log lists every place.',
-    '::error title=react(refs)::0 warnings, 1 allowed by lint-baseline.json. Record the lower count with: npm run lint:baseline',
-  ]);
-});
-
-test('state worked out in an effect is a lint error', async (t) => {
-  const { readLintConfig } = await import('../../scripts/lint/baseline.mjs');
+test('state worked out in an effect is a lint error', (t) => {
   const rule = 'react/no-deriving-state-in-effects';
   const directory = mkdtempSync(join(tmpdir(), 'myco-lint-'));
   t.after(() => rmSync(directory, { recursive: true, force: true }));

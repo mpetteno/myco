@@ -2,6 +2,7 @@ import { activityTypeLabels, activityTypes } from '@/domain/activities/activitie
 import { workStatusLabels, workStatuses } from '@/domain/calendar/calendarEntries';
 import type { CalendarFilters } from '@/features/calendar/types/workCalendar';
 import { calendarScopeLabels, calendarScopes } from '@/features/calendar/utils/workScope';
+import { usePhoneLayout } from '@/shared/hooks/usePhoneLayout';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { SelectField } from '@/shared/ui/SelectField';
 
@@ -13,12 +14,12 @@ type Props = {
   values: CalendarFilters;
   beds: ReadonlyMap<string, { gardenId: string; name: string }>;
   gardenName: (id: string) => string;
-  phoneLayout: boolean;
   onChange: (change: Partial<CalendarFilters>) => void;
 };
 
-export function WorkFilterFields({ values, beds, gardenName, phoneLayout, onChange }: Props) {
+export function WorkFilterFields({ values, beds, gardenName, onChange }: Props) {
   const { t } = useI18n();
+  const phoneLayout = usePhoneLayout();
   return (
     <div className={`grid gap-3 ${phoneLayout ? '' : 'sm:grid-cols-2 lg:grid-cols-4'}`}>
       <SelectField

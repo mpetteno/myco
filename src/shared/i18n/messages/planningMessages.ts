@@ -96,10 +96,6 @@ export const planningMessages = {
   'planning.linkedTransplantDate': 'Transplant date · {date}',
   'planning.estimatedSowingWindow': 'Estimated sowing window · {range}',
   'planning.suggestedSowingDate': 'Suggested sowing date · {date}',
-  'planning.addSowingActivity': 'Add seedbed sowing · {date}',
-  'planning.addSowingActivityUndated': 'Add seedbed sowing',
-  'planning.openSowingActivity': 'Open seedbed sowing',
-  'planning.openSowingActivityOn': 'Open seedbed sowing · {date}',
   'planning.sowingNoSuggestedDay':
     'A suggested date requires an upcoming regional sowing window that overlaps this estimate.',
   'planning.sowingWindow.missingRange': 'Add a seedbed growing time for this crop or cultivar to estimate when to sow.',
@@ -316,10 +312,6 @@ export const italianPlanningMessages: Record<keyof typeof planningMessages, stri
   'planning.linkedTransplantDate': 'Data di trapianto · {date}',
   'planning.estimatedSowingWindow': 'Periodo di semina stimato · {range}',
   'planning.suggestedSowingDate': 'Data di semina suggerita · {date}',
-  'planning.addSowingActivity': 'Aggiungi semina in semenzaio · {date}',
-  'planning.addSowingActivityUndated': 'Aggiungi semina in semenzaio',
-  'planning.openSowingActivity': 'Apri semina in semenzaio',
-  'planning.openSowingActivityOn': 'Apri semina in semenzaio · {date}',
   'planning.sowingNoSuggestedDay':
     'Per suggerire una data serve un periodo regionale di semina futuro che si sovrapponga a questa stima.',
   'planning.sowingWindow.missingRange':

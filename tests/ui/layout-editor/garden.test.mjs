@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import { areaPlan, rows } from '../../support/fixtures/areas.mjs';
 import { straw } from '../../support/fixtures/mulch.mjs';
 import { bed } from '../../support/fixtures/planting.mjs';
+import { undoToast } from '../../support/ui/dom.mjs';
 import {
   cameraMoves,
   canvasProps,
@@ -50,9 +51,6 @@ test('More bed actions hold only the actions of the bed', async () => {
   assert.ok(!more.textContent.includes('Help'));
   assert.ok(!more.textContent.includes('Account'));
 });
-
-// The Undo message as a person sees it, or null when none shows.
-const undoToast = () => document.querySelector('[data-undo-toast]');
 
 test('Delete bed says “Bed removed” with Undo, which restores the bed, selects it and focuses the drawing', async () => {
   await openBed();

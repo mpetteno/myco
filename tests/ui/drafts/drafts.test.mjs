@@ -141,6 +141,21 @@ test('scheduling stays on Drafts, continuing to edit never changes the frozen pl
   assert.equal(f().activities[1].plannedSnapshot.beds[0].xCm, 100);
 });
 
+test('a draft recorded without scheduling can be closed from the list of drafts', async () => {
+  await open();
+  await editDraft();
+  await move(75);
+  await draftAction('Record this draft without scheduling');
+  await act(async () => field('I confirm').click());
+  await submit();
+  assert.equal(f().activities.length, 0);
+  assert.equal(f().records.at(-1).sourceDraftId, 'draft-a');
+  await switchPage('drafts');
+  await chooser();
+  await click('Close draft');
+  assert.ok(f().drafts[0].closedAt);
+});
+
 test('a draft can be closed from the list of drafts after its last scheduled activity and reopened with its edits', async () => {
   await open();
   await editDraft();

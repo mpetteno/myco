@@ -1,6 +1,7 @@
 # Garden sharing
 
-Sharing uses the schema in the [deployment migration chain](deployment.md#migrations).
+An owner shares a garden with other accounts, who then edit it too. The tables and functions are
+in the [database guide](database.md#gardens).
 
 ## Using sharing
 
@@ -59,7 +60,9 @@ name and the location, answer "not allowed" (42501) to anyone but the owner, and
 
 Four authenticated database functions handle access:
 
-- `share_garden(p_garden_id, p_email)` resolves an exact confirmed email and adds an editor.
+- `share_garden(p_garden_id, p_email)` finds a confirmed account by its whole email, ignoring case
+  and surrounding spaces, and adds it as an editor. An address with no confirmed account is "gone"
+  (P0002), and the owner's own is refused (22023).
 - `list_garden_members(p_garden_id)` returns editor IDs and emails for the owner.
 - `unshare_garden(p_garden_id, p_user_id)` removes an editor.
 - `leave_garden(p_garden_id)` removes the caller's own membership. A repeated

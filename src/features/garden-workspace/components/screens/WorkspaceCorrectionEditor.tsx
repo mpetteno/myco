@@ -2,6 +2,7 @@ import type { GardenCorrection } from '@/features/actual-state/utils/shownState'
 import { WorkspacePageHeader } from '@/features/garden-workspace/components/header/WorkspacePageHeader';
 import type { CorrectionEditorScreen } from '@/features/garden-workspace/types/draftScreens';
 import type { HeaderPage } from '@/features/garden-workspace/types/workspaceHeader';
+import { correctedGarden } from '@/features/garden-workspace/utils/draftProps';
 import { GardenEditor } from '@/features/layout-editor/garden/components/GardenEditor';
 import type { GardenEditorHost } from '@/features/layout-editor/garden/types/gardenEditorHost';
 import { useI18n } from '@/shared/i18n/I18nProvider';
@@ -36,7 +37,7 @@ export function WorkspaceCorrectionEditor({ model, shown, data, commands, header
   return (
     <GardenEditor
       key={correction.key}
-      garden={{ ...data.garden, ...correction.record.scene, version: 1 }}
+      garden={correctedGarden(data.garden, correction)}
       host={host}
       active={shown.active && model.page === 'drafts' && !shown.editorHidden}
       screenCallbacks={commands.editorActions}

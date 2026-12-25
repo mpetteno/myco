@@ -135,7 +135,7 @@ export async function reviewDraftActivities(source: DraftSource): Promise<Activi
     },
     { texts: activityTexts },
   );
-  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the database composes the review and the planner reads it whole; a guard would be a second model of it (question 6ze-2)
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the database composes the review and the planner reads it whole; a guard would be a second model of it
   return data as ActivityReview;
 }
 

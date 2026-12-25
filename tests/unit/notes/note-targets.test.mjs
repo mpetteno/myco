@@ -41,6 +41,15 @@ test('a note can be about a crop only while it has seedlings in the seedbed that
   );
 });
 
+test('a bed target is labelled with the name of the bed', () => {
+  assert.deepEqual(model.bedNoteTarget({ id: 'bed-a', name: 'Herbs', width: 120 }), {
+    kind: 'bed',
+    id: 'bed-a',
+    label: 'Herbs',
+  });
+  assert.deepEqual(model.wholeSeedbed, { kind: 'seedbed' });
+});
+
 test("an area target keeps the area's name apart from its label", () => {
   const bed = { id: 'bed-a', name: 'Herbs › Kitchen' };
   assert.deepEqual(model.areaNoteTarget(bed, { id: 'area-a' }, 'Basil'), {

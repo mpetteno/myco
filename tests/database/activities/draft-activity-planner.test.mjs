@@ -186,6 +186,31 @@ test('closing a draft requires completed work and preserves the draft and activi
   await rejectsWith(setClosed(reopened, true), '40001');
 });
 
+test('a draft recorded without scheduling can be closed, unless work is planned or its record is deleted', async () => {
+  const garden = await createGarden();
+  const draft = await save(garden, base);
+  const setClosed = (current, closed) =>
+    one('select * from public.set_garden_draft_closed($1,$2,$3,$4)', [garden, current.id, current.version, closed]);
+  await rejectsWith(setClosed(draft, true), 'P4523');
+  const recorded = await record(draft, plantingDate);
+  // The list of records names the draft, so the app can offer to close it.
+  const listed = await one('select source_draft_id from public.garden_record_summaries where id=$1', [recorded.id]);
+  assert.equal(listed.source_draft_id, draft.id);
+
+  // Work still planned from the draft keeps it open.
+  const [planned] = await schedule(draft, await review(draft), [work('care')]);
+  await rejectsWith(setClosed(draft, true), 'P4523');
+  await revise(planned, { date: plantingDate, cancel: true });
+  const closed = await setClosed(draft, true);
+  assert.ok(closed.closed_at);
+  assert.equal(closed.version, draft.version);
+
+  // With its record deleted, nothing from the draft is recorded any more.
+  await setClosed(closed, false);
+  await db.query('select public.delete_garden_record($1,$2,$3,$4)', [garden, recorded.id, recorded.version, id()]);
+  await rejectsWith(setClosed(draft, true), 'P4523');
+});
+
 // The planner pairs each row it sent with the activity at the same place in the answer.
 test('scheduled activities come back in the order their rows were sent', async () => {
   const garden = await createGarden();

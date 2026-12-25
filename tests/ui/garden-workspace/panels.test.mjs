@@ -39,7 +39,7 @@ test('preserved draft and correction panels have distinct IDs, help references a
   await click('Settings');
   const ids = [...document.querySelectorAll('[id]')].map((element) => element.id);
   assert.equal(new Set(ids).size, ids.length, 'hidden editors must not duplicate control IDs');
-  const active = visible('[data-garden-page="drafts"]')[0];
+  const active = visible('section[aria-label="Drafts"]')[0];
   const panel = active.querySelector('#bed-inspector');
   assert.ok(panel);
   assert.equal(document.getElementById(button('Settings').getAttribute('aria-controls')), panel);

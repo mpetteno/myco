@@ -50,7 +50,6 @@ export type NotesOpening = {
 
 /** How the notes screen is shown. */
 export type NotesDisplay = {
-  readonly phoneLayout?: boolean;
   /** Sits inside the phone's notes tab, under the workspace header. */
   readonly embedded?: boolean;
   /** The screen can be seen, so it takes the focus and the Back button. */
@@ -63,5 +62,4 @@ export type NotesEvents = {
   readonly onScreenChange?: (open: boolean) => void;
   /** A note opened directly on the phone was saved. */
   readonly onSaved?: () => void;
-  readonly onChooseGardens?: () => void;
 };

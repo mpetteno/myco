@@ -83,7 +83,7 @@ test('an editor leaves a shared garden from Garden settings once confirmed, and 
   await click('Leave garden');
   await act(tick);
   assert.deepEqual(leaves(), [{ p_garden_id: 'garden-a' }]);
-  assert.equal(document.querySelector('[data-garden-page]'), null);
+  assert.equal(document.querySelector('section:is([aria-label="Actual state"], [aria-label="Drafts"])'), null);
   assert.match(text(), /Your gardens/);
 });
 
@@ -181,7 +181,7 @@ test('while a delete runs, Actual state waits, and goes on once it fails', async
         finish = reject;
       }),
   });
-  const waiting = () => visible('[data-garden-page="actualState"] [inert]').length > 0;
+  const waiting = () => visible('section[aria-label="Actual state"] [inert]').length > 0;
   await click('Garden settings');
   await click('Delete garden');
   await click('Delete garden');
@@ -191,7 +191,7 @@ test('while a delete runs, Actual state waits, and goes on once it fails', async
 });
 
 test('while a leave runs, Actual state waits, and goes on once it fails', async () => {
-  const waiting = () => visible('[data-garden-page="actualState"] [inert]').length > 0;
+  const waiting = () => visible('section[aria-label="Actual state"] [inert]').length > 0;
   let refuse;
   fakeSupabase((request) =>
     rpc(request) === 'leave_garden'
@@ -222,9 +222,9 @@ test('while a rename saves, Actual state and the garden editor of a draft wait, 
   await click('Rename garden');
   await change(nameField(), 'Orchard');
   await submit();
-  assert.ok(waiting('[data-garden-page="actualState"] [inert]'), 'Actual state waits for the rename');
+  assert.ok(waiting('section[aria-label="Actual state"] [inert]'), 'Actual state waits for the rename');
   await act(async () => finish());
-  assert.equal(waiting('[data-garden-page="actualState"] [inert]'), false);
+  assert.equal(waiting('section[aria-label="Actual state"] [inert]'), false);
   await editDraft();
   await click('Garden settings');
   await click('Rename garden');
@@ -287,7 +287,7 @@ test('after the last garden is deleted, the title of the gardens has the focus',
   await click('Delete garden');
   await click('Delete garden');
   await act(tick);
-  assert.equal(document.querySelector('[data-garden-page]'), null);
+  assert.equal(document.querySelector('section:is([aria-label="Actual state"], [aria-label="Drafts"])'), null);
   assert.equal(document.activeElement, document.querySelector('h1'));
   assert.equal(document.activeElement.textContent, 'Your gardens');
 });

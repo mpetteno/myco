@@ -20,6 +20,8 @@ import { amendmentSurface } from '@/features/planning/utils/amendmentSurface';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { detailCard } from '@/shared/ui/classNames';
+import { Disclosure } from '@/shared/ui/Disclosure';
+import { StatusText } from '@/shared/ui/StatusText';
 
 import { AmendmentEntry } from './AmendmentEntry';
 
@@ -85,7 +87,7 @@ export function PreparationAmendments({
   return (
     <section aria-label={t('amendment.title')} className={detailCard}>
       <h3 className="font-semibold">{t('amendment.title')}</h3>
-      {!catalogue.catalogue && catalogue.loading && <p role="status">{t('suggestions.loading')}</p>}
+      {!catalogue.catalogue && catalogue.loading && <StatusText>{t('suggestions.loading')}</StatusText>}
       {catalogue.loadFailed && (
         <div>
           <p>{t('product.unavailable')}</p>
@@ -96,7 +98,7 @@ export function PreparationAmendments({
       )}
       {categories.length > 0 && (
         <>
-          {finding && <p role="status">{t('suggestions.loading')}</p>}
+          {finding && <StatusText>{t('suggestions.loading')}</StatusText>}
           {(history.loadFailed || (history.records && !recorded)) && (
             <div>
               <p>{t('amendment.historyUnavailable')}</p>
@@ -143,8 +145,7 @@ export function PreparationAmendments({
             !finding && <p>{t('amendment.noSuggestion')}</p>
           )}
           {plantingHole && <p>{t('amendment.plantingHole', { crops: plantingHole })}</p>}
-          <details>
-            <summary className="min-h-11 cursor-pointer content-center font-medium">{t('amendment.manual')}</summary>
+          <Disclosure inline title={t('amendment.manual')}>
             <AmendmentEntry
               categories={categories}
               targets={targets}
@@ -152,7 +153,7 @@ export function PreparationAmendments({
               items={items}
               onChange={onChange}
             />
-          </details>
+          </Disclosure>
         </>
       )}
     </section>

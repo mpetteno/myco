@@ -1,8 +1,9 @@
 # Myco documentation
 
 For a fresh checkout, start with the [repository README](../README.md), then
-read the [architecture and handoff](architecture.md). Use [deployment](deployment.md)
-when configuring a backend or releasing the app.
+read the [architecture](architecture.md). Use
+[development and deployment](deployment.md) when running the app locally,
+configuring a backend or releasing the app.
 [Code style](code-style.md) lists the rules code is written by and the check
 behind each.
 
@@ -12,10 +13,12 @@ actions write shared data or dated history.
 
 ## Accounts and operations
 
-- [Authentication](authentication.md) covers email/password, redirects and email delivery.
-- [Saved gardens](saved-gardens.md) covers storage, save conflicts, composters and Notes.
+- [Accounts](authentication.md) covers how the owner of a deployment gives
+  people access, passwords and the Auth settings. The app sends no email.
+- [Saved gardens](saved-gardens.md) covers storage, save conflicts, moving a
+  garden to another account or deployment, composters and Notes.
 - [Sharing](sharing.md) covers owner-managed editor access.
-- [Deployment](deployment.md) covers the local Docker stack, migrations,
+- [Development and deployment](deployment.md) covers the local Docker stack, migrations,
   catalogue transfer, the ordered GitHub Actions deploy (migrations, Edge
   Functions, Cloudflare frontend) and release checks.
 - [Database](database.md) maps the schemas, tables, the functions the app
@@ -31,8 +34,8 @@ actions write shared data or dated history.
   dates, unplanning, completion, preparation, plant outcomes and calendar sync.
 - [Bed planting](planting.md) covers the editor, row placement, summaries and geometry.
 - [Unified areas](areas.md) covers area formats, minimum clearances, resizing and persistence.
-- [Mixed crop planting](mixed-crop-planting.md) specifies supported patterns,
-  worked geometry examples and saved-format compatibility.
+- [Mixed crop planting](mixed-crop-planting.md) covers the row patterns of
+  several crops, worked geometry examples and how a pattern is saved.
 - [Mulch](mulch.md) covers layers, quantities and living materials.
 - [Advice](suggestions.md) covers seasonal, rotation, companion, care, seedbed
   and lunar guidance.

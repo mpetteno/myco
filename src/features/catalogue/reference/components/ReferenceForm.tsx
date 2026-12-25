@@ -82,7 +82,7 @@ export function ReferenceForm({ table, references, current, onCancel, onSaved }:
             save.clearMessage();
             photo.change(value);
           }}
-          onBlocked={photo.setBlocked}
+          onBlocked={photo.reportBlocked}
           name={draft.values.name}
           disabled={pending}
         />

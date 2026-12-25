@@ -271,11 +271,13 @@ grant select on public.garden_records to authenticated;
 grant select (id, garden_id, composter_id, reading_order, percent, recorded_at)
   on public.garden_composter_readings to authenticated;
 
--- Records for lists: no scene, the bed's name, and outcomes without positions.
+-- Records for lists: no scene, the bed's name, the draft a record was made from, and outcomes
+-- without positions.
 create view public.garden_record_summaries with (security_invoker = true) as
 select r.id, r.garden_id, r.record_order, r.record_date, r.kind, r.bed_id,
   r.bed_name,
-  r.title, r.notes, r.layout_only, r.composter_change, r.activity_planned_date, r.version, r.actor_id, r.recorded_at, r.updated_at, r.deleted_at,
+  r.title, r.notes, r.layout_only, r.composter_change, r.activity_planned_date, r.source_draft_id, r.version, r.actor_id,
+  r.recorded_at, r.updated_at, r.deleted_at,
   (r.plant_outcome - array['groups', 'layoutId', 'layoutVersion']) || jsonb_build_object('groups', (
     select jsonb_agg(g - array['positions', 'cropKey'] order by n)
     from jsonb_array_elements(r.plant_outcome->'groups') with ordinality as groups(g, n))) as plant_outcome

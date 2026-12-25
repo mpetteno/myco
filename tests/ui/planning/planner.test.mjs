@@ -98,7 +98,7 @@ test('draft review schedules area planting and mulch on independently chosen dat
   await editDraft();
   await click('Plan draft');
   const [planting, mulch] = planRows();
-  assert.ok(planting.querySelector('details[open] > section[aria-label="Month calendar"]'));
+  assert.ok(planting.querySelector('details[open] section[aria-label="Month calendar"]'));
   assert.equal(planting.querySelector('input[type=date]'), null);
   assert.ok(planCalendar(mulch));
   assert.equal(planCalendar(mulch).querySelector('[aria-pressed="true"]'), null);

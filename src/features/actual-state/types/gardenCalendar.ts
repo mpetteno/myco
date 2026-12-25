@@ -52,3 +52,19 @@ export type HistoryStart = {
   readonly label: string;
   readonly symbol: string;
 };
+
+/** The first recorded activity and the mark on its day. */
+export type CalendarHistory = { readonly first?: CalendarEntry; readonly start?: HistoryStart };
+
+/** The records just before and after the one shown, to step through the history. */
+export type AdjacentRecords = { readonly previous?: ListedRecord; readonly next?: ListedRecord };
+
+/** The activity open in Actual state, if it is on this day. */
+export type AgendaSelection = {
+  readonly entry?: CalendarEntry;
+  /** Whether its plant outcome is shown above, with its notes. */
+  readonly outcomeShown: boolean;
+};
+
+/** The beds with work, by id, offered unless the calendar is limited to one bed. */
+export type AgendaBeds = { readonly choices: ReadonlyMap<string, string>; readonly bedId?: string };

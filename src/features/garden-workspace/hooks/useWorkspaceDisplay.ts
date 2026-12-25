@@ -36,7 +36,7 @@ type Parts = Pick<
   | 'draftListOpen'
   | 'correction'
   | 'discard'
-  | 'draft'
+  | 'openDraft'
   | 'draftError'
   | 'error'
   | 'records'
@@ -84,18 +84,14 @@ export function useWorkspaceDisplay(workspace: Parts): WorkspaceDisplay {
   const display = useCatalogueText();
   const draftPlanHeading = useRef<HTMLHeadingElement>(null);
   const { place, navigate } = useAddress();
-  const { props, phoneLayout, page, draft, correction, restoreDraftId } = workspace;
-  const { activities, records, today, seedbedEvents, workLoaded, workError, shownState, notes, fullCalendarOpen } =
-    workspace;
+  const { props, phoneLayout, page, restoreDraftId } = workspace;
+  const { activities, records, today, seedbedEvents, workLoaded, workError, shownState, fullCalendarOpen } = workspace;
   const { actualGarden, actualRecord } = workspace;
   const around = {
     phoneLayout,
     active: props.active !== false,
-    notes: !!notes,
     fullCalendarOpen,
     busy: workspace.busy,
-    draftId: draft?.id,
-    correcting: !!correction,
   };
   const screen = shown(workspace, around);
   const address = addressParts(workspace, around);
@@ -103,11 +99,16 @@ export function useWorkspaceDisplay(workspace: Parts): WorkspaceDisplay {
   const pendingDraftIds = new Set(
     activities.filter((activity) => activity.status === 'planned').map((activity) => activity.sourceDraftId),
   );
+  // A draft can be closed once something from it is recorded, by a completed activity or by
+  // recording it without scheduling, and nothing from it is still planned.
   const closableDraftIds = new Set<string>();
   if (workLoaded && !workError) {
-    for (const activity of activities) {
-      if (activity.status === 'completed' && activity.sourceDraftId && !pendingDraftIds.has(activity.sourceDraftId))
-        closableDraftIds.add(activity.sourceDraftId);
+    const recorded = [
+      ...activities.filter((activity) => activity.status === 'completed'),
+      ...records.filter((record) => !record.deleted),
+    ];
+    for (const { sourceDraftId } of recorded) {
+      if (sourceDraftId && !pendingDraftIds.has(sourceDraftId)) closableDraftIds.add(sourceDraftId);
     }
   }
   const currentRecord = latestRecorded(records, today);

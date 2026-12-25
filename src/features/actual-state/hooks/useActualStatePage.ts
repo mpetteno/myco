@@ -9,6 +9,7 @@
 import { useReducer } from 'react';
 import type { RefObject } from 'react';
 
+import { bedNoteTarget, wholeSeedbed } from '@/domain/notes/notes';
 import type { NoteTarget } from '@/domain/notes/notes';
 import { remainingInSeedbed } from '@/domain/seedbed/recordedSeedbed';
 import type { ActualStateProps, ActualStateShown } from '@/features/actual-state/types/actualStatePage';
@@ -146,10 +147,10 @@ function noteTarget(
   { noteArea }: { noteArea: NoteTarget | undefined },
 ): NoteTarget | undefined {
   const { bed, selectedBed, selectedComposter } = shown;
-  if (shown.showingSeedbed) return { kind: 'seedbed' };
+  if (shown.showingSeedbed) return wholeSeedbed;
   if (!shown.showsToday) return undefined;
-  if (bed) return noteArea ?? { kind: 'bed', id: bed.id, label: bed.name };
+  if (bed) return noteArea ?? bedNoteTarget(bed);
   if (selectedComposter) return { kind: 'composter', id: selectedComposter.id, label: selectedComposter.name };
-  if (selectedBed) return { kind: 'bed', id: selectedBed.id, label: selectedBed.name };
+  if (selectedBed) return bedNoteTarget(selectedBed);
   return undefined;
 }

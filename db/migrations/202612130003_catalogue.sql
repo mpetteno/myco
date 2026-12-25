@@ -197,8 +197,6 @@ create table public.plant_guidance (
   reduce_water_before_harvest boolean,
   stop_water_before_harvest boolean,
   watering_notes private.notes_text,
-  irrigation_l_m2_per_watering numeric check (
-    irrigation_l_m2_per_watering > 0 and irrigation_l_m2_per_watering <= private.max_safe_integer()),
   seedbed_transplant_min_days integer,
   seedbed_transplant_max_days integer,
   seedbed_survival_percent integer check (seedbed_survival_percent between 1 and 100),
@@ -713,12 +711,10 @@ grant insert (id, category_id, name, notes, estimate_mode, default_depth_cm),
   on public.mulch_types to authenticated;
 grant insert (crop_id, cultivar_id, sun_requirement, tolerates_shade, rotation_years, organic_feed_level,
     feed_in_planting_hole, monthly_feed, reduce_water_before_harvest, stop_water_before_harvest, watering_notes,
-    irrigation_l_m2_per_watering, seedbed_transplant_min_days, seedbed_transplant_max_days,
-    seedbed_survival_percent, preparation_category_id),
+    seedbed_transplant_min_days, seedbed_transplant_max_days, seedbed_survival_percent, preparation_category_id),
   update (crop_id, cultivar_id, sun_requirement, tolerates_shade, rotation_years, organic_feed_level,
     feed_in_planting_hole, monthly_feed, reduce_water_before_harvest, stop_water_before_harvest, watering_notes,
-    irrigation_l_m2_per_watering, seedbed_transplant_min_days, seedbed_transplant_max_days,
-    seedbed_survival_percent, preparation_category_id)
+    seedbed_transplant_min_days, seedbed_transplant_max_days, seedbed_survival_percent, preparation_category_id)
   on public.plant_guidance to authenticated;
 grant insert (crop_id, cultivar_id, planting_method, depth_cm, notes),
   update (crop_id, cultivar_id, planting_method, depth_cm, notes)

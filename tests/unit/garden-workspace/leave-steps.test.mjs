@@ -1,5 +1,5 @@
 /*
- * The leave rules of the garden workspace, leaveSteps in src/features/garden-workspace/utils/workspaceModel.ts:
+ * The leave rules of the garden workspace, leaveSteps in src/features/garden-workspace/utils/leaveSteps.ts:
  * for each move that leaves something, what is asked or done first and in which order. The changed forms
  * (the shared prompt), the open dialog closed, the correction given up (asked when it has changes),
  * Actual state shown under the calendar, the open draft saved, and the move itself.
@@ -15,7 +15,7 @@ after(cleanupModules);
 let loading;
 
 // Loaded inside each test: until the rules exist, each test fails on its own.
-const load = () => (loading ??= loadModule('src/features/garden-workspace/utils/workspaceModel.ts', 'leave-steps'));
+const load = () => (loading ??= loadModule('src/features/garden-workspace/utils/leaveSteps.ts', 'leave-steps'));
 
 const neither = { dialog: false, correction: false };
 const dialog = { dialog: true, correction: false };

@@ -11,7 +11,7 @@
  *   under any name, also through a variable of its own or a private hook of its file it
  *   returns. This needs the syntax tree: text cannot say what a function returns.
  *
- * Both lists hold what breaks the rule today and may only shrink.
+ * Nothing breaks the rule: both checks expect to find nothing.
  * See docs/code-style.md, "React".
  */
 
@@ -128,37 +128,12 @@ export function settersHandedOut(files = sourceFiles(), read = readSource) {
   });
 }
 
-// What breaks the rule today. A file that stops carrying a raw setter leaves the list, and
-// a count only falls.
-const rawSetterFiles = {
-  'src/shared/photos/usePhotoDraft.ts': 1,
-};
-
-const hooksWithSetters = [
-  'src/features/account/hooks/useCredentials.ts useCredentials: setEmail, setPassword, setConfirmation',
-  'src/features/drafts/hooks/useDraftListView.ts useDraftListView: setChoice',
-  'src/features/garden-workspace/hooks/useEditorReturn.ts useEditorReturn: setReported',
-  'src/features/garden-workspace/hooks/usePhoneNavigation.ts usePhoneNavigation: setNoteSaved',
-  'src/features/layout-editor/area/hooks/useAreaCanvasPlan.ts useAreaCanvasPlan: setDraggedArea',
-  'src/features/notes/hooks/useGardenNotes.ts useGardenNotes: setPending',
-  'src/features/planning/hooks/useAmendmentAmount.ts useAmendmentAmount: setAdded',
-  'src/shared/photos/usePhotoDraft.ts usePhotoDraft: setBlocked',
-];
-
 test('no type member and no parameter is typed as a raw setter', () => {
-  assert.deepEqual(
-    rawSetterTypes(),
-    rawSetterFiles,
-    'Offer an action named for what it does instead of the setter. A file that is clean now is deleted from the list.',
-  );
+  assert.deepEqual(rawSetterTypes(), {}, 'Offer an action named for what it does instead of the setter.');
 });
 
 test('no exported hook hands out a setter of its own state', () => {
-  assert.deepEqual(
-    settersHandedOut(),
-    hooksWithSetters,
-    'Return an action named for what it does instead of the setter. A hook that is clean now is deleted from the list.',
-  );
+  assert.deepEqual(settersHandedOut(), [], 'Return an action named for what it does instead of the setter.');
 });
 
 test('the checks catch a setter in a type, behind an alias, in a parameter, and one a hook returns under any name', () => {

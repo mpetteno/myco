@@ -9,7 +9,8 @@ import { DraftCalendarAgenda } from '@/features/planning/components/DraftCalenda
 import type { DraftCalendarActivity, DraftCalendarEntry } from '@/features/planning/types/draftPlanScreen';
 import { focusDraftActivity } from '@/features/planning/utils/cardOpening';
 import { toneLabels } from '@/features/planning/utils/dayAdvice';
-import { entryActivityColors, entryStatusLabels } from '@/features/planning/utils/draftCalendarLook';
+import { entryActivityColors } from '@/features/planning/utils/draftCalendarLook';
+import { statusLabels } from '@/features/planning/utils/statusLabels';
 import type { TranslationKey } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { subduedText } from '@/shared/ui/classNames';
@@ -113,7 +114,7 @@ export function DraftCalendar({
               label: [
                 countLabel,
                 ...activities.map(
-                  (entry) => `${entry.title} · ${bedNames.format(entry.beds)} · ${t(entryStatusLabels[entry.status])}`,
+                  (entry) => `${entry.title} · ${bedNames.format(entry.beds)} · ${t(statusLabels[entry.status])}`,
                 ),
               ].join('. '),
               tone: activities.some((entry) => entry.status === 'suggested') ? 'suggested' : undefined,

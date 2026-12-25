@@ -5,6 +5,8 @@ import type { ScopedPlantStatistics } from '@/domain/records/plantOutcomes';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import type { TranslationKey } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
+import { Disclosure } from '@/shared/ui/Disclosure';
+import { StatusText } from '@/shared/ui/StatusText';
 import { formatGrams } from '@/shared/units/mass';
 
 // The counts shown, in order, and the label of each.
@@ -37,15 +39,14 @@ export function PlantStatistics({
       <h3 id={heading} className="font-semibold">
         {t('plants.statistics')}
       </h3>
-      {incomplete && <p role="status">{t('plants.statsUnavailable')}</p>}
+      {incomplete && <StatusText>{t('plants.statsUnavailable')}</StatusText>}
       {crops.length ? (
         <>
           <div className="rounded-lg border border-stone-200 p-3 dark:border-stone-700">
             <Totals totals={statistics.totals} scoped={scoped} />
           </div>
-          <details className="rounded-lg border border-stone-200 px-3 dark:border-stone-700">
-            <summary className="min-h-11 cursor-pointer content-center font-semibold">{t('plants.byCrop')}</summary>
-            <ul className="space-y-3 pb-3">
+          <Disclosure title={t('plants.byCrop')}>
+            <ul className="space-y-3">
               {crops.map((crop) => (
                 <li key={cropSelectionKey(crop.crop)}>
                   <h4 className="mb-1 font-semibold">{display.crop(crop.crop)}</h4>
@@ -53,7 +54,7 @@ export function PlantStatistics({
                 </li>
               ))}
             </ul>
-          </details>
+          </Disclosure>
         </>
       ) : (
         !incomplete && <p>{t('plants.noStatistics')}</p>

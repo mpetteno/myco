@@ -112,7 +112,8 @@ export function GardenSettingsPanel({ settings, size, saving, onClose, openedFro
               section={section}
               settings={settings}
               size={size}
-              name={{ value: name, onChange: setName }}
+              name={name}
+              onName={setName}
               saving={saving}
               onMenu={() => setSection('menu')}
               onClose={onClose}

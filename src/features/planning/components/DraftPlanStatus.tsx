@@ -1,6 +1,7 @@
 import type { PlanStatusPart } from '@/features/planning/types/draftPlanScreen';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
+import { StatusText } from '@/shared/ui/StatusText';
 
 import { PlanError } from './PlanError';
 import { PlantingRemovalReview } from './PlantingRemovalReview';
@@ -24,15 +25,11 @@ export function DraftPlanStatus({ status }: { status: PlanStatusPart }) {
         />
       )}
       {error && (hasRemovals || pendingRefresh) && <PlanError error={error} busy={busy} reload={reload} />}
-      <p role="status" className="text-sm empty:sr-only">
-        {status.saved && !pendingRefresh && !hasRemovals && t('planning.removalSaved')}
-      </p>
-      <p role="status" className="text-sm empty:sr-only">
-        {status.activityNotice}
-      </p>
-      <p role="status" className="text-sm empty:sr-only">
+      <StatusText>{status.saved && !pendingRefresh && !hasRemovals && t('planning.removalSaved')}</StatusText>
+      <StatusText>{status.activityNotice}</StatusText>
+      <StatusText>
         {status.unplannedTitle && t('planning.activityUnplanned', { activity: status.unplannedTitle })}
-      </p>
+      </StatusText>
       {pendingRefresh && !reload && (
         <div className="inline-block">
           <Button

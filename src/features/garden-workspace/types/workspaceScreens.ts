@@ -31,8 +31,8 @@ import type {
   PhoneStatus,
   PhoneWork,
 } from '@/features/garden-workspace/types/phoneWorkspace';
-import type { WorkspaceModel, WorkspaceShown } from '@/features/garden-workspace/types/workspaceModel';
-import type { FullCalendarSelection, NotesLocation } from '@/features/garden-workspace/types/workspaceTypes';
+import type { NotesLocation, WorkspaceModel, WorkspaceShown } from '@/features/garden-workspace/types/workspaceModel';
+import type { FullCalendarSelection } from '@/features/garden-workspace/types/workspaceTypes';
 import type { GardenSettingsOptions } from '@/features/layout-editor/garden/types/gardenSettings';
 import type { NotesGarden } from '@/features/notes/types/gardenNotes';
 import type { SaveSeedbedAdjustment } from '@/features/seedbed/types/seedbedAdjustment';
@@ -237,6 +237,10 @@ export type PageData = {
   readonly fullCalendarOpen: boolean;
   /** The full calendar was opened once: it stays mounted from then on. */
   readonly fullCalendarVisited: boolean;
+  /** The garden's activities, for today's work. */
+  readonly entries: readonly CalendarEntry[];
+  /** Whether the activities were read, and whether the last read failed. */
+  readonly work: { readonly loaded: boolean; readonly failed: boolean };
 };
 
 /** What the workspace page does itself. */
@@ -249,6 +253,8 @@ export type PageCommands = {
   readonly chooseGardens: () => void;
   /** Opens the full calendar from a menu of the garden, after the workspace's own steps. */
   readonly openCalendar: () => void;
+  /** Opens an activity chosen in today's work, the same way. */
+  readonly openWorkEntry: (entry: CalendarEntry) => void;
 };
 
 /** The workspace page: what it draws itself, around its screens. */

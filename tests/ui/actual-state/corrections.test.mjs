@@ -95,6 +95,26 @@ test('a conflicted correction keeps local edits until an explicit reload and nev
   assert.equal(f().records[0].version, 2);
 });
 
+test('the browser warns before closing the page while a correction has changes, and not before or after', async () => {
+  const warnsBeforeUnload = () => {
+    const event = new window.Event('beforeunload', { cancelable: true });
+    window.dispatchEvent(event);
+    return event.defaultPrevented;
+  };
+  await open();
+  await inspectAction('Correct record');
+  assert.equal(warnsBeforeUnload(), false, 'nothing is changed yet');
+  await move(125);
+  assert.equal(warnsBeforeUnload(), true);
+  // Put back where the record has it: nothing is left to lose.
+  await move(0);
+  assert.equal(warnsBeforeUnload(), false, 'the correction is as the record again');
+  await move(125);
+  await click('Cancel correction');
+  await click('Discard changes');
+  assert.equal(warnsBeforeUnload(), false, 'the correction was given up');
+});
+
 test('the menu’s Calendar asks before giving up a changed correction, and Keep editing keeps it', async () => {
   await open();
   await inspectAction('Correct record');

@@ -27,8 +27,8 @@ jobs:
   # The test files in two halves, side by side. The migrations are applied once in each to a fresh
   # database, and each database test file opens a copy.
   # Tests run in a new random order each time, so one that needs another test's data fails here.
-  # To repeat a failing order: TEST_SHARD=<half>/2 npm run test:random -- with the printed seed
-  # (docs/architecture.md, "Verify changes").
+  # To repeat a failing order, give Node the printed seed before the file pattern: the command is
+  # in docs/architecture.md, "Verify changes".
   tests:
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -75,8 +75,7 @@ jobs:
           [ "$RESULTS" = "success success" ]
 
   # Style checks in their own job, so they report without waiting for the tests.
-  # CI never rewrites code: fix locally with `npm run format`, and see
-  # docs/deployment.md, "Continuous deployment", for the lint baseline.
+  # CI never rewrites code: fix locally with `npm run format`.
   lint:
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -89,8 +88,8 @@ jobs:
       - run: npm ci
       - name: Formatting (fix with npm run format)
         run: npm run format:check
-      - name: Lint (errors fail; a rule's warning count may only go down)
-        run: npm run lint
+      - name: Lint (every finding fails, and is an annotation on the pull request)
+        run: npm run lint -- --format=github
 
   deploy:
     needs: [validate, lint]

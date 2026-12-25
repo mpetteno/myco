@@ -157,7 +157,7 @@ function hasUnknownField(area: PlanArea): boolean {
 
 // The mulch of one area. Layer identifiers are unique in the whole plan, so `layerIds` collects them.
 // Mulch past the bed's edge is refused after its own layers and before an id an earlier area took,
-// where the mulch's own fit check stood, as an area outside the bed (round 3, question 17).
+// where the mulch's own fit check stood, as an area outside the bed.
 function validateAreaMulch(area: PlanArea, { layerIds, bed }: Checked): Message | null {
   if (!Array.isArray(area.mulch) || area.mulch.length > MAX_MULCH_LAYERS)
     return { key: 'planting.validation.layerLimit' };

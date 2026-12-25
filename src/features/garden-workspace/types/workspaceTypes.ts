@@ -10,17 +10,16 @@ import type { Activity } from '@/domain/activities/activities';
 import type { GardenDraft, DraftListItem } from '@/domain/activities/drafts';
 import type { CalendarEntry } from '@/domain/calendar/calendarEntries';
 import type { SavedGarden } from '@/domain/gardens/gardenDocument';
-import type { NoteTarget } from '@/domain/notes/notes';
 import type { ListedRecord, RecordWithScene } from '@/domain/records/records';
 import type { SeedbedEvent } from '@/domain/seedbed/recordedSeedbed';
-import type { GardenCorrection, ShownState } from '@/features/actual-state/utils/shownState';
+import type { ShownState } from '@/features/actual-state/utils/shownState';
 import type { RecordHistory } from '@/features/garden-workspace/utils/workspaceReads';
 import type { EditorBridge } from '@/features/layout-editor/garden/types/editorBridge';
 import type { GardenScreenCallbacks } from '@/features/layout-editor/garden/types/gardenScreenCallbacks';
 import type { DataError } from '@/shared/errors/dataError';
 import type { SaveOutcome } from '@/shared/hooks/useSave';
 
-import type { LeaveMove, StartingView, WorkspaceEvent, WorkspaceModel } from './workspaceModel';
+import type { LeaveMove, NotesLocation, StartingView, WorkspaceEvent, WorkspaceModel } from './workspaceModel';
 
 /** What the app's shell does for the garden: the editor's actions, and the moves to the gardens, the calendar and away. */
 export type ShellActions = GardenScreenCallbacks & {
@@ -49,20 +48,6 @@ export type WorkspaceProps = {
   fullCalendar: FullCalendarFrame;
 };
 
-export type NotesLocation = {
-  target?: NoteTarget;
-  defaultTarget?: NoteTarget;
-  startInForm?: boolean;
-  backLabel?: string;
-};
-
-export type WorkspaceNotes = {
-  notes: NotesLocation | undefined;
-  /** Opens the notes. Closing them gives the focus back to `origin`, or to what had it. */
-  openNotes: (location: NotesLocation, origin?: HTMLElement) => void;
-  closeNotes: () => void;
-};
-
 /** Where the workspace stands (see utils/workspaceModel.ts), and how a move is sent to it. */
 export type WorkspacePosition = WorkspaceModel & {
   /** The model as it stands, for a screen that reads it whole. */
@@ -73,10 +58,24 @@ export type WorkspacePosition = WorkspaceModel & {
   /** The phone layout was shown once: its screens stay mounted from then on. */
   phoneVisited: boolean;
   send: (event: WorkspaceEvent) => void;
+  /**
+   * The model as it stands now. It answers at once after an event, where the members above show
+   * from the next render: for a request that ends later and asks what is open by then.
+   */
+  now: () => WorkspaceModel;
   /** The state shown of the last render, for a request that ends later. */
   shownStateRef: RefObject<ShownState>;
   /** The bed the next draft chosen in the list of drafts opens on, as last shown: for a request that ends later. */
   bedForNextDraft: () => string | undefined;
+  /** The open draft as the editor opened it; a rename shows its new title. */
+  draft: GardenDraft | undefined;
+  draftEditor: RefObject<EditorBridge | null>;
+  correctionEditor: RefObject<EditorBridge | null>;
+  /** The correction has changes, or a bed open in its editor has: leaving it asks first. */
+  correctionUnsaved: () => boolean;
+  /** Opens the notes. Closing them gives the focus back to `origin`, or to what had it. */
+  openNotes: (location: NotesLocation, origin?: HTMLElement) => void;
+  closeNotes: () => void;
 };
 
 export type WorkspaceActual = {
@@ -176,39 +175,6 @@ export type WorkspaceDraftList = {
   reportUnopenedDraft: (reason?: 'closed' | 'gone') => void;
 };
 
-export type WorkspaceDraft = {
-  /** The open draft as the editor opened it; a rename shows its new title. */
-  draft: GardenDraft | undefined;
-  bedToOpen: { id: string } | undefined;
-  /** Counts the drafts opened: the editor starts again on each. */
-  editorRevision: number;
-  draftEditor: RefObject<EditorBridge | null>;
-  /** The open draft as last saved. It changes at once, where `draft` only shows from the next render. */
-  savedDraft: () => GardenDraft | undefined;
-  /** `value` opens in a new editor, on the bed `bedId` when the draft has it. */
-  draftOpened: (value: GardenDraft, bedId?: string) => void;
-  /** The open draft was saved as `value`; a save of another draft changes nothing. */
-  openDraftSaved: (value: GardenDraft) => void;
-  /** The open draft was closed or removed: the editor closes. */
-  openDraftGone: () => void;
-  /** The editor opens the bed `id` of the open draft, or the garden with none. */
-  bedOpened: (id?: string) => void;
-};
-
-export type WorkspaceCorrection = {
-  correction: GardenCorrection | undefined;
-  /** Starts a correction of `record`, with nothing changed yet. */
-  correctionOpened: (record: GardenCorrection['record']) => void;
-  /** The correction of the last render, emptied at once when the correction ends. */
-  correctionRef: RefObject<GardenCorrection | undefined>;
-  correctionEditor: RefObject<EditorBridge | null>;
-  /** The correction has changes, or a field that is not valid: leaving it asks first. */
-  correctionUnsaved: () => boolean;
-  isCorrectionDirty: () => boolean;
-  clearCorrection: () => void;
-  correctionSaved: (current: SavedGarden) => void;
-};
-
 /**
  * A change the workspace sends. `key` names the change and what it sends, without its ids: a
  * change sent again under the same key, from any screen, takes the same request ids, so the
@@ -252,6 +218,8 @@ export type FullCalendarState = {
   /** Leaves the calendar for the garden's pages, where a step begun in it goes on. */
   leaveFullCalendar: () => void;
   openFullCalendarEntry: (entry: CalendarEntry) => Promise<void>;
+  /** Opens the calendar, if it is not open, and selects the entry in it. */
+  openFullCalendarAt: (entry: CalendarEntry) => void;
   /** Reads planned work to record it: answers it when it still is planned, else selects what it is now. Nothing once its card is covered. */
   readWorkToRecord: (entry: CalendarEntry) => Promise<FullCalendarSelection | undefined>;
 };
@@ -266,15 +234,10 @@ export type WorkspaceHistory = {
 /** The props, the state and the requests of the workspace. */
 export type WorkspaceState = {
   props: WorkspaceProps;
-  /** The signed-in user's id, read from the session. */
-  userId: string;
-} & WorkspaceNotes &
-  WorkspacePosition &
+} & WorkspacePosition &
   WorkspaceActual &
   WorkspaceWork &
   WorkspaceDraftList &
-  WorkspaceDraft &
-  WorkspaceCorrection &
   WorkspaceRequests &
   FullCalendarState &
   WorkspaceHistory;
@@ -287,7 +250,7 @@ export type WorkspaceSteps = {
   saveDraftThen: (operation: (inFront: () => boolean) => Promise<void>) => void;
   /**
    * Makes a move that leaves something once the steps of its row in `leaveSteps` are done (see
-   * utils/workspaceModel.ts): `then` is the move, run at once, after a question, or inside the
+   * utils/leaveSteps.ts): `then` is the move, run at once, after a question, or inside the
    * request that saves the open draft.
    */
   leave: (move: LeaveMove, then?: () => void | Promise<void>) => void;

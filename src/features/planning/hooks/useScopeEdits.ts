@@ -25,34 +25,8 @@ export type ScopeEdits = Pick<
 
 /** Moves rows to another kind, place or seedbed, and adds rows. */
 export function useScopeEdits(plan: DraftPlanState, changeRow: DraftPlanner['changeRow']): ScopeEdits {
-  // The React Compiler cannot compile this: it refers to a function above its declaration.
-  'use no memo';
   const { t } = useI18n();
   const { garden, newRow, edit, focusAfterUpdate } = plan;
-
-  function changeScope(row: DraftActivity, type: ActivityType, nextBedId: string, areaId?: string) {
-    const scope = {
-      bedId: type === 'seedbed_sowing' ? undefined : nextBedId || undefined,
-      areaId: type === 'seedbed_sowing' ? undefined : areaId,
-    };
-    if (type === 'transplant') {
-      const options = nextBedId
-        ? transplantCandidates(garden.beds.filter((bed) => bed.id === nextBedId)).filter(
-            ({ sources: [source] }) => !areaId || source.areaId === areaId,
-          )
-        : [];
-      const [only] = options;
-      chooseManualTransplant(row, scope, options.length === 1 ? only : undefined);
-      return;
-    }
-    releaseManualTransplant(row.id);
-    const next = newRow(
-      { ...scope, type, seedbedLines: isSeedbedActivityType(type) ? scopedSeedbed(garden, type, scope) : undefined },
-      { automatic: false },
-    );
-    if (draftActivityBed(rowProposal(row)) !== draftActivityBed(rowProposal(next))) focusAfterUpdate(row.id);
-    changeRow(row.id, { ...next, id: row.id, plannedDate: row.plannedDate, notes: row.notes });
-  }
 
   function releaseManualTransplant(id: string) {
     edit({ type: 'manualTransplantReleased', id });
@@ -89,6 +63,30 @@ export function useScopeEdits(plan: DraftPlanState, changeRow: DraftPlanner['cha
       workRecap: row.activityType === 'transplant' ? row.workRecap : next.workRecap,
       workItems: row.activityType === 'transplant' ? row.workItems : next.workItems,
     });
+  }
+
+  function changeScope(row: DraftActivity, type: ActivityType, nextBedId: string, areaId?: string) {
+    const scope = {
+      bedId: type === 'seedbed_sowing' ? undefined : nextBedId || undefined,
+      areaId: type === 'seedbed_sowing' ? undefined : areaId,
+    };
+    if (type === 'transplant') {
+      const options = nextBedId
+        ? transplantCandidates(garden.beds.filter((bed) => bed.id === nextBedId)).filter(
+            ({ sources: [source] }) => !areaId || source.areaId === areaId,
+          )
+        : [];
+      const [only] = options;
+      chooseManualTransplant(row, scope, options.length === 1 ? only : undefined);
+      return;
+    }
+    releaseManualTransplant(row.id);
+    const next = newRow(
+      { ...scope, type, seedbedLines: isSeedbedActivityType(type) ? scopedSeedbed(garden, type, scope) : undefined },
+      { automatic: false },
+    );
+    if (draftActivityBed(rowProposal(row)) !== draftActivityBed(rowProposal(next))) focusAfterUpdate(row.id);
+    changeRow(row.id, { ...next, id: row.id, plannedDate: row.plannedDate, notes: row.notes });
   }
 
   function newDatedSowing(line: SeedbedLine, date = ''): DraftActivity {
