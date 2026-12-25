@@ -140,7 +140,7 @@ export const planningMessages = {
   'planning.unplanSowingHelp':
     'Saving updates the seedbed quantities. The crop can still be transplanted using available seedlings.',
   'planning.removeLayoutHelp':
-    'Saving undoes the listed layout edits and deletes any beds or areas added by those activities.',
+    'Saving undoes the listed layout edits and deletes any beds, areas or composters added by those activities.',
   'planning.removeAreaWorkHelp': 'Saving undoes the listed planting and mulch changes in the draft areas.',
   'planning.sowingRemovalHelp':
     'Saving removes the listed crops from the draft bed areas and updates the draft seedbed.',
@@ -359,7 +359,7 @@ export const italianPlanningMessages: Record<keyof typeof planningMessages, stri
   'planning.unplanSowingHelp':
     'Il salvataggio aggiorna le quantità del semenzaio. Puoi ancora trapiantare la coltura usando le piantine disponibili.',
   'planning.removeLayoutHelp':
-    'Il salvataggio annulla le modifiche alla disposizione ed elimina le prode o le aree aggiunte da queste attività.',
+    'Il salvataggio annulla le modifiche alla disposizione ed elimina le prode, le aree o le compostiere aggiunte da queste attività.',
   'planning.removeAreaWorkHelp':
     'Il salvataggio annulla le modifiche alla piantagione e alla pacciamatura nelle aree della bozza.',
   'planning.sowingRemovalHelp':

@@ -1,85 +1,13 @@
 /*
- * The stand-in for composterRepository in the UI tests: a composter change adds a record to the
- * fixture's `records`, refused as the database refuses it when the record on screen is no
- * longer the latest, or when no composter changed; fill levels live in `fillReadings`, read a page at a time (`fillPageSize`)
- * as the database pages them, behind the gate `fillLoad`.
+ * The stand-in for composterRepository in the UI tests: fill levels live in `fillReadings`, read a
+ * page at a time (`fillPageSize`) as the database pages them, behind the gate `fillLoad`.
  */
 
-import type { Composter, ComposterDetails } from '@/domain/layout/composter';
-import type { ComposterChange } from '@/domain/records/composterChange';
 import { fillLoadTexts, fillSaveTexts } from '@/features/composters/api/composterErrors';
 import type * as Real from '@/features/composters/api/composterRepository';
-import { recordTexts } from '@/features/records/api/recordErrors';
-import { errorCodes } from '@/shared/supabase/errorCodes';
 
 import { wordedBy } from './failures';
 import { answer, clone, fixture, logTo, passGate, refusal, standsInFor } from './fixture';
-import { addRecord, recordedLayout } from './recordingRepository';
-
-// A failure as the real repository throws it.
-const recordFailure = wordedBy(recordTexts);
-
-export const saveComposters: typeof Real.saveComposters = async (
-  { gardenId, layout },
-  id,
-  { date, title, notes },
-  composters,
-) => {
-  const data = fixture();
-  await passGate(data.composterSave, recordFailure);
-  const existing = data.records?.find((record) => record.id === id);
-  if (existing) return clone(existing);
-  const latest = recordedLayout(gardenId, date);
-  if (latest?.id !== layout?.id || latest?.version !== layout?.version)
-    throw recordFailure(refusal(errorCodes.rowChanged));
-  const garden = data.currentGarden;
-  const scene = latest?.scene ?? { name: garden?.name ?? '', dimensions: garden!.dimensions, beds: [] };
-  const withoutPosition = (composters: readonly { id: string; xCm: number; yCm: number }[]) =>
-    composters.map(({ xCm: _x, yCm: _y, ...composter }) => composter).sort((a, b) => a.id.localeCompare(b.id));
-  const layoutOnly =
-    JSON.stringify(withoutPosition(scene.composters ?? [])) === JSON.stringify(withoutPosition(composters));
-  // The database takes one changed composter at a time, and nothing else.
-  const composterChange = changeBetween(scene.composters ?? [], composters);
-  if (!composterChange) throw recordFailure(refusal('22023'));
-  const saved = addRecord({
-    id,
-    gardenId,
-    date,
-    title,
-    notes,
-    layoutOnly,
-    kind: 'layout',
-    status: 'completed',
-    order: (data.records?.length ?? 0) + 1,
-    version: 1,
-    sourceVersion: 1,
-    recordedAt: date,
-    actorId: null,
-    scene: clone({ ...scene, composters }),
-    composterChange,
-  });
-  answer('saveComposter', recordFailure);
-  return saved;
-};
-
-/** The one change between two lists, as the database works it out. */
-export function changeBetween(before: readonly Composter[], after: readonly Composter[]): ComposterChange | undefined {
-  const added = after.find(({ id }) => !before.some((item) => item.id === id));
-  if (added) return { kind: 'added', composter: detailsOf(added) };
-  const removed = before.find(({ id }) => !after.some((item) => item.id === id));
-  if (removed) return { kind: 'removed', composter: detailsOf(removed) };
-  for (const composter of after) {
-    const previous = before.find(({ id }) => id === composter.id);
-    if (!previous || JSON.stringify(previous) === JSON.stringify(composter)) continue;
-    const details = { composter: detailsOf(composter), previous: detailsOf(previous) };
-    return JSON.stringify(details.composter) === JSON.stringify(details.previous)
-      ? { kind: 'moved', composter: details.composter }
-      : { kind: 'edited', ...details };
-  }
-  return undefined;
-}
-
-const detailsOf = ({ id: _id, xCm: _x, yCm: _y, ...details }: Composter): ComposterDetails => details;
 
 /**
  * A page of readings, newest first, as the database pages them: `fillPageSize` at a time (20
@@ -124,4 +52,4 @@ export const recordComposterReading: typeof Real.recordComposterReading = async 
   return clone(reading);
 };
 
-standsInFor<typeof Real>({ saveComposters, loadComposterReadings, recordComposterReading });
+standsInFor<typeof Real>({ loadComposterReadings, recordComposterReading });

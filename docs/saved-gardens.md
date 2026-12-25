@@ -113,35 +113,35 @@ A change to what the file holds, a new column of a garden's table included, need
 a new format number while the older ones are still read. Two tests stop a change
 that forgets it: every column is either in the file or left out by name, and
 `garden-file-1.json`, kept from the first version, must still import.
+The format is at version 2. Version 1 also said of a record what it did to a
+composter, which the import leaves out: the record's title says it.
 
 ## Composters
 
-Composters have independent positions and bin definitions. They can extend
-outside the garden rectangle when they fit without overlaps. Open the garden
-map in **Actual state** and use **Add composter**. Choose a cube or cylinder
-and enter its dimensions. The details show its capacity and fill history.
-Select the bin on the map or open it from phone **Recap**. Choose a new fill
-level in 20 percentage-point steps and use **Save fill level**. Before the first
-reading the level shows **No reading yet**, so a first reading can be 0%. Fill
-readings are separate dated observations written through
+Composters are part of the garden's layout, beside its beds. They can extend
+outside the garden rectangle when they fit without overlaps. In a draft, use
+**Add composter** on the garden map, choose a cube or cylinder and enter its
+dimensions. Drag a composter to move it; select it to change or remove it. Undo
+takes each step back, and nothing of this is recorded.
+
+**Plan draft** lists one work for each composter the draft adds, changes, moves
+or removes, such as **Move composter · Rear bin**, with what to do and the sizes
+to build. It is scheduled, or recorded on the day it was done, as any other work
+([Activities](activities.md)), and appears under the kind **Composter**. A
+composter that cannot change on its own, because it trades places with a bed or
+with another composter, becomes one **Layout** work for the whole garden.
+`src/domain/activities/composterWork.ts` words the work, and
+`private.composter_changes` works out what changed. Recording a whole draft
+without scheduling records its composters too; recording one bed leaves them as
+they are, and is refused if the bed would cover one. A correction of a record of
+the whole garden can change its composters.
+
+**Actual state** shows the composters without editing them. Select one on the map,
+or open it from phone **Recap**, to see its capacity and fill history. Choose a
+new fill level in 20 percentage-point steps and use **Save fill level**. Before
+the first reading the level shows **No reading yet**, so a first reading can be
+0%. Fill readings are separate dated observations written through
 `record_garden_composter_reading`; a page left open past midnight reloads first.
-Composters are independent of draft work: the changes scheduled from a draft
-never include them. Direct draft recording carries forward the recorded bins
-for the selected date and can fail if the draft layout collides with them.
-
-Adding, editing, moving, or removing a bin records today's layout through
-`save_garden_composters`, so bins change only on the garden as it is today, one bin at a time.
-**Remove composter** asks first. A saved bin is selected on the map, which says it was saved.
-Additions, edits and removals appear in Activities, under the kind **Composter**, with the bin name
-and any changes to its name, shape or dimensions. Moving a bin only updates the recorded layout.
-
-The record keeps what happened to the bin (`garden_records.composter_change`), which the database
-works out from the two layouts. Its title and notes are written from that in each reader's language
-(`recordWords` in `src/domain/records/composterChange.ts`); the ones saved with it are in the
-language of whoever made the change, and the calendar feed uses them. A correction that changes the
-title or the notes marks the change as reworded, and every reader then sees the words given. Until
-then a correction of the bin itself changes what the record says: the new size, or **Garden layout**
-when the bin is no longer there or several bins changed.
 
 ## Garden Notes
 

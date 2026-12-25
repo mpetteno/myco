@@ -3,15 +3,15 @@
  * `recordEdits` or `historyDeletes`, applied to `records`, and refused as a conflict,
  * through the app's own history errors, when the record's version moved on. An edit sent again
  * with its request id is answered with the record it made. A deletion first awaits the
- * `historyDelete` gate.
+ * `historyDelete` gate. A bed's new name is logged in `bedRenames` and, as in the database,
+ * written in every record, draft and activity that calls the bed by the old one.
  */
 
+import { withBedRenamed } from '@/domain/gardens/bedRename';
 import type { RecordWithScene } from '@/domain/records/records';
 import type * as Real from '@/features/records/api/recordCorrectionRepository';
 import { recordTexts } from '@/features/records/api/recordErrors';
-import { sameData } from '@/shared/types/sameData';
 
-import { changeBetween } from './composterRepository';
 import { wordedBy } from './failures';
 import { answer, clone, fixture, logTo, passGate, refusal, replayed, standsInFor, wroteRow } from './fixture';
 
@@ -30,10 +30,10 @@ export const deleteRecord: typeof Real.deleteRecord = async (gardenId, recordId,
 };
 
 export const saveRecord: typeof Real.saveRecord = async (gardenId, record, change, requestId) => {
-  const { scene, details, wordsByApp } = change;
+  const { scene, details } = change;
   const recordId = record.id;
   const data = fixture();
-  logTo('recordEdits', clone({ gardenId, record, scene, details: { ...details }, wordsByApp, recordId, requestId }));
+  logTo('recordEdits', clone({ gardenId, record, scene, details: { ...details }, recordId, requestId }));
   const stored = data.records?.find((item) => item.id === recordId);
   const row = `record ${recordId}`;
   // The database replays the record's last request, by what it hashes, before it checks the version.
@@ -53,30 +53,34 @@ export const saveRecord: typeof Real.saveRecord = async (gardenId, record, chang
     sourceVersion: 1,
     recordedAt: stored?.recordedAt ?? '2026-11-16T12:00:00Z',
     scene: clone(scene),
-    composterChange: stored && changeAfter(stored, change, data.records ?? []),
   } as RecordWithScene;
   data.records = [...(data.records ?? []).filter((item) => item.id !== recordId), corrected];
   answer('saveCorrection', recordFailure);
   return corrected;
 };
 
-// What a composter's record says once corrected: the database works it out again from the record
-// before it, unless a person gave the record other words.
-function changeAfter(
-  stored: RecordWithScene,
-  { scene, details, wordsByApp }: Real.RecordChange,
-  records: readonly RecordWithScene[],
-): RecordWithScene['composterChange'] {
-  const { composterChange: kept, date, order } = stored;
-  if (!kept || kept.reworded) return kept;
-  if (!wordsByApp && (details.title !== stored.title || details.notes !== stored.notes))
-    return { ...kept, reworded: true };
-  const after = scene.composters ?? [];
-  if (sameData(stored.scene.composters ?? [], after)) return kept;
-  const before = records
-    .filter((item) => item.date < date || (item.date === date && item.order < order))
-    .sort((a, b) => b.date.localeCompare(a.date) || b.order - a.order)[0];
-  return changeBetween(before?.scene.composters ?? [], after) ?? { kind: 'layout' };
-}
+export const renameBed: typeof Real.renameBed = async (layout, { bedId, name }, requestId) => {
+  const data = fixture();
+  logTo('bedRenames', { recordId: layout.id, version: layout.version, bedId, name, requestId });
+  const stored = data.records?.find((item) => item.id === layout.id);
+  const row = `record ${layout.id}`;
+  if (replayed(row, requestId, { bedId, name }, recordFailure) && stored) return clone(stored);
+  if (!stored || stored.version !== layout.version) throw stale();
+  wroteRow(row, requestId, { bedId, name });
+  const was = stored.scene.beds.find((bed) => bed.id === bedId)?.name ?? '';
+  const rename = { bedId, was, name };
+  for (const record of data.records ?? []) {
+    const scene = withBedRenamed(record.scene, rename);
+    if (scene !== record.scene) Object.assign(record, { scene, version: record.version + 1 });
+  }
+  for (const draft of data.drafts ?? []) {
+    const document = withBedRenamed(draft.document, rename);
+    if (document !== draft.document) Object.assign(draft, { document, version: draft.version + 1 });
+  }
+  for (const activity of data.activities ?? [])
+    if (activity.bedId === bedId && activity.bedName === was) activity.bedName = name;
+  answer('saveBedName', recordFailure);
+  return clone(stored);
+};
 
-standsInFor<typeof Real>({ deleteRecord, saveRecord });
+standsInFor<typeof Real>({ deleteRecord, renameBed, saveRecord });

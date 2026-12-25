@@ -35,12 +35,10 @@ const record = {
   version: 1,
   updated_at: '2026-11-25T09:00:00Z',
   deleted_at: null,
-  layout_only: false,
   plant_outcome: null,
-  composter_change: null,
 };
 
-test('work reads are permission-checked and paginated independently, retaining deleted and layout-only records', async () => {
+test('work reads are permission-checked and paginated independently, retaining deleted records', async () => {
   const { requests } = fakeSupabase(({ url }) => ({
     data: url.pathname.endsWith('gardens')
       ? [{ id: 'garden' }]
@@ -50,14 +48,13 @@ test('work reads are permission-checked and paginated independently, retaining d
           : [{ ...row, activity_order: 1001 }]
         : [
             { ...record, id: 'record', record_order: 1, kind: 'layout', title: 'Removed', deleted_at: '2026-11-26' },
-            { ...record, id: 'move', record_order: 2, kind: 'bed', bed_id: 'bed', title: 'Moved', layout_only: true },
+            { ...record, id: 'move', record_order: 2, kind: 'bed', bed_id: 'bed', title: 'Moved' },
             { ...record, id: 'whole', record_order: 3, kind: 'layout', title: 'Recorded', source_draft_id: 'draft' },
           ],
   }));
   const result = await api.loadGardensWork(['garden']);
   assert.equal(result.activities.length, 1001);
   assert.equal(result.records[0].deleted, true);
-  assert.equal(result.records[1].layoutOnly, true);
   assert.equal(result.records[1].kind, 'bed');
   assert.equal(result.records[0].date, '2026-11-25');
   assert.equal(result.records[1].sourceDraftId, undefined);

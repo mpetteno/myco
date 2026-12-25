@@ -114,7 +114,7 @@ test('selecting a garden bed swaps the sidebar tools and keeps the bed’s butto
   const rail = button('Add bed').parentElement.parentElement;
   assert.deepEqual(
     [...rail.querySelectorAll('button')].map((item) => item.getAttribute('aria-label')),
-    ['Add bed', 'Paste bed'],
+    ['Add bed', 'Add composter', 'Paste bed'],
   );
   assert.deepEqual(
     [...footer.querySelectorAll('button')].map((item) => item.textContent),

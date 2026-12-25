@@ -93,24 +93,15 @@ async function fill(id) {
     today,
     'Corrected',
     '',
-    recorded.scene,
+    { ...recorded.scene, composters: [composter] },
     'layout',
     null,
-  ]);
-  const withComposter = await one('select * from public.save_garden_composters($1,$2,$3,$4,$5,$6,$7)', [
-    id,
-    corrected.id,
-    corrected.version,
-    crypto.randomUUID(),
-    'UTC',
-    'Composter',
-    JSON.stringify([composter]),
   ]);
   await db.query('select public.record_garden_composter_reading($1,$2,$3,$4,null,$5,40,$6,$7)', [
     id,
     composter.id,
-    withComposter.id,
-    withComposter.version,
+    corrected.id,
+    corrected.version,
     crypto.randomUUID(),
     today,
     'UTC',

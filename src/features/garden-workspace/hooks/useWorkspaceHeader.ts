@@ -61,7 +61,7 @@ export function useWorkspaceHeader(
     ...shared,
     isPlain: false,
     isCorrection: correction,
-    title: headerTitle(data, context, { t, locale }),
+    title: headerTitle(data, context),
     subtitle: subtitleParts.filter(Boolean).join(' · ') || undefined,
     status: context.status,
     focusKey: context.focusKey,

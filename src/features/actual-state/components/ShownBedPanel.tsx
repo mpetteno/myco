@@ -9,6 +9,7 @@ import { useI18n } from '@/shared/i18n/I18nProvider';
 
 import { RecordedAreaDetails } from './RecordedAreaDetails';
 import { RecordedBedPanel } from './RecordedBedPanel';
+import { RenameShownBed } from './RenameShownBed';
 
 type Props = { bed: Bed; scene: GardenDocument; state: ShownBedState };
 
@@ -46,7 +47,10 @@ export function ShownBedPanel({ bed, scene, state }: Props) {
           {records.renderPlantStatistics?.(bed.id, area.id)}
         </>
       ) : (
-        <GardenSummary scope="bed" garden={bedAsGarden} afterCrops={records.renderPlantStatistics?.(bed.id)} />
+        <>
+          <RenameShownBed bed={bed} />
+          <GardenSummary scope="bed" garden={bedAsGarden} afterCrops={records.renderPlantStatistics?.(bed.id)} />
+        </>
       )}
     </RecordedBedPanel>
   );

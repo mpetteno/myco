@@ -34,8 +34,8 @@ export function editorSelection(
   const correctionBedId = host.kind === 'correction' ? host.correctionBedId : undefined;
   const selectedBed = layout.beds.find((bed) => bed.id === selectedId);
   const shownSelection = !correctionBedId || correctionBedId === selectedId ? selectedBed : undefined;
-  // Composters are placed while correcting the recorded garden as a whole.
-  const canEditComposters = !correctionBedId && host.kind === 'correction' && !persistence.locked;
+  // Composters belong to the whole garden: a correction of one bed leaves them alone.
+  const canEditComposters = !correctionBedId && !persistence.locked;
   const bedActionsInSidebar = !!shownSelection && !correctionBedId;
   const summaryBed = panel === 'bed-summary' ? selectedBed : undefined;
   return {

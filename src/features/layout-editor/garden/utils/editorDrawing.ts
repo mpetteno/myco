@@ -1,6 +1,6 @@
 /*
- * What the garden editor lets its drawing change: beds move and resize, composters move while
- * the recorded garden is corrected as a whole, and a bed opens. A correction of one bed changes
+ * What the garden editor lets its drawing change: beds move and resize, composters move, and a
+ * bed opens. A correction of one bed changes
  * that bed alone. A garden changed elsewhere is read-only until Reload, but its beds still open.
  */
 

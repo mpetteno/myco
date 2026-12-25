@@ -289,7 +289,6 @@ test('garden calendar marks the first completed activity and identifies the sele
   const first = record('first', '2026-01-02');
   const second = { ...record('second', first.date), order: 2 };
   const latest = record('latest', '2026-02-03');
-  const layoutOnly = { ...record('setup', '2026-01-01'), layoutOnly: true };
   const activity = {
     id: 'later-plan',
     gardenId: garden.id,
@@ -304,8 +303,8 @@ test('garden calendar marks the first completed activity and identifies the sele
     plannedSnapshot: documentOf(garden),
   };
   await open({
-    records: [second, layoutOnly, latest, first],
-    activities: [activity, { ...activity, id: 'old-plan', plannedDate: layoutOnly.date }],
+    records: [second, latest, first],
+    activities: [activity, { ...activity, id: 'old-plan', plannedDate: '2026-01-01' }],
   });
   await calendar();
   const version = visible('section[aria-label="Selected version"]')[0];
@@ -356,13 +355,6 @@ test('garden calendar marks the first completed activity and identifies the sele
   await change(date, '2025-12-31');
   assert.match(version.textContent, /No completed garden state/);
   assert.ok(historyJump());
-});
-
-test('garden calendar distinguishes an empty activity history from an available layout', async () => {
-  await open({ records: [{ ...record('setup', '2026-01-01'), layoutOnly: true }] });
-  await calendar();
-  assert.match(visible('section[aria-label="Selected version"]')[0].textContent, /Garden layout/);
-  assert.match(visible('aside[aria-label="Calendar"]')[0].textContent, /No completed activities yet/);
 });
 
 test('Record done from the calendar refuses a day after today', async (t) => {

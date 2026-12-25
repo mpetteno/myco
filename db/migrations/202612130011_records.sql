@@ -2,9 +2,9 @@
 --
 -- Each record stores the whole garden (its scene) as it was after something
 -- happened: a layout was recorded, an activity was completed, plants were
--- harvested, a composter was moved. The garden on a given day is the scene of
--- the latest record up to that day, by (record_date, record_order). A record is
--- corrected or deleted in place; the previous row is kept as a revision.
+-- harvested. The garden on a given day is the scene of the latest record up to
+-- that day, by (record_date, record_order). A record is corrected or deleted in
+-- place; the previous row is kept as a revision.
 --
 -- Its tables are in the garden_tables migration.
 
@@ -98,7 +98,6 @@ end;
 $$;
 
 -- Records a draft as the state of the garden on a date, whole or for one bed.
--- Composters are kept as recorded: a draft does not move them.
 create function public.record_garden_draft(
   p_garden_id uuid, p_draft_id uuid, p_draft_version bigint, p_record_id uuid, p_request_id uuid,
   p_date date, p_title text, p_notes text, p_bed_id text, p_time_zone text
@@ -106,7 +105,7 @@ create function public.record_garden_draft(
 language plpgsql security definer set search_path = '' as $$
 declare
   garden public.gardens; existing public.garden_records; result public.garden_records;
-  document jsonb; recorded_bins jsonb; request_hash text;
+  document jsonb; request_hash text;
 begin
   garden := private.lock_garden(p_garden_id);
   if p_record_id is null or p_request_id is null or p_draft_version is null or p_draft_version < 1
@@ -126,14 +125,6 @@ begin
   end if;
   perform private.check_not_future(p_date, p_time_zone);
   document := private.draft_scene(garden, p_draft_id, p_draft_version);
-  recorded_bins := (private.latest_record(garden.id, p_date)).scene->'composters';
-  if recorded_bins is not null then
-    document := document || jsonb_build_object('composters', recorded_bins);
-  end if;
-  if not private.valid_scene(document) then
-    raise exception 'The draft conflicts with the recorded composters'
-      using errcode = 'P4511', detail = private.composter_in_the_way(document);
-  end if;
   if p_bed_id is not null and private.scene_bed(document, p_bed_id) is null then
     raise exception 'Choose a bed in this draft' using errcode = '22023';
   end if;
@@ -157,19 +148,14 @@ end;
 $$;
 
 -- Adds a record from a full document, or corrects one. A correction keeps the
--- record's scope, and a bed record may change only its own bed. A record of a
--- composter says again what happened to it when a correction changes the
--- composters, until someone gives it other words: `p_words_by_app` says that a
--- new title and notes are the app's own, for the calendar feed.
+-- record's scope, and a bed record may change only its own bed.
 create function public.save_garden_record(
   p_garden_id uuid, p_record_id uuid, p_record_version bigint, p_request_id uuid, p_record_date date,
-  p_time_zone text, p_title text, p_notes text, p_document jsonb, p_kind text, p_bed_id text,
-  p_words_by_app boolean default false
+  p_time_zone text, p_title text, p_notes text, p_document jsonb, p_kind text, p_bed_id text
 ) returns public.garden_records
 language plpgsql security definer set search_path = '' as $$
 declare
   garden public.gardens; existing public.garden_records; result public.garden_records; request_hash text;
-  bins_before jsonb; bins jsonb;
 begin
   garden := private.lock_garden(p_garden_id);
   if p_record_id is null or p_request_id is null or p_record_date is null
@@ -209,27 +195,8 @@ begin
     ) then raise exception 'A bed record can change only its own bed' using errcode = '22023'; end if;
     insert into public.garden_record_revisions(record_id, version, previous_record, corrected_by)
     values (existing.id, existing.version, to_jsonb(existing), (select auth.uid()));
-    result := existing;
-    if existing.composter_change is not null and not existing.composter_change ? 'reworded' then
-      bins := coalesce(p_document->'composters', '[]');
-      -- The app words a composter's change for each reader until someone writes other words.
-      if not coalesce(p_words_by_app, false)
-        and (existing.title <> btrim(p_title) or existing.notes <> btrim(coalesce(p_notes, ''))) then
-        result.composter_change := existing.composter_change || '{"reworded": true}';
-      elsif bins is distinct from coalesce(existing.scene->'composters', '[]') then
-        select coalesce(r.scene->'composters', '[]') into bins_before from public.garden_records r
-          where r.garden_id = garden.id and r.deleted_at is null
-            and (r.record_date, r.record_order) < (p_record_date, existing.record_order)
-          order by r.record_date desc, r.record_order desc limit 1;
-        bins_before := coalesce(bins_before, '[]');
-        -- With no composter changed any more, or several, the record is one of the garden's layout.
-        result.composter_change := coalesce(private.composter_change(bins_before, bins), '{"kind": "layout"}');
-        result.layout_only := result.composter_change->>'kind' = 'moved' or (bins @> bins_before and bins_before @> bins);
-      end if;
-    end if;
     update public.garden_records set record_date = p_record_date, title = btrim(p_title),
       notes = btrim(coalesce(p_notes, '')), scene = p_document, version = version + 1,
-      composter_change = result.composter_change, layout_only = result.layout_only,
       updated_at = now(),
       last_request_id = p_request_id, last_request_actor = (select auth.uid()), last_request_hash = request_hash
     where id = existing.id returning * into result;
@@ -395,88 +362,6 @@ begin
 end;
 $$;
 
--- What happened to the one composter that differs between two lists: it was
--- added, removed, moved (only its place differs) or edited, with its name and
--- sizes and, when edited, those before. Null when none or several differ.
-create function private.composter_change(p_before jsonb, p_after jsonb) returns jsonb
-language plpgsql immutable set search_path = '' as $$
-declare
-  before jsonb;
-  after jsonb;
-  differing integer;
-begin
-  select count(*), nullif(jsonb_agg(b.value)->0, 'null'), nullif(jsonb_agg(a.value)->0, 'null') into differing, before, after
-    from jsonb_array_elements(p_before) b
-    full join jsonb_array_elements(p_after) a on a.value->>'id' = b.value->>'id'
-    where a.value is distinct from b.value;
-  if differing <> 1 then return null; end if;
-  before := before - 'id' - 'xCm' - 'yCm';
-  after := after - 'id' - 'xCm' - 'yCm';
-  if before is null then
-    return jsonb_build_object('kind', 'added', 'composter', after);
-  end if;
-  if after is null then
-    return jsonb_build_object('kind', 'removed', 'composter', before);
-  end if;
-  if before = after then return jsonb_build_object('kind', 'moved', 'composter', after); end if;
-  return jsonb_build_object('kind', 'edited', 'composter', after, 'previous', before);
-end;
-$$;
-
--- Records a change to one of the garden's composters today, on top of the
--- record the caller saw: added, removed, renamed, resized or moved. The title
--- and the notes are the words of who made it, for the calendar feed.
-create function public.save_garden_composters(
-  p_garden_id uuid, p_seen_record_id uuid, p_seen_record_version bigint, p_record_id uuid, p_time_zone text,
-  p_title text, p_composters jsonb, p_notes text default ''
-) returns public.garden_records
-language plpgsql security definer set search_path = '' as $$
-declare
-  garden public.gardens;
-  latest public.garden_records;
-  saved public.garden_records;
-  request_hash text;
-  today date;
-  scene jsonb;
-  change jsonb;
-begin
-  garden := private.lock_garden(p_garden_id);
-  if p_record_id is null or p_time_zone is null
-    or p_title is null or not private.valid_title(p_title) or not private.valid_notes(coalesce(p_notes, ''))
-    or jsonb_typeof(p_composters) is distinct from 'array' then
-    raise exception 'Check the composter change' using errcode = '22023';
-  end if;
-  request_hash := private.request_hash(jsonb_build_array('composters', p_seen_record_id, p_seen_record_version,
-    btrim(p_title), btrim(coalesce(p_notes, '')), p_composters));
-  select * into saved from public.garden_records where id = p_record_id;
-  if found then
-    if saved.garden_id <> garden.id then raise exception 'Record unavailable' using errcode = '42501'; end if;
-    if private.replayed(p_record_id, request_hash, saved.last_request_id, saved.last_request_actor,
-      saved.last_request_hash) then return saved; end if;
-    raise exception 'Record changed' using errcode = '40001';
-  end if;
-
-  today := private.today_in(p_time_zone);
-  latest := private.seen_record(garden, p_seen_record_id, p_seen_record_version, today);
-  scene := coalesce(latest.scene, private.empty_scene(garden)) || jsonb_build_object('composters', p_composters);
-  if not private.valid_scene(scene) then
-    raise exception 'Check the composter change' using errcode = '22023';
-  end if;
-  change := private.composter_change(coalesce(latest.scene->'composters', '[]'), p_composters);
-  if change is null then
-    raise exception 'Change one composter at a time' using errcode = '22023';
-  end if;
-  insert into public.garden_records(id, garden_id, record_date, title, notes, scene, actor_id, last_request_id,
-    last_request_actor, last_request_hash, layout_only, composter_change)
-  values (p_record_id, garden.id, today, btrim(p_title), btrim(coalesce(p_notes, '')), scene, (select auth.uid()),
-    p_record_id, (select auth.uid()), request_hash,
-    -- A move changes nothing but the position.
-    change->>'kind' = 'moved', change)
-  returning * into saved;
-  return saved;
-end;
-$$;
-
 -- Records how full a composter is today. The caller names the record and the
 -- reading it saw, so two people do not overwrite each other, and the day it
 -- saw them on: a page left open overnight reloads first.
@@ -530,9 +415,8 @@ $$;
 
 grant execute on function
   public.record_garden_draft(uuid, uuid, bigint, uuid, uuid, date, text, text, text, text),
-  public.save_garden_record(uuid, uuid, bigint, uuid, date, text, text, text, jsonb, text, text, boolean),
+  public.save_garden_record(uuid, uuid, bigint, uuid, date, text, text, text, jsonb, text, text),
   public.delete_garden_record(uuid, uuid, bigint, uuid),
   public.record_garden_plant_outcome(uuid, uuid, bigint, uuid, date, text, text, text, jsonb, text, text, text),
-  public.save_garden_composters(uuid, uuid, bigint, uuid, text, text, jsonb, text),
   public.record_garden_composter_reading(uuid, uuid, uuid, bigint, uuid, uuid, integer, date, text)
 to authenticated;

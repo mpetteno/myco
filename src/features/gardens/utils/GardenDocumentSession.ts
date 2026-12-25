@@ -6,13 +6,15 @@
  * docs/saved-gardens.md, "Autosave and access".
  */
 
+import { withBedRenamed } from '@/domain/gardens/bedRename';
+import type { BedRename } from '@/domain/gardens/bedRename';
 import type { GardenDocument, SavedGarden } from '@/domain/gardens/gardenDocument';
 import { editGarden } from '@/domain/gardens/gardenEdits';
 import type { GardenChange, GardenEditContext } from '@/domain/gardens/gardenEdits';
 import { GardenSaveQueue } from '@/features/gardens/utils/GardenSaveQueue';
 import type { GardenSaveStatus } from '@/features/gardens/utils/GardenSaveQueue';
 import type { Message } from '@/shared/i18n/i18n';
-import { recorded, redone, startHistory, undone } from '@/shared/undo/undoHistory';
+import { changedThroughout, recorded, redone, startHistory, undone } from '@/shared/undo/undoHistory';
 import type { UndoHistory } from '@/shared/undo/undoHistory';
 
 /** The document shown, what Undo and Redo can do, and where its save stands. */
@@ -83,6 +85,18 @@ export class GardenDocumentSession {
   discard = (): void => this.queue.discard();
   /** Takes the garden saved elsewhere as the one the next save starts from. */
   adopt = (garden: SavedGarden): void => this.queue.adopt(garden);
+  /**
+   * Follows a rename the database made in the garden as last saved, which it stored one version on.
+   * Undo keeps its steps, each with the new name. A garden that calls the bed something else stays as it is.
+   */
+  followRename = (rename: BedRename): void => {
+    const saved = this.queue.lastSavedGarden();
+    const renamed = withBedRenamed(saved, rename);
+    if (renamed === saved) return;
+    this.queue.adopt({ ...renamed, version: saved.version + 1 });
+    this.history = changedThroughout(this.history, (document) => withBedRenamed(document, rename));
+    this.publish();
+  };
 
   private take(next: UndoHistory<GardenDocument> | null) {
     if (!next) return;

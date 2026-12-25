@@ -131,6 +131,8 @@ export function useGardenEditor(input: GardenEditorInput): GardenEditorModel {
     lastSavedGarden: persistence.lastSavedGarden,
     getEditingBedId: () => view.editingBedId,
     adopt: persistence.adopt,
+    finishSaves: persistence.beforeLeaving,
+    followRename: persistence.followRename,
   }));
   // The shell names Back from the calendar and the catalogue after what the editor shows. It is
   // told from here: a bed opens from a click, an address or a bed asked for while drawing, all in

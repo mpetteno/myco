@@ -5,12 +5,10 @@
  */
 
 import type { Activity } from '@/domain/activities/activities';
-import { recordWords } from '@/domain/records/composterChange';
 import type { SeedbedEvent } from '@/domain/seedbed/recordedSeedbed';
 import { actualStateWork } from '@/features/actual-state/utils/actualStateFocus';
 import { shownScene, shownStateKey } from '@/features/actual-state/utils/shownState';
 import type { ShownState } from '@/features/actual-state/utils/shownState';
-import type { I18n } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { formatDay } from '@/shared/units/days';
 
@@ -37,7 +35,7 @@ export function ShownStatePreview({ shownState, bedId, seedbedEvents }: Props) {
   const scopedBedId = bedId ?? previewBedId(shownState, activity);
   const bed = scene?.beds.find((item) => item.id === scopedBedId);
   const work = actualStateWork(shownState, seedbedEvents);
-  const title = previewTitle(shownState, { t, locale });
+  const title = previewTitle(shownState);
   return (
     <section aria-label={t('workspace.preview')} className="flex min-h-0 min-w-0 flex-1 flex-col">
       <p
@@ -102,8 +100,8 @@ function previewBedId(shownState: ShownState, activity: Activity | undefined): s
   return undefined;
 }
 
-function previewTitle(shownState: ShownState, i18n: I18n): string | undefined {
-  if (shownState.kind === 'recorded') return recordWords(shownState.record, i18n).title;
+function previewTitle(shownState: ShownState): string | undefined {
+  if (shownState.kind === 'recorded') return shownState.record.title;
   if (shownState.kind === 'empty') return undefined;
   return shownState.activity.title;
 }

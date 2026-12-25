@@ -28,7 +28,13 @@ export function draftProposals(garden: SavedGarden, review: ActivityReview): Act
 }
 
 const workKey = (change: ActivityChange) =>
-  JSON.stringify([change.facet === 'prepare-area' ? 'area' : change.facet, change.bed, change.area, change.cropKey]);
+  JSON.stringify([
+    change.facet === 'prepare-area' ? 'area' : change.facet,
+    change.bed,
+    change.area,
+    change.cropKey,
+    change.composter,
+  ]);
 
 // A buffered sowing still covers the same transplant target if the catalogue rate later changes.
 const seedbedKey = (lines: readonly SeedbedLine[]) =>

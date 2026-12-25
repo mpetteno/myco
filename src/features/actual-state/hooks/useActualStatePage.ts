@@ -53,17 +53,10 @@ export function useActualStatePage(props: ActualStateProps): ActualStatePageStat
     seedbedEvents: seedbed.events,
     today,
   });
-  // A composter just saved is said with the record it was saved in, not each time that record is shown again.
-  const recorded = shownState.kind === 'recorded' ? shownState : undefined;
-  const newRecord = useChanged([recorded?.record.id]);
   // The record key has no date, and a refresh builds a new shown state for the same record: the
   // panels start afresh on what is shown, not on the object.
   if (useChanged([focus.key, shownState.kind, shownState.date, screen.view, composters.directId]))
-    send({
-      type: 'shownStateChanged',
-      directComposterId: composters.directId,
-      savedComposterId: newRecord ? recorded?.savedComposterId : undefined,
-    });
+    send({ type: 'shownStateChanged', directComposterId: composters.directId });
   if (useChanged([focus.bedKey])) send({ type: 'bedChanged' });
   const showingSeedbed = screen.view === 'seedbed';
   const bed = scene?.beds.find((value) => value.id === navigation.bedFocus?.id);
@@ -73,17 +66,13 @@ export function useActualStatePage(props: ActualStateProps): ActualStatePageStat
     ...records,
     today,
     loading: screen.loading,
-    inBed: !!navigation.bedFocus,
     showingSeedbed,
     calendarOpen,
     calendarReviewing: calendar.reviewing,
     seedbedError: seedbed.loadFailed,
-    onSaveComposters: composters.onSave,
     onNotes: props.onNotes,
   });
   const tool = bedTool(panels, focus);
-  const editingComposter = panels.panel === 'edit-composter' ? selectedComposter : undefined;
-  const addingComposter = panels.panel === 'add-composter';
   const currentCrop =
     showingSeedbed && panels.seedbedCrop && shownState.date === today
       ? remainingInSeedbed(seedbed.events ?? [], shownState.date).find((group) => group.key === panels.seedbedCrop)
@@ -105,9 +94,6 @@ export function useActualStatePage(props: ActualStateProps): ActualStatePageStat
     bed,
     selectedBed,
     selectedComposter,
-    editingComposter,
-    addingComposter,
-    composterFormOpen: !!access.saveComposters && (addingComposter || !!editingComposter),
     shownComposter:
       (!screen.phoneLayout || screen.visible) && inGarden && !showingSeedbed && panels.panel === 'composter'
         ? selectedComposter

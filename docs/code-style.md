@@ -147,7 +147,7 @@ not add them. [lint: `file-layout/blank-lines`, which fixes it]
   the value up in a table. [lint: `no-nested-ternary`]
 - Name a flag where it is passed. A call with several arguments does not pass a
   bare `true` or `false`: the function takes an options object
-  (`saveComposters(bins, change, { inBanner: true })`), or there are two
+  (`saveOutcome(plants, change, { inBanner: true })`), or there are two
   functions with two names. A flag passed alone (`setOpen(true)`) and the
   value of a setter that names its target (`onSetClosed(draft, true)`) are
   already named by the function. [`named-flags.test.mjs`]
@@ -519,7 +519,7 @@ interface state is placed by how far apart the components that read it are.
    details, and the document where one is sent, because the database
    refuses an id sent again with other content. A form that keeps its own
    id, as Create garden does, asks for none. The garden workspace sends its
-   changes (the dialogs, a plant outcome, the composters, a seedbed loss)
+   changes (the dialogs, a plant outcome, a seedbed loss)
    one at a time through one `useSave`, so a press during any of them is
    answered "Another change is still being saved". The plan of a draft runs
    its requests one at a time through `usePlanRunner`, one `useSave` that

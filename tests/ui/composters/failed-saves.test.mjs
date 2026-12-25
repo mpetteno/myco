@@ -8,11 +8,12 @@ import {
   change,
   click,
   day,
+  draft,
+  editDraft,
   f,
   garden,
   open,
   record,
-  switchPage,
   visible,
 } from '../../support/ui/workspace.mjs';
 
@@ -28,19 +29,6 @@ async function openBin() {
   await open({ records: [record('current', day(), { ...garden, composters: [composter] })] });
   await act(async () => canvasProps('garden').selection.onSelect(composter.id, { openDetails: true }));
 }
-
-test('a composter that fails to save keeps the form as typed and says why', async () => {
-  await open();
-  await switchPage('actualState');
-  await click('Add composter');
-  await change(document.getElementById('composter-side'), '100');
-  f().failing('saveComposter');
-  const records = f().records.length;
-  await act(async () => composterForm().requestSubmit());
-  assert.match(alerts(), /Could not connect\. Check your connection and try again\./);
-  assert.equal(document.getElementById('composter-side').value, '100');
-  assert.equal(f().records.length, records);
-});
 
 test('a fill level that fails to save stays chosen and says it was not saved', async () => {
   await openBin();
@@ -171,8 +159,9 @@ test('Reload after a conflict reads the latest readings again and drops the olde
 });
 
 test('a composter that cannot be saved says why under each field, and nowhere else', async () => {
-  await openBin();
-  await click('Edit composter');
+  await open({ drafts: [draft('draft-a', 'Spring', { ...garden, composters: [composter] })] });
+  await editDraft();
+  await act(async () => canvasProps('garden').selection.onSelect(composter.id, { openDetails: true }));
   const marked = () =>
     visible('aside form [aria-invalid="true"]').map((field) => [
       field.id,
@@ -193,15 +182,4 @@ test('a composter that cannot be saved says why under each field, and nowhere el
   await act(async () => composterForm().requestSubmit());
   assert.deepEqual(marked(), [['composter-height', 'Enter a positive height in whole centimetres.']]);
   assert.equal(document.activeElement.id, 'composter-height');
-});
-
-test('the button of a composter says it is saving', async () => {
-  await openBin();
-  await click('Edit composter');
-  await change(document.getElementById('composter-side'), '60');
-  let answer;
-  f().composterSave = () => new Promise((resolve) => (answer = resolve));
-  await click('Save composter');
-  assert.equal(button('Saving…').disabled, true);
-  await act(async () => answer());
 });

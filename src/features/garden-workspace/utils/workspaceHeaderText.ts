@@ -6,17 +6,16 @@
 
 import { wholeSeedbed } from '@/domain/notes/notes';
 import type { NoteTarget } from '@/domain/notes/notes';
-import { recordWords } from '@/domain/records/composterChange';
 import type { HeaderControls, HeaderData, HeaderPage } from '@/features/garden-workspace/types/workspaceHeader';
 import type { EditorHeaderContext } from '@/features/layout-editor/garden/types/editorHeader';
 import type { I18n, Translator } from '@/shared/i18n/i18n';
 import { formatDay, formatInstantDay } from '@/shared/units/days';
 
 /** The header's title: the screen's own, the correction's, the open draft's, else the garden's name. */
-export function headerTitle(data: HeaderData, context: EditorHeaderContext, i18n: I18n): string {
+export function headerTitle(data: HeaderData, context: EditorHeaderContext): string {
   return (
     context.title ??
-    (data.correction && recordWords(data.correction.record, i18n).title) ??
+    data.correction?.record.title ??
     (data.page === 'drafts' && !data.draftListShown ? data.draft?.title : undefined) ??
     data.gardenName
   );

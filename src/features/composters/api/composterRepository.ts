@@ -1,16 +1,12 @@
 /*
- * Records the composters of a garden as today's record through save_garden_composters, and
- * reads and records their fill levels in garden_composter_readings. Each write names the record
- * on screen, and a fill level also the last reading seen, so the database refuses one made
+ * Reads and records the fill levels of a garden's composters in garden_composter_readings. Each
+ * write names the record on screen and the last reading seen, so the database refuses one made
  * against an older state. See docs/saved-gardens.md, "Composters".
  */
 
 import { fillLevels } from '@/domain/layout/composter';
-import type { Composter, FillLevel } from '@/domain/layout/composter';
-import type { RecordWithScene, RecordDetails } from '@/domain/records/records';
+import type { FillLevel } from '@/domain/layout/composter';
 import type { FillPage, ComposterReading, RecordedLayout } from '@/features/composters/types/composterReadings';
-import { recordTexts } from '@/features/records/api/recordErrors';
-import { recordWithSceneFromRow } from '@/features/records/api/recordRepository';
 import { getSupabaseClient } from '@/shared/supabase/client';
 import { call } from '@/shared/supabase/database';
 import { readPage } from '@/shared/supabase/paging';
@@ -21,12 +17,6 @@ import { endOfDay } from '@/shared/units/days';
 
 import { fillLoadTexts, fillSaveTexts } from './composterErrors';
 
-/**
- * The garden whose composters are recorded, and the recorded layout the change is made against;
- * a garden with nothing recorded yet is named by its own version.
- */
-export type ComposterTarget = { gardenId: string; gardenVersion: number; layout: RecordedLayout | null };
-
 /** The composter whose fill level is recorded, in the recorded layout on screen. */
 export type FillTarget = { gardenId: string; composterId: string; layout: RecordedLayout };
 
@@ -36,30 +26,6 @@ export type FillWrite = { expected: string | null; requestId: string; percent: F
 const PAGE_SIZE = 20;
 
 const isFillLevel = oneOf(fillLevels);
-
-/** Saves the composters as today's record; the app offers this only on today's layout. */
-export async function saveComposters(
-  { gardenId, gardenVersion, layout }: ComposterTarget,
-  recordId: string,
-  { title, notes }: RecordDetails,
-  composters: readonly Composter[],
-): Promise<RecordWithScene> {
-  const data = await call(
-    'save_garden_composters',
-    {
-      p_garden_id: gardenId,
-      p_seen_record_id: layout?.id ?? null,
-      p_seen_record_version: layout?.version ?? gardenVersion,
-      p_record_id: recordId,
-      p_time_zone: browserTimeZone(),
-      p_title: title,
-      p_composters: composters,
-      p_notes: notes,
-    },
-    { oneRow: true, texts: recordTexts },
-  );
-  return recordWithSceneFromRow(data);
-}
 
 /** Newest first, 20 at a time, up to the end of `day`; `before` is the order of the last reading shown. */
 export async function loadComposterReadings(

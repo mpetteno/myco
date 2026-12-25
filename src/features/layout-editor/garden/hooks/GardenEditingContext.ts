@@ -11,10 +11,9 @@ import type { Message } from '@/shared/i18n/i18n';
 
 /** The switches of a garden drawing that can be changed, and what it reports. */
 export type GardenEditing = {
-  /** Nothing is moved or resized. A bed still opens, or a composter still moves, where the next two say so. */
+  /** Nothing is moved or resized. A bed still opens where the next one says so. */
   readonly readOnly?: boolean;
   readonly allowReadOnlyOpen?: boolean;
-  readonly allowReadOnlyComposterMove?: boolean;
   readonly showDimensions?: boolean;
   /** Whether the selected bed shows its resize handles. */
   readonly resizing?: boolean;

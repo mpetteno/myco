@@ -24,9 +24,7 @@ test('the page opens with nothing open, and a composter from the phone recap ope
     panel: undefined,
     selected: null,
     seedbedCrop: undefined,
-    composterSaved: false,
     panning: false,
-    newComposterId: null,
     bedTool: undefined,
     noteArea: undefined,
   });
@@ -35,10 +33,9 @@ test('the page opens with nothing open, and a composter from the phone recap ope
   assert.equal(direct.panel, 'composter');
 });
 
-test('another state shown starts the panels afresh and keeps the bed tool and the new composter id', () => {
+test('another state shown starts the panels afresh and keeps the bed tool', () => {
   const busy = apply(
     start(),
-    { type: 'composterStarted', id: 'bin-new' },
     { type: 'objectSelected', id: 'bed-a', openDetails: false, opensComposter: false },
     { type: 'seedbedCropChosen', key: 'basil' },
     { type: 'panToggled' },
@@ -47,7 +44,6 @@ test('another state shown starts the panels afresh and keeps the bed tool and th
   const next = apply(busy, { type: 'shownStateChanged', directComposterId: undefined });
   assert.deepEqual(next, {
     ...start(),
-    newComposterId: 'bin-new',
     bedTool: { key: 'bed-a', tool: 'area', open: true },
   });
   assert.equal(apply(busy, { type: 'shownStateChanged', directComposterId: 'bin-b' }).panel, 'composter');
@@ -72,14 +68,9 @@ test('a composter activated opens its panel; another selection closes a composte
   const opened = apply(start(), { type: 'objectSelected', id: 'bin-a', openDetails: true, opensComposter: true });
   assert.equal(opened.panel, 'composter');
   assert.equal(opened.selected, 'bin-a');
-  for (const panel of ['composter', 'edit-composter', 'add-composter']) {
-    const next = apply(
-      { ...start(), panel, selected: 'bin-a' },
-      { type: 'objectSelected', id: 'bed-a', openDetails: false, opensComposter: false },
-    );
-    assert.equal(next.panel, undefined, panel);
-    assert.equal(next.selected, 'bed-a');
-  }
+  const next = apply(opened, { type: 'objectSelected', id: 'bed-a', openDetails: false, opensComposter: false });
+  assert.equal(next.panel, undefined);
+  assert.equal(next.selected, 'bed-a');
   const settings = apply(
     { ...start(), panel: 'settings', selected: 'bed-a' },
     { type: 'objectSelected', id: 'bed-b', openDetails: false, opensComposter: false },
@@ -104,44 +95,6 @@ test('Summary and Settings toggle; More, a bed opened and Close leave one panel 
   assert.equal(apply(settings, { type: 'settingsToggled' }).panel, undefined);
   assert.equal(apply(settings, { type: 'moreOpened' }).panel, 'more');
   assert.equal(apply(settings, { type: 'panelClosed' }).panel, undefined);
-});
-
-test('adding a composter takes its id as state, clears the selection and stops panning', () => {
-  const panning = apply(
-    start(),
-    { type: 'objectSelected', id: 'bed-a', openDetails: false, opensComposter: false },
-    { type: 'panToggled' },
-  );
-  const adding = apply(panning, { type: 'composterStarted', id: 'bin-new' });
-  assert.equal(adding.newComposterId, 'bin-new');
-  assert.equal(adding.selected, null);
-  assert.equal(adding.panning, false);
-  assert.equal(adding.panel, 'add-composter');
-});
-
-test('closing the editor goes back to the composter it edited, or to nothing after adding one', () => {
-  const editing = apply({ ...start(), panel: 'composter', selected: 'bin-a' }, { type: 'composterEditStarted' });
-  assert.equal(editing.panel, 'edit-composter');
-  assert.equal(apply(editing, { type: 'editorClosed', editing: true }).panel, 'composter');
-  assert.equal(
-    apply({ ...start(), panel: 'add-composter' }, { type: 'editorClosed', editing: false }).panel,
-    undefined,
-  );
-});
-
-test('a saved composter is selected and said to be saved, until the next step', () => {
-  const saved = apply(
-    { ...start(), panel: 'add-composter' },
-    { type: 'shownStateChanged', directComposterId: undefined, savedComposterId: 'bin-new' },
-  );
-  assert.equal(saved.panel, undefined);
-  assert.equal(saved.selected, 'bin-new');
-  assert.equal(saved.composterSaved, true);
-  // The record it was saved in is another state of the bed shown, which no one asked for.
-  assert.equal(apply(saved, { type: 'bedChanged' }).composterSaved, true);
-  const next = apply(saved, { type: 'objectSelected', id: 'bin-new', openDetails: true, opensComposter: true });
-  assert.equal(next.composterSaved, false);
-  assert.equal(next.panel, 'composter');
 });
 
 test('panning toggles', () => {

@@ -6,10 +6,13 @@
 --
 -- Its tables are in the garden_tables migration.
 
+-- A save of the draft names its request. The new name of a bed names none, and
+-- reaches a closed draft all the same (see the bed_names migration).
 create function private.guard_closed_draft() returns trigger
 language plpgsql set search_path = '' as $$
 begin
-  if old.closed_at is not null then
+  if old.closed_at is not null and (new.last_request_id is distinct from old.last_request_id
+    or private.relabel_scene(new.document, null, null, '') is distinct from private.relabel_scene(old.document, null, null, '')) then
     raise exception 'Reopen this draft before editing' using errcode = 'P4524';
   end if;
   return new;
@@ -198,8 +201,8 @@ language sql stable security definer set search_path = '' as $$
 $$;
 
 -- The scene a draft describes, for planning and recording: without its
--- seedbed and composters. Checks that the draft is open and that
--- the caller saw its current version.
+-- seedbed. Checks that the draft is open and that the caller saw its current
+-- version.
 create function private.draft_scene(garden public.gardens, p_draft_id uuid, p_version bigint) returns jsonb
 language plpgsql set search_path = '' as $$
 declare
@@ -212,7 +215,7 @@ begin
   if not found then raise exception 'Draft unavailable' using errcode = 'P0002'; end if;
   if draft.closed_at is not null then raise exception 'Reopen this draft before using it' using errcode = 'P4524'; end if;
   if draft.version <> p_version then raise exception 'Draft changed; review again' using errcode = '40001'; end if;
-  return draft.document - array['seedbed', 'composters'];
+  return draft.document - 'seedbed';
 end;
 $$;
 

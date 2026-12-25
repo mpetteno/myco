@@ -121,8 +121,6 @@ const rows = {
     importCatalogue: (m) => m.importCatalogue({ format: 'myco-catalogue', formatVersion: 1, tables: {} }),
   },
   composterRepository: {
-    saveComposters: (m) =>
-      m.saveComposters({ gardenId: 'garden-a', gardenVersion: 1, layout: null }, 'record-b', details, []),
     loadComposterReadings: (m) => m.loadComposterReadings('garden-a', 'bin-a', '2026-05-01'),
     recordComposterReading: (m) =>
       m.recordComposterReading(
@@ -188,6 +186,7 @@ const rows = {
       m.loadOwnPlannedTransplant('activity-a', { gardenId: 'garden-a', draftId: 'draft-a' }),
   },
   recordCorrectionRepository: {
+    renameBed: (m) => m.renameBed(layout, { bedId: 'bed-a', name: 'Salad bed' }, 'request-a'),
     saveRecord: (m) =>
       m.saveRecord(
         'garden-a',

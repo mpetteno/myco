@@ -6,7 +6,6 @@
 
 import type { GardenDraft } from '@/domain/activities/drafts';
 import type { SavedGarden } from '@/domain/gardens/gardenDocument';
-import { recordWords } from '@/domain/records/composterChange';
 import type { SelectionAction } from '@/features/actual-state/components/VersionActions';
 import type { ChangeSubmission, SubmitChange } from '@/features/actual-state/types/gardenChange';
 import { shownScene } from '@/features/actual-state/utils/shownState';
@@ -14,7 +13,6 @@ import type { ShownState } from '@/features/actual-state/utils/shownState';
 import type { WorkspaceAction } from '@/features/garden-workspace/types/workspaceModel';
 import type { WorkspaceChange, WorkspaceState, WorkspaceSteps } from '@/features/garden-workspace/types/workspaceTypes';
 import { dataError } from '@/shared/errors/dataError';
-import { useI18n } from '@/shared/i18n/I18nProvider';
 import { localDay } from '@/shared/units/days';
 
 import type { CorrectionFlow } from './useCorrectionFlow';
@@ -55,7 +53,6 @@ export function useActionSubmit(
   { drafts, records, choice, correction, refresh }: SubmitSteps,
 ): ActionSubmit {
   const { action, send } = workspace;
-  const { t, locale } = useI18n();
 
   async function submit({ details, recordDetails, actual }: ChangeSubmission) {
     if (!action) return;
@@ -123,16 +120,15 @@ export function useActionSubmit(
     }
     const activity = selection.kind === 'planned' ? selection.activity : undefined;
     const record = selection.kind === 'recorded' ? selection.record : undefined;
-    const words = record && recordWords(record, { t, locale });
     const document = shownScene(selection) ?? { name: garden.name, dimensions: garden.dimensions, beds: [] };
     send({
       type: 'dialogOpened',
       action: {
         kind,
         garden: { ...garden, ...document },
-        title: words?.title ?? activity?.title ?? garden.name,
+        title: record?.title ?? activity?.title ?? garden.name,
         date: kind === 'done' ? localDay() : (record?.date ?? activity?.plannedDate ?? selection.date),
-        notes: words?.notes ?? activity?.notes,
+        notes: record?.notes ?? activity?.notes,
         record,
         activity,
         surface,

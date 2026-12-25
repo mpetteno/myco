@@ -7,10 +7,13 @@
 
 import type { ActivityDetails, Activity } from '@/domain/activities/activities';
 import type { ActivityChange, ActivityProposal } from '@/domain/activities/activityProposals';
+import { proposalComposter } from '@/domain/activities/composterWork';
+import type { Composter } from '@/domain/layout/composter';
 import { isSeedbedActivityType } from '@/domain/seedbed/recordedSeedbed';
 import { activityTexts } from '@/features/records/api/activityErrors';
 import type * as Real from '@/features/records/api/activityRepository';
 import { errorCodes } from '@/shared/supabase/errorCodes';
+import { sameData } from '@/shared/types/sameData';
 import { localDay } from '@/shared/units/days';
 
 import { wordedBy } from './failures';
@@ -177,6 +180,21 @@ export const completeActivity: typeof Real.completeActivity = async (current, de
   return { activity: clone(saved), record: changesLayout ? clone(record) : null };
 };
 
+// One proposal for each composter added, changed, moved or removed.
+function composterProposals(before: readonly Composter[], after: readonly Composter[]): ActivityProposal[] {
+  return [...new Set([...before, ...after].map(({ id }) => id))].flatMap((composter) => {
+    const [old, next] = [before, after].map((list) => list.find(({ id }) => id === composter) ?? null);
+    return sameData(old, next)
+      ? []
+      : [
+          {
+            type: 'composter' as const,
+            changes: [{ facet: 'composter' as const, bed: null, area: null, composter, before: old, after: next }],
+          },
+        ];
+  });
+}
+
 export const reviewDraftActivities: typeof Real.reviewDraftActivities = async (source) => {
   const data = fixture();
   data.reviewReads = (data.reviewReads ?? 0) + 1;
@@ -189,9 +207,10 @@ export const reviewDraftActivities: typeof Real.reviewDraftActivities = async (s
     .at(-1);
   const base = latest?.scene ?? { beds: [], dimensions: source.garden.dimensions, name: source.garden.name };
   const configured = data.activityProposals;
-  const proposals =
-    ((typeof configured === 'function' ? configured(source) : configured) as readonly ActivityProposal[] | undefined) ??
-    source.garden.beds.flatMap((bed): ActivityProposal[] => {
+  const proposals = ((typeof configured === 'function' ? configured(source) : configured) as
+    | readonly ActivityProposal[]
+    | undefined) ?? [
+    ...source.garden.beds.flatMap((bed): ActivityProposal[] => {
       const old = base.beds.find((value) => value.id === bed.id);
       return old?.xCm === bed.xCm && old?.yCm === bed.yCm
         ? []
@@ -202,7 +221,9 @@ export const reviewDraftActivities: typeof Real.reviewDraftActivities = async (s
               changes: [{ facet: 'bed', bed: bed.id, area: null, before: undefined, after: bed }],
             },
           ];
-    });
+    }),
+    ...composterProposals(base.composters ?? [], source.garden.composters ?? []),
+  ];
   const related = activities
     .filter(
       (activity) =>
@@ -259,7 +280,7 @@ export const scheduleDraftActivities: typeof Real.scheduleDraftActivities = asyn
   await passGate(data.planSave, activityFailure);
   const draft = data.drafts?.find((value) => value.id === source.draftId);
   if (!draft) throw activityFailure(refusal(errorCodes.notAllowed));
-  const { name, dimensions, beds } = draft.document;
+  const { name, dimensions, beds, composters } = draft.document;
   const manureSowings = new Map<string, string>();
   const scheduled = rows.map((row) => {
     const id = crypto.randomUUID();
@@ -280,10 +301,10 @@ export const scheduleDraftActivities: typeof Real.scheduleDraftActivities = asyn
       order: 1,
       status: 'planned',
       draftActivity: true,
-      recordsLayout: ['layout', 'planting', 'mulch', 'transplant'].includes(row.activityType),
+      recordsLayout: ['layout', 'composter', 'planting', 'mulch', 'transplant'].includes(row.activityType),
       bedName: bed?.name,
       areaNumber: row.areaId ? bed!.areaPlan!.areas.findIndex((area) => area.id === row.areaId) + 1 : undefined,
-      plannedSnapshot: clone({ name, dimensions, beds }),
+      plannedSnapshot: clone({ name, dimensions, beds, composters }),
       sourceDraftId: source.draftId,
       plannedSourceVersion: source.version,
       activityChanges: review.proposals
@@ -291,8 +312,9 @@ export const scheduleDraftActivities: typeof Real.scheduleDraftActivities = asyn
           (candidate) =>
             (candidate.type === row.activityType ||
               (candidate.type === 'planting' && row.activityType === 'transplant')) &&
-            candidate.bedId === row.bedId &&
-            candidate.areaId === row.areaId,
+            (candidate.bedId ?? '') === (row.bedId ?? '') &&
+            candidate.areaId === row.areaId &&
+            proposalComposter(candidate) === row.composterId,
         )
         .flatMap((candidate) =>
           (candidate.changes ?? []).map((change): ActivityChange =>

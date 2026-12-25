@@ -83,6 +83,7 @@ export function useGardenDocument(garden: SavedGarden, options: GardenDocumentOp
       discard: session.discard,
       lastSavedGarden: session.lastSavedGarden,
       adopt: session.adopt,
+      followRename: session.followRename,
     },
   };
 }

@@ -95,7 +95,7 @@ export function GardenCanvas({
   const editing = useGardenEditing();
   const { handle, panning = false } = cameraInput;
   const { onMoveBed, onResizeBed, onResizeBlocked, onMoveComposter, onEditBed } = editing;
-  const { readOnly = false, allowReadOnlyOpen = false, allowReadOnlyComposterMove = false } = editing;
+  const { readOnly = false, allowReadOnlyOpen = false } = editing;
   const { showDimensions = false, resizing = false, correctionBedId } = editing;
   const { t, locale } = useI18n();
   const cropColors = useGardenCropColors(beds);
@@ -118,8 +118,7 @@ export function GardenCanvas({
   const selected = beds.find((bed) => bed.id === selectedId);
   const composter = composters.find((item) => item.id === selectedId);
   const locked = readOnly || panning || gesturing;
-  const canMoveComposter =
-    !!onMoveComposter && !correctionBedId && !panning && !gesturing && (!readOnly || allowReadOnlyComposterMove);
+  const canMoveComposter = !!onMoveComposter && !correctionBedId && !locked;
   const composterText = composter ? t('composter.selected', { name: composter.name }) : '';
   const description = [
     canvasDescription({ t, locale }, { dimensions, beds, selected, readOnly, onEditBed }),

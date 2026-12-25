@@ -12,6 +12,7 @@ import { parseDay } from '@/shared/units/days';
 import { validateActivity } from './activities';
 import type { Activity } from './activities';
 import type { RelatedActivity, ActivityToSchedule } from './activityProposals';
+import { proposalComposter } from './composterWork';
 import { positionCropKey, savedRow } from './draftActivities';
 import type { DraftActivity } from './draftActivities';
 import type { PositionPlan } from './planPositions';
@@ -37,7 +38,9 @@ export function activityToSchedule(
   positionPlan: PositionPlan | undefined,
   batchIds: ReadonlySet<string> = new Set(),
 ): ActivityToSchedule {
-  const { id: _id, proposal: _proposal, transplantCropKey: _crop, greenManureDraft, cutParentId, ...details } = row;
+  const { id: _id, proposal, transplantCropKey: _crop, greenManureDraft, cutParentId, ...details } = row;
+  const composterId = proposal && proposalComposter(proposal);
+  if (composterId) return { ...details, composterId };
   if (positionPlan) {
     return { ...details, transplantBatch: positionPlan.batch };
   }

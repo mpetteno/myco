@@ -9,6 +9,7 @@ import type { CalendarEntry } from '@/domain/calendar/calendarEntries';
 import type { SavedGarden } from '@/domain/gardens/gardenDocument';
 import type { NoteTarget } from '@/domain/notes/notes';
 import type { SeedbedEvent } from '@/domain/seedbed/recordedSeedbed';
+import type { SaveBedName } from '@/features/actual-state/types/actualStatePage';
 import type { BedFocus, ShownState } from '@/features/actual-state/utils/shownState';
 import type { GardenSettingsOptions } from '@/features/layout-editor/garden/types/gardenSettings';
 import type { PhoneNoteMode } from '@/features/notes/components/PhoneNoteActions';
@@ -62,6 +63,8 @@ export type PhoneActions = {
   readonly onChooseGarden: () => void;
   readonly onDrafts: () => void;
   readonly onEditBed: (bed: BedFocus) => void;
+  /** Absent until the garden as last recorded is read. */
+  readonly onRenameBed?: SaveBedName;
   readonly onRefresh: () => void;
   readonly onMap: (view: GardenWorkspaceView, bedId?: string) => void;
   readonly onComposter: (id: string) => void;

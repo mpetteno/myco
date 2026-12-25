@@ -14,11 +14,14 @@ export function GardenSummaryPanel({
   bed,
   onClose,
   afterCrops,
+  actions,
 }: {
   garden: GardenDocument;
   bed?: Bed;
   onClose: () => void;
   afterCrops?: ReactNode;
+  /** What can be done with the bed or garden summarised, above its summary. */
+  actions?: ReactNode;
 }) {
   const { t } = useI18n();
   return (
@@ -28,6 +31,7 @@ export function GardenSummaryPanel({
       focusTarget={GARDEN_SUMMARY_BUTTON_ID}
       onClose={onClose}
     >
+      {actions}
       <GardenSummary
         scope={bed ? 'bed' : 'garden'}
         afterCrops={afterCrops}

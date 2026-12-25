@@ -18,7 +18,6 @@ const reading = (order) => ({
 
 const layout = { id: 'record-3', version: 2 };
 const browserZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-const details = { date: '2026-05-02', title: 'Composters', notes: '' };
 
 test('a page of fill readings says there are more when a 21st comes back', async () => {
   const { requests } = fakeSupabase([{ data: Array.from({ length: 21 }, (_, index) => reading(30 - index)) }]);
@@ -47,14 +46,6 @@ test('a fill level names the last reading seen and the recorded layout', async (
   assert.equal(requests[0].body.p_seen_record_version, 2);
 });
 
-test('composters saved against a changed layout are a conflict', async () => {
-  fakeSupabase([{ data: { code: '40001', message: 'Layout changed' }, status: 409 }]);
-  await assert.rejects(
-    repository.saveComposters({ gardenId: 'garden-1', gardenVersion: 7, layout }, 'record-4', details, []),
-    (error) => error.kind === 'conflict' && error.messageKey === 'error.conflict',
-  );
-});
-
 test('a fill level names the record seen, under the function for readings', async () => {
   const { requests } = fakeSupabase([{ data: functionRow('garden_composter_readings', reading(31)) }]);
   await repository.recordComposterReading(
@@ -73,29 +64,4 @@ test('a fill level names the record seen, under the function for readings', asyn
     p_day: '2026-05-01',
     p_time_zone: browserZone,
   });
-});
-
-test('composters are saved today on the record seen, or on the garden when nothing is recorded', async () => {
-  const { requests } = fakeSupabase([
-    { data: { code: '40001', message: 'Changed' }, status: 409 },
-    { data: { code: '40001', message: 'Changed' }, status: 409 },
-  ]);
-  const composters = [{ id: 'bin-1', name: 'Bin', shape: 'cube', sideCm: 50, xCm: 0, yCm: 0 }];
-  await assert.rejects(
-    repository.saveComposters({ gardenId: 'garden-1', gardenVersion: 7, layout }, 'record-4', details, composters),
-  );
-  await assert.rejects(
-    repository.saveComposters({ gardenId: 'garden-1', gardenVersion: 7, layout: null }, 'record-5', details, []),
-  );
-  assert.deepEqual(requests[0].body, {
-    p_garden_id: 'garden-1',
-    p_seen_record_id: 'record-3',
-    p_seen_record_version: 2,
-    p_record_id: 'record-4',
-    p_time_zone: browserZone,
-    p_title: 'Composters',
-    p_composters: composters,
-    p_notes: '',
-  });
-  assert.deepEqual([requests[1].body.p_seen_record_id, requests[1].body.p_seen_record_version], [null, 7]);
 });

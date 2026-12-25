@@ -36,14 +36,14 @@ export type Gate = () => unknown;
 /** The saves whose answer a test can lose (`losing` in fixtureBuilders.ts). */
 export type LosableRequest =
   | 'recordCompletion'
+  | 'saveBedName'
   | 'saveCatalogueEntry'
   | 'saveCorrection'
   | 'saveCrop'
   | 'saveFillReading'
   | 'saveNote'
   | 'saveOutcome'
-  | 'saveSeedbedAdjustment'
-  | 'saveComposter';
+  | 'saveSeedbedAdjustment';
 
 /** A saved garden as `loadGarden` returns it. */
 export type FixtureGarden = Awaited<ReturnType<typeof Gardens.loadGarden>>;
@@ -190,6 +190,8 @@ export type StandInFixture = {
   /** The reads of one record (`loadRecord`), counted by the stand-in. */
   recordReads?: number;
   recordEdits?: Record<string, unknown>[];
+  /** Every new name asked for a bed, with the record it was asked on. */
+  bedRenames?: Record<string, unknown>[];
   historyDeletes?: Record<string, unknown>[];
   historyDelete?: Gate;
   outcomeSave?: Gate;
@@ -198,7 +200,6 @@ export type StandInFixture = {
   /** The reads of the seedbed (`loadRecordedSeedbed`), counted by the stand-in. */
   seedbedReads?: number;
   adjustmentSave?: Gate;
-  composterSave?: Gate;
   fillReadings?: (ComposterReading & { gardenId: string; composterId: string })[];
   /** How many times a composter's fill readings were read. */
   fillReads?: number;

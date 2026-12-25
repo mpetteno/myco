@@ -15,6 +15,7 @@ import type { ActivityReview, ActivityToSchedule, ActivityProposal } from './act
 import { activityTitle, isPreparationActivity } from './activityTitle';
 import { generateActivityWork, MAX_WORK_ITEM_LENGTH, MAX_WORK_ITEMS, MAX_WORK_RECAP_LENGTH } from './activityWork';
 import type { ActivityWork } from './activityWork';
+import { composterTitle } from './composterWork';
 import { cutRowId } from './draftActivities';
 import type { DraftActivity, SavedDraftActivity } from './draftActivities';
 import type { DraftSource } from './drafts';
@@ -34,7 +35,7 @@ export function rowWork(
   { source, review }: PlanInput,
   language: PlanLanguage,
 ): ActivityWork {
-  const instructions = proposalInstructions(proposal, source.garden, review.base, language.t);
+  const instructions = proposalInstructions(proposal, source.garden, review.base, language);
   if (instructions.length)
     return {
       workRecap: instructions.join('\n').slice(0, MAX_WORK_RECAP_LENGTH),
@@ -116,8 +117,9 @@ function activityNameKey(activity: TitledActivity, garden: DraftSource['garden']
   return activityTypeLabels[activity.type];
 }
 
-// A row's title: what is done, the crop when there is exactly one, and where. A sowing with a crop and preparation of a bed name no area.
+// A row's title: what is done, the composter or the crop when there is exactly one, and where. A sowing with a crop and preparation of a bed name no area.
 function rowTitle(activity: TitledActivity, context: PlanInput, { t, display }: PlanLanguage): string {
+  if (activity.type === 'composter') return composterTitle(activity.changes?.[0], { t });
   const {
     source: { garden },
     review,

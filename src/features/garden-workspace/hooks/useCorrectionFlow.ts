@@ -5,13 +5,11 @@
  * the garden's calendar gives the correction up as the menu's Calendar does.
  */
 
-import { correctedWords } from '@/domain/records/composterChange';
 import type { GardenCorrection, ShownState } from '@/features/actual-state/utils/shownState';
 import type { WorkspaceState, WorkspaceSteps } from '@/features/garden-workspace/types/workspaceTypes';
 import { loadDraft } from '@/features/records/api/draftRepository';
 import { loadRecord } from '@/features/records/api/recordRepository';
 import { dataError } from '@/shared/errors/dataError';
-import { useI18n } from '@/shared/i18n/I18nProvider';
 import { useWorkspaceBeforeSignOut, useWorkspaceLeaveCheck } from '@/shared/navigation/workspaceNavigationContext';
 
 // The parts of the workspace this hook reads.
@@ -50,7 +48,6 @@ export function useCorrectionFlow(workspace: Parts): CorrectionFlow {
     correctionUnsaved,
   } = workspace;
   const { send } = workspace;
-  const { t, locale } = useI18n();
 
   useWorkspaceBeforeSignOut(async () => {
     if (now().correction) {
@@ -100,7 +97,8 @@ export function useCorrectionFlow(workspace: Parts): CorrectionFlow {
                 kind: 'correct',
                 garden: current,
                 date: record.date,
-                ...correctedWords(record, current.composters ?? [], { t, locale }),
+                title: record.title,
+                notes: record.notes,
               },
             });
         }),

@@ -6,10 +6,10 @@
 
 import type { ComponentProps, ReactNode } from 'react';
 
+import type { BedRename } from '@/domain/gardens/bedRename';
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
 import type { Composter } from '@/domain/layout/composter';
 import type { NoteTarget } from '@/domain/notes/notes';
-import type { ComposterChange } from '@/domain/records/composterChange';
 import type { PlantOutcomeInput } from '@/domain/records/plantOutcomes';
 import type { RecordVersion } from '@/domain/records/records';
 import type { SeedbedEvent } from '@/domain/seedbed/recordedSeedbed';
@@ -22,7 +22,6 @@ import type { EditorHeaderRenderer } from '@/features/layout-editor/garden/types
 import type { GardenSettingsOptions } from '@/features/layout-editor/garden/types/gardenSettings';
 import type { PhoneNoteActions } from '@/features/notes/components/PhoneNoteActions';
 import type { SaveSeedbedAdjustment } from '@/features/seedbed/types/seedbedAdjustment';
-import type { DataError } from '@/shared/errors/dataError';
 import type { GardenWorkspaceView } from '@/shared/navigation/address';
 
 /** Opens the notes of an item, or a new note on it; `origin` takes the focus back when they close. */
@@ -30,6 +29,9 @@ export type OpenItemNotes = (target: NoteTarget, mode?: 'new', origin?: HTMLElem
 
 /** Saves what happened to the plants of an area of a bed. */
 export type SavePlantOutcome = (bedId: string, outcome: PlantOutcomeInput) => Promise<void>;
+
+/** Gives a bed a new name. */
+export type SaveBedName = (rename: BedRename) => Promise<void>;
 
 /** The screen the page sits in. */
 export type ActualStateScreen = {
@@ -71,29 +73,18 @@ export type ActualStateSeedbed = {
   readonly onSaveAdjustment: SaveSeedbedAdjustment;
 };
 
-/** Plant records: outcomes, statistics and the record the garden is in today. */
+/** The recorded garden: plant outcomes, bed names, statistics and the record the garden is in today. */
 export type ActualStateRecords = {
-  /** The record of the garden as it is now; only it takes new outcomes and composter fills. */
+  /** The record of the garden as it is now; only it takes new outcomes, bed names and composter fills. */
   readonly currentLayout?: RecordVersion;
   readonly onPlantOutcome?: SavePlantOutcome;
+  readonly onBedName?: SaveBedName;
   readonly renderPlantStatistics?: (bedId?: string, areaId?: string) => ReactNode;
   readonly onReloadPlants?: () => void;
 };
 
-/**
- * Saves the composters and resolves to the failure, or null, for the form that asked.
- * A change with no form (a drag) passes `inBanner`, and its failure shows in the workspace banner.
- * `savedId` is the composter a form saved: the page then says it was saved and selects it.
- */
-export type SaveComposters = (
-  composters: readonly Composter[],
-  change: ComposterChange,
-  options?: { readonly inBanner?: boolean; readonly savedId?: string },
-) => Promise<DataError | null>;
-
-/** Composters: saving them, reading their fill, their notes, and one opened straight from the phone recap. */
+/** Composters: reading their fill, their notes, and one opened straight from the phone recap. */
 export type ActualStateComposters = {
-  readonly onSave?: SaveComposters;
   readonly onRefresh?: () => Promise<void>;
   readonly onNotes?: ComponentProps<typeof PhoneNoteActions>['onOpen'];
   readonly directId?: string;
@@ -125,9 +116,6 @@ export type ActualStateShown = ActualStateFocus &
     readonly bed?: Bed;
     readonly selectedBed?: Bed;
     readonly selectedComposter?: Composter;
-    readonly editingComposter?: Composter;
-    readonly addingComposter: boolean;
-    readonly composterFormOpen: boolean;
     /** The composter whose panel is open beside the garden. */
     readonly shownComposter?: Composter;
     readonly noteTarget?: NoteTarget;
@@ -142,8 +130,5 @@ export type ActualStateShown = ActualStateFocus &
     readonly settingsPending: boolean;
   };
 
-/** The add buttons of the page's sidebar; absent when the day does not offer them. */
-export type ActualStateControls = {
-  readonly note: ReactNode;
-  readonly composter: ReactNode;
-};
+/** The add button of the page's sidebar; absent when the day does not offer it. */
+export type ActualStateControls = { readonly note: ReactNode };

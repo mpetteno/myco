@@ -93,6 +93,9 @@ export const editorMessages = {
   'editor.gardenSummary': 'Garden summary',
   'editor.shareGarden': 'Share garden',
   'editor.renameGarden': 'Rename garden',
+  'editor.renameBed': 'Rename bed',
+  'editor.renameBedHelp':
+    'The new name replaces the old one on every day, in your drafts and in planned work. Renaming is not recorded as an activity.',
   'editor.deleteGarden': 'Delete garden',
   'editor.updateGarden': 'Update garden',
   'editor.moreGardenActions': 'More garden actions',
@@ -420,6 +423,9 @@ export const italianEditorMessages: Record<keyof typeof editorMessages, string> 
   'editor.gardenSummary': 'Riepilogo orto',
   'editor.shareGarden': 'Condividi orto',
   'editor.renameGarden': 'Rinomina orto',
+  'editor.renameBed': 'Rinomina proda',
+  'editor.renameBedHelp':
+    'Il nuovo nome sostituisce il vecchio in ogni giorno, nelle bozze e nelle attività pianificate. La modifica del nome non viene registrata come attività.',
   'editor.deleteGarden': 'Elimina orto',
   'editor.updateGarden': 'Aggiorna orto',
   'editor.moreGardenActions': 'Altre azioni dell’orto',

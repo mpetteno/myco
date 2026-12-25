@@ -48,11 +48,11 @@ test('a file that is no garden, one of a newer Myco and a damaged one are told a
   refusedAs('[]', 'gardenTransfer.notGarden');
   refusedAs('{"format":"myco-catalogue","formatVersion":1}', 'gardenTransfer.notGarden');
   refusedAs(
-    changed((file) => (file.formatVersion = 2)),
+    changed((file) => (file.formatVersion = 3)),
     'gardenTransfer.newer',
   );
   // A newer format may hold anything: it is known by its number alone.
-  refusedAs('{"format":"myco-garden","formatVersion":2}', 'gardenTransfer.newer');
+  refusedAs('{"format":"myco-garden","formatVersion":3}', 'gardenTransfer.newer');
   for (const change of [
     (file) => (file.formatVersion = 0),
     (file) => (file.formatVersion = '1'),

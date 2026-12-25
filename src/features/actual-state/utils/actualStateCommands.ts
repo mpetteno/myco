@@ -1,29 +1,18 @@
 /*
  * What the Actual state page does on a click: open and close its panels, select and inspect
- * garden objects, pan the garden's canvas, and add, move, edit or remove composters on today's
- * record. Each command sends the panels' events; none hands out a setter. What closes a panel or puts
+ * garden objects, and pan the garden's canvas. Each command sends the panels' events; none hands out a setter. What closes a panel or puts
  * another in its place asks about the panel's changed form first. The camera's moves go through the
  * page's handle, which the commands carry.
  */
 
-import type { ComponentProps, Dispatch } from 'react';
+import type { Dispatch } from 'react';
 
-import {
-  composterBounds,
-  composterMovePosition,
-  sameComposterDetails,
-  saveComposterInLayout,
-} from '@/domain/layout/composter';
-import type { PointCm } from '@/domain/layout/geometry';
 import type { NoteTarget } from '@/domain/notes/notes';
 import type { ActualStateNavigation, ActualStateShown } from '@/features/actual-state/types/actualStatePage';
 import { actualStatePanelsReducer } from '@/features/actual-state/utils/actualStatePanels';
 import type { BedTool, ActualStatePanelsEvent } from '@/features/actual-state/utils/actualStatePanels';
 import type { CameraHandle } from '@/features/canvas/utils/cameraHandle';
-import type { ComposterForm } from '@/features/composters/components/ComposterForm';
 import type { SettingsSave } from '@/features/layout-editor/garden/hooks/useSettingsSave';
-import { dataError, invalidError } from '@/shared/errors/dataError';
-import type { DataError } from '@/shared/errors/dataError';
 
 /** The page's commands. */
 export type ActualStateCommands = {
@@ -47,16 +36,8 @@ export type ActualStateCommands = {
   readonly camera: CameraHandle;
   readonly togglePan: () => void;
   readonly chooseSeedbedCrop: (key: string | undefined) => void;
-  readonly startComposter: () => void;
-  readonly saveComposter: ComponentProps<typeof ComposterForm>['onSave'];
-  readonly moveComposter: (id: string, proposed: PointCm) => void;
-  /** Resolves to why the removal was refused, or null. Absent unless an existing composter is being edited and can be saved. */
-  readonly removeComposter?: () => Promise<DataError | null>;
-  readonly editComposter: () => void;
   /** Closes the composter's panel, or goes back to the phone recap it was opened from. */
   readonly closeComposter: () => void;
-  /** Closes the composter form: back to the composter it edited, or to nothing. */
-  readonly closeEditor: () => void;
   /** The save of the garden settings panel. */
   readonly settingsSave: SettingsSave;
 };
@@ -83,7 +64,7 @@ export function actualStateCommands(
   return {
     ...panelCommands(shown, send, leavePanel),
     ...gardenCommands(shown, send, leavePanel),
-    ...composterCommands(shown, send, leavePanel),
+    closeComposter: () => closeComposter(shown, send),
     settingsSave,
     camera,
   };
@@ -173,69 +154,8 @@ function gardenCommands(shown: ActualStateShown, send: Send, leavePanel: LeavePa
   } satisfies Partial<ActualStateCommands>;
 }
 
-// Today's composters: adding, saving, moving, editing and removing one, and closing its panels.
-function composterCommands(shown: ActualStateShown, send: Send, leavePanel: LeavePanel) {
-  const { props, scene, panels } = shown;
-  const { composters } = props;
-  return {
-    startComposter: () => leavePanel(() => send({ type: 'composterStarted', id: crypto.randomUUID() })),
-    saveComposter: (details) => {
-      const { editingComposter, saveComposters } = shown;
-      const id = editingComposter?.id ?? panels.newComposterId;
-      if (!saveComposters || !id) return dataError('composter.unavailable');
-      const layout = scene ?? { ...props.screen.garden, beds: [] };
-      const result = saveComposterInLayout(layout, details, { id, editing: !!editingComposter });
-      if (result.error !== undefined) return invalidError(result.error);
-      // A composter added by a save whose answer was lost is in the layout by now, though its form still adds it.
-      const previous = scene?.composters?.find((composter) => composter.id === id);
-      if (previous && sameComposterDetails(previous, details)) {
-        send({ type: 'shownStateChanged', directComposterId: composters.directId, savedComposterId: id });
-        return null;
-      }
-      return saveComposters(
-        result.composters,
-        previous ? { kind: 'edited', composter: details, previous } : { kind: 'added', composter: details },
-        { savedId: id },
-      );
-    },
-    moveComposter: (id, proposed) => moveComposter(shown, id, proposed),
-    removeComposter: removeAction(shown),
-    editComposter: () => send({ type: 'composterEditStarted' }),
-    closeComposter: () => {
-      if (composters.directId) composters.onCloseDirect();
-      else send({ type: 'panelClosed' });
-    },
-    closeEditor: () => send({ type: 'editorClosed', editing: !!shown.editingComposter }),
-  } satisfies Partial<ActualStateCommands>;
-}
-
-// Moves a composter on today's record to where it fits nearest the proposed place.
-function moveComposter({ scene, saveComposters }: ActualStateShown, id: string, proposed: PointCm) {
-  if (!scene?.composters || !saveComposters) return;
-  const composter = scene.composters.find((item) => item.id === id);
-  if (!composter) return;
-  const position = composterMovePosition(composterBounds(composter), proposed, [
-    ...scene.beds,
-    ...scene.composters.map(composterBounds),
-  ]);
-  if (!position || (position.xCm === composter.xCm && position.yCm === composter.yCm)) return;
-  void saveComposters(
-    scene.composters.map((item) => (item.id === id ? { ...item, ...position } : item)),
-    { kind: 'moved', composter },
-    { inBanner: true },
-  );
-}
-
-// Removes the composter being edited; offered only for an existing composter that can be saved.
-function removeAction({
-  scene,
-  editingComposter,
-  saveComposters,
-}: ActualStateShown): ActualStateCommands['removeComposter'] {
-  if (!editingComposter || !saveComposters) return undefined;
-  return () =>
-    saveComposters(
-      (scene?.composters ?? []).filter((composter) => composter.id !== editingComposter.id),
-      { kind: 'removed', composter: editingComposter },
-    );
+// Closes the composter's panel, or goes back to the phone recap it was opened from.
+function closeComposter({ props: { composters } }: ActualStateShown, send: Send) {
+  if (composters.directId) composters.onCloseDirect();
+  else send({ type: 'panelClosed' });
 }

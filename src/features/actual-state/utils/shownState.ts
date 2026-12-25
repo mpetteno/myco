@@ -27,8 +27,6 @@ export type ShownState =
       latestOfDay?: true;
       /** The key of the state this record took the place of in the background, which it keeps (see `keptStateKey`). */
       follows?: string;
-      /** The composter a form just saved with this record, which the page says and selects. */
-      savedComposterId?: string;
     }
   | { kind: 'seedbed'; date: string; activity: Activity }
   | { kind: 'work'; date: string; activity: Activity }

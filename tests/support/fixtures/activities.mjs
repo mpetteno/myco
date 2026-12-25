@@ -59,6 +59,20 @@ export function activityCalls(db) {
     return garden;
   }
 
+  const latestRecord = (garden) =>
+    one(
+      `select * from public.garden_records where garden_id=$1 and deleted_at is null
+       order by record_date desc, record_order desc limit 1`,
+      [garden],
+    );
+
+  // Records the garden today with these composters, through a draft of its latest state.
+  async function recordComposters(garden, composters) {
+    const { scene } = await latestRecord(garden);
+    const { day } = await one("select (now() at time zone 'UTC')::date::text as day");
+    return record(await save(garden, { ...scene, composters }), day);
+  }
+
   const review = async (draft) =>
     (
       await one('select public.review_garden_draft($1,$2,$3,$4) as info', [
@@ -69,5 +83,5 @@ export function activityCalls(db) {
       ])
     ).info;
 
-  return { one, user, asService, save, record, createGarden, review };
+  return { one, user, asService, save, record, createGarden, latestRecord, recordComposters, review };
 }

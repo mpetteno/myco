@@ -134,7 +134,7 @@ test('historical writes send an explicit document, revision, scope and retry ide
   const { requests } = fakeSupabase(() => ({ data: functionRow('garden_records', { ...row, version: 2 }) }));
   const record = { id: 'event-a', version: 1, kind: 'layout', date: '2026-02-10', title: 'Old', notes: '' };
   const details = { date: '2026-01-10', title: ' Correction ', notes: ' Note ' };
-  await repository.saveRecord('garden-a', record, { scene: document, details, wordsByApp: true }, 'retry-a');
+  await repository.saveRecord('garden-a', record, { scene: document, details }, 'retry-a');
   assert.equal(requests.length, 1);
   assert.equal(requests[0].url.pathname, '/rest/v1/rpc/save_garden_record');
   assert.deepEqual(requests[0].body, {
@@ -149,7 +149,6 @@ test('historical writes send an explicit document, revision, scope and retry ide
     p_document: document,
     p_kind: 'layout',
     p_bed_id: null,
-    p_words_by_app: true,
   });
   await assert.rejects(
     repository.saveRecord(
@@ -161,6 +160,27 @@ test('historical writes send an explicit document, revision, scope and retry ide
     /dimensions/,
   );
   assert.equal(requests.length, 1);
+});
+
+test('a bed is renamed on the record the person saw, and an old page is told to reload', async () => {
+  const { requests } = fakeSupabase(() => ({ data: functionRow('garden_records', { ...row, version: 2 }) }));
+  const layout = { id: 'event-a', gardenId: 'garden-a', version: 1 };
+  const renamed = await repository.renameBed(layout, { bedId: 'bed-a', name: 'Salad bed' }, 'rename-a');
+  assert.equal(renamed.version, 2);
+  assert.equal(requests[0].url.pathname, '/rest/v1/rpc/rename_garden_bed');
+  assert.deepEqual(requests[0].body, {
+    p_garden_id: 'garden-a',
+    p_bed_id: 'bed-a',
+    p_seen_record_id: 'event-a',
+    p_seen_record_version: 1,
+    p_request_id: 'rename-a',
+    p_name: 'Salad bed',
+  });
+  fakeSupabase(() => ({ data: { code: '40001' }, status: 409 }));
+  await assert.rejects(
+    repository.renameBed(layout, { bedId: 'bed-a', name: 'Salad bed' }, 'rename-a'),
+    /Someone changed this\. Reload and try again\./,
+  );
 });
 
 test('history queries exclude deleted entries and deletion sends only the selected revision and retry identity', async () => {
