@@ -6,20 +6,17 @@
  */
 
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
-import { AREA_PLAN_FORMAT, areaPlanFromBed } from '@/domain/layout/areaPlan';
+import { areaPlanFromBed } from '@/domain/layout/areaPlan';
 import type { PlanArea, PatternRowArea } from '@/domain/layout/areaPlan';
 import type { Bed } from '@/domain/layout/bed';
 import { cropSelectionKey } from '@/domain/layout/cropSnapshot';
-import { previewPlan } from '@/domain/layout/planPreview';
 import { patternComponents } from '@/domain/layout/rowPattern';
 import type { RowPattern } from '@/domain/layout/rowPattern';
+import { plantPlaces } from '@/domain/layout/standingPlants';
 import type { SeedbedLine, SeedbedActivityType } from '@/domain/seedbed/recordedSeedbed';
 import { seedbedLinkKey, seedbedLinksByKey } from '@/domain/seedbed/seedbed';
 import type { ManualSowing, SeedbedLink } from '@/domain/seedbed/seedbed';
 import { dataError } from '@/shared/errors/dataError';
-
-// Two positions closer than a hundredth of a millimetre are at the same place.
-const PLACE_STEPS_PER_CM = 1000;
 
 type Removal = {
   readonly activityType: SeedbedActivityType;
@@ -140,8 +137,8 @@ function keptPlanting(
   const { occupiedPlantPositions: occupied, ...rest } = after;
   let planted: string[] | undefined;
   if (occupied) {
-    const previous = new Map(patternPoints(before, bed).map((point) => [point.positionId, point]));
-    const current = new Map(patternPoints(rest, bed).map((point) => [point.place, point.positionId]));
+    const previous = new Map(plantPlaces(before, bed).map((point) => [point.positionId, point]));
+    const current = new Map(plantPlaces(rest, bed).map((point) => [point.place, point.positionId]));
     planted = occupied.flatMap((position) => {
       const point = previous.get(position);
       const id = point && !removed.has(point.crop) ? current.get(point.place) : undefined;
@@ -149,16 +146,4 @@ function keptPlanting(
     });
   }
   return { ...rest, ...(planted ? { occupiedPlantPositions: planted } : {}) };
-}
-
-// Every position of a row's pattern, planted or not, with its crop, and its crop and place as one key.
-function patternPoints(area: PatternRowArea, bed: Bed): { positionId: string; crop: string; place: string }[] {
-  const preview = previewPlan({ version: AREA_PLAN_FORMAT, respectAreaSpacing: false, areas: [area] }, bed, {
-    planned: true,
-  });
-  const at = (cm: number) => Math.round(cm * PLACE_STEPS_PER_CM) / PLACE_STEPS_PER_CM;
-  return preview.points.map((point) => {
-    const crop = cropSelectionKey(point.crop);
-    return { positionId: point.positionId, crop, place: JSON.stringify([crop, at(point.xCm), at(point.yCm)]) };
-  });
 }

@@ -254,3 +254,26 @@ test('a change back to the saved content is the saved plan itself, one more step
   assert.equal(model.planUnsaved(back), false);
   assert.equal(back.history.past.length, 2);
 });
+
+test("a draft's new crop is planted in full where the last one was harvested; a correction keeps the record's plants", () => {
+  const harvested = rows({ id: 'first', occupiedPlantPositions: [] });
+  const pattern = { ...harvested.pattern, crop: { ...harvested.pattern.crop, id: 'garlic', name: 'Garlic' } };
+  const start = model.startBedPlan(areaPlan(harvested), 'first');
+  const replantedIn = { widthCm: 200, lengthCm: 200 };
+  const changed = { type: 'areaUpdated', id: 'first', values: { pattern } };
+  const [draft] = planOf(play(start, { ...changed, replantedIn })).areas;
+  assert.equal(draft.pattern.crop.id, 'garlic');
+  assert.equal(draft.occupiedPlantPositions, undefined);
+  const [corrected] = planOf(play(start, changed)).areas;
+  assert.equal(corrected.pattern.crop.id, 'garlic');
+  assert.deepEqual(corrected.occupiedPlantPositions, []);
+});
+
+test('Undo brings back the harvested area a new crop replaced', () => {
+  const harvested = rows({ id: 'first', occupiedPlantPositions: [] });
+  const start = model.startBedPlan(areaPlan(harvested), 'first');
+  const replantedIn = { widthCm: 200, lengthCm: 200 };
+  const replanted = play(start, { type: 'areaUpdated', id: 'first', values: { rowCount: 3 }, replantedIn });
+  const [area] = planOf(play(replanted, { type: 'restored', direction: 'undo' })).areas;
+  assert.deepEqual(area, harvested);
+});

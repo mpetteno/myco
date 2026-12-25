@@ -13,6 +13,7 @@
 
 import type { AreaPlan, PlanArea } from '@/domain/layout/areaPlan';
 import type { SizeCm } from '@/domain/layout/garden';
+import { withStandingPlants } from '@/domain/layout/standingPlants';
 import type { DataError } from '@/shared/errors/dataError';
 import { recorded, redone, startHistory, undone } from '@/shared/undo/undoHistory';
 import type { UndoHistory } from '@/shared/undo/undoHistory';
@@ -37,8 +38,14 @@ export type HistoryDirection = 'undo' | 'redo';
 /** One thing done to the plan or its selection. */
 export type BedPlanEvent =
   | { readonly type: 'planChanged'; readonly plan: AreaPlan }
-  | { readonly type: 'areaUpdated'; readonly id: string; readonly values: Partial<PlanArea> }
-  | { readonly type: 'areaReplaced'; readonly id: string; readonly area: PlanArea }
+  // With `replantedIn`, the size of the bed, the plants standing follow a changed planting.
+  | {
+      readonly type: 'areaUpdated';
+      readonly id: string;
+      readonly values: Partial<PlanArea>;
+      readonly replantedIn?: SizeCm;
+    }
+  | { readonly type: 'areaReplaced'; readonly id: string; readonly area: PlanArea; readonly replantedIn?: SizeCm }
   // Selected with resize handles.
   | { readonly type: 'areaAdded'; readonly area: PlanArea }
   // Selected without handles.
@@ -86,13 +93,14 @@ export function bedPlanReducer(state: BedPlanState, event: BedPlanEvent): BedPla
     case 'planChanged':
       return withPlan(state, event.plan);
     case 'areaUpdated':
-      return withPlan(state, {
-        ...plan,
+      return withArea(
+        state,
+        event,
         // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- each edit names fields of the area's own kind (the plan's check refuses only a pattern or clearances on an area that is not rows)
-        areas: plan.areas.map((area) => (area.id === event.id ? ({ ...area, ...event.values } as PlanArea) : area)),
-      });
+        (area) => ({ ...area, ...event.values }) as PlanArea,
+      );
     case 'areaReplaced':
-      return withPlan(state, { ...plan, areas: plan.areas.map((area) => (area.id === event.id ? event.area : area)) });
+      return withArea(state, event, () => event.area);
     case 'areaAdded': {
       const next = withPlan(state, { ...plan, areas: [...plan.areas, event.area] });
       return { ...next, selectedId: event.area.id, resizingId: event.area.id, error: null };
@@ -159,6 +167,19 @@ function withPlan(state: BedPlanState, plan: AreaPlan): BedPlanState {
   const saved = JSON.stringify(plan) === JSON.stringify(state.saved);
   const history = recorded(state.history, saved ? state.saved : plan);
   return history ? { ...state, history } : state;
+}
+
+// The state with one area changed. The plants standing are those of the plan last saved: a change
+// on the way to a planting that can be laid out takes none away.
+function withArea(
+  state: BedPlanState,
+  { id, replantedIn }: { readonly id: string; readonly replantedIn?: SizeCm },
+  change: (area: PlanArea) => PlanArea,
+): BedPlanState {
+  const plan = state.history.present;
+  const before = replantedIn && state.saved.areas.find((area) => area.id === id);
+  const changed = (area: PlanArea) => (before ? withStandingPlants(before, change(area), replantedIn) : change(area));
+  return withPlan(state, { ...plan, areas: plan.areas.map((area) => (area.id === id ? changed(area) : area)) });
 }
 
 // A resize as one step: the plan before it keeps the old bed size, the plan after it the new

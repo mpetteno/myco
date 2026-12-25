@@ -135,6 +135,7 @@ export function useBedPage({ bed, garden, host, frame, actions }: BedPageInput):
     beforeLeaving: actions.beforeLeaving,
     onBack: actions.onBack,
     initialAreaId: adviceOrigin?.areaId,
+    correctingRecord,
     gardenBeds: lastSavedGarden().beds,
   });
   const { advised, ...editor } = core;

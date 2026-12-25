@@ -267,6 +267,28 @@ and the field; **Keep editing** opens the area's fields and goes to it.
 The forms for a position or a size round to 5 cm and say which measure they
 rounded; a measure they refuse is marked at its field, and nothing is saved.
 
+## Planting again after a harvest
+
+A final harvest or a loss leaves a recorded area with its rows and the positions
+still planted (`occupiedPlantPositions`), none once everything is out. A draft
+made from that record starts the same way, and `withStandingPlants`
+(`src/domain/layout/standingPlants.ts`) says what a changed planting leaves
+standing:
+
+- In an area with no plant left, any change to the crop or the rows is a new
+  planting: every position is planned.
+- In an area with some plants left, a change of crop is planned in full, while a
+  crop of a mixed pattern that stays keeps its plants and its gaps. New
+  distances alone keep the plants recorded.
+
+The comparison is with the plan last saved, so an unfinished change drops
+nothing. A correction of a record skips all this: its plants are those that stood
+that day, whatever crop they are corrected to. The database lets another crop be
+transplanted into an area with no plant left, and refuses it while some stand.
+
+An area planned again with the same crop in the same rows is no change, so Plan
+draft proposes no work for it: remove the area and add a new one.
+
 ## Persistence and history
 
 `Bed.areaPlan` is the only place a bed's planting and mulch are saved. Transient

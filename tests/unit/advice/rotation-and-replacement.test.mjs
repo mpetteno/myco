@@ -732,3 +732,23 @@ test('all within-row arrangements allow targeted replacement without moving or r
     assert.deepEqual(options.plan, original);
   }
 });
+
+test('a crop suggested for the harvested rows of a mixed area can be applied, and is planted there', () => {
+  const options = mixedInput();
+  options.componentId = 'a';
+  const all = previewPlan(options.plan, options.bed).points.map((point) => point.positionId);
+  const standing = all.filter((position) => position.split(':')[1] === '1');
+  options.plan = withFirstArea(options.plan, { occupiedPlantPositions: standing });
+  const suggestion = suggest(options).candidates.find((candidate) => candidate.id === 'new');
+  assert.ok(suggestion.action, 'the harvested rows can be planted again');
+  const result = replacePatternCrop(options.plan, options.bed, {
+    areaId: 'area',
+    componentId: 'a',
+    crop: suggestion.crops[0],
+  });
+  assert.equal(result.issue, undefined);
+  assert.deepEqual(
+    result.preview.points.map((point) => point.positionId),
+    all,
+  );
+});

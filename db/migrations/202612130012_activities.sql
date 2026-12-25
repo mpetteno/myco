@@ -229,8 +229,10 @@ begin
   end if;
   select value into current_area from jsonb_array_elements(private.bed_areas(private.scene_bed(base,change->>'bed')))
     where value->>'id'=change->>'area';
+  -- An area with no plant left is bare ground: another crop can go in it.
   if current_area ? 'occupiedPlantPositions' and
-    (private.position_crop(private.area_crop(current_area)) is distinct from target_crop
+    ((private.position_crop(private.area_crop(current_area)) is distinct from target_crop
+        and current_area->'occupiedPlantPositions' <> '[]'::jsonb)
       or private.bounds(current_area) is distinct from change#>'{bounds,area}') then
     raise exception 'Prepare the partially planted area before changing its layout' using errcode='P4510';
   end if;

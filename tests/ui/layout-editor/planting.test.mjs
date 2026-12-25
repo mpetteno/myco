@@ -441,3 +441,14 @@ test('a seed mixture naming a crop the catalogue no longer has is refused with i
   assert.match(document.body.textContent, /This mixture contains an unavailable crop or cultivar/);
   assert.equal(canvasProps().plan.areas[0].sowing.mixture.id, 'default-mix');
 });
+
+test('another crop picked for a harvested area is drawn and saved with all its plants', async () => {
+  const harvested = rows({ crop: { ...snapshot, id: 'old', name: 'Old crop' }, occupiedPlantPositions: [] });
+  await openBed({ ...bed, areaPlan: areaPlan(harvested) });
+  assert.match(document.body.textContent, /Area 1 · Unplanted/);
+  await pickCrop('planting-crop', 'Type A');
+  const saved = globalThis.__fixture.saves.at(-1).beds[0].areaPlan.areas[0];
+  assert.equal(saved.pattern.crop.id, 'type-a');
+  assert.equal(saved.occupiedPlantPositions, undefined);
+  assert.match(document.body.textContent, /Area 1 · Type A/);
+});
