@@ -14,9 +14,10 @@ import {
   CataloguePage,
   change,
   click,
+  entryBack,
   fixture,
-  SeasonalGuidance,
   open,
+  SeasonalGuidance,
   showCatalogueSection,
   statusText,
 } from '../../support/ui/catalogue.mjs';
@@ -66,7 +67,7 @@ test('with the administrator check failing, a family opens to view, and the chec
   await act(async () => new Promise((resolve) => setTimeout(resolve, 100)));
   assert.ok(calls <= 6, `checked ${calls} times: not in a loop`);
   assert.doesNotMatch(statusText(), /Loading plant catalogue…/, 'the family page stays');
-  assert.ok(button('Back to catalogue'), 'the family page shows');
+  assert.ok(entryBack(), 'the family page shows');
   assert.match(alertText(), /administrator sections are hidden/, 'the page still says why');
   const seen = calls;
   await act(async () => new Promise((resolve) => setTimeout(resolve, 100)));
@@ -194,7 +195,7 @@ test('a crop whose guidance cannot be read says why, with Try again and Back', a
   data.referenceLoadError = true;
   await click('Edit Watermelon');
   assert.match(alertText(), /Could not connect\. Check your connection and try again\./);
-  assert.ok(button('Back to catalogue'));
+  assert.ok(entryBack());
   data.referenceLoadError = false;
   await click('Try again');
   assert.equal(alertText(), '');

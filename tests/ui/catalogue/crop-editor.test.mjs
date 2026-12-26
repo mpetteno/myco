@@ -17,6 +17,7 @@ import {
   createElement,
   discardChanges,
   fixture,
+  goBack,
   I18nProvider,
   navigationFixture,
   open,
@@ -47,7 +48,7 @@ test('a crop saved while the catalogue cannot be read again counts as saved: Bac
   assert.match(document.body.textContent, /Saved, but the catalogue could not be read again/);
   assert.doesNotMatch(document.body.textContent, /Saved successfully, but refresh failed/);
   assert.equal(button('Save').disabled, true);
-  await click('Back to catalogue');
+  await goBack();
   assert.equal(button('Stay'), undefined, 'Back asks nothing');
   assert.equal(document.getElementById('details-name'), null);
 });
@@ -389,7 +390,7 @@ test('an entry left after a lost answer opens again as it was saved', async () =
   data.losing('saveCrop');
   await change('details-name', 'Mine');
   await click('Save');
-  await click('Back to catalogue');
+  await goBack();
   await click('Discard and leave');
   await act(async () => document.querySelector('[data-detail-entry="cultivar"]').click());
   await change('details-notes', 'Again');

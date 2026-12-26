@@ -10,6 +10,7 @@ import { inWorkspace } from '../../support/ui/navigation.mjs';
 
 const {
   ReferenceCataloguePanel,
+  CultivarSection,
   SeasonalGuidance,
   CreateFormWithSave,
   GardenLocationForm,
@@ -115,7 +116,7 @@ test('readers browse cultivar guidance without management controls; admin errors
   assert.equal(button('Edit'), undefined);
   assert.equal(button('Remove'), undefined);
   await unmount();
-  await open(ReferenceCataloguePanel, { section: 'plant_cultivars' }, { ...data, isAdmin: true });
+  await open(CultivarSection, {}, { ...data, isAdmin: true });
   await click('Edit');
   await change('details-plant_spacing_cm', '130');
   globalThis.__fixture.saveError = '40001';
@@ -427,7 +428,7 @@ test('changing the session language updates cultivar details, inherited guidance
   globalThis.__fixture = referenceFixture(data);
   globalThis.__fixture.translations = translations;
   setRoot(createRoot(document.getElementById('root')));
-  const render = (locale, Component = ReferenceCataloguePanel, key = 'catalogue') =>
+  const render = (locale, Component = CultivarSection, key = 'catalogue') =>
     act(async () =>
       root.render(
         createElement(
@@ -457,7 +458,7 @@ test('changing the session language updates cultivar details, inherited guidance
   // The person becomes an administrator.
   globalThis.__fixture.catalogueAdmin = true;
   await readAgain();
-  await render('it', ReferenceCataloguePanel, 'admin-preview');
+  await render('it', CultivarSection, 'admin-preview');
   await act(async () => document.querySelector('[data-detail-entry="okra-variety"]').click());
   assert.equal(document.getElementById('details-name').value, 'Okra variety');
   assert.match(document.body.textContent, /In questa sessione: Varietà di gombo/);

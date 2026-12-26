@@ -17,6 +17,8 @@ type Props = {
   readonly catalogue: PlantCatalogue;
   readonly kind: PlantListKind;
   readonly search: string;
+  /** The family whose crops are listed; '' for the crops of every family. */
+  readonly familyId?: string;
   readonly isAdmin: boolean;
   /** Opens the entry's page, with the entries the list shows, for its previous and next links. */
   readonly onOpen: (entry: PlantListEntry, shown: readonly PlantListEntry[]) => void;
@@ -25,13 +27,16 @@ type Props = {
 
 /**
  * The families or the crops that the search finds, in the order of their names in the reader's
- * language, each with View or Edit and, for an administrator, Remove.
+ * language, each with View or Edit and, for an administrator, Remove. A crop says its family.
  */
-export function CatalogueEntries({ catalogue, kind, search, isAdmin, onOpen, onRemove }: Props) {
+export function CatalogueEntries({ catalogue, kind, search, familyId = '', isAdmin, onOpen, onRemove }: Props) {
   const { t, locale } = useI18n();
   const display = useCatalogueText();
   const table = kind === 'families' ? 'plant_families' : 'crops';
   const nameOf = (entry: PlantListEntry) => display.name(table, entry);
+  const familyOf = (crop: Crop) => catalogue.families.find((entry) => entry.id === crop.familyId);
+  // A family that is gone narrows nothing.
+  const narrowed = catalogue.families.some((entry) => entry.id === familyId);
   const shown: readonly PlantListEntry[] =
     kind === 'families'
       ? searchEntries(catalogue.families, {
@@ -40,12 +45,12 @@ export function CatalogueEntries({ catalogue, kind, search, isAdmin, onOpen, onR
           name: nameOf,
           texts: (item) => [item.name, nameOf(item), display.field(table, { id: item.id }, 'notes', item.notes)],
         })
-      : searchEntries(catalogue.crops, {
+      : searchEntries(narrowed ? catalogue.crops.filter((crop) => crop.familyId === familyId) : catalogue.crops, {
           search,
           locale,
           name: nameOf,
           texts: (item) => {
-            const family = catalogue.families.find((entry) => entry.id === item.familyId);
+            const family = familyOf(item);
             return [
               item.name,
               nameOf(item),
@@ -60,10 +65,12 @@ export function CatalogueEntries({ catalogue, kind, search, isAdmin, onOpen, onR
     <ul className="space-y-3">
       {shown.map((entry) => {
         const title = nameOf(entry);
+        const family = 'familyId' in entry ? familyOf(entry) : undefined;
         return (
           <CatalogueEntryRow
             key={entry.id}
             title={title}
+            detail={family && display.name('plant_families', family)}
             actions={
               <>
                 <Button

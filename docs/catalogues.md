@@ -387,8 +387,15 @@ line, in either case, so a search may run from one into the next; a crop is also
 found by its scientific name and its family's stored name, a product by its
 category, and a reference row by every field it shows. The matches are listed by
 name in the page's language; the reference sections without names keep their
-stored order. Catalogue section searches and list
-positions are retained when browsing details or switching sections. While a
+stored order. Beside its search, **Crops** has a **Family** filter and
+**Cultivars** a **Crop** filter: a list of the families that have crops, or of
+the crops that have cultivars, by name, after **All families** or **All crops**.
+The filter and the search narrow the list together, and a filter whose entry was
+removed narrows nothing. In those two lists a crop says its family under its
+name, and a cultivar its crop. Catalogue section searches, filters and list
+positions are retained when browsing details or switching sections; a section
+always opens on its list, so an entry left open there is closed, after the
+question about unsaved changes. While a
 section is first read it says what it loads; a first read that fails says why,
 with **Try again**. Every
 section shows one shared copy of the catalogue, read once, so an entry
@@ -396,13 +403,19 @@ saved in one section is offered in the others. Failed saves
 keep all form values and prevent the requested navigation.
 
 Headers use the same 72 px height, title size, alignment and chevron Back control
-as the editors. Catalogue and Calendar details put Back in the header, without
-a second back row in the content. Back returns to the list before leaving the
-destination; nested Calendar forms return through configuration to the calendar.
+as the editors. Calendar details put Back in the header, without a second back
+row in the content: it returns to the list before leaving the destination, and
+nested Calendar forms return through configuration to the calendar. The
+Catalogue's header arrow only leaves the catalogue. An entry open in the
+catalogue has its own Back on a line under the sections (under the list of
+sections on a phone), which stays at the top of the page while the entry
+scrolls and is written out with where it goes: **List of crops**, or **Back to**
+and the name of the entry before (see Linked browsing). Pressing the section
+shown, or any other, also shows that section's list.
 Visits between Catalogue and Calendar unwind in reverse order and preserve the
 mounted editor; the browser's Back follows the same order, and on a phone it also
-returns from a detail or a form to the list, as the arrow does. Back keeps its
-destination in an accessible label and tooltip.
+returns from a detail or a form, as the arrow of the Calendar and the Catalogue's
+own Back do. Back keeps its destination in an accessible label and tooltip.
 
 Calendar opens Activities first. Choose **Seasonal guidance** for the current month and all catalogue crops. Use
 month arrows, **Today**, crop/cultivar search, and activity filtering; **In this garden**
@@ -427,8 +440,12 @@ activity does not apply; it is not converted to missing guidance.
 ## Linked browsing
 
 - Families link to crops; crops link to cultivars; crop/cultivar pages link to their parents. Empty relationships have an explicit empty state.
-- Previous/Next uses the displayed list's order and filters captured when opened. Related child links start a sequence of those children. End buttons are disabled; saving a rename does not reorder the active sequence.
-- Back to catalogue returns to the originating category with its search, scroll and focus restored after refresh. Dirty navigation uses Save and leave, Discard and leave, or Stay.
+- The section shown follows the entry: a family's page is in **Families**, a crop's in **Crops**, a cultivar's in **Cultivars**, whichever list or link opened it. An entry opens with the page at its top, so the sections are in view above it. The pages opened one from another are the catalogue page's trail (`hooks/useCatalogueSections.ts`, `hooks/catalogueBrowsingContext.ts`).
+- Back goes one step along that trail: to the entry the link was on, and from the first entry to the list it was opened from, with that list's search, filter, scroll and focus as they were. Previous/Next show another entry in the place of the one open and add no step.
+- While Back leads to another entry or to another section's list, a second button on the same line, **List of crops** for the Crops section, shows the list of the section shown and closes the trail.
+- A family with crops has **Show in the crops list**, and a crop with cultivars **Show in the cultivars list**: the list of that section, filtered by the entry, with its search emptied, from its top.
+- Previous/Next uses the displayed list's order, search and filter captured when opened. Related child links start a sequence of those children. End buttons are disabled; saving a rename does not reorder the active sequence.
+- Dirty navigation uses Save and leave, Discard and leave, or Stay: by Back, a link, Previous/Next, a section or the header's arrow.
 - Read-only users can follow all links; editing permissions and saved revisions are unchanged.
 - Every place that plants a crop has two fields (`CropPickerField.tsx`), **Crop** and **Cultivar (optional)**. Pressing Crop lists the crops from A to Z with their families; typing finds a crop by any word of its name or its family's, ignoring case and accents. On a phone the list fills the screen. Looking plants nothing: leaving the field, or Escape, brings back the crop planted. Cultivar offers the cultivars of the crop chosen, or Unspecified cultivar for the crop alone; with none to offer it is disabled and says so. Another crop starts without a cultivar; the same crop chosen again keeps its own. A crop or cultivar that left the catalogue is shown as a saved reference.
 

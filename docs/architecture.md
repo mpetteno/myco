@@ -193,7 +193,8 @@ mounted while another screen shows, so what is typed in them, the camera and
 Undo stay. `shared/ui/KeptScreen.tsx` hides them: `hidden`, `inert`, and the
 ids of their fields prefixed (`FieldScope`), so the screen shown keeps its
 labels. The catalogue's sections write the same three by hand
-(`CatalogueContent.tsx`), each a labelled `section`.
+(`CatalogueContent.tsx`), each a labelled `section`; a section keeps its search
+and its filter, and the entry open in it closes when another is shown.
 An editor learns from its `active` prop that it is hidden and stops its
 shortcuts. They are not put in React's `<Activity>`, which stops
 a hidden screen's effects: the workspace needs a hidden draft editor's
@@ -308,7 +309,10 @@ from a bed's map to the bed and then the recap, from the planner to the draft,
 out of an open window. What is open over a page is a step
 (`shared/navigation/backSteps.ts`), and whoever draws an arrow adds one with
 `useBackStep(level, arrow)`: every `Sheet`, the page inside a sheet, the
-workspace's phone screens, the full calendar, a note. The level says which step
+workspace's phone screens, the full calendar, a note. An entry open in the
+catalogue is a step too, though its arrow is the catalogue's own Back under the
+sections and not the one at the top of the screen, which leaves the catalogue
+(`CatalogueBackLine.tsx`). The level says which step
 is above which (`backLevels`), since React runs the effects of a part before
 those of the screen around it. The store keeps one history entry for each step,
 all with the page's address, and Back calls the arrow of the step on top. A

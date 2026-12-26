@@ -122,6 +122,19 @@ export async function discardChanges() {
   await act(async () => agree.click());
 }
 
+/** The catalogue's own Back, on the line under its sections while an entry is open: it is named for where it goes. */
+export const entryBack = () => document.querySelector('[data-catalogue-back] button');
+
+/** The section the catalogue page shows, as its row of sections marks it. */
+export const currentSection = () =>
+  document.querySelector('[aria-label="Catalogue sections"] [aria-current="page"]')?.textContent;
+
+/** Presses the catalogue's own Back: to the entry before, or to the list. */
+export async function goBack() {
+  assert.ok(entryBack(), 'Missing the Back of the catalogue');
+  await act(async () => entryBack().click());
+}
+
 /** Clicks a Back that returns through the browser's history, and waits until it has arrived. */
 export async function clickBack(text) {
   assert.ok(button(text), 'Missing ' + text);

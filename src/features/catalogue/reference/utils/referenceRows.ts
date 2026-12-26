@@ -35,17 +35,23 @@ export function referenceRowTitle(view: ReferenceListView, row: ReferenceRow): s
     .join(' · ');
 }
 
-/** The section's rows whose words contain the search, by title where the section has names. */
-export function visibleReferenceRows(view: ReferenceListView, search: string): ReferenceRow[] {
+/**
+ * The section's rows whose words contain the search, by title where the section has names. With
+ * `cropId`, only the cultivars of that crop; a crop that is gone narrows nothing.
+ */
+export function visibleReferenceRows(view: ReferenceListView, search: string, cropId = ''): ReferenceRow[] {
   const { references, section, locale } = view;
   const fields = referenceSections[section].fields;
   const query = search.trim().toLocaleLowerCase(locale);
-  const rows = sectionRows(references, section).filter((row) =>
-    fields
-      .map((field) => referenceFieldValue(view, field, row))
-      .join(' ')
-      .toLocaleLowerCase(locale)
-      .includes(query),
+  const narrowed = section === 'plant_cultivars' && references.plantCatalogue.crops.some((crop) => crop.id === cropId);
+  const rows = sectionRows(references, section).filter(
+    (row) =>
+      (!narrowed || row.crop_id === cropId) &&
+      fields
+        .map((field) => referenceFieldValue(view, field, row))
+        .join(' ')
+        .toLocaleLowerCase(locale)
+        .includes(query),
   );
   return fields.some((field) => field.key === 'name')
     ? inTextOrder(rows, (row) => referenceRowTitle(view, row), locale)

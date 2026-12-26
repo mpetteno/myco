@@ -145,8 +145,8 @@ The role comes with the catalogue import and is not editable in the app; see
 
 Living choices use stable IDs based on crop/cultivar identity and are recomputed on catalogue load or refresh. Cultivar overrides take precedence over the crop flag; inherited eligibility is supported. The database validates the IDs of newly applied living layers against the current catalogue.
 
-Material rows use the same compact layout and inline actions as Plants. Previous/Next browses the filtered material category; Back to catalogue restores search, scroll and focus. Unsaved edits retain Save/Discard/Stay protection, and saving keeps the current form open.
+Material rows use the same compact layout and inline actions as Plants. Previous/Next browses the filtered material category; the catalogue's Back, **List of mulch materials**, restores search, scroll and focus. Unsaved edits retain Save/Discard/Stay protection, and saving keeps the current form open.
 
 ## Living-plant links
 
-Each living entry has View plant, opening its crop or cultivar through the existing plant-detail navigation. Normal plant-catalogue permissions and unsaved-change protection apply. Back to catalogue restores mulch search, scroll and focus and reloads flag-derived choices after editing. If the entry is no longer eligible, focus returns to search. Living materials have no Edit or Remove controls of their own here.
+Each living entry has View plant, opening its crop or cultivar through the existing plant-detail navigation: the page shows in the Crops or the Cultivars section, as every plant page does (see [Linked browsing](catalogues.md#linked-browsing)). Normal plant-catalogue permissions and unsaved-change protection apply. Back, **List of mulch materials**, returns to the Mulch materials section, restores mulch search, scroll and focus and reloads flag-derived choices after editing. If the entry is no longer eligible, focus returns to search. Living materials have no Edit or Remove controls of their own here.

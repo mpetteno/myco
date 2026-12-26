@@ -17,6 +17,7 @@ import {
   click,
   createElement,
   fixture,
+  goBack,
   I18nProvider,
   navigationFixture,
   open,
@@ -107,7 +108,7 @@ test('a family saved while the catalogue cannot be read again is saved: Back ask
   assert.equal(data.writes.length, 1);
   assert.match(alertText(), /Saved, but the catalogue could not be read again/);
   assert.doesNotMatch(alertText(), /Refresh before saving again/);
-  await click('Back to catalogue');
+  await goBack();
   assert.equal(document.querySelector('dialog'), null, 'no leave prompt');
   assert.equal(document.querySelector('form'), null, 'the form is closed');
 });
@@ -122,7 +123,7 @@ test('a mulch material saved while its list cannot be read again is saved: Back 
   await click('Save mulch type');
   assert.equal(data.writes.length, 1);
   assert.match(alertText(), /Saved, but the catalogue could not be read again/);
-  await click('Back to catalogue');
+  await goBack();
   assert.equal(document.querySelector('dialog'), null, 'no leave prompt');
 });
 
@@ -169,7 +170,7 @@ test('back on the families after a save whose read failed, the list says it was 
   await change('catalogue-entry-name', 'Brassicaceae');
   data.catalogueLoadError = true;
   await click('Save entry');
-  await click('Back to catalogue');
+  await goBack();
   const status = statusText();
   assert.match(status, /Saved, but the catalogue could not be read again/);
   assert.doesNotMatch(status, /Catalogue saved\./);
@@ -183,7 +184,7 @@ test('back on the materials after a save whose read failed, the list says it was
   await change('mulch-type-name', 'Barley straw');
   data.mulchLoadError = true;
   await click('Save mulch type');
-  await click('Back to catalogue');
+  await goBack();
   const status = statusText();
   assert.match(status, /Saved, but the catalogue could not be read again/);
   assert.doesNotMatch(status, /Mulch type saved\./);
@@ -290,13 +291,13 @@ test('a material added in a new form, after the one a lost answer wrote was rena
   await click('Add mulch type');
   await change('mulch-type-name', 'Bark');
   await click('Save mulch type');
-  await click('Back to catalogue');
+  await goBack();
   await click('Discard and leave');
   await click('Refresh catalogue');
   await click('Edit Bark');
   await change('mulch-type-name', 'Pine bark');
   await click('Save mulch type');
-  await click('Back to catalogue');
+  await goBack();
   await click('Add mulch type');
   await change('mulch-type-name', 'Bark');
   await click('Save mulch type');
@@ -364,7 +365,7 @@ for (const [section, work] of [
       await change('catalogue-entry-name', 'Brassicaceae');
       data.catalogueLoadError = true;
       await click('Save entry');
-      await click('Back to catalogue');
+      await goBack();
       return () => (data.catalogueLoadError = false);
     },
   ],
@@ -461,7 +462,7 @@ test('a catalogue form names what is missing at each field, in the language show
       'the reason goes with the mistake',
     );
     await change(field, '');
-    await click('Back to catalogue');
+    await goBack();
   }
   await click('Add family');
   await submitForm('catalogue-entry-name');
