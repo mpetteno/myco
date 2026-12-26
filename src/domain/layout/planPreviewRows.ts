@@ -114,7 +114,7 @@ function drawArea(result: Mutable<PatternRows>, area: PatternRowArea, layout: Pa
   const drawing = { result, area, layout, components, count };
   if (area.pattern.kind === 'in-row' && layout.inRowBand) {
     for (let rowIndex = 0; rowIndex < layout.rows; rowIndex++)
-      drawInRowRow(drawing, layout.inRowBand, area.pattern.sequence, rowIndex);
+      drawInRowRow(drawing, layout.rowBand(layout.inRowBand, rowIndex), area.pattern.sequence, rowIndex);
     return;
   }
   for (let rowIndex = 0; rowIndex < layout.rows; rowIndex++) drawBandRow(drawing, rowIndex);
@@ -169,7 +169,8 @@ function drawBandRow(drawing: AreaDrawing, rowIndex: number): void {
   const { area, layout, components } = drawing;
   const alternating = area.pattern.kind === 'alternating';
   const selectedBands = alternating ? [layout.bands[rowIndex % components.length]] : layout.bands;
-  for (const band of selectedBands) {
+  for (const whole of selectedBands) {
+    const band = layout.rowBand(whole, rowIndex);
     drawBand(drawing, band, rowIndex);
     if (alternating) addRegion(drawing, band, rowEdges(layout, rowIndex));
   }

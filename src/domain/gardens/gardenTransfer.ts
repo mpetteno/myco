@@ -13,7 +13,7 @@ import { isOneOf } from '@/shared/types/isOneOf';
 const GARDEN_FORMAT = 'myco-garden';
 
 // The format this app and its database write; they still read every older one, from 1.
-const GARDEN_FORMAT_VERSION = 4;
+const GARDEN_FORMAT_VERSION = 5;
 const readFormatVersions: readonly unknown[] = Array.from({ length: GARDEN_FORMAT_VERSION }, (_, index) => index + 1);
 
 const BYTES_PER_MB = 1_048_576;

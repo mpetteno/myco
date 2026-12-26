@@ -263,6 +263,33 @@ size bounds how many it can hold; 1,000,000 candidate plant points per bed
 the browser could not draw. A plan past it shows an error and asks for larger
 spacing or smaller areas. Counts are never silently truncated.
 
+## Maximum number of plants
+
+**Maximum number of plants** is an optional field of a row area, under its rows.
+An area with room for more plants than its maximum has exactly the maximum,
+however large it is made; one with room for fewer has as many as fit. Without a
+maximum, an area is filled.
+
+- The plants kept are spread over the whole area: the outer ones stay at the
+  clearances and the gaps between them widen past the chosen distances.
+- Plants that do not divide evenly are shared out, so some rows have one more:
+  7 plants in 2 rows are 4 and 3. Alternating rows share them by the room each
+  crop's rows have.
+- A chosen number of rows stays while each row can hold a plant. Automatic rows
+  become fewer, so that rows and plants thin out alike: 9 plants in a square area
+  stand in 3 rows of 3.
+- The maximum counts all the crops of a mixed pattern together and cannot be lower
+  than the number of crops. In a within-row pattern every row keeps all the crops,
+  which can leave the area a few plants short of the maximum.
+- It is part of how the area is planted, as the distances are. Changing the crop
+  keeps it, **Broadcast sowing** drops it, a copied area has the same, and
+  splitting an area shares it between the halves. Changing it on an area already
+  planted proposes its planting work again.
+
+It is saved as `maxPlants`. `plantLimit.ts` works out the rows and the plants in
+each, and `private.pattern_layout` and `private.row_plants` do the same in the
+database, which names every planted position in a record.
+
 ## Persistence and geometry
 
 A bed's planting is stored in its `areaPlan`, described in
@@ -274,8 +301,8 @@ role.
 
 Each row area keeps its stable ID, a `pattern` holding a snapshot of every
 chosen crop or cultivar (crop/family IDs, names, catalogue versions,
-reference distances and the optional `format` chosen for the area), the chosen distances, its own `rowDirection` and a
-nullable `rowCount`. Rows are
+reference distances and the optional `format` chosen for the area), the chosen distances, its own `rowDirection`, a
+nullable `rowCount` and an optional `maxPlants`. Rows are
 spread evenly between the area's clearances, by default the captured crop
 border distance. The crop snapshot's optional `borderDistanceCm` field is
 validated in the client and the database; 15 cm applies when it is absent. Rows

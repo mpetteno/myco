@@ -33,6 +33,7 @@ export const plantingMessages = {
   'planting.validation.noRowPlants': 'No plants fit the row areas. Adjust size or spacing.',
   'planting.validation.invalidArea': 'Invalid area.',
   'planting.validation.rowSettings': 'Check row direction, count and spacing.',
+  'planting.validation.maxPlants': 'The maximum number of plants must leave at least one to each crop.',
   'planting.validation.onlyRows': 'Row patterns apply only to row areas.',
   'planting.validation.choosePattern': 'Choose a row pattern.',
   'planting.validation.invalidSingle': 'Invalid single crop pattern.',
@@ -90,6 +91,7 @@ export const italianPlantingMessages: Record<keyof typeof plantingMessages, stri
   'planting.validation.noRowPlants': 'Nessuna pianta entra nelle aree in file. Modifica le dimensioni o le distanze.',
   'planting.validation.invalidArea': 'Area non valida.',
   'planting.validation.rowSettings': 'Controlla direzione, numero e distanza delle file.',
+  'planting.validation.maxPlants': 'Il numero massimo di piante deve lasciarne almeno una a ogni coltura.',
   'planting.validation.onlyRows': 'Gli schemi di file si applicano solo alle aree in file.',
   'planting.validation.choosePattern': 'Scegli uno schema di file.',
   'planting.validation.invalidSingle':

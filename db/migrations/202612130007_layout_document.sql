@@ -168,16 +168,30 @@ language sql immutable set search_path = '' as $$
     else coalesce(area#>'{pattern,components}', '[]'::jsonb) end
 $$;
 
+-- The plants the first rows of an area have room for: row i, from 0, has room
+-- for the count at i modulo how many there are.
+create function private.plants_in_rows(p_rows numeric, counts numeric[]) returns numeric
+language sql immutable set search_path = '' as $$
+  select sum(c * (floor((p_rows - ord) / cardinality(counts)) + 1)) from unnest(counts) with ordinality as x(c, ord)
+$$;
+
 -- How the plants of a rows area lie: the span its rows cross, the number of
--- rows, and how many plants a row holds of each crop of the pattern, or one
--- count for an in-row pattern, whose crops share each row. Spacings round up
--- to 5 cm, and a missing clearance is the widest border distance of the
--- crops. The area must be well formed (`pattern_row_candidates` checks it);
--- the app computes the same in `patternLayout.ts`.
-create function private.pattern_layout(area jsonb, out across_span numeric, out row_count numeric, out counts numeric[])
+-- rows, how many plants a row has room for of each crop of the pattern, or one
+-- count for an in-row pattern, whose crops share each row, and the plants of
+-- all the rows. Spacings round up to 5 cm, and a missing clearance is the
+-- widest border distance of the crops. An area with room for more than its
+-- `maxPlants` has only so many, in fewer rows when they are automatic or would
+-- be left without a plant; `row_plants` says how many go in each. The area must
+-- be well formed (`pattern_row_candidates` checks it); the app computes the
+-- same in `patternLayout.ts` and `plantLimit.ts`.
+create function private.pattern_layout(
+  area jsonb, out across_span numeric, out row_count numeric, out counts numeric[], out plants numeric
+)
 language plpgsql immutable set search_path = '' as $$
 declare
   minimum numeric; steps numeric[]; along_span numeric;
+  max_plants numeric := (area->>'maxPlants')::numeric; kind text := area#>>'{pattern,kind}';
+  room_rows numeric; most numeric;
   across_width boolean := area->>'rowDirection' = 'width';
 begin
   select max(coalesce((e#>>'{crop,borderDistanceCm}')::numeric, 15)),
@@ -191,12 +205,42 @@ begin
     - coalesce((area#>>array['clearancesCm', case when across_width then 'bottom' else 'right' end])::numeric, minimum);
   row_count := coalesce((area->>'rowCount')::numeric,
     greatest(0, floor(across_span / (ceil((area->>'rowSpacingCm')::numeric / 5) * 5)) + 1));
-  if area#>>'{pattern,kind}' = 'in-row' then
+  if kind = 'in-row' then
     counts := array[greatest(0, floor(along_span / (select max(step) from unnest(steps) step)) + 1)];
   else
     select array_agg(greatest(0, floor(along_span / step) + 1) order by ord) into counts
     from unnest(steps) with ordinality as s(step, ord);
   end if;
+  plants := private.plants_in_rows(row_count, counts);
+  if max_plants is null or plants <= max_plants then return; end if;
+  -- An in-row pattern keeps all its crops in every row, any other one plant.
+  room_rows := row_count;
+  most := least(room_rows, floor(max_plants / case when kind = 'in-row' then cardinality(steps) else 1 end));
+  row_count := most;
+  if jsonb_typeof(area->'rowCount') is distinct from 'number' then
+    -- Automatic rows are the fewest that hold the plants and are thinned out
+    -- no more than the plants along them are.
+    for kept in (case when kind = 'alternating' then cardinality(steps) else 1 end)..most loop
+      plants := private.plants_in_rows(kept, counts);
+      if plants >= max_plants and (kept - 1) * (plants - kept) >= (max_plants - kept) * (room_rows - 1) then
+        row_count := kept;
+        exit;
+      end if;
+    end loop;
+  end if;
+  plants := least(max_plants, private.plants_in_rows(row_count, counts));
+end; $$;
+
+-- How many plants go in one row, from 0, of an area laid out by
+-- `pattern_layout`: all it has room for, or one and its share of the others.
+create function private.row_plants(row_no numeric, p_rows numeric, counts numeric[], plants numeric) returns numeric
+language plpgsql immutable set search_path = '' as $$
+declare
+  room numeric := private.plants_in_rows(p_rows, counts);
+begin
+  if plants >= room then return counts[mod(row_no, cardinality(counts)) + 1]; end if;
+  return 1 + ceil((plants - p_rows) * (private.plants_in_rows(row_no + 1, counts) - row_no - 1) / (room - p_rows))
+    - ceil((plants - p_rows) * (private.plants_in_rows(row_no, counts) - row_no) / (room - p_rows));
 end; $$;
 
 -- Number of plant positions a rows area offers, or -1 when the area or its
@@ -208,7 +252,7 @@ declare
   pattern jsonb; components jsonb; component jsonb; plant jsonb; clearance jsonb;
   field text; side text; kind text; value numeric; minimum numeric := 15;
   ids text[] := array[]::text[]; n integer; i integer;
-  layout record; row_count numeric; chosen_rows numeric; count numeric; candidates numeric := 0;
+  layout record; row_count numeric; chosen_rows numeric; count numeric;
 begin
   if jsonb_typeof(area) is distinct from 'object' then return -1; end if;
   pattern := area->'pattern'; kind := pattern->>'kind';
@@ -254,6 +298,12 @@ begin
     if chosen_rows<1 or chosen_rows>private.max_plants_per_bed()
       or chosen_rows<>trunc(chosen_rows) then return -1; end if;
   elsif jsonb_typeof(area->'rowCount') is distinct from 'null' then return -1; end if;
+  -- A maximum number of plants leaves at least one to each crop.
+  if area ? 'maxPlants' then
+    if jsonb_typeof(area->'maxPlants') is distinct from 'number' then return -1; end if;
+    value := (area->>'maxPlants')::numeric;
+    if value<n or value>private.max_plants_per_bed() or value<>trunc(value) then return -1; end if;
+  end if;
   if area ? 'clearancesCm' then
     if jsonb_typeof(area->'clearancesCm') is distinct from 'object' then return -1; end if;
     for side,clearance in select * from jsonb_each(area->'clearancesCm') loop
@@ -269,16 +319,14 @@ begin
   if row_count>private.max_plants_per_bed() then return -1; end if;
   if kind='in-row' then
     if layout.counts[1]<n then return -1; end if;
-    return layout.counts[1]*row_count;
+    return layout.plants;
   end if;
   for i in 1..n loop
     count := layout.counts[i];
     if count=0 and (kind<>'single' or chosen_rows is not null or area ? 'clearancesCm') then return -1; end if;
-    if kind='alternating' then candidates := candidates+count*(floor((row_count-i)/n)+1);
-    else candidates := candidates+count*row_count; end if;
   end loop;
   if area ? 'clearancesCm' and row_count=0 then return -1; end if;
-  return candidates;
+  return layout.plants;
 exception when invalid_text_representation or numeric_value_out_of_range then return -1;
 end; $$;
 
@@ -328,7 +376,7 @@ begin
       -- Only the fields of its kind, as the app's types name them (`areaPlan.ts`).
       if area - (array['id', 'name', 'kind', 'purpose', 'mulch', 'xCm', 'yCm', 'widthCm', 'lengthCm']
         || case area->>'kind'
-          when 'rows' then array['rowDirection', 'rowCount', 'rowSpacingCm', 'pattern', 'clearancesCm',
+          when 'rows' then array['rowDirection', 'rowCount', 'rowSpacingCm', 'pattern', 'maxPlants', 'clearancesCm',
             'occupiedPlantPositions']
           when 'broadcast' then array['sowing', 'density', 'densityUnit']
           else array['prepared'] end) <> '{}'::jsonb then return false; end if;

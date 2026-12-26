@@ -78,10 +78,12 @@ export function splitPlanArea(
     size = width ? selected.widthCm : selected.lengthCm;
   if (size < 2 * GRID_SIZE_CM) return { error: { key: 'planting.validation.smallSplit' } };
   const half = halfOnGridCm(size);
-  const first = { ...selected, ...(width ? { widthCm: half } : { lengthCm: half }) };
+  const [firstMaximum, secondMaximum] = halvedMaximum(selected);
+  const first = { ...selected, ...firstMaximum, ...(width ? { widthCm: half } : { lengthCm: half }) };
   const clone = copyAreaPlan({ ...plan, areas: [selected] }).areas[0];
   const second = {
     ...clone,
+    ...secondMaximum,
     ...(width
       ? { xCm: selected.xCm + half, widthCm: size - half }
       : { yCm: selected.yCm + half, lengthCm: size - half }),
@@ -112,6 +114,13 @@ const blank = (first: RowComponent): RowComponent => ({
   },
   plantSpacingCm: 0,
 });
+
+// The maximum number of plants shared between two halves, so that together they still keep to it.
+function halvedMaximum(area: PlanArea): readonly { readonly maxPlants?: number }[] {
+  if (area.kind !== 'rows' || area.maxPlants === undefined) return [{}, {}];
+  const first = Math.ceil(area.maxPlants / 2);
+  return [{ maxPlants: first }, { maxPlants: area.maxPlants - first }];
+}
 
 function replaceArea(plan: AreaPlan, next: PlanArea): AreaPlan {
   return { ...plan, areas: plan.areas.map((area) => (area.id === next.id ? next : area)) };

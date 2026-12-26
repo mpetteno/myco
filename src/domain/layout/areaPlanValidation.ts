@@ -24,6 +24,7 @@ import { MAX_MULCH_LAYERS, validateMulchLayers } from './mulchPlan';
 import { layoutRowAreas } from './patternLayout';
 import type { PatternRowLayout } from './patternLayout';
 import { validateClearances } from './plantClearances';
+import { validMaxPlants } from './plantLimit';
 import { patternComponents, validPlantPositionId, validateRowPattern } from './rowPattern';
 
 type CommonField = keyof PatternRowArea & keyof BroadcastArea & keyof UnplantedArea;
@@ -48,6 +49,7 @@ const areaFields: { readonly [Kind in PlanArea['kind']]: FieldsOf<Extract<PlanAr
     rowCount: true,
     rowSpacingCm: true,
     pattern: true,
+    maxPlants: true,
     clearancesCm: true,
     occupiedPlantPositions: true,
   },
@@ -104,7 +106,7 @@ function validateRow(area: PatternRowArea): Message | null {
     area.rowSpacingCm > Number.MAX_SAFE_INTEGER - GRID_SIZE_CM
   )
     return { key: 'planting.validation.rowSettings' };
-  return null;
+  return validMaxPlants(area) ? null : { key: 'planting.validation.maxPlants' };
 }
 
 function validAreaFields(area: PlanArea): boolean {

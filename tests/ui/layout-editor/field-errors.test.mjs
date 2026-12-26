@@ -85,6 +85,22 @@ test('the number of rows, the row distance and a border say what is wrong', asyn
   assert.equal(document.getElementById('plant-clearance-left').closest('details').open, true);
 });
 
+test('the maximum number of plants is typed, checked and taken away', async () => {
+  await openRows();
+  assert.equal(currentArea().maxPlants, undefined);
+  await typeIn('planting-max-plants', '3');
+  await leaveField();
+  assert.equal(currentArea().maxPlants, 3);
+  await typeIn('planting-max-plants', '0');
+  await leaveField();
+  assert.deepEqual(fieldNotes('planting-max-plants'), [
+    'Enter a whole number from 1 to 1,000,000, or leave the field empty.',
+  ]);
+  await type('planting-max-plants', '');
+  assert.equal(currentArea().maxPlants, undefined);
+  assert.equal(markedWrong('planting-max-plants'), false);
+});
+
 test('the question before going back names the area and the field, and Keep editing goes to it', async () => {
   await openRows();
   await typeIn('planting-plant-spacing', '');

@@ -256,6 +256,7 @@ function cropArea(base: AreaShape, target: PlanArea, crop: CropSnapshot, bed: Be
     rowSpacingCm: rowSpacingFor(crop, target),
     rowDirection: target.kind === 'rows' ? target.rowDirection : defaultRowDirection(bed),
     rowCount: target.kind === 'rows' ? target.rowCount : DEFAULT_AREA_ROWS,
+    ...(target.kind === 'rows' && target.maxPlants !== undefined ? { maxPlants: target.maxPlants } : {}),
     ...(target.kind === 'rows' && target.clearancesCm !== undefined ? { clearancesCm: target.clearancesCm } : {}),
     pattern: { kind: 'single', crop, plantSpacingCm: crop.plantSpacingCm ?? 0 },
   };

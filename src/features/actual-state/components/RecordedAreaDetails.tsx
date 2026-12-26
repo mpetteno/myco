@@ -82,6 +82,12 @@ export function RecordedAreaDetails({
               <dt>{t('workspace.savedRowSpacing')}</dt>
               <dd>{formatLength(area.rowSpacingCm, locale)}</dd>
             </div>
+            {area.maxPlants !== undefined && (
+              <div>
+                <dt>{t('editor.maxPlants')}</dt>
+                <dd>{format(area.maxPlants)}</dd>
+              </div>
+            )}
             {counts && (
               <div>
                 <dt>

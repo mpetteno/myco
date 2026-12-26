@@ -1,8 +1,14 @@
 import { useState } from 'react';
 
 import type { PatternRowArea } from '@/domain/layout/areaPlan';
-import { DEFAULT_AREA_ROWS, MAX_AREA_ROWS, FALLBACK_ROW_SPACING_CM, rowDirections } from '@/domain/layout/areaRows';
-import { widestRowSpacingCm } from '@/domain/layout/rowPattern';
+import {
+  DEFAULT_AREA_ROWS,
+  FALLBACK_ROW_SPACING_CM,
+  MAX_AREA_ROWS,
+  MAX_PLANTS_PER_BED,
+  rowDirections,
+} from '@/domain/layout/areaRows';
+import { patternComponents, widestRowSpacingCm } from '@/domain/layout/rowPattern';
 import { useFieldReasons } from '@/features/layout-editor/area/hooks/useFieldReasons';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
@@ -18,7 +24,7 @@ export function RowLayoutFields({
   area: PatternRowArea;
   /** The rows the drawing shows, when they fit. */
   rowsShown: number | undefined;
-  onChange: (values: Partial<Pick<PatternRowArea, 'rowDirection' | 'rowCount' | 'rowSpacingCm'>>) => void;
+  onChange: (values: Partial<Pick<PatternRowArea, 'rowDirection' | 'rowCount' | 'rowSpacingCm' | 'maxPlants'>>) => void;
 }) {
   const { t } = useI18n();
   const { pattern } = area,
@@ -98,6 +104,21 @@ export function RowLayoutFields({
           }
         />
       )}
+      <LiveNumberField
+        id="planting-max-plants"
+        label={t('editor.maxPlants')}
+        unit=""
+        inputMode="numeric"
+        min={patternComponents(pattern).length}
+        max={MAX_PLANTS_PER_BED}
+        step={1}
+        placeholder={t('editor.maxPlantsNone')}
+        value={area.maxPlants ?? ''}
+        error={error('maxPlants')}
+        onChange={(event) =>
+          onChange({ maxPlants: event.target.value === '' ? undefined : Number(event.target.value) })
+        }
+      />
     </>
   );
 }

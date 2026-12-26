@@ -122,6 +122,11 @@ export function planCorpus() {
   add('clearance/undefined on a sown area', patternPlan(broadcast({ clearancesCm: undefined })));
 
   // Row settings.
+  for (const kind of KINDS)
+    each('rows', `${kind} maximum`, [0, 1, 2, 2.5, 5, 1000000, 1000001, '5', null, undefined], (maxPlants) =>
+      patternPlan(patternArea(kind, { maxPlants })),
+    );
+  add('rows/maximum on a sown area', patternPlan(broadcast({ maxPlants: 5 })));
   each('rows', 'direction', ['width', 'length', 'diagonal', undefined, null], (rowDirection) =>
     patternPlan(single({ rowDirection })),
   );

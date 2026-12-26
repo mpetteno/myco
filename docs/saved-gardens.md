@@ -94,7 +94,8 @@ order. It leaves out:
 
 The file is not encrypted: keep it as you would the garden's notes and photos.
 Myco reads the files of earlier versions; before version 3 only notes had photos,
-and before version 4 a planted crop had no format.
+before version 4 a planted crop had no format, and before version 5 an area had no
+maximum number of plants.
 
 `src/domain/gardens/gardenTransfer.ts` describes the format and checks a chosen
 file; `useGardenExport.ts` and `useGardenImport.ts` in
@@ -116,7 +117,7 @@ A change to what the file holds, a new column of a garden's table included, need
 a new format number while the older ones are still read. Two tests stop a change
 that forgets it: every column is either in the file or left out by name, and
 `garden-file-1.json`, kept from the first version, must still import.
-The format is at version 4. Version 1 also said of a record what it did to a
+The format is at version 5. Version 1 also said of a record what it did to a
 composter, which the import leaves out: the record's title says it.
 
 ## Composters

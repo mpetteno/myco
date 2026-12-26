@@ -1,10 +1,9 @@
 import type { PlantCatalogue } from '@/domain/catalogue/catalogue';
-import { singleRowLayout } from '@/domain/layout/areaPlan';
 import type { AreaPlan, PatternRowArea, SingleCrop } from '@/domain/layout/areaPlan';
-import { balancedAreaLayout } from '@/domain/layout/balancedAreaLayout';
 import { withFormat } from '@/domain/layout/cropSnapshot';
 import type { CropSnapshot } from '@/domain/layout/cropSnapshot';
 import type { SizeCm } from '@/domain/layout/garden';
+import { layoutRowAreas } from '@/domain/layout/patternLayout';
 import type { PlantClearances } from '@/domain/layout/plantClearances';
 import { CropPickerField } from '@/features/catalogue/plants/components/CropPickerField';
 import { useFieldReasons } from '@/features/layout-editor/area/hooks/useFieldReasons';
@@ -44,8 +43,7 @@ export function SingleCropRowFields({
   const { t } = useI18n();
   const error = useFieldReasons(area);
   const gapId = useScopedId('planting-plant-gap');
-  const layout =
-    crop.plantSpacingCm > 0 && area.rowSpacingCm > 0 ? balancedAreaLayout(singleRowLayout(area, crop)) : null;
+  const layout = crop.plantSpacingCm > 0 && area.rowSpacingCm > 0 ? layoutRowAreas([area]).layouts.at(0) : undefined;
   return (
     <fieldset className={fieldGroup}>
       <legend className="px-1 text-sm font-medium">{t('editor.plantRows')}</legend>
@@ -85,15 +83,11 @@ export function SingleCropRowFields({
         }
       />
       <ActualPlantGap id={gapId} area={area} componentId="single" chosenCm={crop.plantSpacingCm} />
-      {layout &&
-        !layout.error &&
-        layout.rows > 1 &&
-        crop.crop.rowSpacingCm !== null &&
-        layout.rowStepCm < crop.crop.rowSpacingCm && (
-          <ErrorText role="status">
-            {t('editor.rowWarning', { actual: layout.rowStepCm, recommended: crop.crop.rowSpacingCm })}
-          </ErrorText>
-        )}
+      {layout && layout.rows > 1 && crop.crop.rowSpacingCm !== null && layout.rowStepCm < crop.crop.rowSpacingCm && (
+        <ErrorText role="status">
+          {t('editor.rowWarning', { actual: layout.rowStepCm, recommended: crop.crop.rowSpacingCm })}
+        </ErrorText>
+      )}
       <PlantClearanceFields area={area} plan={plan} bed={bed} onChange={onClearances} />
     </fieldset>
   );

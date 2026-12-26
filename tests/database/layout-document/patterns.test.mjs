@@ -207,6 +207,45 @@ test('fractional chosen spacing, cultivar identity, missing references and the e
   }
 });
 
+test('client and database plant the same positions under a maximum number of plants', async () => {
+  await db.as();
+  const crops = ['a', 'b', 'c'].map((id, index) => component(id, { plantSpacingCm: [20, 35, 50][index] }));
+  const patterns = [
+    { kind: 'single', crop: { ...crops[0].crop }, plantSpacingCm: 25 },
+    { kind: 'alternating', components: crops.slice(0, 2) },
+    { kind: 'alternating', components: crops },
+    ...['repeat', 'shifted', 'mirrored'].map((sequence) => ({ kind: 'in-row', sequence, components: crops })),
+  ];
+  let limited = 0;
+  for (const pattern of patterns)
+    for (const rowDirection of ['length', 'width'])
+      for (const rowCount of [null, 3, 7])
+        for (const size of [
+          { widthCm: 200, lengthCm: 200 },
+          { widthCm: 200, lengthCm: 530 },
+        ])
+          for (const maxPlants of [undefined, 3, 4, 5, 7, 11, 24, 53]) {
+            const area = patternArea('single', {
+              ...size,
+              rowDirection,
+              rowCount,
+              rowSpacingCm: 25,
+              pattern,
+              maxPlants,
+            });
+            const about = JSON.stringify({ kind: pattern.kind, rowDirection, rowCount, size, maxPlants });
+            const { error, points } = model.previewPlan(patternPlan(area), size);
+            assert.equal(error, null, about);
+            const { rows } = await db.query('select position_id as id from private.transplant_positions($1)', [
+              JSON.stringify(area),
+            ]);
+            assert.deepEqual(rows.map((row) => row.id).sort(), points.map((point) => point.positionId).sort(), about);
+            assert.equal(await candidates(area), points.length, about);
+            if (points.length === maxPlants) limited++;
+          }
+  assert.ok(limited > 300, `${limited} cases reach the maximum`);
+});
+
 test('owners and editors save and record pattern plans; invalid, stale, outsider and anonymous writes fail', async () => {
   await db.as(owner);
   const beds = [{ ...bed, areaPlan: patternPlan(patternArea('in-row')) }];
