@@ -278,25 +278,26 @@ recorded batches, and final harvest and loss counts measure plants.
 
 ## Photos
 
-Work can have one photo. Take or choose it in the form that records the work:
+Work can have up to three photos. Take them or choose them, several at once too, in
+the form that records the work:
 **Record done**, a picking, a harvest or a plant loss, a seedbed loss or
-discard, and **Record this draft without scheduling**. To add it later, use
+discard, and **Record this draft without scheduling**. To add them later, use
 **Add photo** on the entry in the Calendar panel of Actual state or in
 **Activities**, and on phones also in the details of completed work;
-**Change photo** replaces it or takes it away. Everyone who can open the garden
-sees the photo and may change it. Work still planned, and cancelled work, takes
+**Edit photos** adds others or takes them away. Everyone who can open the garden
+sees the photos and may change them. Work still planned, and cancelled work, takes
 none.
 
-The photo is of the activity when there is one, so it stays when that
-activity's record is deleted. Otherwise, as for a harvest, it is of the record
-and goes with it. A new photo or no photo gives the work no new version. When
-someone else changed the photo since you opened the form, saving says so and
+The photos are of the activity when there is one, so they stay when that
+activity's record is deleted. Otherwise, as for a harvest, they are of the record
+and go with it. A change of the photos gives the work no new version. When
+someone else changed them since you opened the form, saving says so and
 overwrites nothing.
 
-A photo is prepared and kept as a [note's](saved-gardens.md#garden-notes) is. It
-is uploaded first, and the request that records the work names it: the two are
-saved together or not at all, so work is never recorded without the photo that
-was sent with it. `save_garden_work_photo` gives work recorded earlier its photo.
+A photo is prepared and kept as a [note's](saved-gardens.md#garden-notes) is. Photos
+are uploaded first, and the request that records the work names them in their order: all is
+saved together or not at all, so work is never recorded without a photo that
+was sent with it. `save_garden_work_photos` changes the photos of work recorded earlier.
 A garden's file [carries the photos](saved-gardens.md#moving-a-garden) too.
 
 ## Calendar sync

@@ -7,9 +7,7 @@
 
 import { useRef, useState } from 'react';
 
-import { dataError } from '@/shared/errors/dataError';
-
-import { preparePhoto } from './preparePhoto';
+import { preparedPhoto } from './preparedPhoto';
 
 /** The photo of a form before it is saved: undefined when untouched, null when removed. */
 export type PhotoDraft = {
@@ -35,13 +33,7 @@ export function usePhotoDraft(): PhotoDraft {
 
   async function resolve(upload: (id: string, file: File) => Promise<string>, id?: string) {
     if (value == null) return value;
-    if (!prepared.current) {
-      try {
-        prepared.current = { id: crypto.randomUUID(), file: await preparePhoto(value) };
-      } catch {
-        throw dataError('photo.preparationFailed');
-      }
-    }
+    if (!prepared.current) prepared.current = { id: crypto.randomUUID(), file: await preparedPhoto(value) };
     return upload(id ?? prepared.current.id, prepared.current.file);
   }
 

@@ -1,19 +1,11 @@
-import { useId, useRef, useState } from 'react';
-import { flushSync } from 'react-dom';
+import { useState } from 'react';
 
-import type { TranslationKey } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
-import { focusIfShown, nothingFocused } from '@/shared/ui/focusIfShown';
-import { Hint } from '@/shared/ui/Hint';
-import { StatusText } from '@/shared/ui/StatusText';
 
-import { PhotoCamera } from './PhotoCamera';
+import { PhotoPicker } from './PhotoPicker';
 import { PhotoPreview } from './PhotoPreview';
-
-// Any image the browser may decode is accepted; preparePhoto checks the shrunk file. Decoding a
-// larger original can run a phone out of memory.
-const MAX_ORIGINAL_BYTES = 50 * 1024 * 1024;
+import { usePhotoPicking } from './usePhotoPicking';
 
 type Props = {
   path?: string | null;
@@ -31,161 +23,43 @@ type Props = {
 /** The photo of a form: the one it has, a file or the camera to choose another, and why a file was refused. */
 export function PhotoField({ path, value, onChange, onBlocked, name, disabled, cameraFallback }: Props) {
   const { t } = useI18n();
-  const [refusal, setRefusal] = useState<TranslationKey | null>(null);
+  const picking = usePhotoPicking(onBlocked, cameraFallback);
   // The photo before the last file chosen, to go back to when the browser cannot open that one.
   const [before, setBefore] = useState<File | null>();
-  const [camera, setCamera] = useState(false);
-  const libraryInput = useRef<HTMLInputElement>(null);
-  const captureInput = useRef<HTMLInputElement>(null);
-  const takeButton = useRef<HTMLButtonElement>(null);
-  const chooseButton = useRef<HTMLButtonElement>(null);
-  const help = useId();
   const savedPath = value === undefined ? path : null;
   const file = value ?? undefined;
   const hasPhoto = !!(file || savedPath);
-
-  function refuse(reason: TranslationKey | null) {
-    setRefusal(reason);
-    onBlocked(reason !== null);
-  }
-
-  // The camera takes its buttons with it, so the focus goes back to the one that opened it.
-  function closeCamera() {
-    flushSync(() => setCamera(false));
-    if (nothingFocused()) focusIfShown(takeButton.current);
-  }
-
-  function selectPhoto(next: File) {
-    if (camera) closeCamera();
-    const reason = refusalOf(next);
-    refuse(reason);
-    if (reason) return;
-    setBefore(value);
-    onChange(next);
-  }
-
-  function pick(input: HTMLInputElement) {
-    const next = input.files?.[0];
-    input.value = '';
-    if (next) selectPhoto(next);
-  }
-
   return (
-    <fieldset className="min-w-0 space-y-3 rounded-xl border border-stone-200 bg-white p-4 dark:border-stone-700 dark:bg-stone-900">
-      <legend className="px-1 text-sm font-medium">{t('photo.label')}</legend>
-      <input
-        ref={libraryInput}
-        hidden
-        aria-label={t('photo.choose')}
-        type="file"
-        accept="image/*"
-        disabled={disabled}
-        onChange={(event) => pick(event.currentTarget)}
-      />
-      <input
-        ref={captureInput}
-        hidden
-        aria-label={t('photo.take')}
-        type="file"
-        accept="image/*"
-        capture="environment"
-        disabled={disabled}
-        onChange={(event) => pick(event.currentTarget)}
-      />
-      {camera ? (
-        <PhotoCamera
-          onPhoto={selectPhoto}
-          onClose={() => {
-            closeCamera();
-            onBlocked(refusal !== null);
-          }}
-          onChoose={
-            cameraFallback
-              ? () => {
-                  closeCamera();
-                  onBlocked(refusal !== null);
-                  libraryInput.current?.click();
-                }
-              : undefined
-          }
-        />
-      ) : (
-        <>
-          <PhotoPreview
-            path={savedPath}
-            file={file}
-            name={name}
-            onError={
-              file &&
-              (() => {
-                refuse('photo.unreadable');
-                onChange(before);
-              })
-            }
-          />
-          <Hint size="sm" id={help}>
-            {t('photo.help')}
-          </Hint>
-          <StatusText alert>{refusal ? t(refusal) : ''}</StatusText>
-          <div className="grid gap-2 sm:grid-cols-2">
-            <Button
-              ref={takeButton}
-              type="button"
-              variant="secondary"
-              disabled={disabled}
-              aria-describedby={help}
-              onClick={() => {
-                if (typeof navigator.mediaDevices?.getUserMedia === 'function') {
-                  onBlocked(true);
-                  setCamera(true);
-                } else captureInput.current?.click();
-              }}
-            >
-              {t('photo.take')}
-            </Button>
-            <Button
-              ref={chooseButton}
-              type="button"
-              variant="secondary"
-              disabled={disabled}
-              aria-describedby={help}
-              onClick={() => libraryInput.current?.click()}
-            >
-              {t(refusal ? 'photo.chooseAnother' : 'photo.choose')}
+    <PhotoPicker
+      picking={picking}
+      goOnLabel={hasPhoto ? 'photo.keepCurrent' : 'photo.continueWithout'}
+      disabled={disabled}
+      onPick={([next]) => {
+        setBefore(value);
+        onChange(next);
+      }}
+      footer={
+        hasPhoto && (
+          <div className="sm:w-fit">
+            <Button type="button" variant="secondary" disabled={disabled} onClick={() => onChange(null)}>
+              {t('photo.remove')}
             </Button>
           </div>
-          {refusal && (
-            <div className="sm:w-fit">
-              <Button
-                type="button"
-                variant="secondary"
-                disabled={disabled}
-                onClick={() => {
-                  refuse(null);
-                  // This button goes with the refusal.
-                  chooseButton.current?.focus();
-                }}
-              >
-                {t(hasPhoto ? 'photo.keepCurrent' : 'photo.continueWithout')}
-              </Button>
-            </div>
-          )}
-          {!refusal && hasPhoto && (
-            <div className="sm:w-fit">
-              <Button type="button" variant="secondary" disabled={disabled} onClick={() => onChange(null)}>
-                {t('photo.remove')}
-              </Button>
-            </div>
-          )}
-        </>
-      )}
-    </fieldset>
+        )
+      }
+    >
+      <PhotoPreview
+        path={savedPath}
+        file={file}
+        name={name}
+        onError={
+          file &&
+          (() => {
+            picking.refuse('photo.unreadable');
+            onChange(before);
+          })
+        }
+      />
+    </PhotoPicker>
   );
-}
-
-// Why a file cannot be the photo, as far as its kind and size tell; whether it opens shows when it is drawn.
-function refusalOf(file: File): TranslationKey | null {
-  // Some systems do not name the kind of a photo, such as a HEIC one: drawing it tells.
-  if ((file.type && !file.type.startsWith('image/')) || file.size === 0) return 'photo.notPhoto';
-  return file.size > MAX_ORIGINAL_BYTES ? 'photo.tooLarge' : null;
 }

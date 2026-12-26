@@ -89,7 +89,7 @@ repository or an Edge Function. A helper belongs in `private`.
 | `…0016_calendar_sync` | Calendar subscriptions and the feed |
 | `…0017_garden_transfer` | Garden export and import, and the checks of an imported row |
 | `…0018_bed_names` | A new name for a recorded bed, everywhere it is written |
-| `…0019_work_photos` | The photo of work done, added or changed after the work was recorded |
+| `…0019_work_photos` | The photos of work done, added or taken away after the work was recorded |
 
 Nothing refers to an object defined later: a file uses only what an earlier
 file, or an earlier part of the same file, defines.
@@ -121,7 +121,7 @@ like after work was done on a date.
 | `garden_seedbed_events` | Sowings, transplants, losses and discards that move the seedbed balance. |
 | `garden_composter_readings` | Fill levels recorded for a composter. |
 | `garden_notes` | Dated notes on the garden, a bed, an area, a composter, the seedbed or one of its crops. |
-| `garden_work_photos` | The photo of work done: of a completed activity, or of a record no activity stands for. One each; see [Photos](activities.md#photos). |
+| `garden_work_photos` | The photos of work done, in their order: of a completed activity, or of a record no activity stands for. Up to three each; see [Photos](activities.md#photos). |
 | `garden_note_deletions` | The id and garden of each deleted note and nothing else, so a late retry of its create or edit answers that it is gone. Written only by `delete_garden_note`, with no read rule or grant. |
 | `garden_calendar_subscriptions` | The owner's calendar feed settings for a garden. |
 | view `garden_record_summaries` | Records without their scene, each with the draft it was made from, for lists and the calendar. |
@@ -205,7 +205,7 @@ switch. The three of the service role are granted to it alone.
 | Drafts | `save_garden_draft`, `delete_garden_draft`, `set_garden_draft_closed`, `list_garden_draft_creators` |
 | Planning | `review_garden_draft`, `save_garden_draft_activities`, `schedule_garden_activities`, `revise_garden_activity`, `revise_garden_transplant`, `unplan_garden_activity` |
 | Completing | `complete_garden_activity`, `record_garden_activity` (schedule and complete in one step) |
-| Records | `record_garden_draft`, `save_garden_record`, `delete_garden_record`, `rename_garden_bed` ([Rename a bed](actual-state.md#rename-a-bed)), `record_garden_plant_outcome`, `record_garden_composter_reading`, `record_garden_seedbed_adjustment`, `save_garden_work_photo` |
+| Records | `record_garden_draft`, `save_garden_record`, `delete_garden_record`, `rename_garden_bed` ([Rename a bed](actual-state.md#rename-a-bed)), `record_garden_plant_outcome`, `record_garden_composter_reading`, `record_garden_seedbed_adjustment`, `save_garden_work_photos` |
 | Notes | `save_garden_note`, `delete_garden_note`, `stage_note_photo` |
 | Calendar feed | `load_garden_calendar_subscription`, `save_garden_calendar_subscription`, `reset_garden_calendar_subscription`, `delete_garden_calendar_subscription`, `read_garden_calendar_feed` (service role) |
 | Catalogue | `save_crop`, `save_seed_mixture`, `save_catalogue_translations`, `delete_cultivar`, `delete_crop`, `delete_plant_family`, `delete_seed_mixture`, `delete_mulch_type`, `delete_mulch_category`, `delete_product_category`, `stage_catalogue_photo` |

@@ -13,7 +13,7 @@ import type * as Real from '@/features/records/api/recordingRepository';
 import { wordedBy } from './failures';
 import { answer, clone, fixture, passGate, standsInFor } from './fixture';
 import type { FixtureRecord } from './fixture';
-import { keepWorkPhoto } from './workPhotoRepository';
+import { keepWorkPhotos } from './workPhotoRepository';
 
 // A failure as the real repository throws it.
 const activityFailure = wordedBy(activityTexts);
@@ -74,14 +74,14 @@ export const recordPlantOutcome: typeof Real.recordPlantOutcome = async (layout,
     actorId: null,
     plantOutcome: { areaId: outcome.areaId, kind: outcome.kind, occurredOn: outcome.occurredOn, groups },
   });
-  keepWorkPhoto(id, outcome.photoPath);
+  keepWorkPhotos(id, outcome.photoPaths);
   answer('saveOutcome', activityFailure);
   return record;
 };
 
 export const recordDraft: typeof Real.recordDraft = async (
   source,
-  { photoPath, ...details },
+  { photoPaths, ...details },
   { bedId, recordId: id },
 ) => {
   const data = fixture();
@@ -106,7 +106,7 @@ export const recordDraft: typeof Real.recordDraft = async (
       ...(composters ? { composters } : {}),
     }),
   } as FixtureRecord);
-  keepWorkPhoto(id, photoPath);
+  keepWorkPhotos(id, photoPaths);
   // Recorded as a whole, the draft is settled: its planner list is emptied, one version on.
   const list = source.draftId && !bedId ? data.draftActivities?.[source.draftId] : undefined;
   if (source.draftId && list?.rows.length)

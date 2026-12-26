@@ -105,11 +105,18 @@ export function gardenFileText({ format, formatVersion, ...file }: GardenFile): 
 
 /** The ids of the photos the notes, the records and the activities name. */
 export const photosOf = (rows: GardenRows): readonly string[] =>
-  photographed.flatMap((list) => rows[list].flatMap(({ photo }) => (typeof photo === 'string' ? [photo] : [])));
+  photographed.flatMap((list) =>
+    // A note names one photo; work names a list.
+    rows[list].flatMap(({ photo, photos }) => [photo, ...listed(photos)].filter((id) => typeof id === 'string')),
+  );
 
 /** The rows with only the photos in `kept`: a note or work whose photo is gone keeps its words. */
 export function withOnlyPhotos<Rows extends GardenRows>(rows: Rows, kept: ReadonlySet<string>): Rows {
-  const checked = (row: Row) => (typeof row.photo === 'string' && !kept.has(row.photo) ? { ...row, photo: null } : row);
+  const checked = (row: Row) => ({
+    ...row,
+    ...(typeof row.photo === 'string' && !kept.has(row.photo) && { photo: null }),
+    ...('photos' in row && { photos: listed(row.photos).filter((id) => typeof id === 'string' && kept.has(id)) }),
+  });
   return {
     ...rows,
     ...Object.fromEntries(photographed.map((list) => [list, rows[list].map(checked)])),
@@ -170,6 +177,8 @@ function isGardenRows(value: unknown): value is GardenRows {
     })
   );
 }
+
+const listed = (value: unknown): readonly unknown[] => (Array.isArray(value) ? value : []);
 
 // Every photo a row names is in the file, of a type and a size storage takes.
 function holdsPhotos(rows: GardenRows): rows is GardenFile {

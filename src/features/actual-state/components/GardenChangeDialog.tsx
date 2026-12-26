@@ -17,8 +17,8 @@ import { checkSubmission, transplantLossesShown } from '@/features/actual-state/
 import type { TransplantCheck } from '@/features/actual-state/utils/changeSubmission';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import { GreenManureCutAdvice } from '@/features/planning/components/work/GreenManureCutAdvice';
-import { RecordingPhotoField } from '@/features/records/components/RecordingPhotoField';
-import { useRecordingPhoto } from '@/features/records/hooks/useRecordingPhoto';
+import { RecordingPhotosField } from '@/features/records/components/RecordingPhotosField';
+import { useRecordingPhotos } from '@/features/records/hooks/useRecordingPhotos';
 import { SeedbedCompletionFields } from '@/features/seedbed/components/SeedbedCompletionFields';
 import { errorText } from '@/shared/errors/dataError';
 import { useSave } from '@/shared/hooks/useSave';
@@ -58,7 +58,7 @@ type DialogButtonsProps = {
   danger: boolean;
   /** What the submit says while it runs. */
   busyLabel: string;
-  /** The photo keeps the dialog from being saved. */
+  /** The photos keep the dialog from being saved. */
   blocked: boolean;
   pending: boolean;
   onClose: () => void;
@@ -75,11 +75,11 @@ export function GardenChangeDialog({ action, garden, start, activity, inline = f
   const { t, locale } = useI18n();
   const today = useToday();
   const display = useCatalogueText();
-  const photo = useRecordingPhoto(garden.id);
+  const photos = useRecordingPhotos(garden.id);
   const save = useSave({
     name: 'timeline-dialog',
     save: ({ recordDetails, ...submission }: ChangeSubmission) =>
-      photo.recordWith((photoPath) => onSubmit({ ...submission, recordDetails: { ...recordDetails, photoPath } })),
+      photos.recordWith((photoPaths) => onSubmit({ ...submission, recordDetails: { ...recordDetails, photoPaths } })),
   });
   // What the checks before a save found, which the failure of a save replaces.
   const [checkError, setCheckError] = useState<Message | null>(null);
@@ -108,12 +108,12 @@ export function GardenChangeDialog({ action, garden, start, activity, inline = f
     confirmed ||
     transplant.changed ||
     quantities.changed ||
-    photo.dirty;
+    photos.dirty;
   const form = useFormLeave({ dirty: dirty || save.pending, pending: save.pending, submit, discard: onClose });
 
   async function submit(event?: FormEvent<HTMLFormElement>) {
     event?.preventDefault();
-    if (photo.blocked) return false;
+    if (photos.blocked) return false;
     const checked = checkSubmission({
       action,
       details,
@@ -193,14 +193,14 @@ export function GardenChangeDialog({ action, garden, start, activity, inline = f
             onChange={quantities.setField}
           />
         )}
-        {action === 'done' && <RecordingPhotoField photo={photo} name={details.title} disabled={save.pending} />}
+        {action === 'done' && <RecordingPhotosField photos={photos} name={details.title} disabled={save.pending} />}
         {action === 'done' && <DoneConfirmation checked={confirmed} cut={!!cut} onChange={setConfirmed} />}
       </fieldset>
       <DialogButtons
         label={label}
         danger={action === 'cancel' || action === 'remove' || action === 'deleteRecord'}
         busyLabel={t(action === 'deleteRecord' ? 'editor.deleting' : 'common.saving')}
-        blocked={photo.blocked}
+        blocked={photos.blocked}
         pending={save.pending}
         onClose={onClose}
       />

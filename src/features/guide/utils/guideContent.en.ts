@@ -167,7 +167,7 @@ export const englishGuide = {
         'Open an activity in Calendar to edit its date, notes or checklist, or cancel it. To change the arrangement it applies, return to Plan draft, choose Move back to draft, then review and schedule it again.',
         'Checking off instructions saves progress. Once the work is finished, choose Record done, on the activity or on its card in the full calendar when it is due or overdue, review the actual date and quantities where required, then confirm. Care and harvest log the work. Layout, planting and mulch apply their own scheduled changes.',
         'Use the list of drafts to record an entire draft without scheduling.',
-        'Take or choose a photo in the form that records the work, harvests and losses included. To add one later, choose Add photo on the completed entry in Calendar; Change photo replaces it or takes it away.',
+        'Take or choose up to three photos in the form that records the work, harvests and losses included. To add them later, choose Add photo on the completed entry in Calendar; Edit photos adds others or takes them away.',
       ],
       keywords:
         'tasks reminders schedule unschedule unplan completion log done watering care harvest checklist snapshot overdue photo image camera',

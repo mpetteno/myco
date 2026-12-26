@@ -35,8 +35,8 @@ export type PlantOutcomeInput = {
   readonly occurredOn: string;
   readonly notes: string;
   readonly groups: readonly PlantOutcomeGroupInput[];
-  /** The path of the photo sent with it. */
-  readonly photoPath?: string;
+  /** The paths of the photos sent with it. */
+  readonly photoPaths?: readonly string[];
 };
 
 type PlantOutcomeGroup = { readonly crop: SeedbedCrop; readonly count: number; readonly weightGrams: number | null };

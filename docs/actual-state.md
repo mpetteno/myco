@@ -18,8 +18,8 @@ lists of beds and composters when available.
   **Edit bed** takes you to the draft flow.
 - Open **Activities** for **Active** work grouped under Overdue, Today and
   Upcoming, or switch to **Completed**. Open an entry to read its instructions,
-  preview the arrangement, record planned work or add a
-  [photo](activities.md#photos) of completed work.
+  preview the arrangement, record planned work or add
+  [photos](activities.md#photos) of completed work.
   The full calendar is available through **Menu → Calendar**.
 - Open **Notes** for the garden notebook, or use **Add note** and **View notes**
   at a specific location. **Drafts** and **Garden settings** are on

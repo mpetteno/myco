@@ -44,7 +44,7 @@ export async function recordPlantOutcome(
       p_outcome: outcome.kind,
       p_title: title,
       p_notes: outcome.notes,
-      p_photo_path: outcome.photoPath ?? null,
+      p_photo_paths: outcome.photoPaths ?? [],
     },
     { oneRow: true, texts: { ...activityTexts, [errorCodes.invalidInput]: 'plants.outcomeInvalid' } },
   );
@@ -69,7 +69,7 @@ export async function recordDraft(
       p_notes: details.notes,
       p_bed_id: bedId || null,
       p_time_zone: browserTimeZone(),
-      p_photo_path: details.photoPath ?? null,
+      p_photo_paths: details.photoPaths ?? [],
     },
     { oneRow: true, texts: activityTexts },
   );

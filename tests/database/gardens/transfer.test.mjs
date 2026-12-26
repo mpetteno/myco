@@ -73,7 +73,9 @@ const upload = (path, database = db) =>
   database.query("insert into storage.objects(bucket_id,name) values('garden-note-images',$1)", [path]);
 
 const photographed = ['notes', 'activities', 'records'];
-const photosOf = (data) => photographed.flatMap((section) => data[section].map((row) => row.photo).filter(Boolean));
+
+const photosOf = (data) =>
+  photographed.flatMap((section) => data[section].flatMap((row) => [row.photo, ...(row.photos ?? [])]).filter(Boolean));
 
 async function send(garden, photos, database = db) {
   for (const photo of photos) {
@@ -91,7 +93,7 @@ async function importWhole(data, database = db, garden = id()) {
 const withoutPhotos = (data) => ({
   ...data,
   ...Object.fromEntries(
-    photographed.map((section) => [section, data[section].map((row) => ({ ...row, photo: null }))]),
+    photographed.map((section) => [section, data[section].map((row) => ({ ...row, photo: null, photos: [] }))]),
   ),
 });
 
@@ -327,8 +329,8 @@ test('every column of a garden is in the file or left out on purpose', async () 
   // A photo travels as its id and a person as whether they are the one exporting.
   const added = {
     drafts: ['mine'],
-    records: ['mine', 'photo'],
-    activities: ['photo'],
+    records: ['mine', 'photos'],
+    activities: ['photos'],
     composterReadings: ['mine'],
     notes: ['mine', 'photo'],
   };
@@ -423,20 +425,20 @@ test('the photos of an activity and of a harvest come back with them', async () 
         `select a.title, r.title as record, split_part(w.photo_path, '/', 2) as photo
          from public.garden_work_photos w
          left join public.garden_activities a on a.id = w.activity_id left join public.garden_records r on r.id = w.record_id
-         where w.garden_id = $1 order by 1 nulls last`,
+         where w.garden_id = $1 order by 1 nulls last, w.photo_order`,
         [id],
       )
     ).rows;
   const copied = await photos(garden.id);
   assert.deepEqual(
     copied.map(({ title, record }) => title ?? record),
-    ['Water', 'Salad harvested'],
+    ['Water', 'Water', 'Salad harvested'],
   );
   assert.deepEqual(copied, await photos(made.garden));
 });
 
 test('a file from before work had photos is still imported', async () => {
-  const without = (rows) => rows.map(({ photo: _, ...row }) => row);
+  const without = (rows) => rows.map(({ photos: _, ...row }) => row);
   const older = { ...file, formatVersion: 2, records: without(file.records), activities: without(file.activities) };
   const garden = await importWhole(older);
   const { count } = await one('select count(*)::int as count from public.garden_work_photos where garden_id=$1', [
@@ -512,12 +514,12 @@ const outcome = (row) => row.plant_outcome;
 const planned = (row) => row.status === 'planned';
 const ofActivity = (data) => (row) => data.activities.some((activity) => activity.completion_record_id === row.id);
 
-// The photo of the first row that has one, taken away from it.
-function takePhoto(rows) {
-  const row = rows.find(({ photo }) => photo);
-  const { photo } = row;
-  row.photo = null;
-  return photo;
+// The photos of the first row that has some, taken away from it.
+function takePhotos(rows) {
+  const row = rows.find(({ photos }) => photos.length);
+  const { photos } = row;
+  row.photos = [];
+  return photos;
 }
 
 const alter = (column, edit) => (row) => {
@@ -658,11 +660,11 @@ const badFiles = {
   ],
   'a photo that was not sent': [change('notes', any, { photo: id() }), 'P4631'],
   'a photo of work not yet done': [
-    (data) => Object.assign(data.activities.find(planned), { photo: takePhoto(data.activities) }),
+    (data) => Object.assign(data.activities.find(planned), { photos: takePhotos(data.activities) }),
     '23514',
   ],
   'a photo of a record an activity stands for': [
-    (data) => Object.assign(data.records.find(ofActivity(data)), { photo: takePhoto(data.records) }),
+    (data) => Object.assign(data.records.find(ofActivity(data)), { photos: takePhotos(data.records) }),
     '23514',
   ],
 };

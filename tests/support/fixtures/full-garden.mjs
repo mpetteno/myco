@@ -130,7 +130,7 @@ function workCalls({ db, one, review, photograph }) {
     const call = "select * from public.schedule_garden_activities($1,$2,$3,'UTC',$4,$5,$6,$7)";
     return (await db.query(call, request)).rows;
   };
-  const complete = async (activity, date, actual = null, notes = 'Done', photo = null) =>
+  const complete = async (activity, date, actual = null, notes = 'Done', photos = []) =>
     (
       await one("select public.complete_garden_activity($1,$2,$3,$4,$5,'UTC',$6,true,$7,$8) as result", [
         activity.garden_id,
@@ -140,7 +140,7 @@ function workCalls({ db, one, review, photograph }) {
         date,
         notes,
         actual && JSON.stringify(actual),
-        photo,
+        photos,
       ])
     ).result.activity;
   // Deletes the record the activity left: the activity stays completed and still shows its words.
@@ -216,7 +216,7 @@ async function scheduledWork({ one, schedule, complete, undo, photograph }, draf
   await complete(newBed, '2026-03-03');
   const undoneBed = await undo(await complete(wrongBed, '2026-03-03'));
   await complete(coverSowing, '2026-03-04');
-  await complete(watered, '2026-03-05', null, 'After the wind', await photograph());
+  await complete(watered, '2026-03-05', null, 'After the wind', [await photograph(), await photograph()]);
   await complete(again, '2026-03-06', counts(2, { positions: ['0:0:1', '0:0:2'], seedbedCount: 1, lost: 1 }));
   await complete(cut, '2026-03-08');
   await one('select * from public.revise_garden_activity($1,$2,$3,$4,$5,$6,$7,$8,$9,true)', [
@@ -309,7 +309,7 @@ async function outcomes(one, garden, harvestPhoto) {
         JSON.stringify([{ cropKey: crop.id, positions, weightGrams }]),
         kind,
         `Salad ${kind}`,
-        kind === 'harvested' ? harvestPhoto : null,
+        kind === 'harvested' ? [harvestPhoto] : [],
       ],
     );
   }

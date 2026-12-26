@@ -160,7 +160,7 @@ async function fill(id) {
     1,
     'Discard a weak seedling',
     '',
-    await storedPhoto(id),
+    [await storedPhoto(id)],
   ]);
   await db.query('select * from public.save_garden_note($1,$2,null,$3,$4,$5,$6,$7,$8,$9,$10,$11,null)', [
     id,

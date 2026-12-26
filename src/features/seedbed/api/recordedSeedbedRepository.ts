@@ -58,7 +58,7 @@ export async function recordSeedbedAdjustment(
       p_count: details.count,
       p_title: details.title,
       p_notes: details.notes,
-      p_photo_path: details.photoPath ?? null,
+      p_photo_paths: details.photoPaths ?? [],
     },
     { oneRow: true, texts: activityTexts },
   );

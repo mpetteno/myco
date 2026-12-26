@@ -117,7 +117,7 @@ export async function completeActivity(
       p_notes: details.notes,
       p_confirmed: true,
       p_actual: seedbed ? (actual ?? []) : null,
-      p_photo_path: details.photoPath ?? null,
+      p_photo_paths: details.photoPaths ?? [],
     },
     { texts: activityTexts },
   );
@@ -182,7 +182,7 @@ export async function recordDraftActivity(
       p_notes: details.notes,
       p_confirmed: true,
       p_actual: actual ?? null,
-      p_photo_path: details.photoPath ?? null,
+      p_photo_paths: details.photoPaths ?? [],
     },
     { texts: activityTexts },
   );

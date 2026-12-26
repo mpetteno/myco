@@ -7,7 +7,7 @@ import { remainingInSeedbed } from '@/domain/seedbed/recordedSeedbed';
 import type { SeedbedAdjustment, SeedbedEvent } from '@/domain/seedbed/recordedSeedbed';
 import { MAX_MANUAL_SEEDS } from '@/domain/seedbed/seedbed';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
-import { RecordingPhotoField } from '@/features/records/components/RecordingPhotoField';
+import { RecordingPhotosField } from '@/features/records/components/RecordingPhotosField';
 import { useAdjustmentSave } from '@/features/seedbed/hooks/useAdjustmentSave';
 import type { SaveSeedbedAdjustment } from '@/features/seedbed/types/seedbedAdjustment';
 import { useToday } from '@/shared/hooks/useToday';
@@ -45,11 +45,11 @@ export function AdjustmentForm({
   const [cropKey, setCropKey] = useState('');
   const [count, setCount] = useState('');
   const [notes, setNotes] = useState('');
-  const { error, saving, photo, save } = useAdjustmentSave(gardenId, onSave, onClose);
+  const { error, saving, photos, save } = useAdjustmentSave(gardenId, onSave, onClose);
   const crops = remainingInSeedbed(events, date);
   const selected = crops.find((crop) => crop.key === cropKey);
   const dirty =
-    cropKey !== '' || count !== '' || notes !== '' || kind !== 'seedbed_loss' || date !== startDay || photo.dirty;
+    cropKey !== '' || count !== '' || notes !== '' || kind !== 'seedbed_loss' || date !== startDay || photos.dirty;
 
   async function submit(event?: FormEvent<HTMLFormElement>) {
     event?.preventDefault();
@@ -114,11 +114,11 @@ export function AdjustmentForm({
             value={notes}
             onChange={(event) => setNotes(event.target.value)}
           />
-          <RecordingPhotoField photo={photo} name={t(activityTypeLabels[kind])} disabled={saving} />
+          <RecordingPhotosField photos={photos} name={t(activityTypeLabels[kind])} disabled={saving} />
         </fieldset>
         {error && <ErrorText role="alert">{error}</ErrorText>}
         <div data-phone-form-actions>
-          <Button type="submit" disabled={!crops.length || photo.blocked} busy={saving} busyLabel={t('common.saving')}>
+          <Button type="submit" disabled={!crops.length || photos.blocked} busy={saving} busyLabel={t('common.saving')}>
             {t('seedbed.record')}
           </Button>
         </div>

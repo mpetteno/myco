@@ -11,7 +11,7 @@ import { shownScene } from '@/features/actual-state/utils/shownState';
 import { ActivityWorkPreview } from '@/features/calendar/components/ActivityWorkPreview';
 import { activityPlaceLabel } from '@/features/calendar/utils/activityPlace';
 import { GreenManureCutAdvice } from '@/features/planning/components/work/GreenManureCutAdvice';
-import { EntryPhoto } from '@/features/records/components/EntryPhoto';
+import { EntryPhotos } from '@/features/records/components/EntryPhotos';
 import { SeedbedLinesPreview } from '@/features/seedbed/components/SeedbedLinesPreview';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
@@ -118,7 +118,7 @@ export function PhoneActivityDetail({
           <p className="text-sm break-words whitespace-pre-wrap">{completedNotes}</p>
         </section>
       )}
-      <EntryPhoto entry={entry} disabled={recordPending} />
+      <EntryPhotos entry={entry} disabled={recordPending} />
       <DetailLoadState
         state={loadState({ removed: !!entry.historyRemoved, reading: !loaded && detail?.entry !== entry, shownState })}
         onRetry={() => {

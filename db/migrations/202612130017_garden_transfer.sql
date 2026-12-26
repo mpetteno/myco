@@ -3,8 +3,8 @@
 -- The export holds what was entered, with its dates and in its order. It leaves
 -- out who the garden is shared with, its calendar link, the answers kept for
 -- retries, recovery copies and the ids of deleted notes. Photos travel beside
--- it: a note, an activity or a record names its photo and the browser carries
--- the file.
+-- it: a note, an activity or a record names its photos and the browser carries
+-- the files.
 --
 -- The import never touches a garden that exists. It makes a new one, owned by
 -- the caller, under an id the browser chose, and writes all of it or nothing.
@@ -40,13 +40,13 @@ begin
     'draftActivities', (select coalesce(jsonb_agg(to_jsonb(p) - common order by p.draft_id), '[]')
       from public.garden_draft_activities p where p.garden_id = garden.id),
     'records', (select coalesce(jsonb_agg(to_jsonb(r) - common - array['record_order', 'actor_id', 'bed_name']
-        || jsonb_build_object('mine', r.actor_id is not distinct from me, 'photo', (select split_part(w.photo_path, '/', 2)
+        || jsonb_build_object('mine', r.actor_id is not distinct from me, 'photos', (select coalesce(jsonb_agg(split_part(w.photo_path, '/', 2) order by w.photo_order), '[]')
           from public.garden_work_photos w where w.record_id = r.id)) order by r.record_order), '[]')
       from public.garden_records r where r.garden_id = garden.id and (r.deleted_at is null
         or exists (select 1 from public.garden_activities a where a.completion_record_id = r.id))),
     'activities', (select coalesce(jsonb_agg(to_jsonb(a) - common
         - array['activity_order', 'completed_transplant_count']
-        || jsonb_build_object('photo', (select split_part(w.photo_path, '/', 2)
+        || jsonb_build_object('photos', (select coalesce(jsonb_agg(split_part(w.photo_path, '/', 2) order by w.photo_order), '[]')
           from public.garden_work_photos w where w.activity_id = a.id)) order by a.activity_order), '[]')
       from public.garden_activities a where a.garden_id = garden.id),
     'seedbedEvents', (select coalesce(jsonb_agg(to_jsonb(e) - common - 'event_order' order by e.event_order), '[]')
@@ -375,8 +375,9 @@ begin
   perform private.add_work_photo(garden.id,
     case when lists.name = 'activities' then private.imported_id(garden.id, (item->>'id')::uuid) end,
     case when lists.name = 'records' then private.imported_id(garden.id, (item->>'id')::uuid) end,
-    garden.id::text || '/' || (item->>'photo')::uuid)
-  from unnest(array['activities', 'records']) lists(name), jsonb_array_elements(p_data->lists.name) item;
+    garden.id::text || '/' || photo.id::uuid, photo.n)
+  from unnest(array['activities', 'records']) lists(name), jsonb_array_elements(p_data->lists.name) item,
+    jsonb_array_elements_text(item->'photos') with ordinality as photo(id, n);
 
   insert into public.garden_seedbed_events(id, garden_id, activity_id, record_id, event_date, kind, notes, changes,
     deleted_at)

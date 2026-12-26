@@ -21,7 +21,7 @@ import { answer, clone, fixture, logTo, passGate, refusal, standsInFor } from '.
 import type { FixtureRecord, FixtureActivity } from './fixture';
 import { addSeedbedEvent } from './recordedSeedbedRepository';
 import { addRecord, isDraftVersionRecorded, recordedLayout } from './recordingRepository';
-import { keepWorkPhoto } from './workPhotoRepository';
+import { keepWorkPhotos } from './workPhotoRepository';
 
 // A failure as the real repository throws it.
 const activityFailure = wordedBy(activityTexts);
@@ -103,7 +103,7 @@ export const reviseTransplantBatch: typeof Real.reviseTransplantBatch = async (c
 
 export const completeActivity: typeof Real.completeActivity = async (
   current,
-  { photoPath, ...details },
+  { photoPaths, ...details },
   request,
   result,
 ) => {
@@ -112,7 +112,7 @@ export const completeActivity: typeof Real.completeActivity = async (
   await passGate(data.completionSave, activityFailure);
   // The database replays a request it knows: the activity as that request left it.
   const replayed = (data.completionWrites ?? []).some((write) => write.request === request);
-  logTo('completionWrites', clone({ current, details, request, actual, ...(photoPath && { photoPath }) }));
+  logTo('completionWrites', clone({ current, details, request, actual, ...(photoPaths?.length && { photoPaths }) }));
   const done = data.activities?.find((activity) => activity.id === current.id);
   if (replayed && done)
     return {
@@ -182,7 +182,7 @@ export const completeActivity: typeof Real.completeActivity = async (
       : {}),
   } as FixtureActivity;
   replaceActivity(saved);
-  keepWorkPhoto(saved.id, photoPath);
+  keepWorkPhotos(saved.id, photoPaths);
   answer('recordCompletion', activityFailure);
   return { activity: clone(saved), record: changesLayout ? clone(record) : null };
 };

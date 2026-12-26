@@ -10,8 +10,8 @@ import { useState } from 'react';
 import { activityTypeLabels } from '@/domain/activities/activities';
 import { validActual } from '@/domain/seedbed/recordedSeedbed';
 import type { SeedbedAdjustment } from '@/domain/seedbed/recordedSeedbed';
-import { useRecordingPhoto } from '@/features/records/hooks/useRecordingPhoto';
-import type { RecordingPhoto } from '@/features/records/hooks/useRecordingPhoto';
+import { useRecordingPhotos } from '@/features/records/hooks/useRecordingPhotos';
+import type { RecordingPhotos } from '@/features/records/hooks/useRecordingPhotos';
 import type { SaveSeedbedAdjustment, SeedbedAdjustmentDetails } from '@/features/seedbed/types/seedbedAdjustment';
 import { errorText } from '@/shared/errors/dataError';
 import { useSave } from '@/shared/hooks/useSave';
@@ -28,11 +28,11 @@ export type AdjustmentFields = {
   readonly hasCrop: boolean;
 };
 
-/** The save in progress and its error, the photo sent with it, and the save itself. */
+/** The save in progress and its error, the photos sent with it, and the save itself. */
 export type AdjustmentSave = {
   readonly error: string;
   readonly saving: boolean;
-  readonly photo: RecordingPhoto;
+  readonly photos: RecordingPhotos;
   /** Resolves true once saved and closed, false when the fields are invalid or the save failed. */
   readonly save: (fields: AdjustmentFields) => Promise<boolean>;
 };
@@ -44,14 +44,14 @@ export function useAdjustmentSave(
 ): AdjustmentSave {
   const { t } = useI18n();
   const [invalid, setInvalid] = useState(false);
-  const photo = useRecordingPhoto(gardenId);
+  const photos = useRecordingPhotos(gardenId);
   const saving = useSave({
     name: 'seedbed adjustment',
-    save: (details: SeedbedAdjustmentDetails) => photo.recordWith((photoPath) => onSave({ ...details, photoPath })),
+    save: (details: SeedbedAdjustmentDetails) => photos.recordWith((photoPaths) => onSave({ ...details, photoPaths })),
   });
 
   async function save({ kind, date, cropKey, count, notes, hasCrop }: AdjustmentFields) {
-    if (photo.blocked) return false;
+    if (photos.blocked) return false;
     const quantity = Number(count);
     if (!hasCrop || !parseDay(date) || !validActual(quantity) || quantity <= 0) {
       saving.clear();
@@ -67,5 +67,5 @@ export function useAdjustmentSave(
   }
 
   const failure = saving.failure ? errorText(saving.failure, t) : '';
-  return { error: invalid ? t('seedbed.checkQuantities') : failure, saving: saving.pending, photo, save };
+  return { error: invalid ? t('seedbed.checkQuantities') : failure, saving: saving.pending, photos, save };
 }

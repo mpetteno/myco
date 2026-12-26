@@ -14,8 +14,8 @@ import type { PlantOutcome } from './plantOutcomes';
 export type RecordKind = 'layout' | 'bed' | 'planting' | 'mulch';
 export type RecordDetails = { readonly date: string; readonly title: string; readonly notes: string };
 
-/** Work as it is recorded: what the record says, and the path of the photo sent with it. */
-export type RecordedWork = RecordDetails & { readonly photoPath?: string };
+/** Work as it is recorded: what the record says, and the paths of the photos sent with it. */
+export type RecordedWork = RecordDetails & { readonly photoPaths?: readonly string[] };
 
 export type GardenRecord = RecordDetails & {
   readonly id: string;

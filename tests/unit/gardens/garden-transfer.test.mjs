@@ -89,16 +89,16 @@ test('the photos of records and activities count, travel and are dropped as thos
   const file = JSON.parse(sample);
   const [ofNote] = m.photosOf(file);
   file.formatVersion = 3;
-  file.records[0].photo = 'of-record';
-  file.activities[0].photo = 'of-activity';
+  file.records[0].photos = ['of-record', 'also-of-record'];
+  file.activities[0].photos = ['of-activity'];
   refusedAs(JSON.stringify(file), 'gardenTransfer.damaged');
-  file.photos['of-record'] = file.photos['of-activity'] = file.photos[ofNote];
+  for (const id of ['of-record', 'also-of-record', 'of-activity']) file.photos[id] = file.photos[ofNote];
   const read = m.parseGardenFile(JSON.stringify(file));
-  assert.deepEqual(m.photosOf(read), [ofNote, 'of-record', 'of-activity']);
-  assert.equal(m.summarizeGardenFile(read).photos, 3);
+  assert.deepEqual(m.photosOf(read), [ofNote, 'of-record', 'also-of-record', 'of-activity']);
+  assert.equal(m.summarizeGardenFile(read).photos, 4);
   const kept = m.withOnlyPhotos(read, new Set(['of-record']));
   assert.deepEqual(m.photosOf(kept), ['of-record']);
-  assert.equal(kept.activities[0].photo, null);
+  assert.deepEqual([kept.records[0].photos, kept.activities[0].photos], [['of-record'], []]);
   assert.deepEqual(kept.seedbedEvents, read.seedbedEvents);
 });
 

@@ -174,7 +174,7 @@ const rows = {
   workPhotoRepository: {
     loadWorkPhotos: (m) => m.loadWorkPhotos('garden-a'),
     uploadWorkPhoto: (m) => m.uploadWorkPhoto('garden-a', 'photo-a', photo()),
-    saveWorkPhoto: (m) => m.saveWorkPhoto('garden-a', { kind: 'record', id: 'record-a' }, { seen: null, path: null }),
+    saveWorkPhotos: (m) => m.saveWorkPhotos('garden-a', { kind: 'record', id: 'record-a' }, { seen: [], paths: [] }),
   },
   draftRepository: {
     listDrafts: (m) => m.listDrafts('garden-a'),

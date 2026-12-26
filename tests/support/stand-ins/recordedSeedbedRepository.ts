@@ -13,7 +13,7 @@ import { errorCodes } from '@/shared/supabase/errorCodes';
 import { wordedBy } from './failures';
 import { answer, clone, fixture, passGate, refusal, standsInFor } from './fixture';
 import type { FixtureActivity } from './fixture';
-import { keepWorkPhoto } from './workPhotoRepository';
+import { keepWorkPhotos } from './workPhotoRepository';
 
 // A failure as the real repository throws it.
 const activityFailure = wordedBy(activityTexts);
@@ -73,7 +73,7 @@ export const recordSeedbedAdjustment: typeof Real.recordSeedbedAdjustment = asyn
     ],
   });
   (data.activities ??= []).push(activity);
-  keepWorkPhoto(activity.id, details.photoPath);
+  keepWorkPhotos(activity.id, details.photoPaths);
   answer('saveSeedbedAdjustment', activityFailure);
   return clone(activity);
 };

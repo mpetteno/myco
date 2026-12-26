@@ -1,18 +1,21 @@
 /*
- * The photo of work done. An activity keeps it when one stands for the work; otherwise the record
- * does, as for a harvest. Work still planned, or cancelled, has none. See docs/activities.md,
+ * The photos of work done. An activity keeps them when one stands for the work; otherwise the
+ * record does, as for a harvest. Work still planned, or cancelled, has none. See docs/activities.md,
  * "Photos".
  */
 
 import type { CalendarEntry } from './calendarEntries';
 
-/** The path of each photo, by the id of the activity or the record it is of. */
-export type WorkPhotos = Readonly<Record<string, string>>;
+/** How many photos work can have, as the database checks too. */
+export const MAX_WORK_PHOTOS = 3;
 
-/** What a photo is of: an activity done, or a record no activity stands for. */
+/** The paths of the photos in their order, by the id of the activity or the record they are of. */
+export type WorkPhotos = Readonly<Record<string, readonly string[]>>;
+
+/** What photos are of: an activity done, or a record no activity stands for. */
 export type PhotographedWork = { readonly kind: 'activity' | 'record'; readonly id: string };
 
-/** What the photo of a calendar's entry is of; nothing for work not done. */
+/** What the photos of a calendar's entry are of; nothing for work not done. */
 export function photographedWork({ status, activity, record }: CalendarEntry): PhotographedWork | undefined {
   if (status !== 'completed') return undefined;
   if (activity) return { kind: 'activity', id: activity.id };

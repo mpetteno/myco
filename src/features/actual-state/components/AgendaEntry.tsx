@@ -3,7 +3,7 @@ import { workStatusLabels } from '@/domain/calendar/calendarEntries';
 import { isSeedbedOnlyActivity } from '@/domain/seedbed/recordedSeedbed';
 import { ActivityWorkPreview } from '@/features/calendar/components/ActivityWorkPreview';
 import { activityPlaceLabel } from '@/features/calendar/utils/activityPlace';
-import { EntryPhoto } from '@/features/records/components/EntryPhoto';
+import { EntryPhotos } from '@/features/records/components/EntryPhotos';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
 const statusTones = {
@@ -68,7 +68,7 @@ export function AgendaEntry({ entry, selected, hideNotes, busy, onEntry }: Props
       {entry.historyRemoved && <p className="text-xs">{t('record.linkRemoved')}</p>}
       {entry.notes && !hideNotes && <p className="text-sm break-words whitespace-pre-wrap">{entry.notes}</p>}
       {entry.activity && <ActivityWorkPreview work={entry.activity} />}
-      <EntryPhoto entry={entry} disabled={busy} />
+      <EntryPhotos entry={entry} disabled={busy} />
     </li>
   );
 }

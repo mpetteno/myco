@@ -451,14 +451,18 @@ create policy garden_notes_read on public.garden_notes for select to authenticat
   using (garden_id = any (array(select private.my_garden_ids())));
 grant select on public.garden_notes to authenticated;
 
--- The photo of work done: of a completed activity, or of a record no activity
--- stands for, such as a harvest. One each; the row goes when the photo does.
+-- The photos of work done: of a completed activity, or of a record no activity
+-- stands for, such as a harvest. Up to three each, in the order they are shown;
+-- the row goes when the photo does. An order may change hands within a statement.
 create table public.garden_work_photos (
   photo_path text primary key references public.photo_uploads(path),
   garden_id uuid not null references public.gardens(id) on delete cascade,
-  activity_id uuid unique references public.garden_activities(id) on delete cascade,
-  record_id uuid unique references public.garden_records(id) on delete cascade,
-  constraint garden_work_photos_work check (num_nonnulls(activity_id, record_id) = 1)
+  activity_id uuid references public.garden_activities(id) on delete cascade,
+  record_id uuid references public.garden_records(id) on delete cascade,
+  photo_order smallint not null constraint garden_work_photos_order check (photo_order between 1 and 3),
+  constraint garden_work_photos_work check (num_nonnulls(activity_id, record_id) = 1),
+  constraint garden_work_photos_of_activity unique (activity_id, photo_order) deferrable,
+  constraint garden_work_photos_of_record unique (record_id, photo_order) deferrable
 );
 create index garden_work_photos_garden_idx on public.garden_work_photos(garden_id);
 alter table public.garden_work_photos enable row level security;
