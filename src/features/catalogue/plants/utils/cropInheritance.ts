@@ -12,6 +12,7 @@ const inheritableDetails = [
   'border_distance_cm',
   'living_mulch_enabled',
   'moon_preference',
+  'formats',
 ];
 
 /** What the detail `key` takes when it is left empty, if anything. */

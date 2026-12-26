@@ -25,7 +25,7 @@
 
 -- The fields that name a crop choice: the crop and its version, with its
 -- cultivar if any. A seedbed plant has only these; a plant snapshot adds its
--- family and distances.
+-- family and distances, and the format chosen for it if any.
 create function private.valid_crop_identity(plant jsonb) returns boolean
 language plpgsql immutable set search_path = '' as $$
 declare field text; value numeric;
@@ -69,6 +69,8 @@ begin
     value := (plant->>'borderDistanceCm')::numeric;
     if value < 5 or value > private.max_safe_integer() or mod(value,5)<>0 then return false; end if;
   end if;
+  if plant ? 'format' and (jsonb_typeof(plant->'format') is distinct from 'string'
+    or not private.valid_name(plant->>'format')) then return false; end if;
   return true;
 end; $$;
 

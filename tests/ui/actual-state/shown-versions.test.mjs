@@ -130,7 +130,7 @@ test('recorded bed opens area details from the canvas in the shared inspector', 
     rowDirection: 'width',
     rowSpacingCm: 25,
     rowCount: 1,
-    pattern: { kind: 'single', crop, plantSpacingCm: 15 },
+    pattern: { kind: 'single', crop: { ...crop, format: 'F1' }, plantSpacingCm: 15 },
     mulch: [],
   };
   const broadcast = {
@@ -144,7 +144,7 @@ test('recorded bed opens area details from the canvas in the shared inspector', 
     purpose: 'crop',
     density: 13.2,
     densityUnit: 'g_m2',
-    sowing: { kind: 'crop', crop },
+    sowing: { kind: 'crop', crop: { ...crop, format: 'Standard' } },
     mulch: [],
   };
   const bed = { ...garden.beds[0], areaPlan: { version: 6, respectAreaSpacing: false, areas: [rows, broadcast] } };
@@ -164,7 +164,7 @@ test('recorded bed opens area details from the canvas in the shared inspector', 
   assert.equal(details.getAttribute('aria-label'), 'Area details');
   assert.equal(document.querySelector('dialog'), null);
   assert.match(details.textContent, /Plant rows/);
-  assert.match(details.textContent, /Lettuce/);
+  assert.match(details.textContent, /Lettuce \(F1\)/, 'the format planted follows the crop');
   assert.match(details.textContent, /Along bed width/);
   assert.match(details.textContent, /15 cm/);
   await click('Close');
@@ -176,6 +176,7 @@ test('recorded bed opens area details from the canvas in the shared inspector', 
   await act(async () => canvasProps().selection.onSelect(broadcast.id));
   assert.equal(canvasProps().selection.selectedId, 'seeds');
   assert.match(details.textContent, /Broadcast sowing/);
+  assert.match(details.textContent, /Lettuce \(Standard\)/);
   assert.match(details.textContent, /13\.2 g\/m²/);
   assert.match(details.textContent, /7 g/);
   await act(async () => canvasProps().selection.onSelect(null));

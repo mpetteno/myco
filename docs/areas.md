@@ -125,8 +125,20 @@ mixture name. There is no Area name field. Choose planting settings and optional
 mulch layers. Crop planting has a
 **Crop** field, which finds a crop by its name or its family's, and a **Cultivar
 (optional)** field with the cultivars of that crop. A saved cultivar remains visible if later removed from
-the catalogue. Green manure shows only a **Seed mixture** selector. Harvest
-areas have the **Crop** and **Cultivar** fields alone, with no sowing-material
+the catalogue. Under them a **Format (optional)** field says which kind of seed
+or plant goes in the area (F1, grafted, organic): it offers the
+[formats](catalogues.md#formats) the catalogue lists for the cultivar or, when
+the cultivar has none of its own, for the crop, and is disabled while there are
+none. Choosing a format changes nothing else of the area, its distances
+included. Choosing another crop or cultivar keeps the format while the new
+choice offers it and drops it otherwise; a format the catalogue no longer lists
+stays on the area as a saved reference. The format is part of what is planted,
+as the distances are: changing only the format of an area already planted
+proposes its planting work again, and a mistake in a recorded one is fixed with
+**Correct record**. Plant totals, colours, the seedbed and the statistics go by
+crop and cultivar, so two formats of one cultivar count as the same plant.
+Green manure shows only a **Seed mixture** selector, which has no format. Harvest
+areas have the **Crop**, **Cultivar** and **Format** fields alone, with no sowing-material
 selector. Seed mixtures are exclusive to Green manure. Switching from a mixture
 to Harvest crop clears its density so a crop-specific rate can be entered.
 If a crop is available, new areas begin with its row settings. With only seed

@@ -12,6 +12,7 @@ import { referencedRows } from '@/features/catalogue/utils/catalogueColumns';
 import type { ReferencedTable } from '@/features/catalogue/utils/catalogueColumns';
 import type { Translator } from '@/shared/i18n/i18n';
 import { inTextOrder } from '@/shared/i18n/textOrder';
+import { isTextList } from '@/shared/supabase/rows';
 
 import type { SharedReferenceTable } from './referenceSections';
 import { storedOptionText } from './storedOptionText';
@@ -77,6 +78,7 @@ function referenceFieldValue(view: ReferenceListView, field: ReferenceField, row
   if (field.reference) return referencedName(view, field.reference, value);
   if (value === null || value === undefined) return t('catalogue.label.inherit_or_unknown');
   if (typeof value === 'boolean') return t(value ? 'catalogue.label.yes' : 'catalogue.label.no');
+  if (field.type === 'list') return isTextList(value) ? value.join(', ') : '';
   if (field.choices) return storedOptionText(t, formText(value));
   return inLanguage(view, row, field.key, formText(value));
 }

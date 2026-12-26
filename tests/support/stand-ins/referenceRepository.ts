@@ -67,6 +67,7 @@ function keepCultivar(row: ReferenceRow): ReferenceRow {
     borderDistanceCm: value('border_distance_cm'),
     livingMulchEnabled: value('living_mulch_enabled'),
     moonPreference: value('moon_preference'),
+    formats: value('formats') ?? [],
     photoPath: value('photo_path'),
   };
   catalogue.cultivars = [...(catalogue.cultivars ?? []).filter((item) => item.id !== row.id), cultivar].sort((a, b) =>

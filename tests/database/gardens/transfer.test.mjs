@@ -447,6 +447,21 @@ test('a file from before work had photos is still imported', async () => {
   assert.equal(count, 0);
 });
 
+test('the format a crop is planted in is in the file, and a file from before formats is still imported', async () => {
+  assert.equal(file.formatVersion, 4);
+  const planted = (data) => JSON.stringify(data).match(/"format":"F1"/g)?.length ?? 0;
+  assert.ok(planted(file.records) > 0);
+  const garden = await importWhole(file);
+  const { garden_records: records } = await rowsOf(garden.id);
+  assert.equal(planted(records.map((row) => row.scene)), planted(file.records.map((row) => row.scene)));
+  // The same garden as version 3 wrote it: no planted crop names a format.
+  const older = JSON.parse(JSON.stringify({ ...file, formatVersion: 3 }).replaceAll(',"format":"F1"', ''));
+  assert.equal(planted(older), 0);
+  await db.as(owner);
+  const copy = await importWhole(older);
+  assert.equal((await rowsOf(copy.id)).garden_records.length, records.length);
+});
+
 test('an import sent again after a lost answer opens the garden it made', async () => {
   const garden = await importWhole(file);
   assert.equal(await stage(garden.id, made.photo), true, 'the photo is there already');
@@ -530,7 +545,7 @@ const alter = (column, edit) => (row) => {
 
 const badFiles = {
   'another kind of file': [(data) => (data.format = 'myco-catalogue'), '22023'],
-  'a newer format': [(data) => (data.formatVersion = 4), '22023'],
+  'a newer format': [(data) => (data.formatVersion = 5), '22023'],
   'a missing list': [(data) => delete data.records, '22023'],
   'a list that is not one': [(data) => (data.notes = {}), '22023'],
   'a row that is not one': [(data) => (data.notes = [null]), '22023'],

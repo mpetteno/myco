@@ -18,7 +18,7 @@ import {
 
 test('manual-only seedbed sowings use Italian Plan draft controls and duplicate independently', async () => {
   const family = { id: 'family', name: 'Famiglia', version: 1, notes: '', plantSpacingCm: 30, rowSpacingCm: 40 };
-  const tomato = { ...family, id: 'tomato', familyId: family.id, name: 'Pomodoro' };
+  const tomato = { ...family, id: 'tomato', familyId: family.id, name: 'Pomodoro', formats: ['F1'] };
   await open({
     locale: 'it',
     catalogue: { families: [family], crops: [tomato], cultivars: [], rules: [] },
@@ -28,6 +28,8 @@ test('manual-only seedbed sowings use Italian Plan draft controls and duplicate 
   await click('Pianificazione del semenzaio');
   await click('Aggiungi semina manuale');
   await pickCrop('seedbed-crop', tomato.name);
+  assert.ok(document.getElementById('seedbed-cultivar'));
+  assert.equal(document.getElementById('seedbed-format'), null, 'a format belongs to an area, not to a sowing');
   await change(document.getElementById('seedbed-manual-quantity'), '7');
   await submit();
   const seedbed = () => document.querySelector('section[aria-label="Semenzaio"]');

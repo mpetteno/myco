@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 
-import type { PlantFamily } from '@/domain/catalogue/catalogue';
+import type { PlantCatalogue, PlantFamily } from '@/domain/catalogue/catalogue';
 import { MAX_NOTES_LENGTH, MAX_NAME_LENGTH } from '@/domain/fieldLimits';
 import { GRID_SIZE_CM } from '@/domain/layout/garden';
 import { CatalogueBack } from '@/features/catalogue/components/CatalogueBack';
@@ -28,6 +28,8 @@ import { SpacingFields } from './SpacingFields';
 type PlantEntryFormProps = {
   kind: 'family' | 'crop';
   families: readonly PlantFamily[];
+  /** The catalogue whose formats a crop's form offers; without it nothing is offered. */
+  catalogue?: PlantCatalogue;
   current?: PlantEntry;
   onSaved?: (entry: PlantEntry, readAgain: boolean) => void;
   cancelLabel?: string;
@@ -38,6 +40,7 @@ type PlantEntryFormProps = {
 export function PlantEntryForm({
   kind,
   families,
+  catalogue = { families, crops: [], rules: [] },
   current: given,
   onSaved,
   onCancel,
@@ -95,7 +98,9 @@ export function PlantEntryForm({
           ))}
         </SelectField>
       )}
-      {kind === 'crop' && <CropTraitFields fields={fields} disabled={pending} onChange={change} />}
+      {kind === 'crop' && (
+        <CropTraitFields fields={fields} catalogue={catalogue} disabled={pending} onChange={change} />
+      )}
       <SpacingFields
         plantSpacingCm={plant}
         rowSpacingCm={row}

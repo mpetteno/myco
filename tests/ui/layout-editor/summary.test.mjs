@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { areaPlan, rows } from '../../support/fixtures/areas.mjs';
+import { areaPlan, broadcast, rows } from '../../support/fixtures/areas.mjs';
 import { bed, snapshot } from '../../support/fixtures/planting.mjs';
 import {
   act,
@@ -41,6 +41,26 @@ test('the bed summary groups plant totals by type, shows area dimensions and upd
   await click('Summary');
   assert.match(document.querySelector('section[aria-label="Plants by type"]').textContent, /22 plants · 2 areas/);
   assert.equal(globalThis.__fixture.saves.length, writes + 1, 'switching menus does not save garden changes');
+});
+
+test('the bed summary names the format of each area, and counts the plants of both formats as one crop', async () => {
+  const sown = { kind: 'crop', crop: { ...snapshot, id: 'type-b', name: 'Type B', format: 'Organic' } };
+  const plan = areaPlan(
+    rows({ lengthCm: 70, crop: { ...snapshot, format: 'F1' } }),
+    rows({ id: 'area-b', yCm: 70, lengthCm: 70, crop: { ...snapshot, format: 'Standard' } }),
+    broadcast({ id: 'area-c', yCm: 140, lengthCm: 60, purpose: 'crop', sowing: sown }),
+  );
+  await openBed({ ...bed, areaPlan: plan });
+  await click('Summary');
+  const plants = document.querySelector('section[aria-label="Plants by type"]');
+  assert.equal(plants.querySelectorAll('li').length, 1, 'a format is a note on the area, not another plant');
+  assert.match(plants.textContent, /Type A.*plants · 2 areas/);
+  assert.doesNotMatch(plants.textContent, /F1|Standard/);
+  const recap = document.querySelector('section[aria-label="Planting area recap"]').textContent;
+  assert.match(recap, /Type A \(F1\)/);
+  assert.match(recap, /Type A \(Standard\)/);
+  const summary = document.querySelector('aside[aria-label="Bed summary"]').textContent;
+  assert.match(summary, /Type B \(Organic\) · 12\.5 g\/m²/, 'a sown area names its format too');
 });
 
 test('the garden summary totals plants across copied beds and shows their full footprint without creating edits', async () => {

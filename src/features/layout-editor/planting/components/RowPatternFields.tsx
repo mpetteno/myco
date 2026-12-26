@@ -77,7 +77,7 @@ export function RowPatternFields({ area, bed, plan, catalogue, act }: Props) {
             className="h-3 w-3 shrink-0 rounded-full"
             style={{ backgroundColor: colorFor('single') }}
           />
-          {pattern.crop.id ? display.crop(pattern.crop) : t('editor.chooseCrop')}
+          {pattern.crop.id ? display.planting(pattern.crop) : t('editor.chooseCrop')}
           {totals ? ` · ${t('editor.plants', { count: totals.plants })}` : ''}
         </div>
       )}
@@ -89,7 +89,7 @@ export function RowPatternFields({ area, bed, plan, catalogue, act }: Props) {
           bed={bed}
           catalogue={catalogue}
           onCrop={act.chooseCrop}
-          onPlantSpacing={(plantSpacingCm) => update({ ...pattern, plantSpacingCm })}
+          onChange={update}
           onClearances={(values) => act.updateArea(area.id, values)}
         />
       )}

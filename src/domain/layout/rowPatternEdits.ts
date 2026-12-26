@@ -108,6 +108,7 @@ const blank = (first: RowComponent): RowComponent => ({
     cultivarId: undefined,
     cultivarName: undefined,
     cultivarVersion: undefined,
+    format: undefined,
   },
   plantSpacingCm: 0,
 });

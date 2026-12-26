@@ -174,6 +174,29 @@ test('plant selection chooses a crop first, filters optional cultivars and clear
   assert.equal(globalThis.__fixture.saves.at(-1).beds[0].areaPlan.areas[0].sowing.crop.cultivarId, undefined);
 });
 
+test('a sown crop takes a format, which changes the crop alone; a seed mixture has none', async () => {
+  await openBed();
+  await click('Add area');
+  const { catalogue } = globalThis.__fixture;
+  catalogue.crops = catalogue.crops.map((crop) => ({ ...crop, formats: ['F1', 'Organic'] }));
+  await readCatalogueAgain();
+  await choose('area-kind', 'broadcast');
+  await type('broadcast-density', '5');
+  const formats = () => document.getElementById('broadcast-format');
+  assert.deepEqual(
+    [...formats().options].map((option) => option.textContent),
+    ['Unspecified format', 'F1', 'Organic'],
+  );
+  await choose('broadcast-format', 'Organic');
+  const saved = globalThis.__fixture.saves.at(-1).beds[0].areaPlan.areas[0];
+  assert.deepEqual([saved.sowing.kind, saved.sowing.crop.format, saved.density], ['crop', 'Organic', 5]);
+  await choose('broadcast-format', '');
+  assert.equal('format' in globalThis.__fixture.saves.at(-1).beds[0].areaPlan.areas[0].sowing.crop, false);
+  await choose('area-purpose', 'green_manure');
+  assert.ok(document.getElementById('seed-mixture'));
+  assert.equal(formats(), null);
+});
+
 test('green manure offers seed mixtures only, and does not fall back to a crop when no mixtures exist', async () => {
   await openBed();
   await click('Add area');

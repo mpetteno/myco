@@ -28,6 +28,7 @@ const detailKeys = [
   'border_distance_cm',
   'living_mulch_enabled',
   'moon_preference',
+  'formats',
 ];
 
 // The entry being edited and the crop it belongs to.

@@ -137,6 +137,31 @@ const scientificNames = {
     }),
 };
 
+// The formats of a crop, written by a person who edits the catalogue.
+const formats = {
+  client: (list) =>
+    !model.validateCropDetails({
+      name: 'Type A',
+      notes: '',
+      familyId: 'family',
+      plantSpacingCm: null,
+      rowSpacingCm: null,
+      borderDistanceCm: 15,
+      formats: list,
+    }),
+  server: (list) =>
+    takes(async (transaction) => {
+      const { rows: families } = await transaction.query(
+        "insert into public.plant_families(name) values ('Family of the formats') returning id",
+      );
+      await transaction.query('insert into public.crops(family_id, name, formats) values ($1, $2, $3)', [
+        families[0].id,
+        'Type A',
+        list,
+      ]);
+    }),
+};
+
 const crop = { id: 'type-a', name: 'Type A', typeVersion: 1 };
 const link = { bedId: 'bed-a', areaId: 'area-a', cropKey: 'type-a', transplantOnly: true };
 
@@ -151,6 +176,15 @@ const cases = [
   ['the place of a garden', 'MAX_PLACE_LENGTH', locations, (n) => ({ ...region, displayName: text(n) })],
   ['the city of a garden', 'MAX_NAME_LENGTH', locations, (n) => ({ ...region, city: text(n) })],
   ['the scientific name of a crop', 'MAX_SCIENTIFIC_NAME_LENGTH', scientificNames, (n) => text(n)],
+  ['the formats of a crop', 'MAX_FORMATS', formats, (n) => list(n, (i) => `Format ${i}`)],
+  ['the name of a format', 'MAX_NAME_LENGTH', formats, (n) => [text(n)]],
+  ['the format of a planted crop', 'MAX_NAME_LENGTH', plans, (n) => [rows({ crop: { ...snapshot, format: text(n) } })]],
+  [
+    'the format of a sown crop',
+    'MAX_NAME_LENGTH',
+    plans,
+    (n) => [broadcast({ purpose: 'crop', sowing: { kind: 'crop', crop: { ...snapshot, format: text(n) } } })],
+  ],
   ['the name of a bed', 'MAX_NAME_LENGTH', gardens, (n) => [{ ...bed, name: text(n) }]],
   ['the identifier of a bed', 'MAX_ID_LENGTH', gardens, (n) => [{ ...bed, id: text(n) }]],
   ['the name of an area', 'MAX_NAME_LENGTH', plans, (n) => [rows({ name: text(n) })]],

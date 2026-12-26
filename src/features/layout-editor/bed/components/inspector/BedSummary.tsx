@@ -108,7 +108,7 @@ export function BedSummary({ bed, plan, removeDisabled, onRemoveAll }: Props) {
             </p>
             {area.kind === 'broadcast' && !validationError && (
               <p>
-                {display.seed(area.sowing)} · {area.density.toLocaleString(locale)} g/m² · {t('editor.totalSeed')}:{' '}
+                {display.sowing(area.sowing)} · {area.density.toLocaleString(locale)} g/m² · {t('editor.totalSeed')}:{' '}
                 {formatGrams(sowingQuantity(area).total, locale)}
               </p>
             )}

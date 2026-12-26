@@ -12,7 +12,7 @@ import type { SavedGarden } from '@/domain/gardens/gardenDocument';
 import { mulchedAreas, rowAreas, seedLabel, sowingQuantity } from '@/domain/layout/areaPlan';
 import type { BroadcastArea, PatternRowArea } from '@/domain/layout/areaPlan';
 import { cropLetter } from '@/domain/layout/cropLetter';
-import { cropLabel } from '@/domain/layout/cropSnapshot';
+import { cropLabel, nameWithFormat } from '@/domain/layout/cropSnapshot';
 import type { CropSnapshot } from '@/domain/layout/cropSnapshot';
 import { previewPlan } from '@/domain/layout/planPreview';
 import type { PlanPreview } from '@/domain/layout/planPreview';
@@ -48,7 +48,7 @@ export const MAX_WORK_RECAP_LENGTH = 4000;
 export type WorkLanguage = {
   readonly t: Translator;
   readonly locale: string;
-  readonly display?: Pick<CatalogueText, 'crop' | 'seed' | 'material'>;
+  readonly display?: Pick<CatalogueText, 'planting' | 'seed' | 'material'>;
 };
 
 /** Which work to write: one bed, or every bed when `bedId` is empty; one area of it when `areaId` is set. */
@@ -64,8 +64,10 @@ const emptyMessages: Partial<Record<ActivityType, TranslationKey>> = {
 type WorkWriter = {
   readonly t: Translator;
   readonly locale: string;
-  readonly crop: (crop: CropSnapshot) => string;
-  readonly seed: (area: BroadcastArea) => string;
+  /** A crop as one area plants it, with its format. */
+  readonly planting: (crop: CropSnapshot) => string;
+  /** What an area is sown with, a crop with its format. */
+  readonly sowing: (area: BroadcastArea) => string;
   readonly seedQuantity: (area: BroadcastArea) => string;
   readonly material: (material: MulchType) => string;
 };
@@ -158,11 +160,13 @@ export function generateActivityWork(
 }
 
 function workWriter({ t, locale, display }: WorkLanguage): WorkWriter {
+  const planting = (crop: CropSnapshot) => display?.planting(crop) ?? nameWithFormat(cropLabel(crop), crop);
+  const seed = (area: BroadcastArea) => display?.seed(area.sowing) || seedLabel(area.sowing, t);
   return {
     t,
     locale,
-    crop: display?.crop ?? cropLabel,
-    seed: (area) => display?.seed(area.sowing) || seedLabel(area.sowing, t),
+    planting,
+    sowing: (area) => (area.sowing.kind === 'crop' ? planting(area.sowing.crop) : seed(area)),
     seedQuantity: (area) => formatGrams(sowingQuantity(area).total, locale),
     material: (material) => display?.material(material) ?? material.name,
   };
@@ -191,17 +195,17 @@ function summaryLines(writer: WorkWriter, { bed, rows, preview, areaId, inScope 
   const lines = [`${t('work.bedSize', { bed: bed.name, size: formatSize(bed, locale) })}${plantCount}`];
   const rowLabels = rows.flatMap((area) => {
     if (!inScope(area)) return [];
-    if (!valid) return patternComponents(area.pattern).map((entry) => writer.crop(entry.crop));
+    if (!valid) return patternComponents(area.pattern).map((entry) => writer.planting(entry.crop));
     return (valid.areas.get(area.id)?.components ?? []).map((component) =>
       t('work.cropCount', {
-        crop: writer.crop(component.crop),
+        crop: writer.planting(component.crop),
         count: t('work.plantsCount', { count: component.plants }),
       }),
     );
   });
   if (rowLabels.length) lines.push(rowLabels.join(', '));
   for (const area of bed.areaPlan?.areas ?? []) {
-    if (area.kind === 'broadcast' && inScope(area)) lines.push(`${writer.seed(area)} · ${writer.seedQuantity(area)}`);
+    if (area.kind === 'broadcast' && inScope(area)) lines.push(`${writer.sowing(area)} · ${writer.seedQuantity(area)}`);
   }
   const mulched = mulchedAreas(bed.areaPlan).filter(inScope);
   const materials = [...new Set(mulched.flatMap((area) => area.mulch.map((layer) => writer.material(layer.material))))];
@@ -235,7 +239,7 @@ function rowInstructions(
       ? (preview.areas.get(area.id)?.components ?? [])
       : patternComponents(area.pattern).map((entry) => ({ ...entry, plants: undefined }));
     return components.map((component, componentIndex) => {
-      const crop = writer.crop(component.crop);
+      const crop = writer.planting(component.crop);
       if (activity === 'care') return t('work.care', { crop, location });
       if (activity === 'harvest') return t('work.harvest', { crop, location });
       const quantity = component.plants === undefined ? crop : t('work.cropPlants', { crop, count: component.plants });
@@ -266,7 +270,7 @@ function sowingInstructions(
   return (bed.areaPlan?.areas ?? []).flatMap((area, index) => {
     if (area.kind !== 'broadcast' || !inScope(area)) return [];
     const location = t('work.area', { bed: bed.name, number: index + 1 }),
-      name = writer.seed(area);
+      name = writer.sowing(area);
     if (activity === 'care') return [t('work.sowingCare', { name, location })];
     if (activity === 'harvest')
       return area.purpose === 'green_manure' ? [] : [t('work.sowingHarvest', { name, location })];

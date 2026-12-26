@@ -1,10 +1,12 @@
 import { moonPreferenceLabels, moonPreferences } from '@/domain/catalogue/catalogue';
+import { formatsText, textFormats } from '@/domain/catalogue/formats';
 import { MAX_CALENDAR_CODE_LENGTH } from '@/domain/catalogue/referenceTables';
 import type { ReferenceField, ReferenceTablesWithCrops, ReferenceRow } from '@/domain/catalogue/referenceTables';
 import { MAX_NAME_LENGTH, MAX_NOTES_LENGTH } from '@/domain/fieldLimits';
 import { CatalogueLanguageField } from '@/features/catalogue/localization/components/CatalogueLanguageField';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import type { CatalogueLanguageTarget } from '@/features/catalogue/localization/types/catalogueLanguageTarget';
+import { FormatListField } from '@/features/catalogue/plants/components/FormatListField';
 import { referenceFieldChoices } from '@/features/catalogue/reference/utils/referenceFieldChoices';
 import type { SharedReferenceTable } from '@/features/catalogue/reference/utils/referenceSections';
 import { useI18n } from '@/shared/i18n/I18nProvider';
@@ -46,6 +48,19 @@ export function ReferenceFieldInput({
     required: field.required,
     disabled,
   };
+  if (field.type === 'list')
+    return (
+      <FormatListField
+        id={inputProps.id}
+        label={inputProps.label}
+        value={textFormats(values[field.key])}
+        catalogue={references.plantCatalogue}
+        // A cultivar with no formats of its own offers those of the crop chosen.
+        inherited={references.plantCatalogue.crops.find((crop) => crop.id === values.crop_id)?.formats}
+        disabled={disabled}
+        onChange={(formats) => onChange(field, formatsText(formats))}
+      />
+    );
   if (field.key === 'moon_preference')
     return (
       <SelectField {...inputProps} onChange={(event) => onChange(field, event.target.value)}>

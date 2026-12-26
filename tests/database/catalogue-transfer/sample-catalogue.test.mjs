@@ -43,6 +43,8 @@ test('a new database takes every table and every column of the sample catalogue'
     assert.ok(sample.tables[table].length > 0, `${table} has no row in the sample`);
     assert.equal(result.tables[table], sample.tables[table].length, table);
   }
+  const [tomato] = await rows("select formats from public.crops where name = 'Tomato'");
+  assert.deepEqual(tomato.formats, ['F1', 'Standard']);
 });
 
 test('every name of the sample has Italian wording made from the text the entry has now', async () => {

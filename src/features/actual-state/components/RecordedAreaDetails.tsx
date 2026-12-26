@@ -114,7 +114,7 @@ export function RecordedAreaDetails({
           <>
             <div>
               <dt>{t('workspace.seed')}</dt>
-              <dd>{display.seed(area.sowing)}</dd>
+              <dd>{display.sowing(area.sowing)}</dd>
             </div>
             <div>
               <dt>{t('workspace.seedRate')}</dt>
@@ -136,7 +136,7 @@ export function RecordedAreaDetails({
               'occupiedPlantPositions' in area ? area.occupiedPlantPositions : undefined,
             ).map((item) => (
               <li key={item.id} className="flex items-start justify-between gap-2">
-                <span className="min-w-0 break-words">{display.crop(item.crop)}</span>
+                <span className="min-w-0 break-words">{display.planting(item.crop)}</span>
                 <span className="shrink-0">{formatLength(item.plantSpacingCm, locale)}</span>
               </li>
             ))}

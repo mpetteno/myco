@@ -22,7 +22,7 @@ import type { ErrorTexts } from '@/shared/errors/dataError';
 import { getSupabaseClient } from '@/shared/supabase/client';
 import { dataOf, saveRow } from '@/shared/supabase/database';
 import { readAll } from '@/shared/supabase/paging';
-import { boolean, checked, integer, nullable, number, oneOf, text } from '@/shared/supabase/rows';
+import { boolean, checked, integer, isTextList, nullable, number, oneOf, text } from '@/shared/supabase/rows';
 import type { DatabaseRow } from '@/shared/supabase/rows';
 
 import { catalogueTexts } from './catalogueErrors';
@@ -33,13 +33,13 @@ const isRelationship = oneOf<CompanionRule['relationship']>(['companion', 'cauti
 
 const familyColumns = 'id,name,notes,plant_spacing_cm,row_spacing_cm,version';
 
-const cropColumns = `${familyColumns},family_id,border_distance_cm,scientific_name,living_mulch_enabled,moon_preference`;
+const cropColumns = `${familyColumns},family_id,border_distance_cm,scientific_name,living_mulch_enabled,moon_preference,formats`;
 
 const ruleColumns =
   'id,family_a_id,crop_a_id,family_b_id,crop_b_id,cultivar_a_id,cultivar_b_id,relationship,notes,version';
 
 const cultivarColumns =
-  'id,name,notes,version,crop_id,plant_spacing_cm,row_spacing_cm,border_distance_cm,living_mulch_enabled,moon_preference,photo_path';
+  'id,name,notes,version,crop_id,plant_spacing_cm,row_spacing_cm,border_distance_cm,living_mulch_enabled,moon_preference,formats,photo_path';
 
 // A save that no row answers: the entry changed elsewhere, went away, or the caller may no longer write.
 const saveTexts: ErrorTexts = { ...catalogueTexts, conflict: 'catalogue.saveConflict' };
@@ -103,6 +103,7 @@ export async function saveCrop(details: CropDetails, current?: Crop, created?: s
     scientific_name: details.scientificName?.trim() ?? '',
     living_mulch_enabled: details.livingMulchEnabled ?? false,
     ...(details.moonPreference && { moon_preference: details.moonPreference }),
+    formats: (details.formats ?? []).map((format) => format.trim()),
   };
   return crop(await saveRow('crops', cropColumns, { values, loaded: current, created }, saveTexts));
 }
@@ -123,6 +124,7 @@ const crop = (row: DatabaseRow): Crop => ({
   scientificName: text(row, 'scientific_name'),
   livingMulchEnabled: boolean(row, 'living_mulch_enabled'),
   moonPreference: moonPreference(row, 'moon_preference'),
+  formats: checked(row, 'formats', isTextList),
 });
 
 // A cultivar's empty value is null: it inherits its crop's.
@@ -137,6 +139,7 @@ const cultivar = (row: DatabaseRow): PlantCultivar => ({
   borderDistanceCm: nullable(row, 'border_distance_cm', number),
   livingMulchEnabled: nullable(row, 'living_mulch_enabled', boolean),
   moonPreference: nullable(row, 'moon_preference', moonPreference),
+  formats: checked(row, 'formats', isTextList),
   photoPath: nullable(row, 'photo_path', text),
 });
 

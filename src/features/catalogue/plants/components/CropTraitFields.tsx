@@ -1,16 +1,21 @@
 import { MAX_SCIENTIFIC_NAME_LENGTH, moonPreferenceLabels, moonPreferences } from '@/domain/catalogue/catalogue';
+import type { PlantCatalogue } from '@/domain/catalogue/catalogue';
 import type { PlantEntryFields } from '@/features/catalogue/plants/utils/plantEntryFields';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { SelectField } from '@/shared/ui/SelectField';
 import { TextField } from '@/shared/ui/TextField';
 
+import { FormatListField } from './FormatListField';
+
 type Props = {
   fields: PlantEntryFields;
+  /** The catalogue whose formats are offered while typing one. */
+  catalogue: PlantCatalogue;
   disabled: boolean;
   onChange: (change: Partial<PlantEntryFields>) => void;
 };
 
-export function CropTraitFields({ fields, disabled, onChange }: Props) {
+export function CropTraitFields({ fields, catalogue, disabled, onChange }: Props) {
   const { t } = useI18n();
   return (
     <>
@@ -45,6 +50,14 @@ export function CropTraitFields({ fields, disabled, onChange }: Props) {
           </option>
         ))}
       </SelectField>
+      <FormatListField
+        id="crop-formats"
+        label={t('catalogue.label.formats')}
+        value={fields.formats}
+        catalogue={catalogue}
+        disabled={disabled}
+        onChange={(formats) => onChange({ formats })}
+      />
     </>
   );
 }

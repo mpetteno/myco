@@ -38,6 +38,12 @@ test('an area is named after its crop, with the cultivar apart', () => {
     cultivars: 'San Marzano',
   });
   assert.deepEqual(names(broadcast()), { crops: ['Green manure mix'], cultivars: '' });
+  // The format planted goes with the cultivar, or stands alone for a crop planted without one.
+  assert.deepEqual(names(rows({ crop: { ...marzano, format: 'F1' } })), {
+    crops: ['Tomato'],
+    cultivars: 'San Marzano · F1',
+  });
+  assert.deepEqual(names(rows({ crop: { ...tomato, format: 'F1' } })), { crops: ['Tomato'], cultivars: 'F1' });
 });
 
 test('a mixed area names each crop once, and the cultivars only when they are of one crop', () => {

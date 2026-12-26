@@ -1,9 +1,11 @@
 /*
  * The reference form's text values and the row saved from them. An empty name or note saves as
- * empty text, any other empty field as null.
+ * empty text, an empty list as no entries, any other empty field as null.
  */
 
+import { formatsText, textFormats } from '@/domain/catalogue/formats';
 import type { ReferenceField, ReferenceRow } from '@/domain/catalogue/referenceTables';
+import { isTextList } from '@/shared/supabase/rows';
 
 // Fields that save empty text rather than null.
 const emptyTextKeys = ['notes', 'name'];
@@ -17,6 +19,7 @@ export function initialFormValues(
     fields.map((field) => {
       // The form's columns hold text, numbers and booleans; anything else starts empty.
       const value = source?.[field.key];
+      if (field.type === 'list') return [field.key, isTextList(value) ? formatsText(value) : ''];
       const shown = typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean';
       return [field.key, shown ? String(value) : emptyValue(field)];
     }),
@@ -36,6 +39,7 @@ function emptyValue(field: ReferenceField): string {
 }
 
 function savedValue(field: ReferenceField, value: string): unknown {
+  if (field.type === 'list') return textFormats(value);
   if (value === '') return emptyTextKeys.includes(field.key) ? '' : null;
   if (field.type === 'number') return Number(value);
   if (field.type === 'boolean') return value === 'true';

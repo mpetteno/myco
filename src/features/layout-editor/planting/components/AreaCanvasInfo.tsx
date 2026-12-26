@@ -19,7 +19,7 @@ export function AreaCanvasInfo({
 }) {
   const { t, locale } = useI18n();
   const display = useCatalogueText();
-  const name = label ?? (area ? display.crop(patternComponents(area.pattern)[0].crop) : undefined);
+  const name = label ?? (area ? display.planting(patternComponents(area.pattern)[0].crop) : undefined);
   const tight = measurements.filter((item) => item.kind !== 'border' && item.warning);
   return (
     <header className="flex h-12 shrink-0 flex-col justify-center border-b border-stone-200 bg-white px-4 text-sm dark:border-stone-800 dark:bg-stone-900">

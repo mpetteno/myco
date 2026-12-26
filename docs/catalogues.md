@@ -272,6 +272,25 @@ and plant methods. This is reference guidance; no work is scheduled automaticall
 Rotation rules are directional (`favourable_after` or `avoid_after`), unlike
 symmetric companion rules. Each endpoint references exactly one crop, cultivar or family.
 
+### Formats
+
+A crop and a cultivar each list the **Formats** they come in: the kind of seed
+or plant, such as F1, standard or grafted. They are free words, at most 20 on a
+list, each up to 100 characters and none twice whatever its capitals; they have
+no translation and the app draws nothing from them. The field shows each format
+with a button that removes it and a box that adds one. The box offers the formats
+the catalogue already uses, so one format is written one way, and takes what was
+typed when Enter is pressed or the box is left. It is in the crop editor, in the
+form of a new crop and in the form of a new cultivar.
+
+A cultivar with no formats of its own offers its crop's, and its page shows them
+as **Inherited** (`offeredFormats` in `domain/catalogue/formats.ts`). A planted
+area picks one of the formats on offer, as [Areas](areas.md#editor)
+describes; the catalogue's list can change afterwards without changing what an
+area holds. `crops.formats` and `plant_cultivars.formats` hold the lists, checked
+by `private.valid_formats`, and a catalogue export carries them as it carries
+every column.
+
 ### Calendar and location
 
 Calendar profiles own administrative-region coverage and crop/cultivar activity

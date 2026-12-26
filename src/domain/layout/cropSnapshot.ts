@@ -1,11 +1,13 @@
 /*
  * A crop as a plan holds it: a snapshot of the catalogue's crop, family and optional cultivar,
  * with their versions and recommended distances in cm, so that a later catalogue edit does not
- * change a saved plan. See docs/planting.md, "Persistence and geometry".
+ * change a saved plan. It may name the format planted (F1, grafted), which is a note: two
+ * formats of a cultivar are the same crop choice. See docs/planting.md, "Persistence and geometry".
  */
 
 import type { PlantCatalogue, Crop, PlantCultivar } from '@/domain/catalogue/catalogue';
 import { DEFAULT_BORDER_DISTANCE_CM, effectiveCrop, validateBorderDistanceCm } from '@/domain/catalogue/catalogue';
+import { offeredFormats } from '@/domain/catalogue/formats';
 import { MAX_ID_LENGTH, MAX_NAME_LENGTH } from '@/domain/fieldLimits';
 import type { EntryName } from '@/shared/i18n/i18n';
 import { isObject } from '@/shared/types/isObject';
@@ -23,6 +25,8 @@ export type CropSnapshot = {
   readonly cultivarId?: string;
   readonly cultivarName?: string;
   readonly cultivarVersion?: number;
+  /** The format planted, as the catalogue wrote it when it was chosen. Not part of the crop's identity. */
+  readonly format?: string;
 };
 
 /** The fields that name a crop choice: the crop and its version, with its cultivar if any. A seedbed plant has only these. */
@@ -71,7 +75,8 @@ export function validCropSnapshot(value: unknown): value is CropSnapshot {
         spacing === null ||
         (typeof spacing === 'number' && Number.isFinite(spacing) && spacing > 0 && spacing <= Number.MAX_SAFE_INTEGER),
     ) &&
-    (!('borderDistanceCm' in value) || (typeof border === 'number' && validateBorderDistanceCm(border) === null))
+    (!('borderDistanceCm' in value) || (typeof border === 'number' && validateBorderDistanceCm(border) === null)) &&
+    (!('format' in value) || validFormat(value.format))
   );
 }
 
@@ -85,6 +90,27 @@ export function validCropIdentity(value: unknown): value is CropIdentity {
   );
 }
 
+/** The crop with the format planted, or with none. */
+export function withFormat(crop: CropSnapshot, format: string | undefined): CropSnapshot {
+  const { format: _former, ...rest } = crop;
+  return format ? { ...rest, format } : rest;
+}
+
+/** The formats the catalogue offers for a crop choice: its cultivar's when it lists some, else its crop's. */
+export function cropFormats(
+  crop: Pick<CropSnapshot, 'id' | 'cultivarId'>,
+  catalogue: PlantCatalogue,
+): readonly string[] {
+  return offeredFormats(
+    catalogue.crops.find((item) => item.id === crop.id),
+    catalogue.cultivars?.find((item) => item.id === crop.cultivarId),
+  );
+}
+
+/** A crop's name followed by the format planted, for where one area's planting is named. */
+export const nameWithFormat = (name: string, { format }: Pick<CropSnapshot, 'format'>): string =>
+  format ? `${name} (${format})` : name;
+
 export const cropLabel = (crop: Pick<CropSnapshot, 'name' | 'cultivarName'>): string =>
   crop.cultivarName ? `${crop.name} · ${crop.cultivarName}` : crop.name;
 
@@ -94,6 +120,10 @@ export const cropSelectionKey = (crop: Pick<CropSnapshot, 'id' | 'cultivarId'>):
 
 const storedOptionText = (value: unknown): boolean =>
   typeof value === 'string' && value.trim().length > 0 && value.trim().length <= MAX_ID_LENGTH;
+
+// A format is a name: 1 to 100 characters once trimmed, as the database's valid_plant_snapshot checks.
+const validFormat = (value: unknown): boolean =>
+  typeof value === 'string' && value.trim().length > 0 && value.trim().length <= MAX_NAME_LENGTH;
 
 const positiveInteger = (value: unknown): boolean =>
   typeof value === 'number' && Number.isSafeInteger(value) && value > 0;

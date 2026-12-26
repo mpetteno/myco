@@ -60,6 +60,7 @@ export function PlantCataloguePanel({ section }: { section: PlantListKind }) {
       <PlantEntryForm
         kind={section === 'families' ? 'family' : 'crop'}
         families={data.families}
+        catalogue={data}
         current={view.editor.current}
         onCancel={() => setView({ kind: 'list' })}
         onSaved={(entry, readAgain) => {

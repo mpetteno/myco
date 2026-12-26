@@ -1,6 +1,7 @@
 import type { PlantCatalogue } from '@/domain/catalogue/catalogue';
 import type { PatternRowArea } from '@/domain/layout/areaPlan';
 import { cropLetter } from '@/domain/layout/cropLetter';
+import { withFormat } from '@/domain/layout/cropSnapshot';
 import { widestRowSpacingCm } from '@/domain/layout/rowPattern';
 import type { MixedPattern, RowComponent, RowPattern } from '@/domain/layout/rowPattern';
 import { reorderRowComponent } from '@/domain/layout/rowPatternEdits';
@@ -70,6 +71,9 @@ export function PatternComponentFields({
             area.rowSpacingCm > 0 ? area.rowSpacingCm : widestRowSpacingCm({ ...pattern, components });
           onChange({ ...pattern, components }, { rowSpacingCm });
         }}
+        onFormat={(format) =>
+          onChange({ ...pattern, components: withEntry({ crop: withFormat(component.crop, format) }) })
+        }
       />
       <LiveNumberField
         id={`pattern-spacing-${component.id}`}

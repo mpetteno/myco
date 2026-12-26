@@ -6,6 +6,7 @@
  */
 
 import type { PlanArea, SeedSelection } from '@/domain/layout/areaPlan';
+import { nameWithFormat } from '@/domain/layout/cropSnapshot';
 import type { CropSnapshot } from '@/domain/layout/cropSnapshot';
 import { plantedPatternComponents } from '@/domain/layout/rowPattern';
 import type { EntryName, Translator } from '@/shared/i18n/i18n';
@@ -75,6 +76,8 @@ type NamedEntry = EntryRevision & { readonly name: string };
 
 type SavedCrop = Pick<CropSnapshot, 'id' | 'name' | 'typeVersion' | 'cultivarId' | 'cultivarName' | 'cultivarVersion'>;
 
+type PlantedCrop = SavedCrop & Pick<CropSnapshot, 'format'>;
+
 type FieldText = CatalogueText['field'];
 
 /** Catalogue names in one language. Each falls back to the saved text when no translation applies to it. */
@@ -84,9 +87,16 @@ export type CatalogueText = {
   /** The name of an entry a message holds, for `messageText`. */
   readonly entry: (entry: EntryName) => string;
   readonly crop: (saved: SavedCrop) => string;
+  /**
+   * A crop as one area plants it: its name and, after it, the format planted. Not for a list
+   * that counts a crop across areas, where one name stands for every format.
+   */
+  readonly planting: (saved: PlantedCrop) => string;
   /** `captured: false` for an entry read from the catalogue itself, which is always current. */
   readonly material: (saved: MulchType, options?: { readonly captured?: boolean }) => string;
   readonly seed: (selection: SeedSelection) => string;
+  /** What one area is sown with: a seed mixture, or a crop with the format planted. */
+  readonly sowing: (selection: SeedSelection) => string;
   readonly area: (value: PlanArea, t?: Translator) => string;
   readonly productCategory: (entry: NamedEntry) => string;
 };
@@ -124,6 +134,7 @@ export function catalogueText(translations: CatalogueTranslations, locale: strin
   const name = (entity: CatalogueEntity, entry: NamedEntry) =>
     field(entity, { id: entry.id, version: entry.version }, 'name', entry.name);
   const crop = (saved: SavedCrop) => plantName(field, saved);
+  const planting = (saved: PlantedCrop) => nameWithFormat(crop(saved), saved);
   const material = (saved: MulchType, { captured = true }: { captured?: boolean } = {}) =>
     materialName(field, translations.entries, saved, captured);
   const seed = (selection: SeedSelection) =>
@@ -135,11 +146,12 @@ export function catalogueText(translations: CatalogueTranslations, locale: strin
           'name',
           selection.mixture.name,
         );
+  const sowing = (selection: SeedSelection) => (selection.kind === 'crop' ? planting(selection.crop) : seed(selection));
   const area = (value: PlanArea, t: Translator = english) => areaName(value, field, seed, t);
   const productCategory = (entry: NamedEntry) => name('product_categories', entry);
   const entry = (saved: EntryName) =>
     isOneOf(catalogueEntities, saved.entity) ? name(saved.entity, saved) : saved.name;
-  return { field, name, entry, crop, material, seed, area, productCategory };
+  return { field, name, entry, crop, planting, material, seed, sowing, area, productCategory };
 }
 
 export function isTranslatableCatalogueField(entity: string | undefined, field: string): entity is CatalogueEntity {

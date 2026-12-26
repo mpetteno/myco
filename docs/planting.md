@@ -58,7 +58,8 @@ takes it back to what was restored.
 The garden drawing and the bed's own drawing write in every area what grows in it, in a
 draft, in Actual state and in past versions alike. The names are always on.
 
-- **What it says:** the crop, with its cultivar under it where there is room. A mixed
+- **What it says:** the crop, with its cultivar and its format under it where there is room
+  (San Marzano · F1, or F1 alone). A mixed
   pattern names every crop (Carrot + Winter onion), or the first and how many more
   (Carrot +1). A seed mixture goes by its name. Ground with nothing in it has no name.
 - **How it fits:** the text does not grow with the drawing, so zooming in shows more of it.
@@ -271,8 +272,8 @@ rest of a draft. Plans require no secret keys, storage bucket or administrator
 role.
 
 Each row area keeps its stable ID, a `pattern` holding a snapshot of every
-chosen crop or cultivar (crop/family IDs, names, catalogue versions and
-reference distances), the chosen distances, its own `rowDirection` and a
+chosen crop or cultivar (crop/family IDs, names, catalogue versions,
+reference distances and the optional `format` chosen for the area), the chosen distances, its own `rowDirection` and a
 nullable `rowCount`. Rows are
 spread evenly between the area's clearances, by default the captured crop
 border distance. The crop snapshot's optional `borderDistanceCm` field is

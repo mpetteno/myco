@@ -70,7 +70,7 @@ test('the cultivars are narrowed to those of a crop, together with the search; a
         crops: [crop('tomato', 'Tomato'), crop('melon', 'Melon')],
         cultivars: [
           cultivar('cherry', 'Cherry', 'tomato'),
-          cultivar('roma', 'Roma', 'tomato'),
+          { ...cultivar('roma', 'Roma', 'tomato'), formats: ['Grafted', 'F1'] },
           cultivar('gaul', 'Gaul', 'melon'),
         ],
       },
@@ -86,4 +86,7 @@ test('the cultivars are narrowed to those of a crop, together with the search; a
   assert.deepEqual(names('ro', 'melon'), []);
   assert.deepEqual(names('', ''), ['Cherry', 'Gaul', 'Roma']);
   assert.deepEqual(names('', 'removed'), ['Cherry', 'Gaul', 'Roma']);
+  // The search reads a cultivar's formats too, as words and not as a list's notation.
+  assert.deepEqual(names('grafted, f1', ''), ['Roma']);
+  assert.deepEqual(names('[', ''), []);
 });

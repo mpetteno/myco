@@ -18,6 +18,7 @@ const plantRow = {
   scientific_name: '',
   living_mulch_enabled: false,
   moon_preference: 'any',
+  formats: ['F1', 'Standard'],
 };
 
 const ruleRow = {
@@ -44,6 +45,7 @@ const cultivarRow = {
   border_distance_cm: null,
   living_mulch_enabled: null,
   moon_preference: null,
+  formats: [],
   photo_path: 'catalogue/cultivar-a.jpg',
 };
 
@@ -88,7 +90,14 @@ test('writes trimmed family and plant details and protects updates with the load
   assert.equal(crop.plantSpacingCm, null);
   assert.equal(crop.borderDistanceCm, 25);
   assert.equal(requests[1].body.border_distance_cm, 25);
-  await repository.saveCrop({ ...details, name: 'Updated', familyId: familyRow.id }, crop);
+  // A crop saved with no formats writes an empty list; the answer's list is the crop's.
+  assert.deepEqual(requests[1].body.formats, []);
+  assert.deepEqual(crop.formats, ['F1', 'Standard']);
+  await repository.saveCrop(
+    { ...details, name: 'Updated', familyId: familyRow.id, formats: [' F1 ', 'Grafted'] },
+    crop,
+  );
+  assert.deepEqual(requests[2].body.formats, ['F1', 'Grafted']);
   assert.equal(requests[2].url.searchParams.get('id'), 'eq.plant-a');
   assert.equal(requests[2].url.searchParams.get('version'), 'eq.1');
   assert.ok(!('version' in requests[2].body));
@@ -181,6 +190,8 @@ test('a plant catalogue row in a wrong shape fails with its column’s name', as
     ['plant_families', 'notes', undefined],
     ['crops', 'border_distance_cm', '25'],
     ['crops', 'moon_preference', 'full'],
+    ['crops', 'formats', 'F1'],
+    ['plant_cultivars', 'formats', undefined],
     ['companion_rules', 'relationship', 'friends'],
     ['companion_rules', 'crop_a_id', null],
     ['plant_cultivars', 'living_mulch_enabled', 'yes'],
@@ -202,5 +213,7 @@ test('a cultivar carries its photo', async () => {
   fakeSupabase(({ url }) => ({ data: tables[url.pathname.split('/').at(-1)] }));
   const data = await repository.loadCatalogue();
   assert.equal(data.cultivars[0].photoPath, 'catalogue/cultivar-a.jpg');
+  assert.deepEqual(data.crops[0].formats, ['F1', 'Standard']);
+  assert.deepEqual(data.cultivars[0].formats, []);
   assert.equal(data.cultivars[0].moonPreference, null);
 });

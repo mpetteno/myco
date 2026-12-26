@@ -28,6 +28,7 @@ export const cropColumns = (crop: Crop): ReferenceRow => ({
   border_distance_cm: crop.borderDistanceCm,
   living_mulch_enabled: crop.livingMulchEnabled ?? false,
   moon_preference: crop.moonPreference ?? 'any',
+  formats: crop.formats ?? [],
 });
 
 export const cultivarColumns = (cultivar: PlantCultivar): ReferenceRow => ({
@@ -41,6 +42,7 @@ export const cultivarColumns = (cultivar: PlantCultivar): ReferenceRow => ({
   border_distance_cm: cultivar.borderDistanceCm ?? null,
   living_mulch_enabled: cultivar.livingMulchEnabled ?? null,
   moon_preference: cultivar.moonPreference ?? null,
+  formats: cultivar.formats ?? [],
   photo_path: cultivar.photoPath ?? null,
 });
 

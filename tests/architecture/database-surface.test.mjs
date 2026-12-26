@@ -451,7 +451,7 @@ test('the check catches a function and a table that hosted Supabase opens to vis
 
 test('signed-in users reach private functions only through policies and constraints', async () => {
   // Five run under the caller's rights inside row and storage policies; the limits run inside
-  // the checks of the shared column types, on rows signed-in users write directly.
+  // the checks of the shared column types and of the formats, on rows signed-in users write directly.
   assert.deepEqual(
     await column(`select p.proname as name from pg_proc p
     join pg_namespace n on n.oid = p.pronamespace
@@ -463,6 +463,7 @@ test('signed-in users reach private functions only through policies and constrai
       'is_catalogue_admin',
       'max_safe_integer',
       'my_garden_ids',
+      'valid_formats',
       'valid_name',
       'valid_notes',
       'valid_title',

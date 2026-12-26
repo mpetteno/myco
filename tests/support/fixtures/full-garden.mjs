@@ -27,7 +27,14 @@ const area = (areaId, xCm, values) => ({
 });
 
 const tomatoes = area('tomatoes', 0, { name: 'Tomatoes', mulch: [straw] });
-const salad = area('salad', 125);
+const plainSalad = area('salad', 125);
+
+// The salad is planted in a format, which the file carries with the crop.
+const salad = {
+  ...plainSalad,
+  pattern: { ...plainSalad.pattern, crop: { ...plainSalad.pattern.crop, format: 'F1' } },
+};
+
 const crop = tomatoes.pattern.crop;
 
 const cover = {

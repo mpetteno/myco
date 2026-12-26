@@ -1,6 +1,7 @@
 import { MAX_SCIENTIFIC_NAME_LENGTH, moonPreferenceLabels, moonPreferences } from '@/domain/catalogue/catalogue';
 import type { CatalogueEntity } from '@/domain/catalogue/catalogueTranslation';
 import { DEFAULT_SEEDBED_SURVIVAL } from '@/domain/catalogue/cropGuidance';
+import { formatsText, textFormats } from '@/domain/catalogue/formats';
 import { seedbedSurvivalKey } from '@/domain/catalogue/referenceTables';
 import type { ReferenceField, ReferenceTablesWithCrops, ReferenceRow } from '@/domain/catalogue/referenceTables';
 import { MAX_NAME_LENGTH } from '@/domain/fieldLimits';
@@ -13,11 +14,13 @@ import { referencedRows } from '@/features/catalogue/utils/catalogueColumns';
 import type { Translator } from '@/shared/i18n/i18n';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { inTextOrder } from '@/shared/i18n/textOrder';
+import { isTextList } from '@/shared/supabase/rows';
 import { useFieldPrefix } from '@/shared/ui/FieldScope';
 import { NumberField } from '@/shared/ui/NumberField';
 import { SelectField } from '@/shared/ui/SelectField';
 
 import { CropTextField } from './CropTextField';
+import { FormatListField } from './FormatListField';
 
 // How a choice field names its options.
 type ChoiceLabels = {
@@ -62,6 +65,18 @@ export function CropField({ field, values, onChange, rowKey, inherited, view }: 
     disabled: locked,
   };
   const change = (next: string) => onChange(field.key, next);
+  if (field.type === 'list')
+    return (
+      <FormatListField
+        id={input.id}
+        label={input.label}
+        value={textFormats(value)}
+        catalogue={view.catalogue}
+        inherited={isTextList(inherited) ? inherited : undefined}
+        disabled={locked}
+        onChange={(formats) => change(formatsText(formats))}
+      />
+    );
   const inheritedLabel = inheritedText(t, referenceLabel, inherited);
   const choices = fieldChoices(field, references, {
     t,

@@ -4,7 +4,7 @@ import { test, after } from 'node:test';
 import { areaPlan, rows, broadcast } from '../../support/fixtures/areas.mjs';
 import { straw } from '../../support/fixtures/mulch.mjs';
 import { patternArea, patternPlan } from '../../support/fixtures/patterns.mjs';
-import { bed } from '../../support/fixtures/planting.mjs';
+import { bed, snapshot } from '../../support/fixtures/planting.mjs';
 import { loadModule, cleanupModules } from '../../support/loader.mjs';
 const model = await loadModule('tests/support/modules/work-calendar.ts', 'work-model');
 after(cleanupModules);
@@ -164,6 +164,29 @@ test('generated planting work describes saved row and broadcast quantities witho
   const sow = model.generateActivityWork(current, { bedId: '', activity: 'planting' });
   assert.match(sow.workRecap, /Green manure mix · 13 g/);
   assert.match(sow.workItems[0].text, /Sow 13 g of Green manure mix/);
+});
+
+test('generated planting work names the format planted in each area', () => {
+  const f1 = { ...snapshot, format: 'F1' };
+  const sown = broadcast({
+    id: 'sown',
+    xCm: 50,
+    widthCm: 50,
+    purpose: 'crop',
+    sowing: { kind: 'crop', crop: { ...snapshot, format: 'Standard' } },
+  });
+  const garden = {
+    id: 'garden',
+    name: 'Garden',
+    version: 1,
+    dimensions: { widthCm: 500, lengthCm: 500 },
+    beds: [{ ...bed, name: 'Herbs', areaPlan: areaPlan(rows({ widthCm: 50, crop: f1 }), sown) }],
+  };
+  const work = model.generateActivityWork(garden, { bedId: bed.id, activity: 'planting' });
+  assert.match(work.workRecap, /Type A \(F1\) \(\d+ plants\)/);
+  assert.match(work.workRecap, /Type A \(Standard\) · /);
+  assert.match(work.workItems[0].text, /Plant \d+ Type A \(F1\) plants/);
+  assert.match(work.workItems[1].text, /of Type A \(Standard\)/);
 });
 
 test('the work recap of a sown area beside rows gives no row plant count', () => {

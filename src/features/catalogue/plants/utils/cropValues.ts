@@ -10,6 +10,7 @@ import { formatWindows } from '@/domain/catalogue/calendarMonths';
 import { moonPreferenceLabels, moonPreferences } from '@/domain/catalogue/catalogue';
 import { isTranslatableCatalogueField } from '@/domain/catalogue/catalogueTranslation';
 import type { CatalogueEntity, CatalogueText } from '@/domain/catalogue/catalogueTranslation';
+import { textFormats } from '@/domain/catalogue/formats';
 import { referenceSections } from '@/domain/catalogue/referenceTables';
 import type { ReferenceField, ReferenceRow, ReferenceTablesWithCrops } from '@/domain/catalogue/referenceTables';
 import type { EditedCrop } from '@/features/catalogue/plants/types/cropEditorView';
@@ -59,7 +60,7 @@ export function detailValues(view: EditedCrop, words: ReaderWords): LabelledValu
         labelled(
           {
             field,
-            owned: owner[field.key] != null,
+            owned: hasOwnValue(owner[field.key]),
             own: inLanguage({ entity, row: owner, key: field.key }, draft.details[field.key], words),
             inherited: formText(inheritedDetail(view, field.key)),
           },
@@ -131,6 +132,11 @@ function labelled({ field, owned, own, inherited }: FieldValue, words: ReaderWor
   };
 }
 
+// Whether an entry has a detail of its own: a value, or a list with something in it.
+function hasOwnValue(value: unknown): boolean {
+  return Array.isArray(value) ? value.length > 0 : value != null;
+}
+
 function inheritedNote(inherited: boolean, t: Translator): string | undefined {
   return inherited ? t('catalogue.inherited') : undefined;
 }
@@ -144,6 +150,7 @@ function fieldWords(field: ReferenceField, value: string, { t, locale }: ReaderW
   }
   if (field.type === 'boolean') return t(value === 'true' ? 'catalogue.label.yes' : 'catalogue.label.no');
   if (field.type === 'number') return new Intl.NumberFormat(locale).format(Number(value));
+  if (field.type === 'list') return textFormats(value).join(', ');
   return field.choices ? storedOptionText(t, value) : value;
 }
 
