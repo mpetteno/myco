@@ -8,6 +8,7 @@ import type { ReactNode } from 'react';
 import type { Bed, LayoutFootprint } from '@/domain/layout/bed';
 import type { SizeCm } from '@/domain/layout/garden';
 import type { RectCm, PointCm } from '@/domain/layout/geometry';
+import type { BedNamePlace } from '@/features/layout-editor/drawing/utils/bedNamePlaces';
 import type { Message } from '@/shared/i18n/i18n';
 
 /** Where the beds are drawn: the space they sit in, the scale, the theme and the camera's turn. */
@@ -70,8 +71,12 @@ export type BedRoom = {
   readonly beds: readonly LayoutFootprint[];
 };
 
-/** How one bed is drawn: the scale, the theme and whether it is the chosen one. */
-export type BedLook = { readonly pixelsPerCm: number; readonly dark: boolean; readonly selected: boolean };
+/** How one bed is drawn: the scale, the theme, the camera's turn and whether it is the chosen one. */
+export type BedLook = Omit<BedDrawingContext, 'garden'> & {
+  readonly selected: boolean;
+  /** The edge, as seen on the screen, along whose inside the bed's own name is drawn. */
+  readonly nameInside?: BedNamePlace['inside'];
+};
 
 /** What the person may do with one bed: nothing but look, and whether a double click still opens it. */
 export type BedAccess = { readonly readOnly?: boolean; readonly allowReadOnlyOpen?: boolean };

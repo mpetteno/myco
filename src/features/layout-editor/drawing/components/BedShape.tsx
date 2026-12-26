@@ -19,7 +19,7 @@ type Props = {
 
 export function BedShape({ bed, room, look, access, handlers }: Props) {
   const { garden, beds } = room;
-  const { pixelsPerCm, dark, selected } = look;
+  const { dark, selected } = look;
   const { readOnly = false, allowReadOnlyOpen = false } = access;
   const { onSelect, onOpen, onMove, onMovingChange, onMovePreview } = handlers;
   const colors = canvasPalette(dark);
@@ -77,7 +77,7 @@ export function BedShape({ bed, room, look, access, handlers }: Props) {
         strokeWidth={isDragging || selected ? 3 : 1.5}
         strokeScaleEnabled={false}
       />
-      <BedPlantingMarks dark={dark} bed={bed} pixelsPerCm={pixelsPerCm} />
+      <BedPlantingMarks bed={bed} look={look} />
     </Group>
   );
 }

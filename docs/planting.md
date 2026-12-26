@@ -53,6 +53,33 @@ crop of a mixture go the same way in the bed editor ("Area removed · Undo"); th
 focus goes to the next layer or crop, or to the drawing after an area, and Undo
 takes it back to what was restored.
 
+## Names on the drawing
+
+The garden drawing and the bed's own drawing write in every area what grows in it, in a
+draft, in Actual state and in past versions alike. The names are always on.
+
+- **What it says:** the crop, with its cultivar under it where there is room. A mixed
+  pattern names every crop (Carrot + Winter onion), or the first and how many more
+  (Carrot +1). A seed mixture goes by its name. Ground with nothing in it has no name.
+- **How it fits:** the text does not grow with the drawing, so zooming in shows more of it.
+  It is tried across the screen and then upright, on one line and on two, and in a slightly
+  smaller size before anything is cut. A cut shortens each word (Wint… / earl…), so that
+  neighbouring areas of similar crops can be told apart.
+- **Areas side by side:** a name stays within the border of its own area, in the middle of it.
+- **No room at all:** the bed's drawing shows the area's number, the one of the area lists.
+  The garden drawing shows nothing until the view is closer.
+- **The selected area** of the bed's drawing has no name on it: its measurements take the
+  place, and the bar above the drawing says the name.
+
+A bed's name stands just outside its top edge as seen on the screen, or up its left side when
+the bed is taller than wide and something is above it. It keeps clear of the other beds, the
+composters, the other beds' names and the garden's edge. With no room outside, it is written
+along the inside of that edge, and the areas' names move out of its way. The selected bed's
+size follows its name.
+
+`areaPlantNames.ts` gives the names, `fittedAreaName.ts` fits one to its room and
+`bedNamePlaces.ts` places the beds' names.
+
 ## Using the bed editor
 
 For alternating crops by whole row or plant by plant within each row, use the

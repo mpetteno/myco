@@ -30,7 +30,6 @@ const kept = {
   'src/features/catalogue/localization/hooks/useCatalogueTranslations.ts': 1,
   'src/features/drafts/hooks/useRecordedGround.ts': 1,
   'src/features/garden-workspace/hooks/useWorkspaceDisplay.ts': 3,
-  'src/features/layout-editor/drawing/components/BedLabel.tsx': 1,
   'src/features/layout-editor/bed/hooks/useBedEditor.ts': 2,
   'src/features/layout-editor/drawing/components/GardenGrid.tsx': 1,
   'src/features/layout-editor/garden/components/GardenSummary.tsx': 1,
