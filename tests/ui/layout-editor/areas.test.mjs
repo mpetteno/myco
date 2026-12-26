@@ -278,7 +278,13 @@ test('area settings contain fields and validation without explanatory paragraphs
   assert.ok(document.getElementById('area-purpose'));
   assert.ok(document.getElementById('planting-crop'));
   assert.ok(document.getElementById('planting-row-count'));
-  assert.equal([...controls().querySelectorAll('p')].filter((p) => p.textContent && !p.closest('details')).length, 0);
+  // The distance the plants really have is a value, not an explanation.
+  assert.deepEqual(
+    [...controls().querySelectorAll('p')]
+      .filter((p) => p.textContent && !p.closest('details'))
+      .map((p) => p.textContent),
+    ['Actual: 30 cm to 35 cm'],
+  );
   for (const text of [
     'Measurements and resizing stay',
     'Saved reference:',

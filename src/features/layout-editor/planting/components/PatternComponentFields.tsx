@@ -10,8 +10,11 @@ import { changeListItem, itemAfterRemoval } from '@/features/layout-editor/area/
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { fieldGroup } from '@/shared/ui/classNames';
+import { useScopedId } from '@/shared/ui/FieldScope';
 import { LiveNumberField } from '@/shared/ui/LiveNumberField';
 import { SMALLEST_POSITIVE_AMOUNT } from '@/shared/ui/numberInput';
+
+import { ActualPlantGap } from './ActualPlantGap';
 
 type Props = {
   area: PatternRowArea;
@@ -38,6 +41,7 @@ export function PatternComponentFields({
 }: Props) {
   const { t } = useI18n();
   const error = useFieldReasons(area);
+  const gapId = useScopedId(`pattern-gap-${component.id}`);
   const index = pattern.components.indexOf(component);
   const letter = cropLetter(index);
   const withEntry = (change: Partial<RowComponent>) =>
@@ -74,6 +78,7 @@ export function PatternComponentFields({
         min={SMALLEST_POSITIVE_AMOUNT}
         step="any"
         value={component.plantSpacingCm || ''}
+        aria-describedby={gapId}
         error={error('plantSpacing', component.id)}
         onChange={(event) =>
           onChange({ ...pattern, components: withEntry({ plantSpacingCm: Number(event.target.value) }) })
@@ -93,6 +98,7 @@ export function PatternComponentFields({
           </Button>
         }
       />
+      <ActualPlantGap id={gapId} area={area} componentId={component.id} chosenCm={component.plantSpacingCm} />
       <div className="grid grid-cols-3 gap-2">
         <Button
           variant="secondary"

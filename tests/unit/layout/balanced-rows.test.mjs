@@ -11,10 +11,10 @@ after(cleanupModules);
 // A row of one crop; the number of rows is automatic unless given.
 const row = (values = {}) => rows({ rowCount: null, ...values });
 
-test('two rows keep the requested spacing and maximise balanced border gaps until reaching 15 cm', () => {
+test('the outer rows stand at the border distance, however wide the area and whatever the row spacing', () => {
   for (const [widthCm, expected] of [
-    [140, [50, 90]],
-    [100, [30, 70]],
+    [140, [15, 125]],
+    [100, [15, 85]],
     [70, [15, 55]],
     [60, [15, 45]],
   ]) {
@@ -31,23 +31,23 @@ test('two rows keep the requested spacing and maximise balanced border gaps unti
       model
         .areaMeasurements(area, model.previewPlan(draft, size))
         .filter((item) => item.kind === 'border')
-        .every((item) => item.distanceCm >= 15),
+        .every((item) => item.distanceCm === 15),
     );
   }
 });
 
-test('resizing keeps spacing as a target and restores it when the area grows again', () => {
+test('a chosen number of rows spreads over the area as it shrinks and grows', () => {
   const area = layoutArea({ rowCount: 3 });
   const narrow = { ...area, widthCm: 80 };
   const compressed = model.balancedAreaLayout(narrow);
   assert.deepEqual([0, 1, 2].map(compressed.rowPositionCm), [15, 40, 65]);
   assert.equal(compressed.rowStepCm, 25);
   const wider = model.balancedAreaLayout({ ...area, widthCm: 140 });
-  assert.deepEqual([0, 1, 2].map(wider.rowPositionCm), [30, 70, 110]);
+  assert.deepEqual([0, 1, 2].map(wider.rowPositionCm), [15, 70, 125]);
   assert.equal(area.rowSpacingCm, 40);
 });
 
-test('both orientations and shifted areas stay on the grid with centred row-distance guides', () => {
+test('both orientations and shifted areas stay on the grid with row-distance guides at the middle', () => {
   for (const rowDirection of ['length', 'width']) {
     const area = row({ xCm: 10, yCm: 20, widthCm: 95, lengthCm: 185, rowDirection, rowCount: 4 });
     const draft = areaPlan(area),
@@ -63,17 +63,16 @@ test('both orientations and shifted areas stay on the grid with centred row-dist
       assert.equal(gap.end[coordinate], centre);
     }
     const borders = all.filter((item) => item.id === 'row-start' || item.id === 'row-end');
-    assert.ok(borders.every((item) => item.distanceCm >= 15));
-    assert.ok(Math.abs(borders[0].distanceCm - borders[1].distanceCm) <= 5);
+    assert.ok(borders.every((item) => item.distanceCm === 15));
   }
 });
 
-test('automatic counts, single rows, fractional spacing and explicit overrides retain balanced placement', () => {
+test('automatic counts, single rows, fractional spacing and chosen counts fill the area; a row alone is in the middle', () => {
   for (const [values, expected] of [
-    [{ rowCount: null }, [30, 70]],
+    [{ rowCount: null }, [15, 85]],
     [{ rowCount: 1 }, [50]],
-    [{ rowCount: 2, rowSpacingCm: 42.5 }, [30, 75]],
-    [{ rowCount: 2, rowSpacingCm: 20 }, [40, 60]],
+    [{ rowCount: 2, rowSpacingCm: 42.5 }, [15, 85]],
+    [{ rowCount: 2, rowSpacingCm: 20 }, [15, 85]],
     [{ rowCount: 4 }, [15, 40, 60, 85]],
   ]) {
     const layout = model.balancedAreaLayout(layoutArea(values));

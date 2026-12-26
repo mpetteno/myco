@@ -105,7 +105,7 @@ export const italianGuide = {
       details: [
         'Seleziona Coltura da raccolta, scegli una coltura ed eventualmente una varietà, poi imposta direzione e distanze. Le nuove aree partono con due file. Svuota Numero di file per calcolare quante file entrano con la distanza scelta.',
         'In Schema, scegli Coltura singola, File alternate o Piante alternate nelle file. Ordina le colture nella sequenza. Tra una fila e l’altra puoi ripetere, sfalsare o invertire la sequenza. Per blocchi di colture distinti, usa aree separate.',
-        'Distanze dai bordi imposta lo spazio minimo tra i bordi dell’area e il centro delle piante. Myco distribuisce le file sulla griglia e può ridurre la distanza desiderata per mantenere il numero di file e i margini. Gli avvisi rossi indicano distanze ridotte.',
+        'Distanze dai bordi imposta lo spazio tra i bordi dell’area e le piante più esterne. Myco distribuisce le altre piante e le file in modo uniforme tra queste, sulla griglia, quindi possono stare più lontane di quanto scelto; se chiedi più file di quante ne entrano alla distanza scelta, le avvicina. Gli avvisi rossi indicano distanze ridotte.',
         'Controlla distanze effettive e quantità nell’anteprima e nel riepilogo della proda. Ripristina singole impostazioni ai valori salvati.',
       ],
       keywords:

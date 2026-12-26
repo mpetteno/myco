@@ -85,13 +85,13 @@ test('Reset row spacing leaves the field for a value while an entry has no crop'
 
 test('the in-row hint names the plant gap on the grid once every entry has one', async () => {
   await makeMixed('in-row');
-  const hint = () => document.body.textContent.match(/largest chosen plant gap[^.]*\./)?.[0];
-  assert.equal(hint(), 'largest chosen plant gap (30 cm on the 5 cm grid).');
+  const hint = () => document.body.textContent.match(/largest chosen plant gap.*? apart/)?.[0];
+  assert.equal(hint(), 'largest chosen plant gap (30 cm on the 5 cm grid) apart');
   const [first, second] = currentArea().pattern.components;
   await type(`pattern-spacing-${second.id}`, '32');
-  assert.equal(hint(), 'largest chosen plant gap (35 cm on the 5 cm grid).');
+  assert.equal(hint(), 'largest chosen plant gap (35 cm on the 5 cm grid) apart');
   await type(`pattern-spacing-${first.id}`, '');
-  assert.equal(hint(), 'largest chosen plant gap.');
+  assert.equal(hint(), 'largest chosen plant gap apart');
 });
 
 test('entry controls preserve entry IDs while reordering, and add/remove components as Undo steps', async () => {
@@ -320,4 +320,17 @@ test('Change planting method letters the crops as the editor does', async () => 
     [...document.getElementById('conversion-retained-crop').options].map((option) => option.textContent),
     ['A: Type A', 'B: Type B'],
   );
+});
+
+test('a mixed pattern shows the distance between rows for Automatic, or while it has none', async () => {
+  await openBed({ ...bed, areaPlan: patternPlan(patternArea('alternating')) }, mixedOptions());
+  assert.equal(document.getElementById('planting-row-spacing'), null, 'two rows fill the area whatever their distance');
+  await click('Automatic');
+  assert.ok(document.getElementById('planting-row-spacing'));
+});
+
+test('a crop of alternating rows says how far apart its plants really are', async () => {
+  await openBed({ ...bed, areaPlan: patternPlan(patternArea('alternating')) }, mixedOptions());
+  assert.match(document.body.textContent, /Actual: 20 cm to 25 cm/);
+  assert.match(document.body.textContent, /Actual: 30 cm to 35 cm/);
 });

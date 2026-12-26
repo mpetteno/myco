@@ -102,7 +102,7 @@ export const englishGuide = {
       details: [
         'Select Harvest crop, choose a crop and optionally a cultivar, then set the row direction and spacing. New areas start with two rows. Clear Number of rows to calculate as many rows as the chosen spacing allows.',
         'In Pattern, choose Single crop, Alternating rows or Alternating plants within rows. Use the sequence controls to order crops. Within rows you can repeat, shift or mirror the order across rows. Use separate areas for distinct crop blocks.',
-        'Plant clearances sets the minimum distance from each area edge to plant centres. Myco balances rows on the grid and may reduce a target row gap to keep the chosen count and clearances. Red gap warnings flag close spacing.',
+        'Plant clearances sets the distance from each area edge to the outermost plants. Myco spreads the other plants and the rows evenly between them on the grid, so gaps can be wider than chosen; more rows than fit at the chosen distance stand closer. Red gap warnings flag close spacing.',
         'Use the preview and Bed summary to check actual distances and counts. Reset individual settings to their saved defaults.',
       ],
       keywords:

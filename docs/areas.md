@@ -71,7 +71,7 @@ Every area has a stable ID, rectangle in bed coordinates, purpose
 (`crop` or `green_manure`) and an ordered `mulch` array. Its planting `kind` is:
 
 - `rows`: a `pattern` holding one crop/cultivar snapshot or several, with the
-  direction, chosen row count and row spacing. Uses balanced row geometry, the
+  direction, chosen row count and row spacing. Uses the shared row geometry, the
   captured crop minimum and optional per-edge `clearancesCm`. Rows always use
   Harvest crop purpose.
 - `broadcast`: a crop/cultivar or mixture snapshot, density and density unit.
@@ -151,11 +151,12 @@ the drawing, Shift and the arrow keys move the view and + and - zoom. **Fit bed*
 restores the full bed. These view changes never save geometry or add undo steps.
 
 **Area position & size** edits the rectangle in bed coordinates. **Plant
-clearances** sets minimum distances from that rectangle’s edges to plant centres.
+clearances** sets the distances from that rectangle’s edges to the centres of the
+outermost plants.
 Top, Right, Bottom and Left follow the bed axes regardless of view rotation or
 row direction. Each uses 5 cm increments and defaults to the saved crop minimum
 (15 cm when the snapshot has none). Overrides cannot go below that minimum.
-The controls show actual gaps, which may be larger after balanced placement.
+The controls show actual gaps, which are larger only for a row or a plant alone.
 They and the bed summary measure the planned layout, every position, whether
 planted or cleared; when a row of the bed cannot be laid out, neither
 shows a value.

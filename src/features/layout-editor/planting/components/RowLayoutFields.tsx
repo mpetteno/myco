@@ -1,3 +1,5 @@
+import { useState } from 'react';
+
 import type { PatternRowArea } from '@/domain/layout/areaPlan';
 import { DEFAULT_AREA_ROWS, MAX_AREA_ROWS, FALLBACK_ROW_SPACING_CM, rowDirections } from '@/domain/layout/areaRows';
 import { widestRowSpacingCm } from '@/domain/layout/rowPattern';
@@ -23,6 +25,11 @@ export function RowLayoutFields({
     mixed = pattern.kind !== 'single',
     automatic = area.rowCount === null;
   const error = useFieldReasons(area);
+  // Rows in a given number fill the area whatever their distance, yet a plan must hold one: a mixed
+  // pattern that has none asks for it, and keeps the field while it is typed.
+  const missing = mixed && !(area.rowSpacingCm > 0);
+  const [asked, setAsked] = useState(missing);
+  if (missing && !asked) setAsked(true);
   // One crop in a given number of rows needs a row distance too, which only automatic rows show.
   const setRows = (rowCount: number | null) =>
     onChange({
@@ -67,7 +74,7 @@ export function RowLayoutFields({
           </Button>
         }
       />
-      {(mixed || automatic) && (
+      {(automatic || (mixed && asked)) && (
         <LiveNumberField
           id="planting-row-spacing"
           label={mixed ? t('editor.rowTarget') : t('editor.betweenRows')}

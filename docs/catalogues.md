@@ -38,8 +38,8 @@ exactly; this does not change the garden's existing 5 cm drawing grid.
 
 Crops also define a **Minimum border distance** in cm, initially 15 cm.
 It must be at least 5 cm in steps of 5 cm and does not inherit from the family.
-The planner centres rows and plants while respecting this minimum; rows move
-closer only when necessary. Saved crop references capture the border distance, so
+The planner places the outer rows and plants at this distance from the area's edges,
+unless an area sets a wider one. Saved crop references capture the border distance, so
 editing the catalogue does not rewrite saved plans or history.
 
 Companion rules connect families, crops or cultivars. They can record a

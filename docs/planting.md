@@ -101,29 +101,29 @@ They are not drawn across plants. That bar keeps a stable height as warnings
 appear, so the viewport scale does not jump in the middle of a gesture.
 
 New areas start with **2 rows**. Leave **Number of rows** empty to calculate rows from the chosen spacing. Enter
-a positive whole count to centre that many rows at the chosen spacing. Border
-gaps share the remaining space. If they would fall below the crop’s saved
-minimum border distance (15 cm by default), rows move closer
-to keep that minimum. Rows remain on the 5 cm grid; compressed neighbouring gaps
-and opposite borders can differ by 5 cm. One row is
-centred within the space left by the edge minimums. With one crop and a given number of rows the
-row-distance field is hidden: the drawing labels the row gaps, and the controls warn when the smallest
-is under the recommendation. A mixed pattern always keeps its target row distance. Too many rows for the physical grid
+a positive whole count to have that many. Either way the outer rows stand exactly at
+the plant clearances (the crop’s saved border distance, 15 cm by default), and the rows
+between them share the space evenly on the 5 cm grid, so neighbouring gaps can differ by
+5 cm. One row alone is in the middle. With a given number of rows the
+row-distance field is hidden, since it changes nothing: the drawing labels the row gaps, and the controls warn when the smallest
+is under the recommendation. A mixed pattern that has no row distance yet still asks for one. Too many rows for the physical grid
 show an error instead of silently reducing the count.
 
 **Area position & size** edits the area rectangle from the bed’s original
-top-left corner. **Plant clearances** separately edits four minimum gaps from
-that rectangle to plant centres. Top/Right/Bottom/Left follow the original bed
+top-left corner. **Plant clearances** separately edits the four distances from
+that rectangle to the centres of the outermost plants. Top/Right/Bottom/Left follow the original bed
 axes through view rotation and changes in row direction. Inputs use 5 cm steps
 and cannot be below the saved crop minimum. Reset restores that saved default.
-Actual gaps appear beside the inputs and in the summary; balanced placement can
-leave larger gaps. Overrides stay in cm when areas or beds resize.
+The distance between plants is never added to them. Actual gaps appear beside the
+inputs and in the summary; they are larger only for a row or a plant that stands alone. Overrides stay in cm when areas or beds resize.
 
-For example, two lengthwise rows in a 100 cm wide area with a 40 cm target row
-gap normally sit at x = 30 and 70 cm. A 50 cm left minimum and 15 cm right
-minimum places them at x = 50 and 85 cm, with a 35 cm row gap. A smaller area
+For example, two lengthwise rows in a 100 cm wide area sit at x = 15 and 85 cm.
+A 50 cm left clearance and a 15 cm right one place them at x = 50 and 85 cm, with
+a 35 cm row gap. A smaller area
 must still fit both minimums and the chosen rows. Automatic mode recalculates
-the row count; spacing between individual plants remains the chosen spacing.
+the row count. Along a row, as many plants as fit at the chosen distance fill it from
+end to end, so they can stand further apart than chosen; **Actual** under the field
+says how far.
 
 A crop's spacing inherits each missing distance from the family. A missing
 plant spacing has to be entered by hand as a positive distance; a missing row
@@ -173,35 +173,34 @@ explains why complete plant totals are unavailable.
 
 ## Placement and overrides
 
-- Every area respects its saved crop minimum at row sides and row ends
-  (15 cm by default).
-  Row-side clearances grow to split the space left over at the chosen row spacing.
+- The outer rows and the plants at the ends of each row stand exactly at the area's
+  clearances (15 cm by default). What the chosen distances leave over goes between the
+  plants and between the rows, never to the borders.
 - Coordinates are relative to the bed and lie on the 5 cm grid.
 - Positive chosen plant spacing and automatic-row spacing round upward to the next 5 cm.
 - A crop chosen for rows brings its catalogue row spacing. A crop with none keeps
   the area's own row spacing when it has one and otherwise starts at 5 cm, so a
   missing row spacing never has to be typed (`rowSpacingFor`). A missing plant
   spacing still does.
-- Explicit row counts keep the chosen spacing when it fits, compressing evenly
-  on the grid only when needed to preserve its saved minimum border clearance.
+- An explicit number of rows spreads evenly between the clearances whatever the row
+  spacing, closer than recommended when there are many.
 - Area rectangles cannot overlap or leave the bed. Their margins are measured
   from the area's own borders, so moving an area moves its rows without changing
   its relative clearances. There is no additional fixed bed-border margin.
-- Automatic spacing fits as many rows as possible at the chosen spacing and
-  centres leftover space. Opposite clearances can differ by one grid cell and
-  stay at or above the minimum. Plant positions along each row likewise centre
-  unused space while keeping their chosen spacing and saved minimum end clearance.
+- Automatic rows are as many as fit at the chosen spacing, and so are the plants along
+  each row. Gaps are then the chosen distance or wider, and differ by one grid step at
+  most. A single row or plant is in the middle of its space.
 - Resize handles stop at the last fitting size before margins or chosen rows
   become impossible, and stay visually above distance labels.
 - Areas calculate plant positions independently using their own border clearances.
 
 For a single 100 × 200 cm area, rows along the length with 30 cm between plants
 and a catalogue recommendation of 40 cm between rows place the default 2 rows
-at x = 30 and 70 cm, giving 30 cm side borders and 6 plants per row. Shrinking
+at x = 15 and 85 cm, with 6 plants per row from y = 15 to 185, 30 or 35 cm apart. Shrinking
 the area width to 60 cm places rows at x = 15 and 45 cm: the 15 cm borders stay,
 while the 30 cm row gap triggers a warning. Choosing 3 rows in the original
 100 cm width places them at x = 15, 50 and 85 cm, giving 18 plants with 35 cm
-row gaps. Growing to 140 cm restores 40 cm row gaps with 30 cm borders.
+row gaps. Growing to 140 cm gives 55 cm row gaps with the same 15 cm borders.
 
 Selected areas show live measurements from their borders to the outer rows and
 row endpoints, plus representative row-to-row gaps centred along the rows,
@@ -248,14 +247,15 @@ Each row area keeps its stable ID, a `pattern` holding a snapshot of every
 chosen crop or cultivar (crop/family IDs, names, catalogue versions and
 reference distances), the chosen distances, its own `rowDirection` and a
 nullable `rowCount`. Rows are
-centred at the chosen spacing and compress only to keep the captured crop
+spread evenly between the area's clearances, by default the captured crop
 border distance. The crop snapshot's optional `borderDistanceCm` field is
 validated in the client and the database; 15 cm applies when it is absent. Rows
 and points are generated deterministically from this configuration. Both client
 and database validate each explicit count against the physical grid and the
 candidate limit. Because points are derived and not stored, a change to the
-generator must keep the positions of stored plans or migrate those plans
-explicitly.
+generator moves the plants of stored plans and of past records too. It must keep
+how many plants each row holds, which the database counts as well and which the
+IDs of recorded plants rely on.
 
 Moving a bed preserves the relative plan. Resizing through settings or drag
 handles scales the areas on the 5 cm grid, retaining shared edges, stored row

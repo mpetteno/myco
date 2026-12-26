@@ -109,7 +109,7 @@ test('the rows of an area lie across it inside its clearances, with no crop need
   assert.deepEqual(positions.frame, model.rowFrame(area));
   assert.deepEqual(
     [positions.rows, positions.rowStepCm, [0, 1, 2].map(positions.rowPositionCm)],
-    [3, 30, [30, 60, 90]],
+    [3, 40, [20, 60, 100]],
   );
   assert.deepEqual(
     [positions.row, positions.planted],
@@ -123,19 +123,24 @@ test('the rows of an area lie across it inside its clearances, with no crop need
   assert.equal(model.rowPositions({ ...area, rowCount: 2 }).rows, 2);
 });
 
-test('plants spread over a stretch at their spacing on the grid, centred; none on a stretch too short', () => {
-  assert.deepEqual(model.spread(25, { startCm: 30, lengthCm: 180 }), {
-    firstPlantCm: 35,
-    lastPlantCm: 210,
+test('plants fill a stretch from end to end, no closer than their spacing; none on a stretch too short', () => {
+  const placed = (...input) => {
+    const { count, positionCm, ...gaps } = model.spread(...input);
+    return { plants: Array.from({ length: count }, (_, index) => positionCm(index)), ...gaps };
+  };
+  assert.deepEqual(placed(25, { startCm: 30, lengthCm: 180 }), {
+    plants: [30, 55, 80, 105, 135, 160, 185, 210],
     stepCm: 25,
-    count: 8,
+    widestStepCm: 30,
   });
-  assert.deepEqual(model.spread(12.5, { startCm: 0, lengthCm: 30 }), {
-    firstPlantCm: 0,
-    lastPlantCm: 30,
-    stepCm: 15,
-    count: 3,
+  assert.deepEqual(placed(12.5, { startCm: 0, lengthCm: 30 }), { plants: [0, 15, 30], stepCm: 15, widestStepCm: 15 });
+  // 245 cm less 15 at each end holds three plants 80 cm apart: the 55 cm left over go between them.
+  assert.deepEqual(placed(80, { startCm: 15, lengthCm: 215 }), {
+    plants: [15, 125, 230],
+    stepCm: 105,
+    widestStepCm: 110,
   });
+  assert.deepEqual(placed(80, { startCm: 15, lengthCm: 50 }).plants, [40], 'a plant alone is in the middle');
   assert.equal(model.spread(25, { startCm: 30, lengthCm: -5 }).count, 0);
 });
 
@@ -148,27 +153,27 @@ function layoutOf(input) {
   };
 }
 
-test('one crop is laid out with the values of the layout before the split', () => {
+test('one crop fills its area from border to border', () => {
   assert.deepEqual(layoutOf(area), {
     alongWidth: false,
-    alongStartCm: 35,
+    alongStartCm: 30,
     alongEndCm: 210,
     columns: 8,
     rows: 3,
-    rowPositionCm: [30, 60, 90],
+    rowPositionCm: [20, 60, 100],
     plantStepCm: 25,
-    rowStepCm: 30,
+    rowStepCm: 40,
     error: null,
   });
   assert.deepEqual(layoutOf({ ...area, lengthCm: 15, rowCount: 2 }), {
     alongWidth: false,
-    alongStartCm: 40,
-    alongEndCm: 15,
+    alongStartCm: 30,
+    alongEndCm: 30,
     columns: 0,
     rows: 2,
-    rowPositionCm: [45, 75],
+    rowPositionCm: [20, 100],
     plantStepCm: 25,
-    rowStepCm: 30,
+    rowStepCm: 80,
     error: {
       key: 'planting.validation.fit',
       values: { name: area.cropName, rows: { key: 'planting.validation.withRows', values: { count: 2 } } },
@@ -176,7 +181,7 @@ test('one crop is laid out with the values of the layout before the split', () =
   });
 });
 
-test('clearances off the grid, as a draft holds them while they are typed, are measured as before', () => {
+test('clearances off the grid, as a draft holds them while they are typed, leave room for one plant', () => {
   // 100 - 15.3 - 84.7 is 0: room for one plant. Measured from the far end, it is just below 0.
   const draft = {
     ...area,
@@ -215,9 +220,10 @@ test('a mixed row fits when one grid position does, whatever the first crop spac
 });
 
 test('the rows of a mixed pattern carry only what its crops make of them', () => {
+  const ends = (band) => [band.positionCm(0), band.positionCm(band.count - 1)];
   for (const [kind, plantCount, inRow] of [
     ['alternating', 15, null],
-    ['in-row', 12, [6, 45]],
+    ['in-row', 12, [6, 35, 205]],
   ]) {
     const { layouts, error } = model.layoutRowAreas([patternArea(kind, { xCm: 10, yCm: 20 })]);
     assert.equal(error, null, kind);
@@ -229,17 +235,26 @@ test('the rows of a mixed pattern carry only what its crops make of them', () =>
     );
     assert.deepEqual(
       [layout.rows, [0, 1].map(layout.rowPositionCm), layout.plantCount],
-      [2, [40, 80], plantCount],
+      [2, [25, 95], plantCount],
       kind,
     );
     assert.deepEqual(
-      layout.bands.map((band) => [band.count, band.firstPlantCm, band.lastPlantCm, band.stepCm]),
+      layout.bands.map((band) => [band.count, ...ends(band), band.stepCm, band.widestStepCm]),
       [
-        [9, 40, 200, 20],
-        [6, 45, 195, 30],
+        [9, 35, 205, 20, 25],
+        [6, 35, 205, 30, 35],
       ],
       kind,
     );
-    assert.deepEqual(layout.inRowBand && [layout.inRowBand.count, layout.inRowBand.firstPlantCm], inRow, kind);
+    assert.deepEqual(layout.inRowBand && [layout.inRowBand.count, ...ends(layout.inRowBand)], inRow, kind);
   }
+});
+
+test('the gaps of a crop are those its plants really have; none for crops that take turns along a row', () => {
+  const alternating = patternArea('alternating');
+  assert.deepEqual(model.plantGaps(alternating, 'a'), { smallestCm: 20, widestCm: 25 });
+  assert.deepEqual(model.plantGaps(alternating, 'b'), { smallestCm: 30, widestCm: 35 });
+  assert.equal(model.plantGaps(alternating, 'gone'), undefined);
+  assert.equal(model.plantGaps(patternArea('in-row'), 'a'), undefined);
+  assert.equal(model.plantGaps({ ...alternating, rowCount: 1 }, 'a'), undefined, 'rows that do not fit have none');
 });

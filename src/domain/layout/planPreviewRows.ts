@@ -132,7 +132,7 @@ function drawInRowRow(drawing: AreaDrawing, band: Band, sequence: InRowSequence,
   for (let column = 0; column < band.count; column++) {
     const componentIndex = inRowComponentIndex(sequence, rowIndex, column, components.length);
     const component = components[componentIndex];
-    const along = band.firstPlantCm + column * band.stepCm,
+    const along = band.positionCm(column),
       point = framePoint(layout.frame, along, across);
     addPoint(drawing, { ...point, rowIndex, component, positionId: plantPositionId(rowIndex, componentIndex, column) });
     addRegion(
@@ -140,22 +140,23 @@ function drawInRowRow(drawing: AreaDrawing, band: Band, sequence: InRowSequence,
       {
         ...band,
         component,
-        rowStartCm: column ? along - band.stepCm / 2 : band.rowStartCm,
-        rowEndCm: column + 1 < band.count ? along + band.stepCm / 2 : band.rowEndCm,
+        rowStartCm: column ? (band.positionCm(column - 1) + along) / 2 : band.rowStartCm,
+        rowEndCm: column + 1 < band.count ? (along + band.positionCm(column + 1)) / 2 : band.rowEndCm,
       },
       edges,
     );
     if (column + 1 < band.count) {
+      const nextAlong = band.positionCm(column + 1);
       const next = components[inRowComponentIndex(sequence, rowIndex, column + 1, components.length)];
       addGuide(drawing, {
         rowIndex,
         component,
         from: point,
-        to: framePoint(layout.frame, along + band.stepCm, across),
+        to: framePoint(layout.frame, nextAlong, across),
       });
       addWarning(
         drawing,
-        { kind: 'transition-spacing', actualCm: band.stepCm, rowIndex, ids: [component.id, next.id] },
+        { kind: 'transition-spacing', actualCm: nextAlong - along, rowIndex, ids: [component.id, next.id] },
         [component.crop.plantSpacingCm, next.crop.plantSpacingCm],
       );
     }
@@ -186,7 +187,7 @@ function drawBand(drawing: AreaDrawing, band: Band, rowIndex: number): void {
   const componentIndex = components.findIndex(({ id }) => id === band.component.id);
   for (let column = 0; column < band.count; column++)
     addPoint(drawing, {
-      ...framePoint(layout.frame, band.firstPlantCm + column * band.stepCm, across),
+      ...framePoint(layout.frame, band.positionCm(column), across),
       rowIndex,
       component: band.component,
       positionId: plantPositionId(rowIndex, componentIndex, column),
@@ -195,8 +196,8 @@ function drawBand(drawing: AreaDrawing, band: Band, rowIndex: number): void {
     addGuide(drawing, {
       rowIndex,
       component: band.component,
-      from: framePoint(layout.frame, band.firstPlantCm, across),
-      to: framePoint(layout.frame, band.lastPlantCm, across),
+      from: framePoint(layout.frame, band.positionCm(0), across),
+      to: framePoint(layout.frame, band.positionCm(band.count - 1), across),
     });
   if (band.count > 1)
     addWarning(drawing, { kind: 'plant-spacing', actualCm: band.stepCm, rowIndex, ids: [band.component.id] }, [

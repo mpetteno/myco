@@ -143,13 +143,13 @@ adjacency. These guides stay visible alongside compressed row/plant gap labels.
 One target row distance applies to the entire area. When a mixed pattern is
 first set up it defaults to the largest available captured row recommendation;
 if any component lacks a recommendation, the area cannot be saved until a
-target is entered. Later
+target is entered, also with an explicit row count. Later
 crop changes retain the chosen target. Reset uses the captured recommendations
 and requires manual input if any are missing, as for a component with no crop yet.
 
-Automatic rows use the shared target and outside clearances with the balanced
-layout of [row geometry](planting.md). Explicit row counts keep that target when it fits and
-compress evenly on the grid when necessary, preserving outside minima. Rows
+Automatic rows use the shared target and outside clearances with the
+[row geometry](planting.md) of a single crop. An explicit number of rows spreads evenly
+between the outside clearances, and the target field is hidden. Rows
 are at least 5 cm apart. An impossible count is invalid; no rows are dropped.
 A new row area starts with two rows; an alternating sequence longer than two
 requires increasing the count or choosing **Automatic**, the button beside Number
@@ -163,9 +163,10 @@ rather than inferred.
 
 ### Along alternating rows
 
-Each row fits and centres as many plants as possible at that component's chosen
-plant distance inside the shared outside clearances. Different crops can have
-different counts and endpoint positions. Each row must contain at least one
+Each row fits as many plants as possible at that component's chosen plant distance
+and spreads them from one outside clearance to the other; **Actual** under the field
+says how far apart they stand when that is not the chosen distance. Different crops can have
+different counts. Each row must contain at least one
 plant. A chosen plant distance below the captured recommendation shows an
 advisory warning and can still be saved.
 
@@ -186,8 +187,8 @@ crop on reorder. Arrangement changes keep every position and only change crop
 assignment; end-of-row partial cycles can affect per-crop counts.
 
 Each row uses a uniform gap: the largest chosen plant distance, rounded up to
-the 5 cm grid. As many positions as fit are centred within the common
-outside clearances. A row shorter than one complete cycle of the components is
+the 5 cm grid, or more to fill the row. As many positions as fit are spread between the
+common outside clearances. A row shorter than one complete cycle of the components is
 refused. Row count, target spacing, minimums and compression follow the rules
 above. Every adjacent plant gap is compared with the larger captured
 recommendation of that pair, and row gaps with the largest captured row
@@ -201,12 +202,12 @@ gap. Number of rows is explicit or Automatic, independent of component count.
 
 These are synthetic geometry fixtures, not growing recommendations. Coordinates
 are relative to a 100 × 200 cm area at the bed origin. Rows run along its length;
-all crop border minimums are 15 cm and the chosen row target is 40 cm.
+all crop border minimums are 15 cm and the chosen row target is 40 cm. The space left over goes between the plants.
 
 | Case | Placement | Expected count |
 | --- | --- | --- |
-| Single crop, 30 cm plant distance, two rows | x = 30, 70; y = 25, 55, 85, 115, 145, 175 | 12 plants |
-| Alternating A at 20 cm, B at 30 cm, two rows | A at x = 30 with y = 20…180 in 20 cm steps; B at x = 70 with y = 25…175 in 30 cm steps | A 9, B 6; total 15 |
+| Single crop, 30 cm plant distance, two rows | x = 15, 85; y = 15, 50, 85, 115, 150, 185 | 12 plants |
+| Alternating A at 20 cm, B at 30 cm, two rows | A at x = 15 with y = 15…185 in steps of 20 or 25 cm; B at x = 85 with y = 15…185 in steps of 30 or 35 cm | A 9, B 6; total 15 |
 | Same alternating sequence, three rows | A, B, A at x = 15, 50, 85 | A 18, B 6; total 24; 35 cm row-gap warnings if both references are 40 cm |
 
 Transposing width/length and x/y produces the same counts for widthwise rows.
@@ -323,8 +324,8 @@ Within-row patterns additionally store their sequence. The plan persists
 configuration, not generated points, counts or occupancy regions.
 
 Format 6 is the only saved format, and the database rejects any other version.
-A single-crop row area is saved as a `single` pattern and uses the balanced
-layout described in [row geometry](planting.md). Converting mixed planting back
+A single-crop row area is saved as a `single` pattern and uses the layout
+described in [row geometry](planting.md). Converting mixed planting back
 to Single crop saves a `single` pattern. Broadcast areas have no pattern.
 
 A row area does not have one `crop`: code reads the crops of an area through

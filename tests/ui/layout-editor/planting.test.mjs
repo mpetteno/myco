@@ -337,7 +337,7 @@ test('plant minimum clearances autosave, show actual gaps, undo/reset and reject
   await openBed();
   await click('Add area');
   assert.equal(document.getElementById('plant-clearance-left').value, '15');
-  assert.equal(document.getElementById('plant-clearance-left-actual').textContent, 'Actual: 30 cm');
+  assert.equal(document.getElementById('plant-clearance-left-actual').textContent, 'Actual: 15 cm');
   assert.match(document.body.textContent, /Area position & size/);
   await type('plant-clearance-left', '50');
   const writes = globalThis.__fixture.saves;
@@ -362,7 +362,7 @@ test('plant minimum clearances autosave, show actual gaps, undo/reset and reject
   await click('Reset clearances');
   assert.equal(document.getElementById('plant-clearance-left').value, '15');
   assert.equal(writes.at(-1).beds[0].areaPlan.areas[0].clearancesCm, undefined);
-  assert.equal(document.getElementById('plant-clearance-left-actual').textContent, 'Actual: 30 cm');
+  assert.equal(document.getElementById('plant-clearance-left-actual').textContent, 'Actual: 15 cm');
 });
 
 test('minimums follow bed edges through row direction changes; summaries and reference refresh use the same saved overrides', async () => {
@@ -374,12 +374,12 @@ test('minimums follow bed edges through row direction changes; summaries and ref
   const before = structuredClone(canvasProps().plan.areas[0].clearancesCm);
   await choose('planting-area-direction', 'width');
   assert.deepEqual(canvasProps().plan.areas[0].clearancesCm, before);
-  assert.equal(document.getElementById('plant-clearance-left-actual').textContent, 'Actual: 55 cm');
+  assert.equal(document.getElementById('plant-clearance-left-actual').textContent, 'Actual: 50 cm');
   await readCatalogueAgain();
   assert.deepEqual(canvasProps().plan.areas[0].clearancesCm, before);
   await click('Summary');
   assert.match(document.body.textContent, /Actual clearances:/);
-  assert.match(document.body.textContent, /left 55 cm/);
+  assert.match(document.body.textContent, /left 50 cm/);
   assert.match(document.body.textContent, /4 plants/);
 });
 

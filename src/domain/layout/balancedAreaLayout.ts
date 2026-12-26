@@ -1,9 +1,9 @@
 /*
- * Where the rows of an area lie and how plants spread along one, in cm on the 5 cm grid: the
- * rows centred at the chosen spacing, closer only to fit a chosen row count, inside the area's
- * clearances; the plants centred at their spacing over the planted stretch of a row. One crop is
- * one spread over the rows; a mixed pattern spreads each of its crops over the same rows
- * (`patternLayout.ts`). Plants are not saved, so a change here moves them in saved plans, and
+ * Where the rows of an area lie and how plants spread along one, in cm on the 5 cm grid. The
+ * outer rows and the plants at the ends of a row stand at the area's clearances, and the others
+ * are spread evenly between them: as many as the chosen spacing allows, so gaps are never
+ * smaller than it, or as many rows as were asked for. One crop is one spread over the rows; a
+ * mixed pattern spreads each of its crops over the same rows (`patternLayout.ts`). Plants are not saved, so a change here moves them in saved plans, and
  * the database must count them the same way. See docs/planting.md, "Placement and overrides".
  */
 
@@ -55,12 +55,14 @@ export type RowPositions = {
   readonly planted: Span;
 };
 
-/** Plants spread over a stretch: the first and the last, the step between them and how many. */
-export type Spread = {
-  readonly firstPlantCm: number;
-  readonly lastPlantCm: number;
+/** Plants spread over a stretch: how many, where each stands and the gaps between neighbours. */
+export type Spread = Places & { readonly count: number };
+
+// Places spread evenly over a stretch: where each is, and the smallest and the widest gap.
+type Places = {
+  readonly positionCm: (index: number) => number;
   readonly stepCm: number;
-  readonly count: number;
+  readonly widestStepCm: number;
 };
 
 /** Where the rows of an area lie and how far apart its plants stand, in cm on the bed. */
@@ -79,7 +81,7 @@ export type RowLayout = {
   readonly error: Message | null;
 };
 
-/** The rows of an area, centred at the chosen spacing inside its clearances; closer only to fit a chosen count. */
+/** The rows of an area, spread between its clearances: as many as asked for, or as the spacing allows. */
 export function rowPositions(area: RowArea): RowPositions {
   const margins = clearancesOrMinimum(area);
   const frame = rowFrame(area);
@@ -91,29 +93,25 @@ export function rowPositions(area: RowArea): RowPositions {
   const alongSpanCm = alongSize - alongNearCm - alongFarCm,
     acrossSpanCm = acrossSizeCm - acrossNearCm - acrossFarCm;
   const targetRowStepCm = ceilToGridCm(area.rowSpacingCm);
-  const rows = area.rowCount ?? Math.max(0, Math.floor(acrossSpanCm / targetRowStepCm) + 1);
-  // Keep the chosen spacing until a border reaches the saved plant minimum.
-  const rowSpanCm = rows > 1 ? Math.min((rows - 1) * targetRowStepCm, acrossSpanCm) : 0;
-  const rowStartCm = acrossOriginCm + acrossNearCm + centredOffsetCm(acrossSpanCm - rowSpanCm);
+  const rows = area.rowCount ?? fitting(targetRowStepCm, acrossSpanCm);
+  const across = evenly(rows, targetRowStepCm, { startCm: acrossOriginCm + acrossNearCm, lengthCm: acrossSpanCm });
   return {
     frame,
     rows,
     maxRows: Math.max(0, Math.floor(acrossSpanCm / GRID_SIZE_CM) + 1),
     maxColumns: Math.max(0, Math.floor(alongSpanCm / GRID_SIZE_CM) + 1),
-    rowPositionCm: (index) =>
-      rowStartCm + (rows > 1 ? Math.round((index * (rowSpanCm / GRID_SIZE_CM)) / (rows - 1)) * GRID_SIZE_CM : 0),
-    rowStepCm: rows > 1 ? Math.floor(rowSpanCm / (rows - 1) / GRID_SIZE_CM) * GRID_SIZE_CM : targetRowStepCm,
+    rowPositionCm: across.positionCm,
+    rowStepCm: across.stepCm,
     row: { startCm: alongOriginCm, endCm: alongOriginCm + alongSize },
     planted: { startCm: alongOriginCm + alongNearCm, lengthCm: alongSpanCm },
   };
 }
 
-/** Plants at a spacing, rounded up to the grid, over a stretch: as many as fit, centred. */
-export function spread(spacingCm: number, { startCm: start, lengthCm }: Span): Spread {
+/** Plants at a spacing, rounded up to the grid, over a stretch: as many as fit, from one end to the other. */
+export function spread(spacingCm: number, stretch: Span): Spread {
   const step = ceilToGridCm(spacingCm),
-    count = Math.max(0, Math.floor(lengthCm / step) + 1);
-  const first = start + centredOffsetCm(lengthCm - (count - 1) * step);
-  return { firstPlantCm: first, lastPlantCm: first + (count - 1) * step, stepCm: step, count };
+    count = fitting(step, stretch.lengthCm);
+  return { ...evenly(count, step, stretch), count };
 }
 
 /** Why the rows do not fit with the plants along one, named for the crop; null when they fit. */
@@ -138,13 +136,29 @@ export function balancedAreaLayout(area: RowLayoutArea): RowLayout {
   const plants = spread(area.plantSpacingCm, positions.planted);
   return {
     alongWidth: positions.frame.alongWidth,
-    alongStartCm: plants.firstPlantCm,
-    alongEndCm: plants.lastPlantCm,
+    alongStartCm: plants.positionCm(0),
+    alongEndCm: plants.positionCm(plants.count - 1),
     columns: plants.count,
     rows: positions.rows,
     rowPositionCm: positions.rowPositionCm,
     plantStepCm: plants.stepCm,
     rowStepCm: positions.rowStepCm,
     error: rowFitError(area, positions, plants.count),
+  };
+}
+
+// How many places a stretch holds, a step apart.
+const fitting = (stepCm: number, lengthCm: number): number => Math.max(0, Math.floor(lengthCm / stepCm) + 1);
+
+// The first place at the start of the stretch and the last at its end, with what the grid leaves over
+// spread among the gaps. A place alone is in the middle, and `stepCm` is the gap it would have.
+function evenly(count: number, stepCm: number, { startCm, lengthCm }: Span): Places {
+  if (count <= 1) return { positionCm: () => startCm + centredOffsetCm(lengthCm), stepCm, widestStepCm: stepCm };
+  const gridSteps = Math.floor(lengthCm / GRID_SIZE_CM),
+    gaps = count - 1;
+  return {
+    positionCm: (index) => startCm + Math.round((index * gridSteps) / gaps) * GRID_SIZE_CM,
+    stepCm: Math.floor(gridSteps / gaps) * GRID_SIZE_CM,
+    widestStepCm: Math.ceil(gridSteps / gaps) * GRID_SIZE_CM,
   };
 }
