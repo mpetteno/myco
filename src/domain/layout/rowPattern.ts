@@ -70,7 +70,7 @@ export const plantPositionId = (row: number, component: number, column: number):
   `${row}:${component}:${column}`;
 
 export const validPlantPositionId = (value: unknown): value is string =>
-  typeof value === 'string' && /^\d{1,5}:[0-7]:\d{1,5}$/.test(value);
+  typeof value === 'string' && /^\d{1,6}:[0-7]:\d{1,6}$/.test(value);
 
 export function plantedPatternComponents(pattern: RowPattern, positions?: readonly string[]): RowComponent[] {
   const occupied = positions && new Set(positions.map((position) => Number(position.split(':')[1])));

@@ -5,8 +5,7 @@
 export const editorMessages = {
   'editor.areaCopied': 'Copied “{name}”.',
   'editor.areaPasted': 'Pasted “{name}”.',
-  'editor.areaNoSpace':
-    'This area cannot be pasted here. Check available space, the area limit and any invalid settings.',
+  'editor.areaNoSpace': 'This area cannot be pasted here. Check available space and any invalid settings.',
   'editor.deleteAllAreas': 'Delete all areas',
   'editor.deleteAllAreasTitle': 'Delete every area in this bed?',
   'editor.deleteAllAreasHelp': 'This clears all areas and their planting and mulch from {name}.',
@@ -150,6 +149,9 @@ export const editorMessages = {
   'editor.automatic': 'Automatic',
   'editor.rowTarget': 'Target distance between rows',
   'editor.betweenRows': 'Between rows',
+  'editor.maxPlants': 'Maximum number of plants',
+  'editor.maxPlantsNone': 'No maximum',
+  'editor.maxPlantsInvalid': 'Enter a whole number from {minimum} to {maximum}, or leave the field empty.',
   'editor.resetRows': 'Reset row spacing',
   'editor.betweenPlants': 'Between plants in a row',
   'editor.distanceNeeded': 'Enter a distance above 0 cm.',
@@ -337,7 +339,7 @@ export const italianEditorMessages: Record<keyof typeof editorMessages, string> 
   'editor.areaCopied': '«{name}» copiata.',
   'editor.areaPasted': '«{name}» incollata.',
   'editor.areaNoSpace':
-    'Non puoi incollare qui questa area. Controlla lo spazio disponibile, il limite delle aree e le impostazioni non valide.',
+    'Non puoi incollare qui questa area. Controlla lo spazio disponibile e le impostazioni non valide.',
   'editor.deleteAllAreas': 'Elimina tutte le aree',
   'editor.deleteAllAreasTitle': 'Eliminare tutte le aree di questa proda?',
   'editor.deleteAllAreasHelp': 'Verranno eliminate tutte le aree, le colture e la pacciamatura da {name}.',
@@ -483,6 +485,9 @@ export const italianEditorMessages: Record<keyof typeof editorMessages, string> 
   'editor.automatic': 'Automatico',
   'editor.rowTarget': 'Distanza desiderata tra le file',
   'editor.betweenRows': 'Distanza tra le file',
+  'editor.maxPlants': 'Numero massimo di piante',
+  'editor.maxPlantsNone': 'Nessun massimo',
+  'editor.maxPlantsInvalid': 'Inserisci un numero intero da {minimum} a {maximum}, oppure lascia vuoto il campo.',
   'editor.resetRows': 'Ripristina la distanza tra le file',
   'editor.betweenPlants': 'Distanza tra le piante sulla fila',
   'editor.distanceNeeded': 'Inserisci una distanza maggiore di 0 cm.',

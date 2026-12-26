@@ -230,7 +230,7 @@ test('the rows of a mixed pattern carry only what its crops make of them', () =>
     const [layout] = layouts;
     assert.deepEqual(
       Object.keys(layout).sort(),
-      ['bands', 'error', 'frame', 'inRowBand', 'plantCount', 'rowPositionCm', 'rows'],
+      ['bands', 'error', 'frame', 'inRowBand', 'plantCount', 'rowBand', 'rowPositionCm', 'rowStepCm', 'rows'],
       kind,
     );
     assert.deepEqual(

@@ -230,7 +230,7 @@ begin
   if coalesce(batch->>'cropKey','')='' or target_crop->>'kind' is distinct from 'rows' then
     raise exception 'Choose transplant positions and a seedling source' using errcode='P4525';
   end if;
-  if jsonb_array_length(positions) not between 1 and 20000 then
+  if jsonb_array_length(positions) not between 1 and private.max_plants_per_bed() then
     raise exception 'Choose at least one transplant position' using errcode='P4525';
   end if;
   if (select count(distinct value) from jsonb_array_elements(positions))<>jsonb_array_length(positions)

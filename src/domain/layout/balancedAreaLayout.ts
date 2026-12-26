@@ -114,6 +114,12 @@ export function spread(spacingCm: number, stretch: Span): Spread {
   return { ...evenly(count, step, stretch), count };
 }
 
+/** A given number of plants over a stretch, from one end to the other: no more than the spacing allows. */
+export const spreadOf = (count: number, spacingCm: number, stretch: Span): Spread => ({
+  ...evenly(count, ceilToGridCm(spacingCm), stretch),
+  count,
+});
+
 /** Why the rows do not fit with the plants along one, named for the crop; null when they fit. */
 export function rowFitError(
   area: Pick<RowLayoutArea, 'rowCount' | 'clearancesCm' | 'cropName'>,

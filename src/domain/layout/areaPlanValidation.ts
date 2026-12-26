@@ -13,14 +13,7 @@ import type { FieldsOf } from '@/shared/types/hasOnlyFields';
 import { isObject } from '@/shared/types/isObject';
 import { FULL_PERCENT } from '@/shared/units/percent';
 
-import {
-  AREA_PLAN_FORMAT,
-  areasFit,
-  MAX_AREAS,
-  MAX_SOWING_DENSITY_G_PER_M2,
-  rowAreas,
-  rowClearanceSettings,
-} from './areaPlan';
+import { AREA_PLAN_FORMAT, areasFit, MAX_SOWING_DENSITY_G_PER_M2, rowAreas, rowClearanceSettings } from './areaPlan';
 import type { AreaPlan, BroadcastArea, PatternRowArea, PlanArea, UnplantedArea } from './areaPlan';
 import { MAX_AREA_ROWS, MAX_PLANTS_PER_BED } from './areaRows';
 import { cropSelectionKey, validCropSnapshot } from './cropSnapshot';
@@ -31,6 +24,7 @@ import { MAX_MULCH_LAYERS, validateMulchLayers } from './mulchPlan';
 import { layoutRowAreas } from './patternLayout';
 import type { PatternRowLayout } from './patternLayout';
 import { validateClearances } from './plantClearances';
+import { validMaxPlants } from './plantLimit';
 import { patternComponents, validPlantPositionId, validateRowPattern } from './rowPattern';
 
 type CommonField = keyof PatternRowArea & keyof BroadcastArea & keyof UnplantedArea;
@@ -55,6 +49,7 @@ const areaFields: { readonly [Kind in PlanArea['kind']]: FieldsOf<Extract<PlanAr
     rowCount: true,
     rowSpacingCm: true,
     pattern: true,
+    maxPlants: true,
     clearancesCm: true,
     occupiedPlantPositions: true,
   },
@@ -111,7 +106,7 @@ function validateRow(area: PatternRowArea): Message | null {
     area.rowSpacingCm > Number.MAX_SAFE_INTEGER - GRID_SIZE_CM
   )
     return { key: 'planting.validation.rowSettings' };
-  return null;
+  return validMaxPlants(area) ? null : { key: 'planting.validation.maxPlants' };
 }
 
 function validAreaFields(area: PlanArea): boolean {
@@ -233,12 +228,7 @@ function checkAreaPlanFields(value: unknown, bed: SizeCm): CheckedFields {
   if (!isObject(value)) return { error: { key: 'planting.validation.invalidPlan' } };
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the checks below read each field as the plan's before using it, and the plan is handed on only once all of them pass
   const plan = value as AreaPlan;
-  if (
-    plan.version !== AREA_PLAN_FORMAT ||
-    plan.respectAreaSpacing !== false ||
-    !Array.isArray(plan.areas) ||
-    plan.areas.length > MAX_AREAS
-  )
+  if (plan.version !== AREA_PLAN_FORMAT || plan.respectAreaSpacing !== false || !Array.isArray(plan.areas))
     return { error: { key: 'planting.validation.invalidPlan' } };
   const checked: Checked = { areas: [], layerIds: new Set(), bed };
   for (const area of plan.areas) {

@@ -102,9 +102,10 @@ begin
       or batch - array['cropKey', 'source', 'positions', 'seedbedCount', 'sowingBatchId'] <> '{}'::jsonb
       or jsonb_typeof(batch->'cropKey') is distinct from 'string' or length(batch->>'cropKey') not between 1 and 257
       or coalesce(batch->>'source', '') not in ('seedbed', 'external')
-      or jsonb_typeof(batch->'positions') is distinct from 'array' or jsonb_array_length(batch->'positions') > 20000
+      or jsonb_typeof(batch->'positions') is distinct from 'array'
+      or jsonb_array_length(batch->'positions') > private.max_plants_per_bed()
       or exists (select 1 from jsonb_array_elements(batch->'positions') p
-        where jsonb_typeof(p) is distinct from 'string' or p #>> '{}' !~ '^[0-9]{1,5}:[0-7]:[0-9]{1,5}$')
+        where jsonb_typeof(p) is distinct from 'string' or p #>> '{}' !~ '^[0-9]{1,6}:[0-7]:[0-9]{1,6}$')
       or (select count(distinct value) from jsonb_array_elements(batch->'positions')) <> jsonb_array_length(batch->'positions')
       or jsonb_typeof(batch->'seedbedCount') is distinct from 'number'
       or (batch->>'seedbedCount')::numeric <> trunc((batch->>'seedbedCount')::numeric)

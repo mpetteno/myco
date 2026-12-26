@@ -164,7 +164,7 @@ test('malformed patterns, impossible fits and aggregate candidate limits fail wi
     assert.ok(result.error, JSON.stringify(area));
     assert.deepEqual(result.points, []);
   }
-  const huge = patternArea('alternating', { widthCm: 10000, lengthCm: 10000, rowCount: null, rowSpacingCm: 5 });
+  const huge = patternArea('alternating', { widthCm: 100000, lengthCm: 100000, rowCount: null, rowSpacingCm: 5 });
   assert.deepEqual(preview(huge).error, { key: 'planting.validation.tooManyPlants' });
 });
 
@@ -333,7 +333,7 @@ test('within-row spacing uses the largest chosen grid gap, complete first cycles
     mutation(invalid);
     assert.ok(preview(invalid).error);
   }
-  const large = patternArea('in-row', { widthCm: 10000, lengthCm: 10000, rowCount: null, rowSpacingCm: 5 });
+  const large = patternArea('in-row', { widthCm: 100000, lengthCm: 100000, rowCount: null, rowSpacingCm: 5 });
   large.pattern.components.forEach((entry) => (entry.plantSpacingCm = 5));
   assert.deepEqual(preview(large).points, []);
   assert.deepEqual(preview(large).error, { key: 'planting.validation.tooManyPlants' });

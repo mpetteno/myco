@@ -46,6 +46,18 @@ const plans = {
   server: (areas) => server('valid_area_plans($1)', [{ ...wideBed, areaPlan: areaPlan(...areas) }]),
 };
 
+// A bed just wide enough for so many rows of one plant each.
+const rowsOfOne = (rowCount) => {
+  const size = { widthCm: 5 * (rowCount - 1) + 30, lengthCm: 30 };
+  const area = patternArea('single', { ...size, rowDirection: 'length', rowCount, rowSpacingCm: 5 });
+  return { ...bed, ...size, areaPlan: areaPlan(area) };
+};
+
+const plantRows = {
+  client: (count) => !model.validateAreaPlan(rowsOfOne(count).areaPlan, rowsOfOne(count)),
+  server: (count) => server('valid_area_plans($1)', [rowsOfOne(count)]),
+};
+
 const sown = (values) => broadcast({ sowing: { kind: 'mixture', mixture: { ...mixture(), ...values } } });
 
 const workItems = {
@@ -189,7 +201,7 @@ const cases = [
   ['the identifier of a bed', 'MAX_ID_LENGTH', gardens, (n) => [{ ...bed, id: text(n) }]],
   ['the name of an area', 'MAX_NAME_LENGTH', plans, (n) => [rows({ name: text(n) })]],
   ['the identifier of an area', 'MAX_ID_LENGTH', plans, (n) => [rows({ id: text(n) })]],
-  ['the areas of a bed', 'MAX_AREAS', plans, (n) => list(n, (i) => rows({ id: `area-${i}`, xCm: i * 100 }))],
+  ['the plants of a bed', 'MAX_PLANTS_PER_BED', plantRows, (n) => n],
   [
     'the mulch layers of an area',
     'MAX_MULCH_LAYERS',
@@ -285,3 +297,10 @@ for (const [what, constant, side, build, todo] of cases)
       assert.equal(await side.server(build(value)), accepted, `the database at ${value} (${constant} is ${limit})`);
     }
   });
+
+test('client and database set no limit to the areas of a bed', async () => {
+  const areas = list(60, (i) => rows({ id: `area-${i}`, xCm: i * 100 }));
+  const long = { ...bed, widthCm: 6000, areaPlan: areaPlan(...areas) };
+  assert.equal(model.validateAreaPlan(long.areaPlan, long), null);
+  assert.equal(await server('valid_area_plans($1)', [long]), true);
+});

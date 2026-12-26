@@ -1,4 +1,3 @@
-import { MAX_AREAS } from '@/domain/layout/areaPlan';
 import { CanvasControl } from '@/features/canvas/components/CanvasControl';
 import { CanvasNavigation } from '@/features/canvas/components/CanvasNavigation';
 import type { CameraControls } from '@/features/canvas/hooks/useCameraControls';
@@ -33,12 +32,7 @@ export function BedCanvasToolbar({ camera, plan, tools, leaving, onAdd, onResize
       disabled={leaving}
       actions={
         <>
-          <CanvasControl
-            icon="add"
-            label={t('editor.addArea')}
-            disabled={tools.disabled || plan.areaPlan.areas.length >= MAX_AREAS}
-            onClick={onAdd}
-          />
+          <CanvasControl icon="add" label={t('editor.addArea')} disabled={tools.disabled} onClick={onAdd} />
           <CanvasControl
             icon={resizing ? 'done' : 'resize'}
             label={t(resizing ? 'editor.doneResizing' : 'editor.resizeArea')}

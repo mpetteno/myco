@@ -5,7 +5,7 @@ export { MAX_FORMATS } from '@/domain/catalogue/formats';
 export { MAX_MIXTURE_COMPONENTS } from '@/domain/catalogue/seedMixture';
 export { validateGarden } from '@/domain/gardens/gardenDocument';
 export { validGardenLocation } from '@/domain/gardens/gardenLocation';
-export { MAX_AREAS, MAX_SOWING_DENSITY_G_PER_M2 } from '@/domain/layout/areaPlan';
+export { MAX_SOWING_DENSITY_G_PER_M2 } from '@/domain/layout/areaPlan';
 export { validateAreaPlan } from '@/domain/layout/areaPlanValidation';
 export { MAX_MULCH_LAYERS } from '@/domain/layout/mulchPlan';
 export { MAX_PLANTS_PER_BED } from '@/domain/layout/areaRows';

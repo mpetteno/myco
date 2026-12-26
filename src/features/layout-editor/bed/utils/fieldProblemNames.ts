@@ -25,6 +25,8 @@ function fieldLabel(area: PlanArea, field: PlanFieldProblem['field'], part: stri
       return 'editor.rowCount';
     case 'rowSpacing':
       return mixedPattern(area) ? 'editor.rowTarget' : 'editor.betweenRows';
+    case 'maxPlants':
+      return 'editor.maxPlants';
     case 'crop':
       return 'catalogue.label.crop';
     case 'plantSpacing':

@@ -7,7 +7,7 @@
 
 import type { Message } from '@/shared/i18n/i18n';
 
-import { copyAreaPlan, MAX_AREAS } from './areaPlan';
+import { copyAreaPlan } from './areaPlan';
 import type { AreaPlan, PlanArea, PatternRowArea } from './areaPlan';
 import { validateAreaPlan } from './areaPlanValidation';
 import { FALLBACK_ROW_SPACING_CM } from './areaRows';
@@ -65,7 +65,7 @@ export function reorderRowComponent(pattern: RowPattern, index: number, step: nu
 
 /**
  * The area cut in two along its longer side: the new plan with the half to select, why it
- * cannot be cut, or nothing when the plan has no such area or no room for another.
+ * cannot be cut, or nothing when the plan has no such area.
  */
 export function splitPlanArea(
   plan: AreaPlan,
@@ -73,15 +73,17 @@ export function splitPlanArea(
   bed: SizeCm,
 ): { readonly plan: AreaPlan; readonly selectedId: string } | { readonly error: Message } | null {
   const selected = plan.areas.find((area) => area.id === id);
-  if (!selected || plan.areas.length >= MAX_AREAS) return null;
+  if (!selected) return null;
   const width = selected.widthCm >= selected.lengthCm,
     size = width ? selected.widthCm : selected.lengthCm;
   if (size < 2 * GRID_SIZE_CM) return { error: { key: 'planting.validation.smallSplit' } };
   const half = halfOnGridCm(size);
-  const first = { ...selected, ...(width ? { widthCm: half } : { lengthCm: half }) };
+  const [firstMaximum, secondMaximum] = halvedMaximum(selected);
+  const first = { ...selected, ...firstMaximum, ...(width ? { widthCm: half } : { lengthCm: half }) };
   const clone = copyAreaPlan({ ...plan, areas: [selected] }).areas[0];
   const second = {
     ...clone,
+    ...secondMaximum,
     ...(width
       ? { xCm: selected.xCm + half, widthCm: size - half }
       : { yCm: selected.yCm + half, lengthCm: size - half }),
@@ -112,6 +114,13 @@ const blank = (first: RowComponent): RowComponent => ({
   },
   plantSpacingCm: 0,
 });
+
+// The maximum number of plants shared between two halves, so that together they still keep to it.
+function halvedMaximum(area: PlanArea): readonly { readonly maxPlants?: number }[] {
+  if (area.kind !== 'rows' || area.maxPlants === undefined) return [{}, {}];
+  const first = Math.ceil(area.maxPlants / 2);
+  return [{ maxPlants: first }, { maxPlants: area.maxPlants - first }];
+}
 
 function replaceArea(plan: AreaPlan, next: PlanArea): AreaPlan {
   return { ...plan, areas: plan.areas.map((area) => (area.id === next.id ? next : area)) };

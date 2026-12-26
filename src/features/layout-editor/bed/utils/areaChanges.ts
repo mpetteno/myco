@@ -10,7 +10,7 @@ import type { PlantCatalogue } from '@/domain/catalogue/catalogue';
 import type { SeedMixture, SeedMixtureSnapshot } from '@/domain/catalogue/seedMixture';
 import { snapshotSeedMixture } from '@/domain/catalogue/seedMixture';
 import type { AreaKind, AreaPurpose, AreaPlan, PlanArea, SeedSelection } from '@/domain/layout/areaPlan';
-import { MAX_AREAS, emptyMixtureSelection } from '@/domain/layout/areaPlan';
+import { emptyMixtureSelection } from '@/domain/layout/areaPlan';
 import { DEFAULT_AREA_ROWS, defaultRowDirection, rowSpacingFor } from '@/domain/layout/areaRows';
 import type { Bed } from '@/domain/layout/bed';
 import type { CropSnapshot } from '@/domain/layout/cropSnapshot';
@@ -110,7 +110,6 @@ export function purposeChange(selected: PlanArea, purpose: AreaPurpose, sources:
 /** A new area in free ground: rows of the first crop, or else the first green-manure mixture. */
 export function newArea(areas: readonly PlanArea[], sources: AreaSources, loading: boolean): AreaEdit {
   const { catalogue, mixtures, bed } = sources;
-  if (areas.length >= MAX_AREAS) return null;
   const position = newAreaRectangle(bed, areas);
   if (!position) return { error: { key: 'editor.noAreaSpace' } };
   const base = { ...position, id: crypto.randomUUID(), name: '', purpose: 'crop' as const, mulch: [] };
@@ -257,6 +256,7 @@ function cropArea(base: AreaShape, target: PlanArea, crop: CropSnapshot, bed: Be
     rowSpacingCm: rowSpacingFor(crop, target),
     rowDirection: target.kind === 'rows' ? target.rowDirection : defaultRowDirection(bed),
     rowCount: target.kind === 'rows' ? target.rowCount : DEFAULT_AREA_ROWS,
+    ...(target.kind === 'rows' && target.maxPlants !== undefined ? { maxPlants: target.maxPlants } : {}),
     ...(target.kind === 'rows' && target.clearancesCm !== undefined ? { clearancesCm: target.clearancesCm } : {}),
     pattern: { kind: 'single', crop, plantSpacingCm: crop.plantSpacingCm ?? 0 },
   };

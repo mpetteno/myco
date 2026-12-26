@@ -37,7 +37,7 @@ const cropSowing = (values = {}) =>
 
 const layer = (id, values = {}) => ({ id, material: { ...straw }, ...values });
 
-// Twelve areas fill the bed in strips; only the first holds rows.
+// Areas filling the bed in strips; only the first holds rows.
 const strips = (count) =>
   Array.from({ length: count }, (_, index) =>
     index
@@ -122,12 +122,20 @@ export function planCorpus() {
   add('clearance/undefined on a sown area', patternPlan(broadcast({ clearancesCm: undefined })));
 
   // Row settings.
+  for (const kind of KINDS)
+    each('rows', `${kind} maximum`, [0, 1, 2, 2.5, 5, 1000000, 1000001, '5', null, undefined], (maxPlants) =>
+      patternPlan(patternArea(kind, { maxPlants })),
+    );
+  add('rows/maximum on a sown area', patternPlan(broadcast({ maxPlants: 5 })));
   each('rows', 'direction', ['width', 'length', 'diagonal', undefined, null], (rowDirection) =>
     patternPlan(single({ rowDirection })),
   );
   for (const rowDirection of DIRECTIONS) {
-    each('rows', `${rowDirection} count`, [null, 0, -1, 1, 1.5, 2, 15, 16, 35, 36, 20000, 20001, '2', undefined], (n) =>
-      patternPlan(single({ rowDirection, rowCount: n })),
+    each(
+      'rows',
+      `${rowDirection} count`,
+      [null, 0, -1, 1, 1.5, 2, 15, 16, 35, 36, 1000000, 1000001, '2', undefined],
+      (n) => patternPlan(single({ rowDirection, rowCount: n })),
     );
     each(
       'rows',
@@ -518,21 +526,24 @@ export function planCorpus() {
   // How many plants fit.
   const dense = (values) =>
     withPattern('single', { plantSpacingCm: 5 }, { rowCount: null, rowSpacingCm: 5, ...values });
-  for (const side of [700, 725, 730, 800])
+  for (const side of [700, 800, 5030])
     add(`capacity/one crop every 5 cm in ${side} × ${side}`, patternPlan(dense({ widthCm: side, lengthCm: side })), {
       widthCm: side,
       lengthCm: side,
     });
   add(
     'capacity/two areas that together hold too many',
-    patternPlan(dense({ widthCm: 530, lengthCm: 530 }), dense({ id: 'area-b', xCm: 530, widthCm: 530, lengthCm: 530 })),
-    { widthCm: 1060, lengthCm: 530 },
+    patternPlan(
+      dense({ widthCm: 3600, lengthCm: 3600 }),
+      dense({ id: 'area-b', xCm: 3600, widthCm: 3600, lengthCm: 3600 }),
+    ),
+    { widthCm: 7200, lengthCm: 3600 },
   );
   for (const kind of KINDS) {
     add(
-      `capacity/${kind} with more than 20000 rows`,
-      patternPlan(patternArea(kind, { widthCm: 100100, lengthCm: 35, rowCount: null, rowSpacingCm: 5 })),
-      { widthCm: 100100, lengthCm: 35 },
+      `capacity/${kind} with more than 1000000 rows`,
+      patternPlan(patternArea(kind, { widthCm: 5000100, lengthCm: 35, rowCount: null, rowSpacingCm: 5 })),
+      { widthCm: 5000100, lengthCm: 35 },
     );
     add(
       `capacity/${kind} with 20000 rows`,

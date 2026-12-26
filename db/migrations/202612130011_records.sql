@@ -363,7 +363,7 @@ begin
       or coalesce(jsonb_typeof(entry->'weightGrams'), '') not in ('number', 'null') then
       raise exception 'Check the selected crops and weights' using errcode = '22023';
     end if;
-    if jsonb_array_length(positions) not between 1 and 20000
+    if jsonb_array_length(positions) not between 1 and private.max_plants_per_bed()
       or exists (select 1 from jsonb_array_elements(positions) p where jsonb_typeof(p) <> 'string')
       or (select count(distinct value) from jsonb_array_elements(positions)) <> jsonb_array_length(positions)
       or exists (select 1 from jsonb_array_elements_text(positions) p(id) where occupied->>p.id is distinct from crop_key) then

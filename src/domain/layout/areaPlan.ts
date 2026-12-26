@@ -11,10 +11,9 @@ import { CM2_PER_M2 } from '@/shared/units/area';
 import { FULL_PERCENT } from '@/shared/units/percent';
 
 import type { RowDirection } from './areaRows';
-import type { RowLayoutArea } from './balancedAreaLayout';
 import type { Bed } from './bed';
 import type { CropSnapshot } from './cropSnapshot';
-import { cropEntryName, cropLabel } from './cropSnapshot';
+import { cropLabel } from './cropSnapshot';
 import type { SizeCm } from './garden';
 import type { RectCm } from './geometry';
 import { contains } from './geometry';
@@ -22,8 +21,6 @@ import type { MulchLayer } from './mulchPlan';
 import type { ClearanceSettings, PlantClearances } from './plantClearances';
 import { patternComponents } from './rowPattern';
 import type { MixedPattern, RowPattern } from './rowPattern';
-
-export const MAX_AREAS = 12;
 
 /** The number the stored plan carries as its format, as in the database. */
 export const AREA_PLAN_FORMAT = 6;
@@ -58,6 +55,8 @@ export type PatternRowArea = AreaBase & {
   readonly rowCount: number | null;
   readonly rowSpacingCm: number;
   readonly pattern: RowPattern;
+  /** The most plants the area takes however large it is; without one, as many as fit. */
+  readonly maxPlants?: number;
   readonly clearancesCm?: PlantClearances;
   readonly occupiedPlantPositions?: readonly string[];
 };
@@ -134,14 +133,6 @@ export function minimumBorderCm(area: PatternRowArea): number {
 export const rowClearanceSettings = (area: PatternRowArea): ClearanceSettings => ({
   clearancesCm: area.clearancesCm,
   minimumClearanceCm: minimumBorderCm(area),
-});
-
-/** How a row of one crop is laid out, from its own settings alone. */
-export const singleRowLayout = (area: PatternRowArea, crop: SingleCrop): RowLayoutArea => ({
-  ...area,
-  plantSpacingCm: crop.plantSpacingCm,
-  minimumClearanceCm: minimumBorderCm(area),
-  cropName: cropEntryName(crop.crop),
 });
 
 /** The areas of a plan that have mulch, in order: what the drawing, the estimate and the work read. */

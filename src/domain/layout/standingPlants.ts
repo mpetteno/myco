@@ -57,11 +57,12 @@ export function plantPlaces(area: PatternRowArea, bed: SizeCm): PlantPlace[] {
 }
 
 // How the rows are planted, without the place, the size and the mulch of the area.
-const rowsOf = ({ pattern, rowDirection, rowCount, rowSpacingCm, clearancesCm }: PatternRowArea) => ({
+const rowsOf = ({ pattern, rowDirection, rowCount, rowSpacingCm, maxPlants, clearancesCm }: PatternRowArea) => ({
   pattern,
   rowDirection,
   rowCount,
   rowSpacingCm,
+  maxPlants: maxPlants ?? null,
   clearancesCm: clearancesCm ?? null,
 });
 

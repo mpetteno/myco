@@ -196,7 +196,7 @@ test("planner rows are checked with the schedule's types and limits", async () =
     care('row-1', { activityKey: '' }),
     care('row-1', { colour: 'red' }),
     care('row-1', { transplantCropKey: 'crop-a' }),
-    transplant({ transplantBatch: { ...transplant().transplantBatch, positions: positions(20001), seedbedCount: 0 } }),
+    transplant({ transplantBatch: { ...transplant().transplantBatch, positions: ['1000000:0:0'], seedbedCount: 0 } }),
     transplant({ transplantBatch: { ...transplant().transplantBatch, positions: ['0:0:0', '0:0:0'] } }),
     transplant({ transplantBatch: { ...transplant().transplantBatch, positions: ['first'] } }),
     transplant({ transplantBatch: { ...transplant().transplantBatch, seedbedCount: 3 } }),
@@ -217,13 +217,13 @@ test("planner rows are checked with the schedule's types and limits", async () =
   await rejectsWith(save(draft, [care('row-1', { activityKey: 'x'.repeat(5_000_001) })]), '23514');
   await rejectsWith(save(draft, { rows: [] }), '22023');
 
-  // At most 500 rows, with the longest fields the schedule takes and a transplant of 20,000 positions.
+  // At most 500 rows, with the longest fields the schedule takes and a transplant of many positions.
   const most = Array.from({ length: 500 }, (_, index) =>
     care(`row-${index}`, { title: 'x'.repeat(120), notes: 'x'.repeat(2000), workRecap: 'x'.repeat(4000) }),
   );
   await rejectsWith(save(draft, [...most, care('row-500')]), '23514');
   assert.equal((await save(draft, most)).version, 1);
-  const full = transplant({ transplantBatch: { ...transplant().transplantBatch, positions: positions(20000) } });
+  const full = transplant({ transplantBatch: { ...transplant().transplantBatch, positions: positions(100000) } });
   assert.equal((await save(draft, [full], { version: 1 })).version, 2);
 });
 

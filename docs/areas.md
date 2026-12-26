@@ -91,7 +91,7 @@ the plants present in the recorded area.
 Beside the fields every area has (`id`, `name`, `kind`, `purpose`, `mulch` and
 its rectangle), each kind holds only its own, and the app and the database
 refuse any other: `rowDirection`, `rowCount`, `rowSpacingCm`, `pattern` and the
-optional `clearancesCm` and `occupiedPlantPositions` for `rows`; `sowing`,
+optional `maxPlants`, `clearancesCm` and `occupiedPlantPositions` for `rows`; `sowing`,
 `density` and `densityUnit` for `broadcast`; `prepared` for `unplanted`. A
 sowing density is above 0 and at most 1,000,000 g/m².
 
@@ -108,8 +108,8 @@ clearances apply at its own edges.
 
 Use separate areas for carrots followed by an onion block, or crop blocks whose
 row count, direction, dimensions or mulch need to differ. Use within-row planting
-for carrots and onions alternating plant by plant in the same rows. A pattern occupies one of the twelve area slots; separate
-rectangles each occupy a slot.
+for carrots and onions alternating plant by plant in the same rows. A pattern is one area; separate
+rectangles are one each.
 
 ## Editor
 
@@ -242,10 +242,10 @@ areas render as a filled surface, without fabricating individual plant positions
 Seed quantities appear separately from row plant counts in the bed and garden summaries.
 
 The 5 cm grid, non-overlap, neighbour resizing, autosave, pending-save navigation
-and invalid-draft protection apply across all methods. Up to twelve areas fit
-in a bed. Resizing rows must preserve their clearances and chosen row counts;
+and invalid-draft protection apply across all methods. A bed holds as many areas as fit in it. Resizing rows must preserve their clearances and chosen row counts;
 broadcast areas can shrink to a 5 cm rectangle. Splitting copies
-content but creates independent area/layer IDs. Resizing changes seed quantity
+content but creates independent area/layer IDs, and shares a [maximum number of
+plants](planting.md#maximum-number-of-plants) between the halves. Resizing changes seed quantity
 without changing density or mixture composition.
 
 Resizing a bed scales all its areas on the 5 cm grid, including their shared

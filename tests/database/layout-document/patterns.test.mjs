@@ -136,15 +136,15 @@ test('malformed patterns, snapshots, clearances and cumulative candidate excess 
   };
   assert.ok(model.validateAreaPlan(patternPlan(retired), bed));
   assert.equal(await serverValid({ ...bed, areaPlan: patternPlan(retired) }), false);
-  const area = patternArea('alternating', { widthCm: 1000, lengthCm: 1000, rowSpacingCm: 5, rowCount: null });
+  const area = patternArea('alternating', { widthCm: 5200, lengthCm: 5200, rowSpacingCm: 5, rowCount: null });
   area.pattern.components.forEach((e) => (e.plantSpacingCm = 5));
-  assert.equal(await serverValid({ ...bed, widthCm: 1000, lengthCm: 1000, areaPlan: patternPlan(area) }), false);
-  const first = patternArea('alternating', { widthCm: 500, lengthCm: 1000, rowSpacingCm: 5, rowCount: null });
+  assert.equal(await serverValid({ ...bed, widthCm: 5200, lengthCm: 5200, areaPlan: patternPlan(area) }), false);
+  const first = patternArea('alternating', { widthCm: 2600, lengthCm: 5200, rowSpacingCm: 5, rowCount: null });
   first.pattern.components.forEach((e) => (e.plantSpacingCm = 5));
-  const second = { ...structuredClone(first), id: 'second', xCm: 500 };
-  assert.equal(await serverValid({ ...bed, widthCm: 1000, lengthCm: 1000, areaPlan: patternPlan(first) }), true);
+  const second = { ...structuredClone(first), id: 'second', xCm: 2600 };
+  assert.equal(await serverValid({ ...bed, widthCm: 5200, lengthCm: 5200, areaPlan: patternPlan(first) }), true);
   assert.equal(
-    await serverValid({ ...bed, widthCm: 1000, lengthCm: 1000, areaPlan: patternPlan(first, second) }),
+    await serverValid({ ...bed, widthCm: 5200, lengthCm: 5200, areaPlan: patternPlan(first, second) }),
     false,
   );
 });
@@ -198,13 +198,52 @@ test('fractional chosen spacing, cultivar identity, missing references and the e
   };
   assert.equal(await serverValid({ ...bed, areaPlan: patternPlan(area) }), true);
   assert.equal(model.validateAreaPlan(patternPlan(area), bed), null);
-  for (const lengthCm of [50025, 50030]) {
+  for (const lengthCm of [2500025, 2500030]) {
     const large = patternArea('alternating', { lengthCm });
     large.pattern.components.forEach((e) => (e.plantSpacingCm = 5));
     const document = { ...bed, lengthCm, areaPlan: patternPlan(large) };
-    assert.equal(await serverValid(document), lengthCm === 50025);
-    assert.equal(!model.validateAreaPlan(document.areaPlan, document), lengthCm === 50025);
+    assert.equal(await serverValid(document), lengthCm === 2500025);
+    assert.equal(!model.validateAreaPlan(document.areaPlan, document), lengthCm === 2500025);
   }
+});
+
+test('client and database plant the same positions under a maximum number of plants', async () => {
+  await db.as();
+  const crops = ['a', 'b', 'c'].map((id, index) => component(id, { plantSpacingCm: [20, 35, 50][index] }));
+  const patterns = [
+    { kind: 'single', crop: { ...crops[0].crop }, plantSpacingCm: 25 },
+    { kind: 'alternating', components: crops.slice(0, 2) },
+    { kind: 'alternating', components: crops },
+    ...['repeat', 'shifted', 'mirrored'].map((sequence) => ({ kind: 'in-row', sequence, components: crops })),
+  ];
+  let limited = 0;
+  for (const pattern of patterns)
+    for (const rowDirection of ['length', 'width'])
+      for (const rowCount of [null, 3, 7])
+        for (const size of [
+          { widthCm: 200, lengthCm: 200 },
+          { widthCm: 200, lengthCm: 530 },
+        ])
+          for (const maxPlants of [undefined, 3, 4, 5, 7, 11, 24, 53]) {
+            const area = patternArea('single', {
+              ...size,
+              rowDirection,
+              rowCount,
+              rowSpacingCm: 25,
+              pattern,
+              maxPlants,
+            });
+            const about = JSON.stringify({ kind: pattern.kind, rowDirection, rowCount, size, maxPlants });
+            const { error, points } = model.previewPlan(patternPlan(area), size);
+            assert.equal(error, null, about);
+            const { rows } = await db.query('select position_id as id from private.transplant_positions($1)', [
+              JSON.stringify(area),
+            ]);
+            assert.deepEqual(rows.map((row) => row.id).sort(), points.map((point) => point.positionId).sort(), about);
+            assert.equal(await candidates(area), points.length, about);
+            if (points.length === maxPlants) limited++;
+          }
+  assert.ok(limited > 300, `${limited} cases reach the maximum`);
 });
 
 test('owners and editors save and record pattern plans; invalid, stale, outsider and anonymous writes fail', async () => {

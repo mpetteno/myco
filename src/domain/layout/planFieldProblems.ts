@@ -10,15 +10,17 @@ import type { Message } from '@/shared/i18n/i18n';
 
 import { MAX_SOWING_DENSITY_G_PER_M2, rowClearanceSettings } from './areaPlan';
 import type { AreaPlan, BroadcastArea, PatternRowArea, PlanArea } from './areaPlan';
-import { MAX_AREA_ROWS } from './areaRows';
+import { MAX_AREA_ROWS, MAX_PLANTS_PER_BED } from './areaRows';
 import { isOnGridCm } from './garden';
 import { clearanceSides, clearancesOrMinimum } from './plantClearances';
+import { validMaxPlants } from './plantLimit';
 import { patternComponents } from './rowPattern';
 
 /** A field of an area whose value can be one that cannot be saved. */
 export type AreaField =
   | 'rowCount'
   | 'rowSpacing'
+  | 'maxPlants'
   | 'crop'
   | 'plantSpacing'
   | 'clearance'
@@ -67,6 +69,14 @@ function rowProblems(area: PatternRowArea): AreaFieldProblem[] {
   // One crop in a given number of rows has no field for the row distance.
   if ((area.pattern.kind !== 'single' || rowCount === null) && !(rowSpacingCm > 0))
     problems.push({ field: 'rowSpacing', error: distanceNeeded });
+  if (!validMaxPlants(area))
+    problems.push({
+      field: 'maxPlants',
+      error: {
+        key: 'editor.maxPlantsInvalid',
+        values: { minimum: patternComponents(area.pattern).length, maximum: MAX_PLANTS_PER_BED },
+      },
+    });
   for (const { id, crop, plantSpacingCm } of patternComponents(area.pattern)) {
     if (!crop.id) problems.push({ field: 'crop', part: id, error: cropNeeded });
     if (!(plantSpacingCm > 0)) problems.push({ field: 'plantSpacing', part: id, error: distanceNeeded });

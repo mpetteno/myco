@@ -448,7 +448,7 @@ test('a file from before work had photos is still imported', async () => {
 });
 
 test('the format a crop is planted in is in the file, and a file from before formats is still imported', async () => {
-  assert.equal(file.formatVersion, 4);
+  assert.equal(file.formatVersion, 5);
   const planted = (data) => JSON.stringify(data).match(/"format":"F1"/g)?.length ?? 0;
   assert.ok(planted(file.records) > 0);
   const garden = await importWhole(file);
@@ -545,7 +545,7 @@ const alter = (column, edit) => (row) => {
 
 const badFiles = {
   'another kind of file': [(data) => (data.format = 'myco-catalogue'), '22023'],
-  'a newer format': [(data) => (data.formatVersion = 5), '22023'],
+  'a newer format': [(data) => (data.formatVersion = 6), '22023'],
   'a missing list': [(data) => delete data.records, '22023'],
   'a list that is not one': [(data) => (data.notes = {}), '22023'],
   'a row that is not one': [(data) => (data.notes = [null]), '22023'],

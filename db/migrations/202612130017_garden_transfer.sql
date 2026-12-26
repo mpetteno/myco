@@ -15,6 +15,7 @@
 -- keeps reading the older ones. Version 1 also said of a record what it did to
 -- a composter, which its title says too: the import leaves that out. Up to
 -- version 2 only notes had photos. Up to version 3 a planted crop had no format.
+-- Up to version 4 an area had no maximum number of plants.
 
 -- ---------------------------------------------------------------------------
 -- Export
@@ -31,7 +32,7 @@ declare
   me uuid := (select auth.uid());
   common constant text[] := array['garden_id', 'last_request_id', 'last_request_actor', 'last_request_hash'];
 begin
-  return jsonb_build_object('format', 'myco-garden', 'formatVersion', 4, 'exportedAt', now(),
+  return jsonb_build_object('format', 'myco-garden', 'formatVersion', 5, 'exportedAt', now(),
     'garden', jsonb_build_object('name', garden.name, 'width_cm', garden.width_cm, 'length_cm', garden.length_cm,
       'location', garden.location),
     'drafts', (select coalesce(jsonb_agg(to_jsonb(d) - common - 'created_by'
@@ -307,7 +308,7 @@ declare
   activity_ids uuid[];
 begin
   if jsonb_typeof(p_data) is distinct from 'object' or p_data->>'format' is distinct from 'myco-garden'
-    or coalesce(p_data->'formatVersion' not in ('1', '2', '3', '4'), true) then
+    or coalesce(p_data->'formatVersion' not in ('1', '2', '3', '4', '5'), true) then
     raise exception 'This file is not a Myco garden this version reads' using errcode = '22023';
   end if;
   foreach section in array array['drafts', 'draftActivities', 'records', 'activities', 'seedbedEvents',

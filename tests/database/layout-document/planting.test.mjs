@@ -129,18 +129,13 @@ test('database and client reject malformed plans, overlaps, off-grid areas, over
     cropPlan(area({ widthCm: 5, lengthCm: 5 })),
     cropPlan(area({ rowDirection: 'diagonal' })),
     cropPlan(area({ kind: 'hedge' })),
-    cropPlan(
-      ...Array.from({ length: 13 }, (_, index) =>
-        area({ id: `area-${index}`, yCm: index * 5, lengthCm: 5, rowDirection: 'width', rowCount: null }),
-      ),
-    ),
   ];
   for (const value of invalid) {
     assert.ok(model.validateAreaPlan(value, bed), JSON.stringify(value));
     assert.equal(await serverValid(value), false, JSON.stringify(value));
   }
   assert.equal(await agree(patternPlan()), true, 'a plan may have no areas');
-  const huge = { widthCm: 1000, lengthCm: 1000 };
+  const huge = { widthCm: 5200, lengthCm: 5200 };
   const oversized = cropPlan(area({ ...huge, rowCount: null, plantSpacingCm: 0.5, rowSpacingCm: 0.5 }));
   assert.equal(await agree(oversized, huge), false);
   // Area plans from before version 6 are not accepted.

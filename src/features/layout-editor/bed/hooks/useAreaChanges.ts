@@ -5,7 +5,6 @@
 
 import type { PlantingSuggestion } from '@/domain/advice/suggestionCandidates';
 import type { AreaKind, AreaPurpose, AreaPlan, PlanArea } from '@/domain/layout/areaPlan';
-import { MAX_AREAS } from '@/domain/layout/areaPlan';
 import type { CropSnapshot } from '@/domain/layout/cropSnapshot';
 import type { RectCm } from '@/domain/layout/geometry';
 import { resizePlanAreas } from '@/domain/layout/resizeAreas';
@@ -92,7 +91,7 @@ export function useAreaChanges(options: AreaChangeOptions): AreaChanges {
   }
   function splitSelected() {
     send({ type: 'resizingSet', active: false });
-    if (!selected || plan.areas.length >= MAX_AREAS) return;
+    if (!selected) return;
     const result = splitPlanArea(plan, selected.id, sources.bed);
     if (!result) return;
     if ('error' in result) showError(result.error);
