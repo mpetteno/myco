@@ -42,9 +42,9 @@ export const plantingMessages = {
     'A crop of the pattern is not valid. Choose a crop and a plant distance above zero.',
   'planting.validation.differentCrops': 'Choose at least two different crops or cultivars.',
   'planting.validation.componentFit': 'Every crop of the pattern must fit its plants, rows and minimum clearances.',
-  'planting.validation.tooManyRows': 'This plan exceeds 20,000 rows. Increase spacing or use smaller areas.',
+  'planting.validation.tooManyRows': 'This plan exceeds 1,000,000 rows. Increase spacing or use smaller areas.',
   'planting.validation.tooManyPlants':
-    'This plan exceeds 20,000 candidate plants. Increase spacing or use smaller areas.',
+    'This plan exceeds 1,000,000 candidate plants. Increase spacing or use smaller areas.',
   'planting.validation.plantingFields': 'Check planting area dimensions and spacing.',
   'planting.validation.chooseMulch': 'Choose a mulch type for every layer.',
   'planting.validation.livingMulch': 'Invalid saved living mulch reference.',
@@ -101,9 +101,9 @@ export const italianPlantingMessages: Record<keyof typeof plantingMessages, stri
   'planting.validation.differentCrops': 'Scegli almeno due colture o varietà diverse.',
   'planting.validation.componentFit':
     'Ogni coltura dello schema deve avere spazio sufficiente per piante, file e distanze minime dai bordi.',
-  'planting.validation.tooManyRows': 'Questo piano supera 20.000 file. Aumenta le distanze o usa aree più piccole.',
+  'planting.validation.tooManyRows': 'Questo piano supera 1.000.000 file. Aumenta le distanze o usa aree più piccole.',
   'planting.validation.tooManyPlants':
-    'Questo piano supera 20.000 piante potenziali. Aumenta le distanze o usa aree più piccole.',
+    'Questo piano supera 1.000.000 piante potenziali. Aumenta le distanze o usa aree più piccole.',
   'planting.validation.plantingFields': 'Controlla le dimensioni e le distanze dell’area di impianto.',
   'planting.validation.chooseMulch': 'Scegli un tipo di pacciamatura per ogni strato.',
   'planting.validation.livingMulch': 'Riferimento salvato della pacciamatura viva non valido.',

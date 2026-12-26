@@ -1,4 +1,4 @@
-import { MAX_AREAS, mixedPattern } from '@/domain/layout/areaPlan';
+import { mixedPattern } from '@/domain/layout/areaPlan';
 import type { BedAdvice } from '@/features/advice/types/bedAdvice';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
@@ -70,12 +70,7 @@ export function BedSuggestions({ advice: bedAdvice, onEditMulch }: { advice: Bed
             ) : (
               <div className="space-y-2">
                 <p>{t('suggestions.chooseArea')}</p>
-                <Button
-                  variant="secondary"
-                  width="auto"
-                  disabled={bedAdvice.busy || areas.length >= MAX_AREAS}
-                  onClick={bedAdvice.addArea}
-                >
+                <Button variant="secondary" width="auto" disabled={bedAdvice.busy} onClick={bedAdvice.addArea}>
                   {t('suggestions.add')}
                 </Button>
               </div>

@@ -107,11 +107,10 @@ test('database and client reject off-grid, cropped, overlapping, duplicate and m
     [covered(), covered({ id: 'other', mulch: [] })],
     [covered({ widthCm: 50 }), covered({ xCm: 50, widthCm: 50, mulch: [] })],
     [covered({ widthCm: 50 }), covered({ id: 'other', xCm: 50, widthCm: 50 })],
-    strips,
     [covered({ mulch: Array.from({ length: 9 }, (_, index) => ({ id: `layer-${index}`, material: chips })) })],
   ];
-  assert.equal(model.validateAreaPlan(areaPlan(...strips.slice(1)), bed), null);
-  assert.equal(await serverValid([{ ...bed, areaPlan: areaPlan(...strips.slice(1)) }]), true);
+  assert.equal(model.validateAreaPlan(areaPlan(...strips), bed), null);
+  assert.equal(await serverValid([{ ...bed, areaPlan: areaPlan(...strips) }]), true);
   for (const areas of invalid) {
     const plan = areaPlan(...areas);
     assert.ok(model.validateAreaPlan(plan, bed), JSON.stringify(areas));

@@ -341,8 +341,7 @@ The database validates snapshots, component uniqueness, pattern sizes, lengths,
 geometry, planted positions and limits in both draft and record writes. A
 planted position names its row, its crop in the pattern and its column, each
 counted from 0; the crop must be one of the pattern's. The limit is
-12 areas and 20,000 candidate points per bed; pattern components do not consume
-extra area slots. Malformed or oversized configurations are rejected without
+1,000,000 candidate points per bed. Malformed or oversized configurations are rejected without
 partial saves. Owners and shared editors have the same access and revision
 rules as for any other layout change.
 

@@ -1222,7 +1222,7 @@ test('seedbed sowing can store a quantity above the transplant position limit', 
       ],
     });
   const info = await review(draft);
-  await rejectsWith(schedule(draft, info, [sow(2000001)]), 'P4502');
+  await rejectsWith(schedule(draft, info, [sow(100000001)]), 'P4502');
   const [activity] = await schedule(draft, info, [sow(25000)]);
   assert.equal(activity.seedbed_lines[0].planned, 25000);
 });

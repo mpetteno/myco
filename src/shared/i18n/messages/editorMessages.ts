@@ -5,8 +5,7 @@
 export const editorMessages = {
   'editor.areaCopied': 'Copied “{name}”.',
   'editor.areaPasted': 'Pasted “{name}”.',
-  'editor.areaNoSpace':
-    'This area cannot be pasted here. Check available space, the area limit and any invalid settings.',
+  'editor.areaNoSpace': 'This area cannot be pasted here. Check available space and any invalid settings.',
   'editor.deleteAllAreas': 'Delete all areas',
   'editor.deleteAllAreasTitle': 'Delete every area in this bed?',
   'editor.deleteAllAreasHelp': 'This clears all areas and their planting and mulch from {name}.',
@@ -337,7 +336,7 @@ export const italianEditorMessages: Record<keyof typeof editorMessages, string> 
   'editor.areaCopied': '«{name}» copiata.',
   'editor.areaPasted': '«{name}» incollata.',
   'editor.areaNoSpace':
-    'Non puoi incollare qui questa area. Controlla lo spazio disponibile, il limite delle aree e le impostazioni non valide.',
+    'Non puoi incollare qui questa area. Controlla lo spazio disponibile e le impostazioni non valide.',
   'editor.deleteAllAreas': 'Elimina tutte le aree',
   'editor.deleteAllAreasTitle': 'Eliminare tutte le aree di questa proda?',
   'editor.deleteAllAreasHelp': 'Verranno eliminate tutte le aree, le colture e la pacciamatura da {name}.',

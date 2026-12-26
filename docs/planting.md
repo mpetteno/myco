@@ -257,10 +257,11 @@ areas use their own row and border spacing, with no extra cross-area check.
 These overrides do not change the shared catalogue. Companion suggestions, cautions and unknown combinations
 are shown as guidance; cautions never disable applying the plan.
 
-For responsive previews and bounded saved documents, each bed supports up to
-12 areas and 20,000 candidate plant points. Larger
-plans show an error and require larger spacing or smaller areas. Counts are
-never silently truncated.
+A bed holds as many areas as fit in it. Plants stand on the 5 cm grid, so its
+size bounds how many it can hold; 1,000,000 candidate plant points per bed
+(`MAX_PLANTS_PER_BED`) is only a guard against a size typed by mistake, which
+the browser could not draw. A plan past it shows an error and asks for larger
+spacing or smaller areas. Counts are never silently truncated.
 
 ## Persistence and geometry
 

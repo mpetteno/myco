@@ -324,7 +324,7 @@ test('undo and redo coalesce safely behind a pending garden autosave', async () 
   assert.equal(globalThis.__fixture.saves.at(-1).beds[0].xCm, 50);
 });
 
-test('the area limit blocks paste even when there is geometrically free space', async () => {
+test('paste takes a bed of twelve areas to thirteen, as nothing but free ground limits them', async () => {
   const areas = Array.from({ length: 12 }, (_, index) =>
     broadcast({ id: `area-${index}`, xCm: index * 5, widthCm: 5, lengthCm: 100 }),
   );
@@ -333,9 +333,8 @@ test('the area limit blocks paste even when there is geometrically free space', 
   await openSelectedArea();
   await key('c');
   await key('v');
-  assert.equal(canvasProps().plan.areas.length, 12);
-  assert.equal(globalThis.__fixture.saves.length, 0);
-  assert.match(document.body.textContent, /cannot be pasted here/);
+  assert.equal(canvasProps().plan.areas.length, 13);
+  assert.doesNotMatch(document.body.textContent, /cannot be pasted here/);
 });
 
 test('mixed areas copy component and mulch snapshots independently and Undo/Redo preserve pasted IDs', async () => {

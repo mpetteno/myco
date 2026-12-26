@@ -73,6 +73,11 @@ language sql immutable set search_path = '' as $$ select 9007199254740991::bigin
 create function private.max_integer() returns integer
 language sql immutable set search_path = '' as $$ select 2147483647 $$;
 
+-- The most plants, and so rows, of one bed: far more than a real bed holds, it
+-- stops a size typed by mistake. The app has it in src/domain/layout/areaRows.ts.
+create function private.max_plants_per_bed() returns integer
+language sql immutable set search_path = '' as $$ select 1000000 $$;
+
 -- Names of gardens, beds, areas, crops, cultivars, materials, mixtures and
 -- composters: 1 to 100 characters once trimmed.
 create function private.valid_name(p_value text) returns boolean

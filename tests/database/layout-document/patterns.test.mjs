@@ -136,15 +136,15 @@ test('malformed patterns, snapshots, clearances and cumulative candidate excess 
   };
   assert.ok(model.validateAreaPlan(patternPlan(retired), bed));
   assert.equal(await serverValid({ ...bed, areaPlan: patternPlan(retired) }), false);
-  const area = patternArea('alternating', { widthCm: 1000, lengthCm: 1000, rowSpacingCm: 5, rowCount: null });
+  const area = patternArea('alternating', { widthCm: 5200, lengthCm: 5200, rowSpacingCm: 5, rowCount: null });
   area.pattern.components.forEach((e) => (e.plantSpacingCm = 5));
-  assert.equal(await serverValid({ ...bed, widthCm: 1000, lengthCm: 1000, areaPlan: patternPlan(area) }), false);
-  const first = patternArea('alternating', { widthCm: 500, lengthCm: 1000, rowSpacingCm: 5, rowCount: null });
+  assert.equal(await serverValid({ ...bed, widthCm: 5200, lengthCm: 5200, areaPlan: patternPlan(area) }), false);
+  const first = patternArea('alternating', { widthCm: 2600, lengthCm: 5200, rowSpacingCm: 5, rowCount: null });
   first.pattern.components.forEach((e) => (e.plantSpacingCm = 5));
-  const second = { ...structuredClone(first), id: 'second', xCm: 500 };
-  assert.equal(await serverValid({ ...bed, widthCm: 1000, lengthCm: 1000, areaPlan: patternPlan(first) }), true);
+  const second = { ...structuredClone(first), id: 'second', xCm: 2600 };
+  assert.equal(await serverValid({ ...bed, widthCm: 5200, lengthCm: 5200, areaPlan: patternPlan(first) }), true);
   assert.equal(
-    await serverValid({ ...bed, widthCm: 1000, lengthCm: 1000, areaPlan: patternPlan(first, second) }),
+    await serverValid({ ...bed, widthCm: 5200, lengthCm: 5200, areaPlan: patternPlan(first, second) }),
     false,
   );
 });
@@ -198,12 +198,12 @@ test('fractional chosen spacing, cultivar identity, missing references and the e
   };
   assert.equal(await serverValid({ ...bed, areaPlan: patternPlan(area) }), true);
   assert.equal(model.validateAreaPlan(patternPlan(area), bed), null);
-  for (const lengthCm of [50025, 50030]) {
+  for (const lengthCm of [2500025, 2500030]) {
     const large = patternArea('alternating', { lengthCm });
     large.pattern.components.forEach((e) => (e.plantSpacingCm = 5));
     const document = { ...bed, lengthCm, areaPlan: patternPlan(large) };
-    assert.equal(await serverValid(document), lengthCm === 50025);
-    assert.equal(!model.validateAreaPlan(document.areaPlan, document), lengthCm === 50025);
+    assert.equal(await serverValid(document), lengthCm === 2500025);
+    assert.equal(!model.validateAreaPlan(document.areaPlan, document), lengthCm === 2500025);
   }
 });
 

@@ -7,7 +7,7 @@
 
 import type { Message } from '@/shared/i18n/i18n';
 
-import { copyAreaPlan, MAX_AREAS } from './areaPlan';
+import { copyAreaPlan } from './areaPlan';
 import type { AreaPlan, PlanArea, PatternRowArea } from './areaPlan';
 import { validateAreaPlan } from './areaPlanValidation';
 import { FALLBACK_ROW_SPACING_CM } from './areaRows';
@@ -65,7 +65,7 @@ export function reorderRowComponent(pattern: RowPattern, index: number, step: nu
 
 /**
  * The area cut in two along its longer side: the new plan with the half to select, why it
- * cannot be cut, or nothing when the plan has no such area or no room for another.
+ * cannot be cut, or nothing when the plan has no such area.
  */
 export function splitPlanArea(
   plan: AreaPlan,
@@ -73,7 +73,7 @@ export function splitPlanArea(
   bed: SizeCm,
 ): { readonly plan: AreaPlan; readonly selectedId: string } | { readonly error: Message } | null {
   const selected = plan.areas.find((area) => area.id === id);
-  if (!selected || plan.areas.length >= MAX_AREAS) return null;
+  if (!selected) return null;
   const width = selected.widthCm >= selected.lengthCm,
     size = width ? selected.widthCm : selected.lengthCm;
   if (size < 2 * GRID_SIZE_CM) return { error: { key: 'planting.validation.smallSplit' } };

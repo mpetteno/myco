@@ -51,7 +51,9 @@ declare
   components jsonb := private.pattern_components(area); n integer := jsonb_array_length(components);
   counts integer[]; rows integer; row_no integer; column_no integer; component integer;
 begin
-  if coalesce(private.pattern_row_candidates(area),0) not between 1 and 20000 then return; end if;
+  if coalesce(private.pattern_row_candidates(area),0) not between 1 and private.max_plants_per_bed() then
+    return;
+  end if;
   select layout.row_count, layout.counts into rows, counts from private.pattern_layout(area) layout;
   for row_no in 0..rows-1 loop
     if kind='in-row' then

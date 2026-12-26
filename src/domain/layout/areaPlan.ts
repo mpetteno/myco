@@ -23,8 +23,6 @@ import type { ClearanceSettings, PlantClearances } from './plantClearances';
 import { patternComponents } from './rowPattern';
 import type { MixedPattern, RowPattern } from './rowPattern';
 
-export const MAX_AREAS = 12;
-
 /** The number the stored plan carries as its format, as in the database. */
 export const AREA_PLAN_FORMAT = 6;
 

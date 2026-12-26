@@ -71,7 +71,9 @@ test('the number of rows, the row distance and a border say what is wrong', asyn
   await openRows();
   await typeIn('planting-row-count', '0');
   await leaveField();
-  assert.deepEqual(fieldNotes('planting-row-count'), ['Enter a whole number from 1 to 20,000, or choose Automatic.']);
+  assert.deepEqual(fieldNotes('planting-row-count'), [
+    'Enter a whole number from 1 to 1,000,000, or choose Automatic.',
+  ]);
   await type('planting-row-count', '');
   await typeIn('planting-row-spacing', '');
   await leaveField();

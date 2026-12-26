@@ -242,8 +242,7 @@ areas render as a filled surface, without fabricating individual plant positions
 Seed quantities appear separately from row plant counts in the bed and garden summaries.
 
 The 5 cm grid, non-overlap, neighbour resizing, autosave, pending-save navigation
-and invalid-draft protection apply across all methods. Up to twelve areas fit
-in a bed. Resizing rows must preserve their clearances and chosen row counts;
+and invalid-draft protection apply across all methods. A bed holds as many areas as fit in it. Resizing rows must preserve their clearances and chosen row counts;
 broadcast areas can shrink to a 5 cm rectangle. Splitting copies
 content but creates independent area/layer IDs. Resizing changes seed quantity
 without changing density or mixture composition.

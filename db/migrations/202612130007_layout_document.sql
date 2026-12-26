@@ -251,7 +251,8 @@ begin
   if value<=0 or value>(private.max_safe_integer() - 5) then return -1; end if;
   if jsonb_typeof(area->'rowCount')='number' then
     chosen_rows := (area->>'rowCount')::numeric;
-    if chosen_rows<1 or chosen_rows>20000 or chosen_rows<>trunc(chosen_rows) then return -1; end if;
+    if chosen_rows<1 or chosen_rows>private.max_plants_per_bed()
+      or chosen_rows<>trunc(chosen_rows) then return -1; end if;
   elsif jsonb_typeof(area->'rowCount') is distinct from 'null' then return -1; end if;
   if area ? 'clearancesCm' then
     if jsonb_typeof(area->'clearancesCm') is distinct from 'object' then return -1; end if;
@@ -265,7 +266,7 @@ begin
   row_count := layout.row_count;
   if chosen_rows is not null and chosen_rows>greatest(0,floor(layout.across_span/5)+1) then return -1; end if;
   if kind<>'single' and (row_count=0 or (kind='alternating' and row_count<n)) then return -1; end if;
-  if row_count>20000 then return -1; end if;
+  if row_count>private.max_plants_per_bed() then return -1; end if;
   if kind='in-row' then
     if layout.counts[1]<n then return -1; end if;
     return layout.counts[1]*row_count;
@@ -312,7 +313,6 @@ begin
       or jsonb_typeof(plan->'areas') is distinct from 'array'
       or jsonb_typeof(bed->'widthCm') is distinct from 'number'
       or jsonb_typeof(bed->'lengthCm') is distinct from 'number' then return false; end if;
-    if jsonb_array_length(plan->'areas') > 12 then return false; end if;
     bed_width := (bed->>'widthCm')::numeric; bed_length := (bed->>'lengthCm')::numeric;
     area_ids := array[]::text[]; layer_ids := array[]::text[]; candidates := 0; row_areas := 0;
     for area in select jsonb_array_elements(plan->'areas') loop
@@ -358,9 +358,9 @@ begin
         -- Planted positions: unique row:crop:column names, the crop one of the pattern's.
         if area ? 'occupiedPlantPositions' then
           if jsonb_typeof(area->'occupiedPlantPositions') is distinct from 'array'
-            or jsonb_array_length(area->'occupiedPlantPositions') > 20000
+            or jsonb_array_length(area->'occupiedPlantPositions') > private.max_plants_per_bed()
             or exists (select 1 from jsonb_array_elements(area->'occupiedPlantPositions') p
-              where jsonb_typeof(p) is distinct from 'string' or p #>> '{}' !~ '^[0-9]{1,5}:[0-7]:[0-9]{1,5}$'
+              where jsonb_typeof(p) is distinct from 'string' or p #>> '{}' !~ '^[0-9]{1,6}:[0-7]:[0-9]{1,6}$'
                 or split_part(p #>> '{}', ':', 2)::integer >= jsonb_array_length(private.pattern_components(area)))
             or (select count(distinct p) from jsonb_array_elements(area->'occupiedPlantPositions') p)
               <> jsonb_array_length(area->'occupiedPlantPositions') then return false; end if;
@@ -368,7 +368,7 @@ begin
         amount := private.pattern_row_candidates(area);
         if amount < 0 then return false; end if;
         candidates := candidates + amount; row_areas := row_areas + 1;
-        if candidates > 20000 then return false; end if;
+        if candidates > private.max_plants_per_bed() then return false; end if;
       elsif area->>'kind' = 'unplanted' then
         if area->>'purpose' <> 'crop' or area->'prepared' is distinct from 'true'::jsonb then return false; end if;
       else
@@ -663,8 +663,10 @@ begin
           and private.seedbed_crop_key(component->'crop')=crop
       ) then return false; end if;
       source_count := (source->>'count')::numeric;
+      -- A sowing may take up to a hundred seeds for each plant.
       if source_count <> trunc(source_count) or source_count not between 1
-        and (case when activity_type = 'seedbed_sowing' then 2000000 else 20000 end) then return false; end if;
+        and private.max_plants_per_bed() * (case when activity_type = 'seedbed_sowing' then 100 else 1 end)
+        then return false; end if;
       linked := linked + source_count;
       seen_sources := seen_sources || jsonb_build_array(identity);
     end loop;
