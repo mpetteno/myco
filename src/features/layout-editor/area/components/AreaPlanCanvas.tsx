@@ -39,6 +39,7 @@ import { formatSides } from '@/shared/units/length';
 
 import { AreaCanvasHeader } from './AreaCanvasHeader';
 import { AreaCanvasStage } from './AreaCanvasStage';
+import { AreaNames } from './AreaNames';
 import { AreaSelectionStatus } from './AreaSelectionStatus';
 import { AreaSurfaceMarks } from './AreaSurfaceMarks';
 
@@ -186,6 +187,7 @@ export function AreaPlanCanvas({
               plantSelection?.areaId ? { areaId: selectedRowId, positions: plantSelection.positions } : undefined
             }
           />
+          <AreaNames areas={shown.areas} bed={bed} view={camera} dark={dark} hiddenId={selected?.id} numbered />
           {selectedRow && (
             <AreaMeasurementGuides
               measurements={measurements}

@@ -1,14 +1,21 @@
 import { mulchedAreas } from '@/domain/layout/areaPlan';
 import type { Bed } from '@/domain/layout/bed';
 import { previewPlan } from '@/domain/layout/planPreview';
+import { AreaNames } from '@/features/layout-editor/area/components/AreaNames';
 import { AreaSurfaceMarks } from '@/features/layout-editor/area/components/AreaSurfaceMarks';
+import type { BedLook } from '@/features/layout-editor/drawing/types/bedDrawing';
 import { MulchMarks } from '@/features/layout-editor/mulch/components/MulchMarks';
 import { useCropColor } from '@/features/layout-editor/planting/hooks/CropColorIndexContext';
 
 import { BedAreaBoundaryMarks } from './BedAreaBoundaryMarks';
 import { PlantingMarks } from './PlantingMarks';
 
-export function BedPlantingMarks({ bed, pixelsPerCm, dark }: { bed: Bed; pixelsPerCm: number; dark: boolean }) {
+type Props = { bed: Bed; look: Omit<BedLook, 'selected'> };
+
+/** What grows in a bed as the garden drawing shows it: its areas, mulch and plants, and the areas' names. */
+export function BedPlantingMarks({ bed, look }: Props) {
+  const { pixelsPerCm, dark, cameraRotationDeg, nameInside } = look;
+  const view = { pixelsPerCm, rotationDeg: cameraRotationDeg };
   const cropColor = useCropColor([bed]);
   const { points } = previewPlan(bed.areaPlan, bed);
   return (
@@ -18,6 +25,9 @@ export function BedPlantingMarks({ bed, pixelsPerCm, dark }: { bed: Bed; pixelsP
       <BedAreaBoundaryMarks bed={bed} pixelsPerCm={pixelsPerCm} dark={dark} />
       {points.length > 0 && (
         <PlantingMarks dark={dark} points={points} pixelsPerCm={pixelsPerCm} cropColor={cropColor} />
+      )}
+      {bed.areaPlan && (
+        <AreaNames areas={bed.areaPlan.areas} bed={bed} view={view} dark={dark} bedNameInside={nameInside} />
       )}
     </>
   );

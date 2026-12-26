@@ -229,7 +229,8 @@ Single crop is a separate action. Each of these edits is one Undo step.
 
 Outside clearances follow the crop list. A missing target always
 exposes its input, including with an explicit row count. The canvas shows crop
-colours, row positions, actual gaps and warnings. Area labels
+colours, row positions, actual gaps and warnings, and [the names of the
+crops](planting.md#names-on-the-drawing). Area titles
 include the pattern and crop names; area indices distinguish duplicate areas.
 
 Changing from Single crop retains its selection as the first component and adds an

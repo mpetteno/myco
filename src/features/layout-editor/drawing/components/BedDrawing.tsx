@@ -9,7 +9,11 @@ import type {
   BedDrawingContext,
   BedSelection,
 } from '@/features/layout-editor/drawing/types/bedDrawing';
+import { bedLabelWidths } from '@/features/layout-editor/drawing/utils/bedLabelWidths';
+import { bedNamePlaces } from '@/features/layout-editor/drawing/utils/bedNamePlaces';
 import { useChanged } from '@/shared/hooks/useChanged';
+import { useI18n } from '@/shared/i18n/I18nProvider';
+import { formatSize } from '@/shared/units/length';
 
 import { BedAlignmentGuides } from './BedAlignmentGuides';
 import { BedDistanceGuides } from './BedDistanceGuides';
@@ -28,6 +32,7 @@ type Props = {
 };
 
 export function BedDrawing({ beds, context, selection, edits, obstacles = {}, overlays = {}, aids = {} }: Props) {
+  const { locale } = useI18n();
   const { garden, pixelsPerCm, dark, cameraRotationDeg } = context;
   const { selectedId: selectedBedId, onSelect: onSelectBed, onOpen: onOpenBed, onPreview: onPreviewBed } = selection;
   const { allowReadOnlyOpen = false } = selection;
@@ -61,6 +66,19 @@ export function BedDrawing({ beds, context, selection, edits, obstacles = {}, ov
   const selectedBed = shownBeds.find((bed) => bed.id === selectedBedId);
   // Keep movement previews separate so guide updates do not reset the dragged node.
   const guideBed = movePreview?.id === selectedBedId ? movePreview : selectedBed;
+
+  // Every name's place follows the bed being moved, so none is drawn under it.
+  const labels = showLabels
+    ? shownBeds.map((bed) => {
+        const size = bed.id === selectedBedId ? formatSize(bed, locale) : '';
+        return { bed: movePreview?.id === bed.id ? movePreview : bed, size, ...bedLabelWidths(bed.name, size) };
+      })
+    : [];
+  const standing = [
+    ...labels.map(({ bed }) => bed),
+    ...moveObstacles.filter((item) => !beds.some((bed) => bed.id === item.id)),
+  ];
+  const namePlaces = bedNamePlaces(labels, standing, garden, { pixelsPerCm, rotationDeg: cameraRotationDeg });
 
   const moveRoom = { garden, beds: moveObstacles };
   const resizeRoom = { garden, beds: resizeObstacles };
@@ -102,13 +120,22 @@ export function BedDrawing({ beds, context, selection, edits, obstacles = {}, ov
         <BedAlignmentGuides bed={guideBed} beds={beds} garden={garden} pixelsPerCm={pixelsPerCm} dark={dark} />
       )}
       {shownBeds.map((bed) => {
-        const look = { pixelsPerCm, dark, selected: bed.id === selectedBedId };
+        const nameInside = namePlaces.get(bed.id)?.inside;
+        const look = { pixelsPerCm, dark, cameraRotationDeg, selected: bed.id === selectedBedId, nameInside };
         const access = { readOnly: readOnly || (!!editableBedId && editableBedId !== bed.id), allowReadOnlyOpen };
         return (
           <BedShape key={bed.id} bed={bed} room={moveRoom} look={look} access={access} handlers={shapeHandlers(bed)} />
         );
       })}
       {overlays.surface}
+      {labels.map(({ bed, size }) => {
+        const place = namePlaces.get(bed.id);
+        return (
+          place && (
+            <BedLabel key={bed.id} name={bed.name} size={size} place={place} pixelsPerCm={pixelsPerCm} dark={dark} />
+          )
+        );
+      })}
       {guideBed && showDistanceGuides && (
         <BedDistanceGuides
           bed={guideBed}
@@ -119,16 +146,6 @@ export function BedDrawing({ beds, context, selection, edits, obstacles = {}, ov
           cameraRotationDeg={cameraRotationDeg}
         />
       )}
-      {showLabels &&
-        shownBeds.map((bed) => (
-          <BedLabel
-            key={bed.id}
-            bed={movePreview?.id === bed.id ? movePreview : bed}
-            pixelsPerCm={pixelsPerCm}
-            dark={dark}
-            showSize={bed.id === selectedBedId}
-          />
-        ))}
       {overlays.content}
       {selectedBed &&
         resizeEnabled &&

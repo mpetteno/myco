@@ -50,13 +50,11 @@ const entry = join(directory, 'entry.ts');
 
 writeFileSync(
   entry,
-  `export * from ${JSON.stringify(resolve('src/features/canvas/utils/canvasCamera.ts'))}; export { GardenCanvas } from ${JSON.stringify(resolve('src/features/layout-editor/garden/components/GardenCanvas.tsx'))}; export { GardenEditingContext } from ${JSON.stringify(resolve('src/features/layout-editor/garden/hooks/GardenEditingContext.ts'))}; export { AreaPlanCanvas } from ${JSON.stringify(resolve('src/features/layout-editor/area/components/AreaPlanCanvas.tsx'))};`,
+  `export * from ${JSON.stringify(resolve('src/features/canvas/utils/canvasCamera.ts'))}; export { GardenCanvas } from ${JSON.stringify(resolve('src/features/layout-editor/garden/components/GardenCanvas.tsx'))}; export { GardenEditingContext } from ${JSON.stringify(resolve('src/features/layout-editor/garden/hooks/GardenEditingContext.ts'))}; export { AreaPlanCanvas } from ${JSON.stringify(resolve('src/features/layout-editor/area/components/AreaPlanCanvas.tsx'))}; export { BedPlantingMarks } from ${JSON.stringify(resolve('src/features/layout-editor/planting/components/BedPlantingMarks.tsx'))};`,
 );
 
-const { GardenCanvas, GardenEditingContext, AreaPlanCanvas, zoomCamera, fitBoundsCamera } = await loadModule(
-  entry,
-  'canvas',
-  {
+const { GardenCanvas, GardenEditingContext, AreaPlanCanvas, BedPlantingMarks, zoomCamera, fitBoundsCamera } =
+  await loadModule(entry, 'canvas', {
     plugins: [
       {
         name: 'focus-surfaces',
@@ -82,8 +80,7 @@ const { GardenCanvas, GardenEditingContext, AreaPlanCanvas, zoomCamera, fitBound
       standInPlugin(['translationRepository', 'catalogueRepository']),
     ],
     external: ['react', 'react-dom', 'react/jsx-runtime'],
-  },
-);
+  });
 
 const { cameraHandle } = await loadModule('src/features/canvas/utils/cameraHandle.ts', 'camera-handle-ui');
 
@@ -1283,4 +1280,26 @@ test('the line over a drawing names the gestures of the screen, and the button a
   assert.equal(await line(), 'Scroll to move the view · Pinch or Ctrl + wheel to zoom');
   t.after(emulatePhone());
   assert.equal(await line(), 'Pinch to zoom · Pan view to move');
+});
+
+test('each area shows its crop on the garden and on the bed, but the selected one', async () => {
+  globalThis.__focusSize = { widthPx: 500, heightPx: 600 };
+  const container = document.getElementById('root');
+  const root = createRoot(container);
+  const crop = (id, name) => ({ ...rows().pattern.crop, id, name });
+  const plan = areaPlan(
+    rows({ id: 'one', lengthCm: 100, crop: crop('t', 'Tomato') }),
+    rows({ id: 'two', yCm: 100, lengthCm: 90, crop: crop('b', 'Bean') }),
+    rows({ id: 'strip', yCm: 190, lengthCm: 5, rowCount: 1, crop: crop('l', 'Leek') }),
+  );
+  const written = () => [...container.querySelectorAll('span')].map((label) => label.textContent);
+  const canvas = (selectedId) => ({ bed, plan, selection: { selectedId, onSelect() {} } });
+  await act(async () => root.render(createElement(AreaPlanCanvas, canvas(null))));
+  assert.deepEqual(written(), ['Tomato', 'Bean', '3'], 'an area with no room shows its number');
+  await act(async () => root.render(createElement(AreaPlanCanvas, canvas('one'))));
+  assert.deepEqual(written(), ['Bean', '3']);
+
+  const look = { pixelsPerCm: 1, dark: false, cameraRotationDeg: 0 };
+  await act(async () => root.render(createElement(BedPlantingMarks, { bed: { ...bed, areaPlan: plan }, look })));
+  assert.deepEqual(written(), ['Tomato', 'Bean'], 'the garden numbers no areas');
 });
