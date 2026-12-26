@@ -107,7 +107,7 @@ test('a new cultivar takes formats, and says which ones the crop chosen would gi
   const data = withFormats();
   await open(CataloguePage, { onBack() {} }, data);
   await showCatalogueSection('plant_cultivars');
-  await click('Add entry');
+  await click('Add cultivar');
   assert.doesNotMatch(hint('reference-formats'), /Inherited/);
   await change('reference-crop_id', 'melon');
   assert.match(hint('reference-formats'), /Inherited: Organic, F1/);
@@ -115,7 +115,7 @@ test('a new cultivar takes formats, and says which ones the crop chosen would gi
   await click('Save entry');
   assert.deepEqual(data.writes.at(-1).details.formats, [], 'none of its own is an empty list');
   await goBack();
-  await click('Add entry');
+  await click('Add cultivar');
   await change('reference-crop_id', 'melon');
   await change('reference-name', 'Galia');
   await change('reference-formats', 'Grafted');

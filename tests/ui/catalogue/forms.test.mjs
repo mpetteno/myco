@@ -16,6 +16,7 @@ import {
   change,
   click,
   createElement,
+  entryTitle,
   fixture,
   goBack,
   I18nProvider,
@@ -269,7 +270,8 @@ test('a new mulch category corrected after a lost answer is the one category, un
   await open(CataloguePage, { onBack() {} }, data);
   globalThis.__fixture.losing('saveCatalogueEntry');
   await showCatalogueSection('mulch_categories');
-  await click('Add entry');
+  await click('Add mulch category');
+  assert.equal(entryTitle(), 'Add mulch category');
   await change('reference-name', 'Bark mulch');
   await change('reference-code', 'synthetic');
   await click('Save entry');

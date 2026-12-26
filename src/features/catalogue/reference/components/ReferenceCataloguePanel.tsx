@@ -13,7 +13,7 @@ import type { PlantDetailTarget } from '@/features/catalogue/plants/types/plantD
 import { useReferenceCatalogue } from '@/features/catalogue/reference/hooks/useReferenceCatalogue';
 import { referenceRowTitle, visibleReferenceRows } from '@/features/catalogue/reference/utils/referenceRows';
 import type { ReferenceListView } from '@/features/catalogue/reference/utils/referenceRows';
-import { showsInheritance } from '@/features/catalogue/reference/utils/referenceSections';
+import { newReferenceHeading, showsInheritance } from '@/features/catalogue/reference/utils/referenceSections';
 import type { SharedReferenceTable } from '@/features/catalogue/reference/utils/referenceSections';
 import type { CatalogueListView } from '@/features/catalogue/types/catalogueView';
 import { useDetailScroll } from '@/shared/hooks/useDetailScroll';
@@ -51,18 +51,19 @@ export function ReferenceCataloguePanel({ section }: { section: SharedReferenceT
   // The page reads what it shows by itself: a link may lead here before the list was read.
   if (pages.page) return <PlantDetailContent page={pages.page} />;
   if (!data) return <CatalogueLoadState loading="catalogue.loadingReference" error={error} onRetry={reload} />;
+  const words: ReferenceListView = { references: data, section, t, display, locale };
+  const title = (row: ReferenceRow) => referenceRowTitle(words, row);
   if (view.kind === 'editor' && isAdmin)
     return (
       <ReferenceForm
         table={section}
         references={data}
+        title={view.editor.current ? title(view.editor.current) : t(newReferenceHeading(section))}
         current={view.editor.current}
         onCancel={() => setView({ kind: 'list' })}
         onSaved={(row) => setView({ kind: 'editor', editor: { current: row } })}
       />
     );
-  const words: ReferenceListView = { references: data, section, t, display, locale };
-  const title = (row: ReferenceRow) => referenceRowTitle(words, row);
   const rows = visibleReferenceRows(words, query.search, query.parentId);
   function openCultivar(row: ReferenceRow) {
     const target = (item: ReferenceRow): PlantDetailTarget => ({
@@ -122,7 +123,9 @@ export function ReferenceCataloguePanel({ section }: { section: SharedReferenceT
           onChange={(event) => changeQuery({ search: event.target.value })}
         />
       )}
-      {isAdmin && <Button onClick={() => setView({ kind: 'editor', editor: {} })}>{t('catalogue.addEntry')}</Button>}
+      {isAdmin && (
+        <Button onClick={() => setView({ kind: 'editor', editor: {} })}>{t(newReferenceHeading(section))}</Button>
+      )}
       <SuccessText role="status">{message && t(message)}</SuccessText>
       <ul className="space-y-3">
         {rows.map((row) => (

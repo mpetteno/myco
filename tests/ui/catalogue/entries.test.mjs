@@ -243,12 +243,14 @@ test('cultivar photos can be set on creation and replaced or removed in the cult
   const data = fixture();
   await open(CataloguePage, { onBack() {} }, data);
   await showCatalogueSection('plant_cultivars');
-  await click('Add entry');
+  await click('Add cultivar');
+  assert.equal(entryTitle(), 'Add cultivar', 'the section named above the form is not named again');
   await change('reference-crop_id', 'crop');
   await change('reference-name', 'New cultivar');
   await chooseCataloguePhoto();
   await click('Save entry');
   assert.match(data.writes.at(-1).details.photo_path, /^catalogue\//);
+  assert.equal(entryTitle(), 'New cultivar');
 
   await goBack();
   const edit = document.querySelector('[data-detail-entry="cultivar"]');
