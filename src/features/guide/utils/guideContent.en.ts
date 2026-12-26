@@ -102,7 +102,7 @@ export const englishGuide = {
       details: [
         'Select Harvest crop, choose a crop and optionally a cultivar, then set the row direction and spacing. New areas start with two rows. Clear Number of rows to calculate as many rows as the chosen spacing allows.',
         'In Pattern, choose Single crop, Alternating rows or Alternating plants within rows. Use the sequence controls to order crops. Within rows you can repeat, shift or mirror the order across rows. Use separate areas for distinct crop blocks.',
-        'Plant clearances sets the minimum distance from each area edge to plant centres. Myco balances rows on the grid and may reduce a target row gap to keep the chosen count and clearances. Red gap warnings flag close spacing.',
+        'Plant clearances sets the distance from each area edge to the outermost plants. Myco spreads the other plants and the rows evenly between them on the grid, so gaps can be wider than chosen; more rows than fit at the chosen distance stand closer. Red gap warnings flag close spacing.',
         'Use the preview and Bed summary to check actual distances and counts. Reset individual settings to their saved defaults.',
       ],
       keywords:
@@ -167,9 +167,10 @@ export const englishGuide = {
         'Open an activity in Calendar to edit its date, notes or checklist, or cancel it. To change the arrangement it applies, return to Plan draft, choose Move back to draft, then review and schedule it again.',
         'Checking off instructions saves progress. Once the work is finished, choose Record done, on the activity or on its card in the full calendar when it is due or overdue, review the actual date and quantities where required, then confirm. Care and harvest log the work. Layout, planting and mulch apply their own scheduled changes.',
         'Use the list of drafts to record an entire draft without scheduling.',
+        'Take or choose up to three photos in the form that records the work, harvests and losses included. To add them later, choose Add photo on the completed entry in Calendar; Edit photos adds others or takes them away.',
       ],
       keywords:
-        'tasks reminders schedule unschedule unplan completion log done watering care harvest checklist snapshot overdue',
+        'tasks reminders schedule unschedule unplan completion log done watering care harvest checklist snapshot overdue photo image camera',
     },
     preparation: {
       title: 'Plan the preparation of the ground',

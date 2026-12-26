@@ -3,12 +3,11 @@ import { useNotesList } from '@/features/notes/hooks/useNotesList';
 import type { NoteListFilters, NotesGarden, NotesListRead, NoteScreen } from '@/features/notes/types/gardenNotes';
 import { usePhoneLayout } from '@/shared/hooks/usePhoneLayout';
 import { useI18n } from '@/shared/i18n/I18nProvider';
+import { LazyPhoto } from '@/shared/photos/LazyPhoto';
 import { Button } from '@/shared/ui/Button';
 import { subduedText } from '@/shared/ui/classNames';
 import { StatusText } from '@/shared/ui/StatusText';
 import { formatDay } from '@/shared/units/days';
-
-import { NotePhoto } from './NotePhoto';
 
 type Props = {
   garden: NotesGarden;
@@ -48,7 +47,7 @@ export function NotesFeed({ garden, filters, onAction, asked }: Props) {
               {note.category && ` · ${t(noteCategoryLabels[note.category])}`}
             </p>
             <p className="break-words whitespace-pre-wrap">{note.body}</p>
-            <NotePhoto path={note.photoPath} lazy={phoneLayout} />
+            <LazyPhoto path={note.photoPath} lazy={phoneLayout} />
             <div className="grid grid-cols-2 gap-2 sm:max-w-xs">
               <Button
                 type="button"

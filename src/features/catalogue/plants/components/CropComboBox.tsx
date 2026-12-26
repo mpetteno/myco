@@ -15,7 +15,7 @@ import { usePressEnd } from '@/shared/ui/usePressEnd';
  * arrows go through the list, Enter chooses, and Escape or leaving the field closes it and brings
  * back what was planted.
  */
-export function CropComboBox({ id, catalogue, shown, chosenCrop, error, onPick }: CropPickerProps) {
+export function CropComboBox({ id, catalogue, shown, chosen, error, onPick }: CropPickerProps) {
   const { t } = useI18n();
   const listId = useScopedId(`${id}-list`);
   const input = useRef<HTMLInputElement>(null);
@@ -27,21 +27,21 @@ export function CropComboBox({ id, catalogue, shown, chosenCrop, error, onPick }
   const query = typed ?? '';
   const choices = useCropChoices(catalogue, open, query);
   // While something is typed Enter takes the first match, unless the arrows went elsewhere.
-  const found = choices.findIndex((choice) => choice.key === active);
+  const found = choices.findIndex((choice) => choice.id === active);
   const activeIndex = found < 0 && query.trim() ? Math.min(0, choices.length - 1) : found;
 
   function expand() {
     if (open) return;
     setOpen(true);
-    setActive(chosenCrop);
+    setActive(chosen);
     input.current?.select();
   }
   function collapse() {
     setOpen(false);
     setTyped(undefined);
   }
-  function pick(key: string) {
-    onPick(key);
+  function pick(cropId: string) {
+    onPick(cropId);
     collapse();
   }
   function onKeyDown(event: KeyboardEvent) {
@@ -52,11 +52,11 @@ export function CropComboBox({ id, catalogue, shown, chosenCrop, error, onPick }
       if (!open) return expand();
       const next = activeIndex < 0 && step < 0 ? choices.length - 1 : activeIndex + step;
       const choice = choices[Math.max(0, Math.min(choices.length - 1, next))];
-      if (choice) setActive(choice.key);
+      if (choice) setActive(choice.id);
     } else if (open && event.key === 'Enter') {
       event.preventDefault();
       const choice = choices[activeIndex];
-      if (choice) pick(choice.key);
+      if (choice) pick(choice.id);
     } else if (open && event.key === 'Escape') {
       // The panel or the sheet the field is in would take it as its own.
       event.preventDefault();
@@ -71,13 +71,13 @@ export function CropComboBox({ id, catalogue, shown, chosenCrop, error, onPick }
       <TextField
         ref={input}
         id={id}
-        label={t('planting.cropOrCultivar')}
+        label={t('catalogue.label.crop')}
         role="combobox"
         aria-autocomplete="list"
         aria-expanded={open}
         aria-controls={open && choices.length ? listId : undefined}
         aria-activedescendant={open && activeIndex >= 0 ? optionId(activeIndex) : undefined}
-        placeholder={t('catalogue.choosePlant')}
+        placeholder={t('editor.chooseCrop')}
         value={typed ?? shown}
         error={error}
         onClick={expand}
@@ -96,22 +96,22 @@ export function CropComboBox({ id, catalogue, shown, chosenCrop, error, onPick }
           ref={showInPanel}
           id={listId}
           role="listbox"
-          aria-label={t('planting.cropOrCultivar')}
+          aria-label={t('catalogue.label.crop')}
           className="max-h-72 overflow-y-auto rounded-lg border border-stone-300 dark:border-stone-700"
           // The field keeps the focus, and its keys, while the list is pressed or scrolled.
           onMouseDown={(event) => event.preventDefault()}
         >
           {choices.map((choice, index) => (
             <li
-              key={choice.key}
+              key={choice.id}
               ref={index === activeIndex ? showInPanel : undefined}
               id={optionId(index)}
               role="option"
               aria-selected={index === activeIndex}
               className="flex min-h-11 cursor-pointer items-baseline justify-between gap-3 px-3 py-2.5 text-sm hover:bg-stone-100 aria-selected:bg-green-50 aria-selected:text-green-900 dark:hover:bg-stone-800 dark:aria-selected:bg-green-950 dark:aria-selected:text-green-200"
-              onClick={() => pick(choice.key)}
+              onClick={() => pick(choice.id)}
             >
-              <span className="min-w-0 break-words">{choice.label}</span>
+              <span className="min-w-0 break-words">{choice.name}</span>
               <span className={`shrink-0 text-xs ${mutedText}`}>{choice.family}</span>
             </li>
           ))}

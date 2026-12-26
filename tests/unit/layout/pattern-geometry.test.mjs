@@ -134,7 +134,8 @@ test('odd transition gaps, minimums and missing references produce deterministic
   assert.ok(result.warnings.some((w) => w.kind === 'transition-spacing'));
   const [first, second] = result.points.filter((p) => p.rowIndex === 0);
   assert.deepEqual([first.componentId, second.componentId], ['a', 'b']);
-  assert.equal(second.yCm - first.yCm, 25);
+  assert.equal(first.yCm, 15);
+  assert.equal(second.yCm - first.yCm, 30, '25 cm and its share of what is left over');
   area.pattern.components[1].crop.plantSpacingCm = null;
   assert.equal(preview(area).warnings.filter((w) => w.kind === 'transition-spacing').length, 0);
   area.pattern.components[1].crop.borderDistanceCm = 30;
@@ -314,7 +315,11 @@ test('within-row spacing uses the largest chosen grid gap, complete first cycles
   area.pattern.components[0].plantSpacingCm = 31.1;
   const result = preview(area);
   assert.equal(result.error, null);
-  assert.ok(result.points.slice(1).every((point, index) => point.yCm - result.points[index].yCm === 35));
+  assert.deepEqual(
+    result.points.map((point) => point.yCm),
+    [15, 60, 100, 145, 185],
+    'at least 35 cm apart, from border to border',
+  );
   const short = { ...area, lengthCm: 60 };
   assert.ok(preview(short).error);
   for (const mutation of [
@@ -497,7 +502,7 @@ test('editor area gaps sum both actual borders and intervening space without cha
         rows = plan;
       const guide = editorGaps(rows, rows.areas[0], size).find((item) => item.kind === 'area-gap');
       assert.ok(guide);
-      assert.equal(guide.distanceCm, 40 + space);
+      assert.equal(guide.distanceCm, 30 + space);
       const reverse = editorGaps(rows, rows.areas[1], size).find((item) => item.kind === 'area-gap');
       assert.equal(reverse.distanceCm, guide.distanceCm);
       const borders = model.measuredClearances(measured(rows, rows.areas[0], size), rows.areas[0]);
@@ -527,7 +532,7 @@ test('area gap guides handle end-to-end mixed rows, partial shared edges and non
   const plan = patternPlan(first, second),
     rows = plan,
     size = { widthCm: 200, lengthCm: 250 };
-  assert.equal(editorGaps(rows, rows.areas[0], size).find((item) => item.kind === 'area-gap').distanceCm, 40);
+  assert.equal(editorGaps(rows, rows.areas[0], size).find((item) => item.kind === 'area-gap').distanceCm, 30);
   const third = { ...structuredClone(second), id: 'third', xCm: 50, yCm: 100, widthCm: 50 };
   second.widthCm = 50;
   const partialRows = patternPlan(first, second, third);

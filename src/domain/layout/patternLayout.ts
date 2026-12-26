@@ -37,6 +37,9 @@ export type PatternRowLayout = {
   readonly error: Message | null;
 };
 
+/** The gaps between neighbouring plants of one crop's rows, in cm. */
+export type PlantGaps = { readonly smallestCm: number; readonly widestCm: number };
+
 /** Lays out every row area of a plan, in order. The error says why the rows cannot be planted:
  * one does not fit, there are too many rows or plants, or no plant fits at all. */
 export function layoutRowAreas(areas: readonly PatternRowArea[]): {
@@ -55,6 +58,17 @@ export function layoutRowAreas(areas: readonly PatternRowArea[]): {
   }
   if (areas.length && !plantCount) return fail({ key: 'planting.validation.noRowPlants' });
   return { layouts, error: null };
+}
+
+/**
+ * The gaps the plants of a crop really have along its rows; nothing while they cannot be laid out,
+ * nor when crops take turns along a row, which has one gap for them all.
+ */
+export function plantGaps(area: PatternRowArea, componentId: string): PlantGaps | undefined {
+  const layout = layoutRowAreas([area]).layouts.at(0);
+  if (!layout || layout.inRowBand) return undefined;
+  const band = layout.bands.find(({ component }) => component.id === componentId);
+  return band && band.count > 1 ? { smallestCm: band.stepCm, widestCm: band.widestStepCm } : undefined;
 }
 
 // Spreads one crop over the planted stretch of a row; `row` is the whole row, clearances included.

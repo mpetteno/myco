@@ -276,6 +276,30 @@ transplants, harvests, losses, picking records and weights overall and by crop.
 Garden totals also include seeds sown in the seedbed. Picking counts measure
 recorded batches, and final harvest and loss counts measure plants.
 
+## Photos
+
+Work can have up to three photos. Take them or choose them, several at once too, in
+the form that records the work:
+**Record done**, a picking, a harvest or a plant loss, a seedbed loss or
+discard, and **Record this draft without scheduling**. To add them later, use
+**Add photo** on the entry in the Calendar panel of Actual state or in
+**Activities**, and on phones also in the details of completed work;
+**Edit photos** adds others or takes them away. Everyone who can open the garden
+sees the photos and may change them. Work still planned, and cancelled work, takes
+none.
+
+The photos are of the activity when there is one, so they stay when that
+activity's record is deleted. Otherwise, as for a harvest, they are of the record
+and go with it. A change of the photos gives the work no new version. When
+someone else changed them since you opened the form, saving says so and
+overwrites nothing.
+
+A photo is prepared and kept as a [note's](saved-gardens.md#garden-notes) is. Photos
+are uploaded first, and the request that records the work names them in their order: all is
+saved together or not at all, so work is never recorded without a photo that
+was sent with it. `save_garden_work_photos` changes the photos of work recorded earlier.
+A garden's file [carries the photos](saved-gardens.md#moving-a-garden) too.
+
 ## Calendar sync
 
 The garden owner can open the full **Calendar → Activities → Calendar sync** and

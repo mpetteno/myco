@@ -186,7 +186,7 @@ test('after Delete all areas and after Delete bed the focus is on the drawing', 
 test('a removal is not undone by the message once the area it was in was changed', async () => {
   await openBed({ ...bed, areaPlan: patternPlan(threeCrops()) });
   await press('Remove crop C');
-  await type('planting-row-spacing', '45');
+  await type('planting-row-count', '4');
   assert.equal(undoToast(), null);
 });
 

@@ -278,12 +278,14 @@ export const emulatePhone = () => emulateMedia((query) => query.startsWith('(max
  */
 export const emulateTablet = () => emulateMedia(() => false);
 
-/** The crops and cultivars the open crop field offers. */
+/** The crops the open crop field offers. */
 export const cropOptions = () => [...document.querySelectorAll('[role="listbox"] [role="option"]')];
 
-/** Finds `label` ("Tomato", or "San Marzano · Tomato") in the crop field `id` and chooses it. */
+/** Finds the crop `label` in the crop field `id` and chooses it. */
 export async function pickCrop(id, label) {
   const input = document.getElementById(id);
+  // Pressed first: typing the crop already shown changes nothing, and the open list offers it.
+  await act(async () => input.click());
   await act(async () => {
     Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set.call(input, label);
     input.dispatchEvent(new window.Event('input', { bubbles: true }));
@@ -291,4 +293,15 @@ export async function pickCrop(id, label) {
   const option = cropOptions().find((item) => item.firstChild.textContent === label);
   if (!option) throw new Error(`The crop field ${id} does not offer ${label}`);
   await act(async () => option.click());
+}
+
+/** Chooses the cultivar `label` in the cultivar field `id`: "Unspecified cultivar" is the crop alone. */
+export async function pickCultivar(id, label) {
+  const select = document.getElementById(id);
+  const option = [...select.options].find((item) => item.textContent === label);
+  if (!option || select.disabled) throw new Error(`The cultivar field ${id} does not offer ${label}`);
+  await act(async () => {
+    select.value = option.value;
+    select.dispatchEvent(new window.Event('change', { bubbles: true }));
+  });
 }

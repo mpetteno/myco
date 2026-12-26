@@ -178,7 +178,8 @@ export const editorMessages = {
   'editor.useBroadcast': 'Use broadcast sowing?',
   'editor.useGreenManure': 'Use Green manure?',
   'editor.clearances': 'Plant clearances',
-  'editor.clearanceHelp': 'Minimum gaps from area edges to plant centres. Actual gaps may be larger.',
+  'editor.clearanceHelp':
+    'Distance from the area edges to the centres of the outermost plants. The others spread evenly between them, so they can stand further apart than chosen.',
   'editor.resetClearances': 'Reset clearances',
   'editor.top': 'Top',
   'editor.right': 'Right',
@@ -264,6 +265,7 @@ export const editorMessages = {
   'editor.savedReference': '{name} (saved reference)',
   'editor.savedMinimum': 'Saved crop minimum: {minimum} cm · Edges follow the bed axes.',
   'editor.actual': 'Actual: {value}',
+  'editor.actualRange': 'Actual: {from} to {to}',
   'editor.rowWarning': '! Row gaps reach {actual} cm; the catalogue recommends {recommended} cm.',
   'editor.gapWarning': '! {kind}: {actual} cm; saved recommendation {recommended} cm.',
   'editor.rowGap': 'Row gap',
@@ -285,7 +287,7 @@ export const editorMessages = {
   'editor.plantsTop': 'The first plant is at the top; rows start at the left.',
   'editor.bedAxes': 'Edges follow the bed axes.',
   'editor.inRowHelp':
-    'Every row repeats these crops. The number of rows is independent of the number of crops. Each row must fit one complete sequence; its final repeat may be partial. All plant positions use the largest chosen plant gap{gap}.',
+    'Every row repeats these crops. The number of rows is independent of the number of crops. Each row must fit one complete sequence; its final repeat may be partial. Plants stand the largest chosen plant gap{gap} apart, or more to fill the row.',
   'editor.gridGap': ' ({gap} cm on the 5 cm grid)',
   'editor.broadcastConversionHelp':
     'Remove the mixed row arrangement. Choose the crop to keep and enter a sowing density. Undo can restore the pattern.',
@@ -510,7 +512,7 @@ export const italianEditorMessages: Record<keyof typeof editorMessages, string> 
   'editor.useGreenManure': 'Usare il sovescio?',
   'editor.clearances': 'Distanze dai bordi',
   'editor.clearanceHelp':
-    'Distanze minime dai bordi dell’area al centro delle piante. Le distanze effettive possono essere maggiori.',
+    'Distanza dai bordi dell’area al centro delle piante più esterne. Le altre si distribuiscono in modo uniforme tra queste, quindi possono stare più lontane di quanto scelto.',
   'editor.resetClearances': 'Ripristina le distanze dai bordi',
   'editor.top': 'Alto',
   'editor.right': 'Destra',
@@ -600,6 +602,7 @@ export const italianEditorMessages: Record<keyof typeof editorMessages, string> 
   'editor.savedReference': '{name} (riferimento salvato)',
   'editor.savedMinimum': 'Minimo salvato per la coltura: {minimum} cm · I bordi seguono gli assi della proda.',
   'editor.actual': 'Effettiva: {value}',
+  'editor.actualRange': 'Effettiva: da {from} a {to}',
   'editor.rowWarning': '! La distanza tra le file arriva a {actual} cm; il catalogo consiglia {recommended} cm.',
   'editor.gapWarning': '! {kind}: {actual} cm; indicazione salvata {recommended} cm.',
   'editor.rowGap': 'Distanza tra le file',
@@ -621,7 +624,7 @@ export const italianEditorMessages: Record<keyof typeof editorMessages, string> 
   'editor.plantsTop': 'La prima pianta è in alto; le file iniziano a sinistra.',
   'editor.bedAxes': 'I bordi seguono gli assi della proda.',
   'editor.inRowHelp':
-    'Ogni fila ripete queste colture. Il numero di file è indipendente dal numero di colture. In ogni fila deve entrare almeno una sequenza completa; l’ultima ripetizione può essere parziale. Le posizioni delle piante usano la maggiore distanza scelta{gap}.',
+    'Ogni fila ripete queste colture. Il numero di file è indipendente dal numero di colture. In ogni fila deve entrare almeno una sequenza completa; l’ultima ripetizione può essere parziale. Tra le piante c’è la maggiore distanza scelta{gap}, o di più per riempire la fila.',
   'editor.gridGap': ' ({gap} cm sulla griglia di 5 cm)',
   'editor.broadcastConversionHelp':
     'Rimuovi la disposizione mista. Scegli la coltura da mantenere e inserisci la densità di semina. Puoi ripristinare lo schema con Annulla.',

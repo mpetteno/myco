@@ -677,7 +677,7 @@ test('replacement fit uses retained chosen spacing and exposes advisory gaps and
   const options = mixedInput();
   options.componentId = 'b';
   options.catalogue.crops[0].plantSpacingCm = 60;
-  options.catalogue.crops[0].rowSpacingCm = 60;
+  options.catalogue.crops[0].rowSpacingCm = 75;
   const candidate = suggest(options).candidates[0];
   assert.ok(candidate.action);
   assert.ok(codes(candidate).includes('suggestions.patternPlantSpacing'));

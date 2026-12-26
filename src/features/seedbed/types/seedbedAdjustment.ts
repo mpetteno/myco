@@ -9,6 +9,8 @@ export type SeedbedAdjustmentDetails = {
   count: number;
   title: string;
   notes: string;
+  /** The paths of the photos sent with it. */
+  photoPaths?: readonly string[];
 };
 
 /** Saves the adjustment with its own request id, kept until it is saved; rejects with why it was not. */

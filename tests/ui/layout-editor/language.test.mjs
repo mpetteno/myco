@@ -56,7 +56,6 @@ test('Italian mixed controls retain canonical Repeat, Shifted and Mirrored value
   const label = (id) => document.querySelector(`label[for="${id}"]`).textContent;
   assert.match(label('planting-area-direction'), /Direzione delle file/);
   assert.match(label('planting-row-count'), /Numero di file/);
-  assert.match(label('planting-row-spacing'), /Distanza desiderata tra le file/);
   assert.match(label('row-pattern'), /Schema/);
   assert.deepEqual(
     [...document.getElementById('in-row-sequence').options].map((option) => option.value),
@@ -69,6 +68,7 @@ test('Italian mixed controls retain canonical Repeat, Shifted and Mirrored value
   assert.match(document.getElementById('selected-area-name').textContent, /Piante alternate/);
   assert.match(document.getElementById('selected-area-name').textContent, /Crop a/);
   assert.equal(globalThis.__fixture.saves.length, 0);
+  assert.equal(document.getElementById('planting-row-spacing'), null, 'a given number of rows needs no distance');
   for (const sequence of ['shifted', 'mirrored']) {
     await choose('in-row-sequence', sequence);
     const saved = globalThis.__fixture.saves.at(-1).beds[0].areaPlan;

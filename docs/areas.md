@@ -71,7 +71,7 @@ Every area has a stable ID, rectangle in bed coordinates, purpose
 (`crop` or `green_manure`) and an ordered `mulch` array. Its planting `kind` is:
 
 - `rows`: a `pattern` holding one crop/cultivar snapshot or several, with the
-  direction, chosen row count and row spacing. Uses balanced row geometry, the
+  direction, chosen row count and row spacing. Uses the shared row geometry, the
   captured crop minimum and optional per-edge `clearancesCm`. Rows always use
   Harvest crop purpose.
 - `broadcast`: a crop/cultivar or mixture snapshot, density and density unit.
@@ -122,11 +122,11 @@ below it offers **Plant rows** or **Broadcast sowing**. Green manure uses broadc
 sowing automatically and hides the method selector. Area names automatically
 use the selected cultivar name, crop name when no cultivar is selected, or seed
 mixture name. There is no Area name field. Choose planting settings and optional
-mulch layers. Crop planting has one
-**Crop or cultivar** field, which finds a crop by its name, a cultivar's or its
-family's; a crop picked alone plants no cultivar. A saved cultivar remains visible if later removed from
+mulch layers. Crop planting has a
+**Crop** field, which finds a crop by its name or its family's, and a **Cultivar
+(optional)** field with the cultivars of that crop. A saved cultivar remains visible if later removed from
 the catalogue. Green manure shows only a **Seed mixture** selector. Harvest
-areas have the **Crop or cultivar** field alone, with no sowing-material
+areas have the **Crop** and **Cultivar** fields alone, with no sowing-material
 selector. Seed mixtures are exclusive to Green manure. Switching from a mixture
 to Harvest crop clears its density so a crop-specific rate can be entered.
 If a crop is available, new areas begin with its row settings. With only seed
@@ -151,11 +151,12 @@ the drawing, Shift and the arrow keys move the view and + and - zoom. **Fit bed*
 restores the full bed. These view changes never save geometry or add undo steps.
 
 **Area position & size** edits the rectangle in bed coordinates. **Plant
-clearances** sets minimum distances from that rectangle’s edges to plant centres.
+clearances** sets the distances from that rectangle’s edges to the centres of the
+outermost plants.
 Top, Right, Bottom and Left follow the bed axes regardless of view rotation or
 row direction. Each uses 5 cm increments and defaults to the saved crop minimum
 (15 cm when the snapshot has none). Overrides cannot go below that minimum.
-The controls show actual gaps, which may be larger after balanced placement.
+The controls show actual gaps, which are larger only for a row or a plant alone.
 They and the bed summary measure the planned layout, every position, whether
 planted or cleared; when a row of the bed cannot be laid out, neither
 shows a value.

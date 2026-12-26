@@ -11,8 +11,10 @@ import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { fieldGroup } from '@/shared/ui/classNames';
 import { ErrorText } from '@/shared/ui/ErrorText';
+import { useScopedId } from '@/shared/ui/FieldScope';
 import { LiveNumberField } from '@/shared/ui/LiveNumberField';
 
+import { ActualPlantGap } from './ActualPlantGap';
 import { PlantClearanceFields } from './PlantClearanceFields';
 
 // The crop, plant spacing and clearances of a row of one crop.
@@ -39,6 +41,7 @@ export function SingleCropRowFields({
 }: SingleCropRowFieldsProps) {
   const { t } = useI18n();
   const error = useFieldReasons(area);
+  const gapId = useScopedId('planting-plant-gap');
   const layout =
     crop.plantSpacingCm > 0 && area.rowSpacingCm > 0 ? balancedAreaLayout(singleRowLayout(area, crop)) : null;
   return (
@@ -52,6 +55,7 @@ export function SingleCropRowFields({
         step="any"
         required
         value={crop.plantSpacingCm || ''}
+        aria-describedby={gapId}
         error={error('plantSpacing')}
         onChange={(event) => onPlantSpacing(Number(event.target.value))}
         after={
@@ -71,6 +75,7 @@ export function SingleCropRowFields({
           </Button>
         }
       />
+      <ActualPlantGap id={gapId} area={area} componentId="single" chosenCm={crop.plantSpacingCm} />
       {layout &&
         !layout.error &&
         layout.rows > 1 &&

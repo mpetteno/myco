@@ -8,7 +8,7 @@ import type { ActivityDetails } from '@/domain/activities/activities';
 import type { GardenDraft } from '@/domain/activities/drafts';
 import { documentOf } from '@/domain/gardens/gardenDocument';
 import type { SavedGarden } from '@/domain/gardens/gardenDocument';
-import type { RecordDetails } from '@/domain/records/records';
+import type { RecordedWork } from '@/domain/records/records';
 import type { SeedbedActual } from '@/domain/seedbed/recordedSeedbed';
 import type { WorkspaceAction } from '@/features/garden-workspace/types/workspaceModel';
 import type { WorkspaceChange, WorkspaceState, WorkspaceSteps } from '@/features/garden-workspace/types/workspaceTypes';
@@ -30,7 +30,7 @@ export type SubmitInput = {
   current: SavedGarden;
   selected: GardenDraft | undefined;
   details: ActivityDetails;
-  recordDetails: RecordDetails;
+  recordDetails: RecordedWork;
   actual?: readonly SeedbedActual[];
 };
 

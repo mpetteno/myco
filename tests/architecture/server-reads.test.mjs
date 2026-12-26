@@ -60,7 +60,7 @@ test('only the query set-up and the one clock listen for the window focus', () =
 test('the checks catch a component that imports a repository, an error table or a type, and a focus listener', () => {
   const files = {
     'src/features/notes/components/NotesFeed.tsx': "import { listNotes } from '@/features/notes/api/noteRepository';",
-    'src/features/notes/components/NotePhoto.tsx': "import { loadPhoto } from '@/shared/photos/photoRepository';",
+    'src/shared/photos/LazyPhoto.tsx': "import { loadPhoto } from '@/shared/photos/photoRepository';",
     'src/features/account/components/AuthScreen.tsx': "import { authTexts } from '@/features/account/api/authErrors';",
     'src/features/composters/components/FillHistory.tsx':
       "import type { FillPage } from '@/features/composters/api/composterRepository';",
@@ -77,8 +77,8 @@ test('the checks catch a component that imports a repository, an error table or 
   assert.deepEqual(repositoryImports(Object.keys(files).sort(), read), [
     'src/features/account/components/AuthScreen.tsx',
     'src/features/composters/components/FillHistory.tsx',
-    'src/features/notes/components/NotePhoto.tsx',
     'src/features/notes/components/NotesFeed.tsx',
+    'src/shared/photos/LazyPhoto.tsx',
   ]);
   assert.deepEqual(focusListeners(Object.keys(files).sort(), read), [
     'src/features/notes/hooks/useNotes.ts',

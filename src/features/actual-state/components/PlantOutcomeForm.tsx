@@ -8,8 +8,11 @@ import type {
   PlantOutcomeKind,
   OutcomeLayout,
 } from '@/domain/records/plantOutcomes';
+import { useActualStateShown } from '@/features/actual-state/hooks/actualStateContext';
 import type { OutcomeFields, PickedCrop } from '@/features/actual-state/utils/plantOutcome';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
+import { RecordingPhotosField } from '@/features/records/components/RecordingPhotosField';
+import { useRecordingPhotos } from '@/features/records/hooks/useRecordingPhotos';
 import { errorText } from '@/shared/errors/dataError';
 import { useSave } from '@/shared/hooks/useSave';
 import { useToday } from '@/shared/hooks/useToday';
@@ -49,7 +52,12 @@ export function PlantOutcomeForm({ kind, layout, crops: groups, fields, onFields
   const display = useCatalogueText();
   const commentId = useId();
 
-  const outcome = useSave({ name: 'plant-outcome', save: (input: PlantOutcomeInput) => onSave(input) });
+  const { garden } = useActualStateShown().props.screen;
+  const photos = useRecordingPhotos(garden.id);
+  const outcome = useSave({
+    name: 'plant-outcome',
+    save: (input: PlantOutcomeInput) => photos.recordWith((photoPaths) => onSave({ ...input, photoPaths })),
+  });
   const saving = outcome.pending;
   // What the checks before a save found, which the failure of a save replaces.
   const [refused, setRefused] = useState<RefusalKey | null>(null);
@@ -59,7 +67,7 @@ export function PlantOutcomeForm({ kind, layout, crops: groups, fields, onFields
   const conflict = outcome.failure?.kind === 'conflict';
   const today = useToday();
   // The fields outlive the sheet, so a value brought back by reopening it counts as a change too.
-  const dirty = saving || !blankFields(fields, today);
+  const dirty = saving || photos.dirty || !blankFields(fields, today);
   const form = useFormLeave({ dirty, pending: saving, submit: save, discard: discarding(onFields, onClose) });
   const label = t(outcomeActionLabels[kind]);
 
@@ -71,7 +79,7 @@ export function PlantOutcomeForm({ kind, layout, crops: groups, fields, onFields
   }
 
   async function save() {
-    if (conflict || !groups.size) return false;
+    if (conflict || photos.blocked || !groups.size) return false;
     if (!parseDay(fields.date) || fields.date > localDay()) return refuse('plants.invalidDate');
     const selected = outcomeGroups(groups, fields.weights, kind);
     if (!selected) return refuse('plants.weightInvalid');
@@ -151,6 +159,7 @@ export function PlantOutcomeForm({ kind, layout, crops: groups, fields, onFields
             className="block w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-base outline-none focus-visible:border-green-600 focus-visible:ring-2 focus-visible:ring-green-600/30 dark:border-stone-700 dark:bg-stone-950"
           />
         </label>
+        <RecordingPhotosField photos={photos} name={label} disabled={saving} />
         {error && <ErrorText role="alert">{error}</ErrorText>}
         {conflict ? (
           <Button type="button" onClick={onReload}>
@@ -160,7 +169,7 @@ export function PlantOutcomeForm({ kind, layout, crops: groups, fields, onFields
           <Button
             type="submit"
             variant={kind === 'dead' ? 'danger' : 'primary'}
-            disabled={!groups.size}
+            disabled={!groups.size || photos.blocked}
             busy={saving}
             busyLabel={t('common.saving')}
           >

@@ -4,8 +4,9 @@
  */
 
 export const plantingMessages = {
-  'planting.cropOrCultivar': 'Crop or cultivar',
-  'planting.searchCropsCultivars': 'Search crops and cultivars',
+  'planting.searchCrops': 'Search crops',
+  'planting.unspecifiedCultivar': 'Unspecified cultivar',
+  'planting.noCultivars': 'No cultivars in the catalogue',
   'planting.noCrops': 'No crops are available in the catalogue.',
   'planting.savedReference': '{name} (saved reference)',
   'planting.validation.invalidPlan': 'Invalid area plan.',
@@ -58,8 +59,9 @@ export const plantingMessages = {
 } as const;
 
 export const italianPlantingMessages: Record<keyof typeof plantingMessages, string> = {
-  'planting.cropOrCultivar': 'Coltura o varietà',
-  'planting.searchCropsCultivars': 'Cerca colture e varietà',
+  'planting.searchCrops': 'Cerca colture',
+  'planting.unspecifiedCultivar': 'Varietà non specificata',
+  'planting.noCultivars': 'Nessuna varietà nel catalogo',
   'planting.noCrops': 'Nessuna coltura disponibile nel catalogo.',
   'planting.savedReference': '{name} (riferimento salvato)',
   'planting.validation.invalidPlan': 'Piano delle aree non valido.',

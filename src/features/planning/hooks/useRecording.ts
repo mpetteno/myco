@@ -7,7 +7,7 @@
 
 import { activityKey, matchesActivityScope } from '@/domain/activities/activityProposals';
 import { draftProposals } from '@/domain/activities/draftProposals';
-import type { RecordDetails } from '@/domain/records/records';
+import type { RecordedWork } from '@/domain/records/records';
 import type { SeedbedActual } from '@/domain/seedbed/recordedSeedbed';
 import type { DraftPlanState, ReviewedDraftPlan } from '@/features/planning/types/draftPlan';
 import {
@@ -30,7 +30,7 @@ export type ActivityRecording = {
    * Records the activity of the record dialog, then reads the review again. A failure of the record
    * is thrown for the dialog to show.
    */
-  completeActivity: (details: RecordDetails, actual?: readonly SeedbedActual[]) => Promise<void>;
+  completeActivity: (details: RecordedWork, actual?: readonly SeedbedActual[]) => Promise<void>;
 };
 
 /** Records activities as done, and follows the review. */
@@ -75,7 +75,7 @@ export function useRecording(plan: DraftPlanState, calendar: CalendarRows): Acti
     }
   }
 
-  async function submitCompletion(details: RecordDetails, actual?: readonly SeedbedActual[]) {
+  async function submitCompletion(details: RecordedWork, actual?: readonly SeedbedActual[]) {
     const { recording } = plan;
     if (!recording || plan.needsDraftSave) return;
     const { row, activity } = recording;

@@ -99,24 +99,24 @@ test('the measurements of a row area read it from a preview', () => {
   const shown = (measurements) =>
     measurements.map(({ id, distanceCm, recommendedCm }) => [id, distanceCm, recommendedCm]);
   assert.deepEqual(shown(model.areaMeasurements(first, preview)), [
-    ['row-start', 30, 15],
-    ['row-end', 30, 15],
-    ['plant-start', 20, 15],
-    ['plant-end', 20, 15],
-    ['row-gap-1', 40, 40],
+    ['row-start', 15, 15],
+    ['row-end', 15, 15],
+    ['plant-start', 15, 15],
+    ['plant-end', 15, 15],
+    ['row-gap-1', 70, 40],
   ]);
   assert.deepEqual(shown(model.rowAreaGapGuides(first, preview, plan.areas)), [
-    ['row-start', 30, 15],
-    ['row-end', 30, 15],
-    ['plant-start', 20, 15],
-    ['area-gap:bottom:area-b:0', 40, null],
-    ['row-gap-1', 40, 40],
+    ['row-start', 15, 15],
+    ['row-end', 15, 15],
+    ['plant-start', 15, 15],
+    ['area-gap:bottom:area-b:0', 30, null],
+    ['row-gap-1', 70, 40],
   ]);
   assert.deepEqual(model.areaClearances(first, model.previewPlan(plan, bed, { planned: true })), {
-    left: 30,
-    right: 30,
-    top: 20,
-    bottom: 20,
+    left: 15,
+    right: 15,
+    top: 15,
+    bottom: 15,
   });
 });
 

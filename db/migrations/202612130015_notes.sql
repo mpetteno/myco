@@ -17,7 +17,7 @@ $$;
 create trigger garden_notes_retire_photo after delete or update of photo_path on public.garden_notes
 for each row execute function private.retire_note_photo();
 
--- Reserves the path of a note photo before its upload.
+-- Reserves the path of a photo of the garden before its upload, for a note or for work done.
 create function public.stage_note_photo(p_garden_id uuid, p_photo_id uuid) returns boolean
 language plpgsql security definer set search_path = '' as $$
 begin
@@ -26,8 +26,9 @@ begin
 end;
 $$;
 
--- Storage accepts a note photo from the person who staged it, while they can
--- still open the garden; a photo can be read while a readable note uses it.
+-- Storage accepts a photo of a garden from the person who staged it, while they can
+-- still open the garden; a photo can be read while a readable note uses it, and
+-- one of work as the work_photos migration says.
 create function private.can_upload_note_photo(p_path text) returns boolean
 language plpgsql security definer set search_path = '' as $$
 begin

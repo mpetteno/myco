@@ -81,7 +81,8 @@ the same file twice and there are two gardens.
 
 The file holds the garden's name, size and location, its drafts with their
 unscheduled rows, records, activities, seedbed events, composter readings and
-notes, with their photos, all with their dates and in their order. It leaves out:
+notes, with the photos of notes and of work, all with their dates and in their
+order. It leaves out:
 
 - the people the garden is shared with, and the calendar link;
 - who made what. The drafts of the person who exported it become those of the
@@ -92,6 +93,7 @@ notes, with their photos, all with their dates and in their order. It leaves out
   connection stops the export instead, so no file lacks a photo by accident.
 
 The file is not encrypted: keep it as you would the garden's notes and photos.
+Myco reads the files of earlier versions; before version 3 only notes had photos.
 
 `src/domain/gardens/gardenTransfer.ts` describes the format and checks a chosen
 file; `useGardenExport.ts` and `useGardenImport.ts` in

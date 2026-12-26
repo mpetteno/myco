@@ -7,11 +7,13 @@
 
 import type { DataError, ErrorTexts } from '@/shared/errors/dataError';
 import type { Message } from '@/shared/i18n/i18n';
+import { photoTexts } from '@/shared/photos/photoErrors';
 import { errorCodes } from '@/shared/supabase/errorCodes';
 import { isObject } from '@/shared/types/isObject';
 
 /** The words of this area for each refusal. A draft, activity or record that is denied or gone reads as access removed. */
 export const activityTexts: ErrorTexts = {
+  ...photoTexts,
   [errorCodes.activityPrerequisite]: 'activity.prerequisite',
   [errorCodes.activityGeometry]: invalidLayout,
   [errorCodes.activityBackdated]: 'activity.backdated',

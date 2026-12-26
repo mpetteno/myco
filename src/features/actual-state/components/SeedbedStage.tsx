@@ -45,6 +45,7 @@ export function SeedbedStage({ controls }: Props) {
     <div className="flex min-h-0 flex-1">
       {!screen.phoneLayout && <ActualStateSidebar seedbed controls={controls} />}
       <RecordedSeedbed
+        gardenId={screen.garden.id}
         seedbedLoad={record}
         day={shownState.date}
         noteActions={noteActions}

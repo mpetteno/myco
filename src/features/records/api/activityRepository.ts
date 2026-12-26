@@ -12,7 +12,7 @@ import type { ActivityReview, ActivityToSchedule } from '@/domain/activities/act
 import type { DraftSource } from '@/domain/activities/drafts';
 import type { TransplantBatch } from '@/domain/activities/transplantPositions';
 import { validDocumentShape } from '@/domain/gardens/gardenDocument';
-import type { RecordDetails, RecordWithScene } from '@/domain/records/records';
+import type { RecordedWork, RecordWithScene } from '@/domain/records/records';
 import { isSeedbedActivityType } from '@/domain/seedbed/recordedSeedbed';
 import type { SeedbedActual } from '@/domain/seedbed/recordedSeedbed';
 import { getSupabaseClient } from '@/shared/supabase/client';
@@ -38,7 +38,7 @@ export type ReviewedDraft = { readonly source: DraftSource; readonly review: Act
 /** One activity of a reviewed draft, recorded as done. */
 export type ActivityRecord = {
   readonly row: ActivityToSchedule;
-  readonly details: RecordDetails;
+  readonly details: RecordedWork;
   readonly actual?: readonly SeedbedActual[];
 };
 
@@ -99,7 +99,7 @@ export async function reviseTransplantBatch(
 
 export async function completeActivity(
   current: Activity,
-  details: RecordDetails,
+  details: RecordedWork,
   requestId: string,
   { actual }: ActualResult = {},
 ): Promise<Completion> {
@@ -117,6 +117,7 @@ export async function completeActivity(
       p_notes: details.notes,
       p_confirmed: true,
       p_actual: seedbed ? (actual ?? []) : null,
+      p_photo_paths: details.photoPaths ?? [],
     },
     { texts: activityTexts },
   );
@@ -181,6 +182,7 @@ export async function recordDraftActivity(
       p_notes: details.notes,
       p_confirmed: true,
       p_actual: actual ?? null,
+      p_photo_paths: details.photoPaths ?? [],
     },
     { texts: activityTexts },
   );

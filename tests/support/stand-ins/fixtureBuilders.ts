@@ -116,6 +116,10 @@ const noteKeys = [
   'noteWrites',
   'noteDelete',
   'photoUpload',
+  'workPhotos',
+  'workPhotosLoad',
+  'workPhotoSave',
+  'workPhotoWrites',
   'photoDownloads',
 ] as const satisfies readonly (keyof StandInFixture)[];
 
