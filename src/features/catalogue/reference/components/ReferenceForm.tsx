@@ -23,15 +23,17 @@ import { ReferenceFieldInput } from './ReferenceFieldInput';
 type Props = {
   table: SharedReferenceTable;
   references: ReferenceTablesWithCrops;
+  /** The form's heading: what it adds, or the name of the entry it edits. */
+  title: string;
   /** The entry to edit; a new entry when absent. */
   current?: ReferenceRow;
   onCancel: () => void;
   onSaved: (row: ReferenceRow) => void;
 };
 
-export function ReferenceForm({ table, references, current, onCancel, onSaved }: Props) {
+export function ReferenceForm({ table, references, title, current, onCancel, onSaved }: Props) {
   const { t } = useI18n();
-  const { fields, label } = referenceSections[table];
+  const { fields } = referenceSections[table];
   const draft = useReferenceDraft({ fields, source: current });
   const photo = usePhotoDraft();
   const save = useReferenceSave({ table, fields, draft, photo, editedEntry: current, onSaved });
@@ -59,7 +61,7 @@ export function ReferenceForm({ table, references, current, onCancel, onSaved }:
   return (
     <CheckedForm ref={form} check={check} className="space-y-3" onSubmit={submit}>
       <CatalogueBack onBack={onCancel} disabled={pending} />
-      <h3 className="font-semibold">{t(label)}</h3>
+      <h3 className="font-semibold">{title}</h3>
       {showsInheritance(table) && <p className="text-sm">{t('catalogue.inheritance')}</p>}
       {fields.map((field) => (
         <ReferenceFieldInput

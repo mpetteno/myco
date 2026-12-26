@@ -112,7 +112,7 @@ test('readers browse cultivar guidance without management controls; admin errors
   };
   await open(ReferenceCataloguePanel, { section: 'plant_cultivars' }, data);
   assert.match(document.body.textContent, /Crimson Sweet/);
-  assert.equal(button('Add entry'), undefined);
+  assert.equal(button('Add cultivar'), undefined);
   assert.equal(button('Edit'), undefined);
   assert.equal(button('Remove'), undefined);
   await unmount();

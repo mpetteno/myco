@@ -184,9 +184,8 @@ const method: ReferenceField = {
   required: true,
 };
 
-export const referenceSections: Record<ReferenceTable, { label: TranslationKey; fields: readonly ReferenceField[] }> = {
+export const referenceSections: Record<ReferenceTable, { fields: readonly ReferenceField[] }> = {
   plant_cultivars: {
-    label: 'catalogue.label.cultivars',
     fields: [
       crop,
       name,
@@ -198,7 +197,6 @@ export const referenceSections: Record<ReferenceTable, { label: TranslationKey; 
     ],
   },
   plant_guidance: {
-    label: 'catalogue.label.care_guidance',
     fields: [
       crop,
       cultivar,
@@ -221,7 +219,6 @@ export const referenceSections: Record<ReferenceTable, { label: TranslationKey; 
     ],
   },
   plant_depths: {
-    label: 'catalogue.label.planting_depths',
     fields: [
       crop,
       cultivar,
@@ -231,11 +228,9 @@ export const referenceSections: Record<ReferenceTable, { label: TranslationKey; 
     ],
   },
   calendar_profiles: {
-    label: 'catalogue.label.calendars',
     fields: [name, { key: 'code', label: 'catalogue.label.calendar_identifier', required: true }, notes],
   },
   calendar_coverage: {
-    label: 'catalogue.label.calendar_coverage',
     fields: [
       { key: 'calendar_profile_id', label: 'catalogue.label.calendar', reference: 'calendar_profiles', required: true },
       { key: 'country_code', label: 'catalogue.label.country', choices: supportedCountries, required: true },
@@ -248,7 +243,6 @@ export const referenceSections: Record<ReferenceTable, { label: TranslationKey; 
     ],
   },
   plant_calendar_entries: {
-    label: 'catalogue.label.growing_calendar',
     fields: [
       crop,
       cultivar,
@@ -264,7 +258,6 @@ export const referenceSections: Record<ReferenceTable, { label: TranslationKey; 
     ],
   },
   rotation_rules: {
-    label: 'catalogue.label.rotation_rules',
     fields: [
       { key: 'current_target', label: 'catalogue.label.current_crop_or_family', required: true },
       { key: 'previous_target', label: 'catalogue.label.previous_crop_or_family', required: true },
@@ -278,7 +271,6 @@ export const referenceSections: Record<ReferenceTable, { label: TranslationKey; 
     ],
   },
   mulch_categories: {
-    label: 'catalogue.label.mulch_categories',
     fields: [
       name,
       { key: 'code', label: 'catalogue.label.category', choices: mulchCategoryCodes, required: true },

@@ -85,7 +85,7 @@ test('the crops and cultivars of a mixture follow the alphabet of the language',
 test('the crops of a new cultivar follow the alphabet of the language', async () => {
   await open(Italian, {}, italianFixture());
   await click('Varietà');
-  await click('Aggiungi voce');
+  await click('Aggiungi varietà');
   assert.deepEqual(offered('reference-crop_id'), ['Anguria', 'Pomodoro', 'Zucchetta']);
 });
 

@@ -890,7 +890,7 @@ test('notes have several lines in every form of the catalogue', async () => {
     await goBack();
   }
   await showCatalogueSection('mulch_categories');
-  await click('Add entry');
+  await click('Add mulch category');
   assert.equal(document.getElementById('reference-notes').tagName, 'TEXTAREA', 'mulch_categories');
 });
 

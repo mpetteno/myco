@@ -158,7 +158,7 @@ const reads = [
   ['seed_mixtures', 'mixtureLoadError', 'Edit Cover mix'],
   ['materials', 'mulchLoadError', 'Edit Straw'],
   ['products', 'productLoadError', 'Edit Compost tea'],
-  ['plant_cultivars', 'referenceLoadError', 'Add entry'],
+  ['plant_cultivars', 'referenceLoadError', 'Add cultivar'],
 ];
 
 for (const [section, refusal, shown] of reads) {
