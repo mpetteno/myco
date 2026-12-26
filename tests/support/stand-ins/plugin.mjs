@@ -31,6 +31,7 @@ export const standIns = [
   'referenceRepository',
   'seedMixtureRepository',
   'translationRepository',
+  'workPhotoRepository',
 ];
 
 /** Swaps every repository in `standIns`, or only those in `only`. */

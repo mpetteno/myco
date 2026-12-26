@@ -3,6 +3,7 @@ import { workStatusLabels } from '@/domain/calendar/calendarEntries';
 import type { CalendarEntry, WorkStatus } from '@/domain/calendar/calendarEntries';
 import { ActivityWorkPreview } from '@/features/calendar/components/ActivityWorkPreview';
 import { activityPlaceLabel } from '@/features/calendar/utils/activityPlace';
+import { EntryPhoto } from '@/features/records/components/EntryPhoto';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { Button } from '@/shared/ui/Button';
 import { faintText, warningText, mutedText } from '@/shared/ui/classNames';
@@ -51,6 +52,7 @@ export function WorkEntryCard({ entry, gardenName, loading, disabled, onOpen, on
       )}
       {entry.notes && <p className="break-words whitespace-pre-wrap">{entry.notes}</p>}
       {entry.activity && <ActivityWorkPreview work={entry.activity} />}
+      <EntryPhoto entry={entry} disabled={disabled} />
       {entry.historyRemoved && !loading && <p className={faintText}>{t('calendar.removedHistory')}</p>}
       {(entry.record || (entry.activity && !entry.historyRemoved)) && (
         <div className="flex flex-wrap gap-2">

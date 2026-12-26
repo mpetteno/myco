@@ -34,6 +34,7 @@ const areaImports = {
     'layout-editor': "It draws the garden and a bed's areas, with the garden's settings and summary.",
     notes: "Its composter and seedbed screens draw the phone's note actions.",
     planning: "It records work with the planner's work fields, transplant positions and green manure advice.",
+    records: 'It sends a photo with the work it records, and shows the photos of work done.',
     seedbed: "It shows, records and completes the seedbed's sowings.",
   },
   advice: {

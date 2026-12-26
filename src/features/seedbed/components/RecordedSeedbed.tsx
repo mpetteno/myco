@@ -14,6 +14,7 @@ import { AdjustmentForm } from './AdjustmentForm';
 import { RecordedSeedbedCrops } from './RecordedSeedbedCrops';
 
 type Props = {
+  gardenId: string;
   day: string;
   seedbedLoad: RecordedSeedbedLoad;
   selectedActivityId?: string;
@@ -24,6 +25,7 @@ type Props = {
 };
 
 export function RecordedSeedbed({
+  gardenId,
   day,
   seedbedLoad: record,
   selectedActivityId,
@@ -68,7 +70,13 @@ export function RecordedSeedbed({
         )}
       </div>
       {adjusting && events && (
-        <AdjustmentForm events={events} initialDay={day} onClose={() => setAdjusting(false)} onSave={onAdjust} />
+        <AdjustmentForm
+          gardenId={gardenId}
+          events={events}
+          initialDay={day}
+          onClose={() => setAdjusting(false)}
+          onSave={onAdjust}
+        />
       )}
     </section>
   );

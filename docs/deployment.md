@@ -664,8 +664,9 @@ its layout work, and reads the recorded garden on a computer and on a phone (see
 - Create a draft, save and reload it, schedule an activity, then complete it and
   inspect the recorded result. Check that direct recording rejects a future
   date and that an older record remains inspectable.
-- Record a seedbed event, try a note photo and a catalogue photo, then confirm
-  that an unattached or retired test upload is collected by cleanup.
+- Record a seedbed event, try a note photo, a photo of recorded work and a
+  catalogue photo, then confirm that an unattached or retired test upload is
+  collected by cleanup.
 - Schedule and partially complete a transplant batch. Log a picking and a
   final harvest from the recorded bed. Check the occupied positions, activity
   dates and plant statistics. Verify one owner-managed calendar subscription

@@ -46,7 +46,7 @@ for each row execute function private.sync_seedbed_transplant();
 -- completed activity and of its seedbed event.
 create function public.record_garden_seedbed_adjustment(
   p_garden_id uuid, p_request_id uuid, p_kind text, p_date date, p_time_zone text, p_crop_key text, p_count bigint,
-  p_title text, p_notes text
+  p_title text, p_notes text, p_photo_path text default null
 ) returns public.garden_activities
 language plpgsql security definer set search_path = '' as $$
 declare
@@ -64,7 +64,7 @@ begin
   end if;
   perform private.check_not_future(p_date, p_time_zone);
   hash := private.request_hash(jsonb_build_array('seedbed-adjustment', p_kind, p_date, p_crop_key, p_count,
-    btrim(p_title), btrim(coalesce(p_notes, ''))));
+    btrim(p_title), btrim(coalesce(p_notes, '')), p_photo_path));
   select * into activity from public.garden_activities where id = p_request_id for update;
   if found then
     if activity.garden_id <> garden.id then raise exception 'Activity unavailable' using errcode = '42501'; end if;
@@ -92,10 +92,11 @@ begin
       'lost', case when p_kind = 'seedbed_loss' then p_count else 0 end,
       'discarded', case when p_kind = 'seedbed_discard' then p_count else 0 end)));
   perform private.check_seedbed_balance(garden.id);
+  perform private.add_work_photo(garden.id, activity.id, null, p_photo_path);
   return activity;
 end;
 $$;
 
 grant execute on function
-  public.record_garden_seedbed_adjustment(uuid, uuid, text, date, text, text, bigint, text, text)
+  public.record_garden_seedbed_adjustment(uuid, uuid, text, date, text, text, bigint, text, text, text)
 to authenticated;

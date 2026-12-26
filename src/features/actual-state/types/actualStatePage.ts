@@ -6,7 +6,7 @@
 
 import type { ComponentProps, ReactNode } from 'react';
 
-import type { GardenDocument } from '@/domain/gardens/gardenDocument';
+import type { GardenDocument, SavedGarden } from '@/domain/gardens/gardenDocument';
 import type { Composter } from '@/domain/layout/composter';
 import type { NoteTarget } from '@/domain/notes/notes';
 import type { PlantOutcomeInput } from '@/domain/records/plantOutcomes';
@@ -40,7 +40,7 @@ export type ActualStateScreen = {
   /** The page is the one shown; on a phone a hidden page keeps no side panel open. */
   readonly visible: boolean;
   readonly phoneLayout?: boolean;
-  readonly garden: Pick<GardenDocument, 'name' | 'dimensions'>;
+  readonly garden: Pick<SavedGarden, 'id' | 'name' | 'dimensions'>;
 };
 
 /** Where the page can go: into a bed, back to the garden, to the drafts, or an action on the day. */

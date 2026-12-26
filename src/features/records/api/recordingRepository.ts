@@ -6,7 +6,7 @@
 
 import type { DraftSource } from '@/domain/activities/drafts';
 import type { PlantOutcomeInput } from '@/domain/records/plantOutcomes';
-import type { RecordDetails, RecordWithScene } from '@/domain/records/records';
+import type { RecordedWork, RecordWithScene } from '@/domain/records/records';
 import { call } from '@/shared/supabase/database';
 import { errorCodes } from '@/shared/supabase/errorCodes';
 import { browserTimeZone } from '@/shared/supabase/timeZone';
@@ -44,6 +44,7 @@ export async function recordPlantOutcome(
       p_outcome: outcome.kind,
       p_title: title,
       p_notes: outcome.notes,
+      p_photo_path: outcome.photoPath ?? null,
     },
     { oneRow: true, texts: { ...activityTexts, [errorCodes.invalidInput]: 'plants.outcomeInvalid' } },
   );
@@ -52,7 +53,7 @@ export async function recordPlantOutcome(
 
 export async function recordDraft(
   source: DraftSource,
-  details: RecordDetails,
+  details: RecordedWork,
   { bedId, recordId, requestId }: DraftRecordTarget,
 ): Promise<RecordWithScene> {
   const data = await call(
@@ -68,6 +69,7 @@ export async function recordDraft(
       p_notes: details.notes,
       p_bed_id: bedId || null,
       p_time_zone: browserTimeZone(),
+      p_photo_path: details.photoPath ?? null,
     },
     { oneRow: true, texts: activityTexts },
   );

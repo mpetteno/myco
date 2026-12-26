@@ -2,8 +2,8 @@
  * A garden with every kind of data a person can put in one, made only through the functions the
  * app calls: drafts of two people, planner rows, records that were corrected and deleted,
  * activities planned, completed and cancelled, the seedbed, a green manure and its cut, plant
- * outcomes, composters with their fill levels, and notes with a photo. The garden export's tests
- * copy it. Dates are in the spring of 2026, except what the database dates today.
+ * outcomes, composters with their fill levels, and photos of a note, an activity and a harvest. The
+ * garden export's tests copy it. Dates are in the spring of 2026, except what the database dates today.
  */
 
 import { activityCalls, editor, id, owner } from './activities.mjs';
@@ -92,7 +92,8 @@ export async function fullGarden(db) {
   await db.query("select public.save_garden_calendar_subscription($1,null,array['planned'],array['care'])", [garden]);
 
   await record(await save(garden, start), '2026-03-01');
-  const calls = workCalls({ db, one, review });
+  const photograph = () => storedPhoto({ db, one }, garden);
+  const calls = workCalls({ db, one, review, photograph });
   const finished = await save(garden, start);
   const [weeding] = await calls.schedule(finished, [
     { activityType: 'care', plannedDate: '2026-03-01', title: 'Weed', bedId: 'low' },
@@ -102,9 +103,9 @@ export async function fullGarden(db) {
   const draft = await save(garden, aim);
   const work = await scheduledWork({ db, one, ...calls }, draft);
   const records = await correctedRecords({ one, save }, garden);
-  await outcomes(one, garden);
+  await outcomes(one, garden, await photograph());
   await composters({ one, save, ...calls }, garden);
-  const photo = await notes(db, one, garden);
+  const photo = await notes(db, one, garden, await photograph());
   await plannerRows({ one }, draft, work);
 
   // Another person's draft, and a draft the activities no longer have.
@@ -114,16 +115,24 @@ export async function fullGarden(db) {
   return { garden, draft, photo, ...work, ...records };
 }
 
-function workCalls({ db, one, review }) {
+// A photo sent for the garden, not yet of anything: its path.
+async function storedPhoto({ db, one }, garden) {
+  const photo = id();
+  await one('select public.stage_note_photo($1,$2)', [garden, photo]);
+  await db.query('insert into storage.objects(bucket_id,name) values($1,$2)', [bucket, `${garden}/${photo}`]);
+  return `${garden}/${photo}`;
+}
+
+function workCalls({ db, one, review, photograph }) {
   const schedule = async (draft, rows) => {
     const info = await review(draft);
     const request = [draft.garden_id, draft.id, draft.version, info.baseId, info.baseVersion, id(), rows];
     const call = "select * from public.schedule_garden_activities($1,$2,$3,'UTC',$4,$5,$6,$7)";
     return (await db.query(call, request)).rows;
   };
-  const complete = async (activity, date, actual = null, notes = 'Done') =>
+  const complete = async (activity, date, actual = null, notes = 'Done', photo = null) =>
     (
-      await one("select public.complete_garden_activity($1,$2,$3,$4,$5,'UTC',$6,true,$7) as result", [
+      await one("select public.complete_garden_activity($1,$2,$3,$4,$5,'UTC',$6,true,$7,$8) as result", [
         activity.garden_id,
         activity.id,
         activity.version,
@@ -131,6 +140,7 @@ function workCalls({ db, one, review }) {
         date,
         notes,
         actual && JSON.stringify(actual),
+        photo,
       ])
     ).result.activity;
   // Deletes the record the activity left: the activity stays completed and still shows its words.
@@ -139,10 +149,10 @@ function workCalls({ db, one, review }) {
     await db.query('select public.delete_garden_record($1,$2,$3,$4)', [garden, recordId, version, id()]);
     return recordId;
   };
-  return { schedule, complete, undo };
+  return { schedule, complete, undo, photograph };
 }
 
-async function scheduledWork({ one, schedule, complete, undo }, draft) {
+async function scheduledWork({ one, schedule, complete, undo, photograph }, draft) {
   const scope = (bedId, areaId) => ({ bedId, areaId });
   const line = (planned, buffer, sources) => ({ crop, planned, buffer, sources });
   const source = (count) => ({ bedId: 'raised', bedName: 'Bed raised', areaId: 'tomatoes', areaNumber: 1, count });
@@ -206,7 +216,7 @@ async function scheduledWork({ one, schedule, complete, undo }, draft) {
   await complete(newBed, '2026-03-03');
   const undoneBed = await undo(await complete(wrongBed, '2026-03-03'));
   await complete(coverSowing, '2026-03-04');
-  await complete(watered, '2026-03-05', null, 'After the wind');
+  await complete(watered, '2026-03-05', null, 'After the wind', await photograph());
   await complete(again, '2026-03-06', counts(2, { positions: ['0:0:1', '0:0:2'], seedbedCount: 1, lost: 1 }));
   await complete(cut, '2026-03-08');
   await one('select * from public.revise_garden_activity($1,$2,$3,$4,$5,$6,$7,$8,$9,true)', [
@@ -281,23 +291,27 @@ const latestRecord = (one, garden) =>
     [garden],
   );
 
-async function outcomes(one, garden) {
+async function outcomes(one, garden, harvestPhoto) {
   for (const [kind, positions, weightGrams, day] of [
     ['picked', ['0:0:0', '0:0:1'], 250, '2026-04-01'],
     ['harvested', ['0:0:0'], 400, '2026-04-02'],
     ['dead', ['0:0:1'], null, '2026-04-03'],
   ]) {
     const seen = await latestRecord(one, garden);
-    await one("select * from public.record_garden_plant_outcome($1,$2,$3,$4,$5,'UTC','raised','salad',$6,$7,$8,'')", [
-      garden,
-      seen.id,
-      seen.version,
-      id(),
-      day,
-      JSON.stringify([{ cropKey: crop.id, positions, weightGrams }]),
-      kind,
-      `Salad ${kind}`,
-    ]);
+    await one(
+      "select * from public.record_garden_plant_outcome($1,$2,$3,$4,$5,'UTC','raised','salad',$6,$7,$8,'',$9)",
+      [
+        garden,
+        seen.id,
+        seen.version,
+        id(),
+        day,
+        JSON.stringify([{ cropKey: crop.id, positions, weightGrams }]),
+        kind,
+        `Salad ${kind}`,
+        kind === 'harvested' ? harvestPhoto : null,
+      ],
+    );
   }
 }
 
@@ -322,11 +336,8 @@ async function composters({ one, save, schedule, complete }, garden) {
   }
 }
 
-async function notes(db, one, garden) {
-  const photo = id();
-  const path = `${garden}/${photo}`;
-  await one('select public.stage_note_photo($1,$2)', [garden, photo]);
-  await db.query('insert into storage.objects(bucket_id,name) values($1,$2)', [bucket, path]);
+// Answers the id of the photo of the first note.
+async function notes(db, one, garden, path) {
   const write = (kind, { target = null, bedId = null, label = null, body = `About the ${kind}`, image = null } = {}) =>
     one("select * from public.save_garden_note($1,$2,null,$3,$4,$5,$6,$7,'2026-05-01','UTC',$8,'growth',$9)", [
       garden,
@@ -350,7 +361,7 @@ async function notes(db, one, garden) {
   await db.as(editor);
   await write('garden', { body: 'From a friend' });
   await db.as(owner);
-  return photo;
+  return path.split('/')[1];
 }
 
 // Rows still to schedule: one of them a cut of a sowing already done, one named as an activity is.

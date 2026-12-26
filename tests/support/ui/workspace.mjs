@@ -441,7 +441,8 @@ export async function manualPlan() {
   await click('Add activity');
 }
 
-export const agenda = () => visible('aside[aria-label="Calendar"] ol > li button');
+/** The entries of Actual state's calendar, each the button that opens it. */
+export const agenda = () => visible('aside[aria-label="Calendar"] ol > li > button');
 
 export function adviceReferences() {
   return {

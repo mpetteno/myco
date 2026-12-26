@@ -17,6 +17,8 @@ import { checkSubmission, transplantLossesShown } from '@/features/actual-state/
 import type { TransplantCheck } from '@/features/actual-state/utils/changeSubmission';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import { GreenManureCutAdvice } from '@/features/planning/components/work/GreenManureCutAdvice';
+import { RecordingPhotoField } from '@/features/records/components/RecordingPhotoField';
+import { useRecordingPhoto } from '@/features/records/hooks/useRecordingPhoto';
 import { SeedbedCompletionFields } from '@/features/seedbed/components/SeedbedCompletionFields';
 import { errorText } from '@/shared/errors/dataError';
 import { useSave } from '@/shared/hooks/useSave';
@@ -56,6 +58,8 @@ type DialogButtonsProps = {
   danger: boolean;
   /** What the submit says while it runs. */
   busyLabel: string;
+  /** The photo keeps the dialog from being saved. */
+  blocked: boolean;
   pending: boolean;
   onClose: () => void;
 };
@@ -71,7 +75,12 @@ export function GardenChangeDialog({ action, garden, start, activity, inline = f
   const { t, locale } = useI18n();
   const today = useToday();
   const display = useCatalogueText();
-  const save = useSave({ name: 'timeline-dialog', save: (submission: ChangeSubmission) => onSubmit(submission) });
+  const photo = useRecordingPhoto(garden.id);
+  const save = useSave({
+    name: 'timeline-dialog',
+    save: ({ recordDetails, ...submission }: ChangeSubmission) =>
+      photo.recordWith((photoPath) => onSubmit({ ...submission, recordDetails: { ...recordDetails, photoPath } })),
+  });
   // What the checks before a save found, which the failure of a save replaces.
   const [checkError, setCheckError] = useState<Message | null>(null);
   const failure = save.failure && errorText(save.failure, t);
@@ -95,11 +104,16 @@ export function GardenChangeDialog({ action, garden, start, activity, inline = f
   const transplanted = transplantCheck(transplant);
   const showSeedbedFields = action === 'done' && seedbedType && (!transplanted || transplantLossesShown(transplanted));
   const dirty =
-    JSON.stringify(details) !== JSON.stringify(initialDetails) || confirmed || transplant.changed || quantities.changed;
+    JSON.stringify(details) !== JSON.stringify(initialDetails) ||
+    confirmed ||
+    transplant.changed ||
+    quantities.changed ||
+    photo.dirty;
   const form = useFormLeave({ dirty: dirty || save.pending, pending: save.pending, submit, discard: onClose });
 
   async function submit(event?: FormEvent<HTMLFormElement>) {
     event?.preventDefault();
+    if (photo.blocked) return false;
     const checked = checkSubmission({
       action,
       details,
@@ -179,12 +193,14 @@ export function GardenChangeDialog({ action, garden, start, activity, inline = f
             onChange={quantities.setField}
           />
         )}
+        {action === 'done' && <RecordingPhotoField photo={photo} name={details.title} disabled={save.pending} />}
         {action === 'done' && <DoneConfirmation checked={confirmed} cut={!!cut} onChange={setConfirmed} />}
       </fieldset>
       <DialogButtons
         label={label}
         danger={action === 'cancel' || action === 'remove' || action === 'deleteRecord'}
         busyLabel={t(action === 'deleteRecord' ? 'editor.deleting' : 'common.saving')}
+        blocked={photo.blocked}
         pending={save.pending}
         onClose={onClose}
       />
@@ -205,11 +221,17 @@ export function GardenChangeDialog({ action, garden, start, activity, inline = f
 }
 
 // The submit and cancel buttons of the dialog.
-function DialogButtons({ label, danger, busyLabel, pending, onClose }: DialogButtonsProps) {
+function DialogButtons({ label, danger, busyLabel, blocked, pending, onClose }: DialogButtonsProps) {
   const { t } = useI18n();
   return (
     <div data-phone-form-actions className="grid gap-2 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
-      <Button type="submit" variant={danger ? 'danger' : 'primary'} busy={pending} busyLabel={busyLabel}>
+      <Button
+        type="submit"
+        variant={danger ? 'danger' : 'primary'}
+        disabled={blocked}
+        busy={pending}
+        busyLabel={busyLabel}
+      >
         {label}
       </Button>
       <Button type="button" variant="secondary" disabled={pending} onClick={onClose}>

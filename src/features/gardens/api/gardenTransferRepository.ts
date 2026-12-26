@@ -1,5 +1,5 @@
 /*
- * Exports a garden with the photos of its notes, and makes a new garden from such a file. The
+ * Exports a garden with the photos of its notes and work, and makes a new garden from such a file. The
  * photos of an import are uploaded first, under the id the new garden will have; then one call
  * writes everything else, or nothing. Sent again after a lost answer under the same id, it
  * uploads no photo twice and answers the garden already made. See docs/saved-gardens.md,

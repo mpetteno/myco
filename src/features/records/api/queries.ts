@@ -1,7 +1,7 @@
 /*
  * The keys and queries of a garden's recorded history and its work. One query holds every
  * record of a garden, so the screens that read the history share one copy and one read; one
- * holds the garden's planned and recorded work; one holds the garden as its latest record left
+ * holds the garden's planned and recorded work; one holds the paths of the photos of that work; one holds the garden as its latest record left
  * it, keyed by that record's id and version, so a newer record is a read of its own; one
  * holds the garden's drafts, as their list shows them; one holds a draft's review, as of a day
  * and of the history it was read after. A save made from the full calendar marks the work of
@@ -14,6 +14,7 @@ import type { Query as StoredQuery } from '@tanstack/react-query';
 import type { Activity } from '@/domain/activities/activities';
 import type { ActivityReview } from '@/domain/activities/activityProposals';
 import type { DraftSource, DraftListItem } from '@/domain/activities/drafts';
+import type { WorkPhotos } from '@/domain/calendar/workPhotos';
 import type { ListedRecord, RecordWithScene } from '@/domain/records/records';
 import type { Query } from '@/shared/types/query';
 
@@ -21,6 +22,7 @@ import { loadGardensWork } from './activityListRepository';
 import { reviewDraftActivities } from './activityRepository';
 import { listDrafts } from './draftRepository';
 import { loadRecord, loadRecords } from './recordRepository';
+import { loadWorkPhotos } from './workPhotoRepository';
 
 /** A garden's work: its activities, and its records without their scene. */
 export type GardenWork = { readonly activities: readonly Activity[]; readonly records: readonly ListedRecord[] };
@@ -49,6 +51,15 @@ export const otherGardensWork =
 export const workQuery = (gardenId: string): Query<GardenWork> => ({
   queryKey: workKey(gardenId),
   queryFn: () => loadGardensWork([gardenId]),
+});
+
+/** The key of the photos of a garden's work. */
+export const workPhotosKey = (gardenId: string) => ['garden', gardenId, 'work-photos'] as const;
+
+/** The path of each photo of a garden's work. */
+export const workPhotosQuery = (gardenId: string): Query<WorkPhotos> => ({
+  queryKey: workPhotosKey(gardenId),
+  queryFn: () => loadWorkPhotos(gardenId),
 });
 
 /** The key of one record of a garden, at one version: the latest, as the workspace reads it. */

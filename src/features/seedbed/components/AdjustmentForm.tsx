@@ -1,11 +1,13 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 
+import { activityTypeLabels } from '@/domain/activities/activities';
 import { MAX_NOTES_LENGTH } from '@/domain/fieldLimits';
 import { remainingInSeedbed } from '@/domain/seedbed/recordedSeedbed';
 import type { SeedbedAdjustment, SeedbedEvent } from '@/domain/seedbed/recordedSeedbed';
 import { MAX_MANUAL_SEEDS } from '@/domain/seedbed/seedbed';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
+import { RecordingPhotoField } from '@/features/records/components/RecordingPhotoField';
 import { useAdjustmentSave } from '@/features/seedbed/hooks/useAdjustmentSave';
 import type { SaveSeedbedAdjustment } from '@/features/seedbed/types/seedbedAdjustment';
 import { useToday } from '@/shared/hooks/useToday';
@@ -20,11 +22,13 @@ import { TextAreaField } from '@/shared/ui/TextAreaField';
 import { TextField } from '@/shared/ui/TextField';
 
 export function AdjustmentForm({
+  gardenId,
   events,
   initialDay,
   onClose,
   onSave,
 }: {
+  gardenId: string;
   events: readonly SeedbedEvent[];
   initialDay: string;
   onClose: () => void;
@@ -41,10 +45,11 @@ export function AdjustmentForm({
   const [cropKey, setCropKey] = useState('');
   const [count, setCount] = useState('');
   const [notes, setNotes] = useState('');
-  const { error, saving, save } = useAdjustmentSave(onSave, onClose);
+  const { error, saving, photo, save } = useAdjustmentSave(gardenId, onSave, onClose);
   const crops = remainingInSeedbed(events, date);
   const selected = crops.find((crop) => crop.key === cropKey);
-  const dirty = cropKey !== '' || count !== '' || notes !== '' || kind !== 'seedbed_loss' || date !== startDay;
+  const dirty =
+    cropKey !== '' || count !== '' || notes !== '' || kind !== 'seedbed_loss' || date !== startDay || photo.dirty;
 
   async function submit(event?: FormEvent<HTMLFormElement>) {
     event?.preventDefault();
@@ -109,10 +114,11 @@ export function AdjustmentForm({
             value={notes}
             onChange={(event) => setNotes(event.target.value)}
           />
+          <RecordingPhotoField photo={photo} name={t(activityTypeLabels[kind])} disabled={saving} />
         </fieldset>
         {error && <ErrorText role="alert">{error}</ErrorText>}
         <div data-phone-form-actions>
-          <Button type="submit" disabled={!crops.length} busy={saving} busyLabel={t('common.saving')}>
+          <Button type="submit" disabled={!crops.length || photo.blocked} busy={saving} busyLabel={t('common.saving')}>
             {t('seedbed.record')}
           </Button>
         </div>

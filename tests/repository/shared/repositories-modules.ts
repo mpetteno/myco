@@ -20,6 +20,7 @@ export * as activityRepository from '@/features/records/api/activityRepository';
 export * as draftRepository from '@/features/records/api/draftRepository';
 export * as recordCorrectionRepository from '@/features/records/api/recordCorrectionRepository';
 export * as recordRepository from '@/features/records/api/recordRepository';
+export * as workPhotoRepository from '@/features/records/api/workPhotoRepository';
 export * as recordingRepository from '@/features/records/api/recordingRepository';
 export * as activityListRepository from '@/features/records/api/activityListRepository';
 export * as recordedSeedbedRepository from '@/features/seedbed/api/recordedSeedbedRepository';

@@ -37,6 +37,7 @@ const owned = [
   'garden_notes',
   'garden_note_deletions',
   'garden_calendar_subscriptions',
+  'garden_work_photos',
 ];
 
 let db, garden, other;
@@ -46,6 +47,15 @@ const one = async (sql, args) => (await db.query(sql, args)).rows[0];
 const throughRecord = {
   garden_record_revisions: 'public.garden_record_revisions t join public.garden_records r on r.id = t.record_id',
 };
+
+// A photo uploaded for the garden, not yet of anything: its path.
+async function storedPhoto(id) {
+  const photo = crypto.randomUUID(),
+    path = `${id}/${photo}`;
+  await db.query('select public.stage_note_photo($1,$2)', [id, photo]);
+  await db.query("insert into storage.objects(bucket_id,name) values('garden-note-images',$1)", [path]);
+  return path;
+}
 
 // `r` is the row that names the garden.
 async function count(table, id = garden) {
@@ -141,7 +151,7 @@ async function fill(id) {
     '',
     JSON.stringify([{ actual: 6, lost: 0, discarded: 0 }]),
   ]);
-  await db.query("select public.record_garden_seedbed_adjustment($1,$2,$3,$4,'UTC',$5,$6,$7,$8)", [
+  await db.query("select public.record_garden_seedbed_adjustment($1,$2,$3,$4,'UTC',$5,$6,$7,$8,$9)", [
     id,
     crypto.randomUUID(),
     'seedbed_discard',
@@ -150,6 +160,7 @@ async function fill(id) {
     1,
     'Discard a weak seedling',
     '',
+    await storedPhoto(id),
   ]);
   await db.query('select * from public.save_garden_note($1,$2,null,$3,$4,$5,$6,$7,$8,$9,$10,$11,null)', [
     id,
@@ -246,11 +257,8 @@ const deleteAccount = async (id) => {
 
 // A note with a photo, which the note's going leaves for cleanup.
 async function photoNote(id) {
-  const photo = crypto.randomUUID(),
-    path = `${id}/${photo}`;
   await db.as(owner);
-  await db.query('select public.stage_note_photo($1,$2)', [id, photo]);
-  await db.query("insert into storage.objects(bucket_id,name) values('garden-note-images',$1)", [path]);
+  const path = await storedPhoto(id);
   await db.query(
     "select public.save_garden_note($1,$2,null,$3,'garden',null,null,null,'2020-06-05','UTC','A photo',null,$4)",
     [id, crypto.randomUUID(), crypto.randomUUID(), path],
@@ -258,12 +266,13 @@ async function photoNote(id) {
   return path;
 }
 
-test("deleting the owner's account deletes their gardens, and leaves the photos of their notes for cleanup", async () => {
+test("deleting the owner's account deletes their gardens, and leaves the photos of their notes and work for cleanup", async () => {
   const path = await photoNote(garden);
   await deleteAccount(owner);
   for (const table of owned) assert.equal(await count(table), 0, table);
   assert.equal(Number((await one('select count(*) from public.gardens')).count), 0);
   assert.equal((await one('select state from public.photo_uploads where path=$1', [path])).state, 'retired');
+  assert.equal((await one("select count(*)::int as n from public.photo_uploads where state<>'retired'")).n, 0);
 });
 
 // The triggers after a delete, or after any update, of the tables an account's going reaches.
@@ -284,7 +293,8 @@ test('what runs after a row goes with an account runs with its own rights', asyn
       where t.tgrelid in (select id from reached) and not t.tgisinternal and t.tgtype & 2 = 0
         and (t.tgtype & 8 <> 0 or t.tgtype & 16 <> 0 and t.tgattr = '')
       order by 1`);
-  assert.ok(rows.some((trigger) => trigger.name === 'garden_notes_retire_photo'));
+  for (const name of ['garden_notes_retire_photo', 'garden_work_photos_retire_photo'])
+    assert.ok(rows.some((trigger) => trigger.name === name));
   assert.deepEqual(
     rows.filter((trigger) => !trigger.own_rights).map((trigger) => trigger.name),
     [],

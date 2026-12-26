@@ -1,4 +1,4 @@
-/* Messages of the photo field and its camera, in notes and in the catalogue. */
+/* Messages of the photo field and its camera, in notes, recorded work and the catalogue. */
 
 export const photoMessages = {
   'photo.label': 'Photo (optional)',
@@ -23,6 +23,14 @@ export const photoMessages = {
   'photo.closeCamera': 'Close camera',
   'photo.cameraOpening': 'Opening camera…',
   'photo.cameraFailed': 'Could not use the camera. Check camera permissions or choose a photo.',
+  'photo.add': 'Add photo',
+  'photo.addTo': 'Add photo to {name}',
+  'photo.change': 'Change photo',
+  'photo.changeOf': 'Change photo of {name}',
+  'photo.save': 'Save photo',
+  'photo.saveFailed': 'Could not save the photo. Try again.',
+  'photo.changedElsewhere': 'Someone else changed this photo. Close this form to see it.',
+  'photo.workGone': 'This work is no longer recorded, so it cannot have a photo.',
 } as const;
 
 export const italianPhotoMessages: Record<keyof typeof photoMessages, string> = {
@@ -48,4 +56,12 @@ export const italianPhotoMessages: Record<keyof typeof photoMessages, string> = 
   'photo.closeCamera': 'Chiudi fotocamera',
   'photo.cameraOpening': 'Apertura della fotocamera…',
   'photo.cameraFailed': 'Impossibile usare la fotocamera. Controlla le autorizzazioni o scegli una foto.',
+  'photo.add': 'Aggiungi foto',
+  'photo.addTo': 'Aggiungi una foto a {name}',
+  'photo.change': 'Cambia foto',
+  'photo.changeOf': 'Cambia la foto di {name}',
+  'photo.save': 'Salva foto',
+  'photo.saveFailed': 'Impossibile salvare la foto. Riprova.',
+  'photo.changedElsewhere': 'Qualcun altro ha cambiato questa foto. Chiudi il modulo per vederla.',
+  'photo.workGone': 'Questo lavoro non è più registrato, quindi non può avere una foto.',
 };

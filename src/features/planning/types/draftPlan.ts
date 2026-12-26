@@ -14,7 +14,7 @@ import type { DraftSource, GardenDraft } from '@/domain/activities/drafts';
 import type { PlanInput } from '@/domain/activities/newDraftActivities';
 import type { PlanView } from '@/domain/activities/planView';
 import type { SavedGarden } from '@/domain/gardens/gardenDocument';
-import type { RecordDetails } from '@/domain/records/records';
+import type { RecordedWork } from '@/domain/records/records';
 import type { SeedbedActual, SeedbedEvent } from '@/domain/seedbed/recordedSeedbed';
 import type { SeedbedLink } from '@/domain/seedbed/seedbed';
 import type { DraftPlanner, ScheduledTransplantEdit } from '@/features/planning/hooks/plannerContext';
@@ -31,7 +31,7 @@ export type RecordDialogProps = {
   date: string;
   onClose: () => void;
   /** Records the activity. A failure is thrown for the dialog to show. */
-  onSubmit: (details: RecordDetails, actual?: readonly SeedbedActual[]) => Promise<void>;
+  onSubmit: (details: RecordedWork, actual?: readonly SeedbedActual[]) => Promise<void>;
 };
 
 /** What a plan is opened for: one activity, one bed, or a new activity with its title and day. */

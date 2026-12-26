@@ -97,10 +97,33 @@ begin
 end;
 $$;
 
+-- Whether a photo can be of this work of the garden: a completed activity, or a
+-- record that still stands and that no activity shows as its own.
+create function private.work_takes_photo(p_garden_id uuid, p_activity_id uuid, p_record_id uuid) returns boolean
+language sql stable set search_path = '' as $$
+  select exists (select 1 from public.garden_activities a
+      where a.id = p_activity_id and a.garden_id = p_garden_id and a.status = 'completed')
+    or exists (select 1 from public.garden_records r
+      where r.id = p_record_id and r.garden_id = p_garden_id and r.deleted_at is null
+        and not exists (select 1 from public.garden_activities a where a.completion_record_id = r.id))
+$$;
+
+-- Keeps the photo sent with work as it is recorded: of an activity, or of a
+-- record made without one. The caller has uploaded it; without one, nothing.
+create function private.add_work_photo(p_garden_id uuid, p_activity_id uuid, p_record_id uuid, p_photo_path text) returns void
+language plpgsql set search_path = '' as $$
+begin
+  if p_photo_path is null then return; end if;
+  perform private.attach_photo(p_photo_path, p_garden_id);
+  insert into public.garden_work_photos(photo_path, garden_id, activity_id, record_id)
+  values (p_photo_path, p_garden_id, p_activity_id, p_record_id);
+end;
+$$;
+
 -- Records a draft as the state of the garden on a date, whole or for one bed.
 create function public.record_garden_draft(
   p_garden_id uuid, p_draft_id uuid, p_draft_version bigint, p_record_id uuid, p_request_id uuid,
-  p_date date, p_title text, p_notes text, p_bed_id text, p_time_zone text
+  p_date date, p_title text, p_notes text, p_bed_id text, p_time_zone text, p_photo_path text default null
 ) returns public.garden_records
 language plpgsql security definer set search_path = '' as $$
 declare
@@ -115,7 +138,7 @@ begin
     raise exception 'Check the recorded draft details' using errcode = '22023';
   end if;
   request_hash := private.request_hash(jsonb_build_array('record-draft', p_draft_id, p_draft_version, p_date,
-    btrim(p_title), btrim(coalesce(p_notes, '')), p_bed_id));
+    btrim(p_title), btrim(coalesce(p_notes, '')), p_bed_id, p_photo_path));
   select * into existing from public.garden_records where id = p_record_id for update;
   if found then
     if existing.garden_id <> garden.id then raise exception 'Record unavailable' using errcode = '42501'; end if;
@@ -135,6 +158,7 @@ begin
     case when p_bed_id is null then 'layout' else 'bed' end, p_bed_id, p_request_id, (select auth.uid()), request_hash,
     p_draft_id, p_draft_version)
   returning * into result;
+  perform private.add_work_photo(garden.id, null, result.id, p_photo_path);
   -- Recorded as a whole, the draft is settled: no row of its planner is left to schedule.
   -- The record becomes the list's last request, so a late retry of an earlier save is
   -- not taken for a replay.
@@ -213,7 +237,7 @@ begin
 end;
 $$;
 
--- Deletes a record and keeps a recovery copy. A record that is gone, or that
+-- Deletes a record and keeps a recovery copy; its photo goes. A record that is gone, or that
 -- someone deleted first, stays deleted: deleting it again succeeds quietly.
 create function public.delete_garden_record(
   p_garden_id uuid, p_record_id uuid, p_record_version bigint, p_request_id uuid
@@ -240,6 +264,7 @@ begin
     version = version + 1, updated_at = now(),
     last_request_id = p_request_id, last_request_actor = (select auth.uid()), last_request_hash = request_hash
   where id = existing.id;
+  delete from public.garden_work_photos where record_id = existing.id;
 end;
 $$;
 
@@ -248,7 +273,8 @@ $$;
 -- [{ cropKey, positions, weightGrams? }], one entry per crop.
 create function public.record_garden_plant_outcome(
   p_garden_id uuid, p_seen_record_id uuid, p_seen_record_version bigint, p_record_id uuid, p_occurred_on date,
-  p_time_zone text, p_bed_id text, p_area_id text, p_groups jsonb, p_outcome text, p_title text, p_notes text
+  p_time_zone text, p_bed_id text, p_area_id text, p_groups jsonb, p_outcome text, p_title text, p_notes text,
+  p_photo_path text default null
 ) returns public.garden_records
 language plpgsql security definer set search_path = '' as $$
 declare
@@ -289,7 +315,7 @@ begin
   outcome := jsonb_build_object('layoutId', p_seen_record_id, 'layoutVersion', p_seen_record_version, 'areaId', p_area_id,
     'occurredOn', p_occurred_on, 'kind', p_outcome);
   request_hash := private.request_hash(jsonb_build_array('plant-outcome', outcome, p_bed_id, p_groups, btrim(p_title),
-    btrim(coalesce(p_notes, ''))));
+    btrim(coalesce(p_notes, '')), p_photo_path));
   select * into saved from public.garden_records where id = p_record_id;
   if found then
     if saved.garden_id <> garden.id then raise exception 'Record unavailable' using errcode = '42501'; end if;
@@ -358,6 +384,7 @@ begin
     btrim(coalesce(p_notes, '')), scene, (select auth.uid()), 'bed', p_bed_id, p_record_id, (select auth.uid()), request_hash,
     outcome || jsonb_build_object('groups', saved_groups))
   returning * into saved;
+  perform private.add_work_photo(garden.id, null, saved.id, p_photo_path);
   return saved;
 end;
 $$;
@@ -414,9 +441,9 @@ end;
 $$;
 
 grant execute on function
-  public.record_garden_draft(uuid, uuid, bigint, uuid, uuid, date, text, text, text, text),
+  public.record_garden_draft(uuid, uuid, bigint, uuid, uuid, date, text, text, text, text, text),
   public.save_garden_record(uuid, uuid, bigint, uuid, date, text, text, text, jsonb, text, text),
   public.delete_garden_record(uuid, uuid, bigint, uuid),
-  public.record_garden_plant_outcome(uuid, uuid, bigint, uuid, date, text, text, text, jsonb, text, text, text),
+  public.record_garden_plant_outcome(uuid, uuid, bigint, uuid, date, text, text, text, jsonb, text, text, text, text),
   public.record_garden_composter_reading(uuid, uuid, uuid, bigint, uuid, uuid, integer, date, text)
 to authenticated;

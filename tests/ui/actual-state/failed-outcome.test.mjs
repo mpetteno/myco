@@ -48,7 +48,8 @@ test('a plant outcome dated tomorrow shows the app message', async () => {
   await click('Mark dead');
   await change(field('Date of harvest or loss'), addDays(day(), 1));
   await submit();
-  assert.match(currentForm().querySelector('[role="alert"]')?.textContent ?? '', /Choose today or an earlier date/);
+  const alerts = [...currentForm().querySelectorAll('[role="alert"]')].map((line) => line.textContent);
+  assert.match(alerts.join(''), /Choose today or an earlier date/);
   assert.equal(document.activeElement, field('Date of harvest or loss'));
   assert.equal(f().records.length, 1);
 });

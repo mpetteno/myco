@@ -130,7 +130,7 @@ const rows = {
   },
   gardenTransferRepository: {
     exportGarden: (m) => m.exportGarden('garden-a'),
-    importGarden: (m) => m.importGarden('garden-b', { notes: [], photos: {} }),
+    importGarden: (m) => m.importGarden('garden-b', { notes: [], records: [], activities: [], photos: {} }),
     loadCatalogueIds: (m) => m.loadCatalogueIds(),
   },
   gardenRepository: {
@@ -170,6 +170,11 @@ const rows = {
     scheduleDraftActivities: (m) => m.scheduleDraftActivities(reviewed, [], 'request-a'),
     recordDraftActivity: (m) => m.recordDraftActivity(reviewed, { row: {}, details }, 'request-a'),
     unplanDraftActivity: (m) => m.unplanDraftActivity(source, activity),
+  },
+  workPhotoRepository: {
+    loadWorkPhotos: (m) => m.loadWorkPhotos('garden-a'),
+    uploadWorkPhoto: (m) => m.uploadWorkPhoto('garden-a', 'photo-a', photo()),
+    saveWorkPhoto: (m) => m.saveWorkPhoto('garden-a', { kind: 'record', id: 'record-a' }, { seen: null, path: null }),
   },
   draftRepository: {
     listDrafts: (m) => m.listDrafts('garden-a'),
@@ -228,6 +233,7 @@ const rows = {
       }),
   },
   photoRepository: {
+    uploadGardenPhoto: (m) => m.uploadGardenPhoto({ gardenId: 'garden-a', photoId: 'photo-a' }, photo(), {}),
     uploadStagedPhoto: (m) => m.uploadStagedPhoto('garden-a/photo-a', photo(), async () => false),
     downloadPhoto: (m) => m.downloadPhoto('garden-a/photo-a'),
   },

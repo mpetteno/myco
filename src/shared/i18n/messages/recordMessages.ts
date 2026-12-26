@@ -19,7 +19,7 @@ export const recordMessages = {
   'record.missingBed': '{name} is no longer in the recorded layout.',
   'record.delete': 'Delete history record',
   'record.deleteHelp':
-    'Delete this completed record? Later records and drafts keep their contents. The previous record remains available for recovery in the database.',
+    'Delete this completed record? Later records and drafts keep their contents. The previous record, without its photo, remains available for recovery in the database.',
   'record.doneOn': 'Recorded done · {date}',
   'record.saveCorrection': 'Save correction',
   'record.correctHelp': 'This corrects only this record. Later records and drafts keep their own contents.',
@@ -45,7 +45,7 @@ export const italianRecordMessages: Record<keyof typeof recordMessages, string> 
   'record.missingBed': '{name} non è più nella disposizione registrata.',
   'record.delete': 'Elimina registrazione',
   'record.deleteHelp':
-    'Eliminare questa registrazione? Le registrazioni successive e le bozze manterranno i propri contenuti. I dati precedenti restano recuperabili nel database.',
+    'Eliminare questa registrazione? Le registrazioni successive e le bozze manterranno i propri contenuti. I dati precedenti, tranne la foto, restano recuperabili nel database.',
   'record.doneOn': 'Eseguito · {date}',
   'record.saveCorrection': 'Salva correzione',
   'record.correctHelp':

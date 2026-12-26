@@ -451,6 +451,21 @@ create policy garden_notes_read on public.garden_notes for select to authenticat
   using (garden_id = any (array(select private.my_garden_ids())));
 grant select on public.garden_notes to authenticated;
 
+-- The photo of work done: of a completed activity, or of a record no activity
+-- stands for, such as a harvest. One each; the row goes when the photo does.
+create table public.garden_work_photos (
+  photo_path text primary key references public.photo_uploads(path),
+  garden_id uuid not null references public.gardens(id) on delete cascade,
+  activity_id uuid unique references public.garden_activities(id) on delete cascade,
+  record_id uuid unique references public.garden_records(id) on delete cascade,
+  constraint garden_work_photos_work check (num_nonnulls(activity_id, record_id) = 1)
+);
+create index garden_work_photos_garden_idx on public.garden_work_photos(garden_id);
+alter table public.garden_work_photos enable row level security;
+create policy garden_work_photos_read on public.garden_work_photos for select to authenticated
+  using (garden_id = any (array(select private.my_garden_ids())));
+grant select on public.garden_work_photos to authenticated;
+
 -- The ids of deleted notes, so that a late retry of a note's create or edit
 -- answers that the note is gone instead of writing it again. Written only by
 -- delete_garden_note and read by nobody in the app: row security is on with no

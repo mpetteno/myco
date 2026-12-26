@@ -72,16 +72,28 @@ const stage = async (garden, photo, database = db) =>
 const upload = (path, database = db) =>
   database.query("insert into storage.objects(bucket_id,name) values('garden-note-images',$1)", [path]);
 
-// What a browser does with a file: the photos first, then everything else.
-async function importWhole(data, database = db, garden = id()) {
-  for (const { photo } of data.notes.filter((note) => note.photo)) {
+const photographed = ['notes', 'activities', 'records'];
+const photosOf = (data) => photographed.flatMap((section) => data[section].map((row) => row.photo).filter(Boolean));
+
+async function send(garden, photos, database = db) {
+  for (const photo of photos) {
     assert.equal(await stage(garden, photo, database), false);
     await upload(`${garden}/${photo}`, database);
   }
+}
+
+// What a browser does with a file: the photos first, then everything else.
+async function importWhole(data, database = db, garden = id()) {
+  await send(garden, photosOf(data), database);
   return importGarden(garden, data, database);
 }
 
-const withoutPhotos = (data) => ({ ...data, notes: data.notes.map((note) => ({ ...note, photo: null })) });
+const withoutPhotos = (data) => ({
+  ...data,
+  ...Object.fromEntries(
+    photographed.map((section) => [section, data[section].map((row) => ({ ...row, photo: null }))]),
+  ),
+});
 
 // The rows of every table of a garden, read as the superuser, in the order the app shows them.
 async function rowsOf(garden, database = db) {
@@ -304,15 +316,22 @@ test('every column of a garden is in the file or left out on purpose', async () 
   const tables = (
     await db.query("select tablename as name from pg_tables where schemaname='public' and tablename like 'garden\\_%'")
   ).rows.map((row) => row.name);
+  // The photos of work leave with the work they are of.
   assert.deepEqual(
-    tables.filter((table) => !staysBehind.includes(table)).sort(),
+    tables.filter((table) => table !== 'garden_work_photos' && !staysBehind.includes(table)).sort(),
     Object.values(sections)
       .map((section) => section.table)
       .sort(),
     'Export each new table of a garden, or add it to what stays behind.',
   );
   // A photo travels as its id and a person as whether they are the one exporting.
-  const added = { drafts: ['mine'], records: ['mine'], composterReadings: ['mine'], notes: ['mine', 'photo'] };
+  const added = {
+    drafts: ['mine'],
+    records: ['mine', 'photo'],
+    activities: ['photo'],
+    composterReadings: ['mine'],
+    notes: ['mine', 'photo'],
+  };
   for (const [section, { table, leftOut }] of Object.entries(sections))
     assert.deepEqual(
       [...Object.keys(file[section][0]), ...leftOut].sort(),
@@ -396,6 +415,36 @@ test('the copy can be worked on like the original', async () => {
   assert.equal((await one('select count(*)::int as n from public.gardens')).n, 1);
 });
 
+test('the photos of an activity and of a harvest come back with them', async () => {
+  const garden = await importWhole(file);
+  const photos = async (id) =>
+    (
+      await db.query(
+        `select a.title, r.title as record, split_part(w.photo_path, '/', 2) as photo
+         from public.garden_work_photos w
+         left join public.garden_activities a on a.id = w.activity_id left join public.garden_records r on r.id = w.record_id
+         where w.garden_id = $1 order by 1 nulls last`,
+        [id],
+      )
+    ).rows;
+  const copied = await photos(garden.id);
+  assert.deepEqual(
+    copied.map(({ title, record }) => title ?? record),
+    ['Water', 'Salad harvested'],
+  );
+  assert.deepEqual(copied, await photos(made.garden));
+});
+
+test('a file from before work had photos is still imported', async () => {
+  const without = (rows) => rows.map(({ photo: _, ...row }) => row);
+  const older = { ...file, formatVersion: 2, records: without(file.records), activities: without(file.activities) };
+  const garden = await importWhole(older);
+  const { count } = await one('select count(*)::int as count from public.garden_work_photos where garden_id=$1', [
+    garden.id,
+  ]);
+  assert.equal(count, 0);
+});
+
 test('an import sent again after a lost answer opens the garden it made', async () => {
   const garden = await importWhole(file);
   assert.equal(await stage(garden.id, made.photo), true, 'the photo is there already');
@@ -433,6 +482,10 @@ test('nobody writes into another person’s garden with an import', async () => 
 
 test('a photo is imported only from the person who sent it, for the garden it was sent for', async () => {
   const garden = id();
+  await send(
+    garden,
+    photosOf(file).filter((photo) => photo !== made.photo),
+  );
   await stage(garden, made.photo);
   await db.as(outsider);
   await rejectsWith(upload(`${garden}/${made.photo}`), '42501');
@@ -456,6 +509,16 @@ const change = (section, find, values) => (data) => {
 const any = () => true;
 const titled = (title) => (row) => row.title === title;
 const outcome = (row) => row.plant_outcome;
+const planned = (row) => row.status === 'planned';
+const ofActivity = (data) => (row) => data.activities.some((activity) => activity.completion_record_id === row.id);
+
+// The photo of the first row that has one, taken away from it.
+function takePhoto(rows) {
+  const row = rows.find(({ photo }) => photo);
+  const { photo } = row;
+  row.photo = null;
+  return photo;
+}
 
 const alter = (column, edit) => (row) => {
   const value = structuredClone(row[column]);
@@ -465,7 +528,7 @@ const alter = (column, edit) => (row) => {
 
 const badFiles = {
   'another kind of file': [(data) => (data.format = 'myco-catalogue'), '22023'],
-  'a newer format': [(data) => (data.formatVersion = 3), '22023'],
+  'a newer format': [(data) => (data.formatVersion = 4), '22023'],
   'a missing list': [(data) => delete data.records, '22023'],
   'a list that is not one': [(data) => (data.notes = {}), '22023'],
   'a row that is not one': [(data) => (data.notes = [null]), '22023'],
@@ -594,16 +657,24 @@ const badFiles = {
     '22P02',
   ],
   'a photo that was not sent': [change('notes', any, { photo: id() }), 'P4631'],
+  'a photo of work not yet done': [
+    (data) => Object.assign(data.activities.find(planned), { photo: takePhoto(data.activities) }),
+    '23514',
+  ],
+  'a photo of a record an activity stands for': [
+    (data) => Object.assign(data.records.find(ofActivity(data)), { photo: takePhoto(data.records) }),
+    '23514',
+  ],
 };
 
 for (const [name, [edit, code]] of Object.entries(badFiles))
   test(`a file with ${name} is refused whole`, async () => {
     const garden = id();
-    await stage(garden, made.photo);
-    await upload(`${garden}/${made.photo}`);
+    await send(garden, photosOf(file));
     edit(file);
     await rejectsWith(importGarden(garden, file), code);
     await db.as();
     assert.equal((await one('select count(*)::int as n from public.gardens')).n, 1);
-    assert.equal((await one('select state from public.photo_uploads where garden_id=$1', [garden])).state, 'staged');
+    const { rows } = await db.query('select distinct state from public.photo_uploads where garden_id=$1', [garden]);
+    assert.deepEqual(rows, [{ state: 'staged' }]);
   });

@@ -1,11 +1,11 @@
--- Photo uploads: one row per file in Storage, for note and catalogue photos.
+-- Photo uploads: one row per file in Storage, for garden and catalogue photos.
 --
 -- A photo is staged before its upload, attached when a note or catalogue entry
 -- starts to use it and retired when nothing uses it any more. The cleanup-photos
 -- Edge Function removes staged files that were never attached and retired files,
 -- and the row goes with its file.
 --
---   garden-note-images   <garden id>/<photo id>   readable while a note uses it
+--   garden-note-images   <garden id>/<photo id>   readable while a note or work uses it
 --   catalogue-images     catalogue/<photo id>     readable while an entry uses it
 
 create table public.photo_uploads (

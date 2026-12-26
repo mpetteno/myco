@@ -48,11 +48,11 @@ test('a file that is no garden, one of a newer Myco and a damaged one are told a
   refusedAs('[]', 'gardenTransfer.notGarden');
   refusedAs('{"format":"myco-catalogue","formatVersion":1}', 'gardenTransfer.notGarden');
   refusedAs(
-    changed((file) => (file.formatVersion = 3)),
+    changed((file) => (file.formatVersion = 4)),
     'gardenTransfer.newer',
   );
   // A newer format may hold anything: it is known by its number alone.
-  refusedAs('{"format":"myco-garden","formatVersion":3}', 'gardenTransfer.newer');
+  refusedAs('{"format":"myco-garden","formatVersion":4}', 'gardenTransfer.newer');
   for (const change of [
     (file) => (file.formatVersion = 0),
     (file) => (file.formatVersion = '1'),
@@ -83,6 +83,23 @@ test('a file must hold every photo its notes name, as a picture storage takes', 
     (file) => (file.photos[photo].data = 'AAAA'.repeat(4_000_000)),
   ])
     refusedAs(changed(change), 'gardenTransfer.damaged');
+});
+
+test('the photos of records and activities count, travel and are dropped as those of notes', () => {
+  const file = JSON.parse(sample);
+  const [ofNote] = m.photosOf(file);
+  file.formatVersion = 3;
+  file.records[0].photo = 'of-record';
+  file.activities[0].photo = 'of-activity';
+  refusedAs(JSON.stringify(file), 'gardenTransfer.damaged');
+  file.photos['of-record'] = file.photos['of-activity'] = file.photos[ofNote];
+  const read = m.parseGardenFile(JSON.stringify(file));
+  assert.deepEqual(m.photosOf(read), [ofNote, 'of-record', 'of-activity']);
+  assert.equal(m.summarizeGardenFile(read).photos, 3);
+  const kept = m.withOnlyPhotos(read, new Set(['of-record']));
+  assert.deepEqual(m.photosOf(kept), ['of-record']);
+  assert.equal(kept.activities[0].photo, null);
+  assert.deepEqual(kept.seedbedEvents, read.seedbedEvents);
 });
 
 test('a note whose photo is gone keeps its words', () => {

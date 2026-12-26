@@ -1,6 +1,6 @@
 /*
  * The stand-in for photoRepository in the UI tests: every download is the same small image, and `photoDownloads` counts them.
- * Uploads go through the note and catalogue photo stand-ins, so a direct upload fails.
+ * Uploads go through the note, work and catalogue photo stand-ins, so a direct upload fails.
  */
 
 import type * as Real from '@/shared/photos/photoRepository';
@@ -17,4 +17,8 @@ export const uploadStagedPhoto: typeof Real.uploadStagedPhoto = async () => {
   throw new Error('A photo upload is outside the stand-in fixture');
 };
 
-standsInFor<typeof Real>({ downloadPhoto, uploadStagedPhoto });
+export const uploadGardenPhoto: typeof Real.uploadGardenPhoto = async () => {
+  throw new Error('A photo upload is outside the stand-in fixture');
+};
+
+standsInFor<typeof Real>({ downloadPhoto, uploadStagedPhoto, uploadGardenPhoto });

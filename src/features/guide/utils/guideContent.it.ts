@@ -171,9 +171,10 @@ export const italianGuide = {
         'Apri un’attività nel Calendario per cambiare data, note o lista delle operazioni, oppure per annullarla. Per cambiare la disposizione che applicherà, torna in Pianifica bozza, scegli Riporta nella bozza, poi rivedi l’attività e mettila di nuovo in calendario.',
         'Spunta le operazioni per salvare i progressi. Una volta finito il lavoro, scegli Registra esecuzione, nell’attività o sulla sua scheda nel calendario completo se è per oggi o in ritardo, controlla data e quantità effettive se richieste, poi conferma. Cura e raccolta registrano il lavoro svolto. Disposizione, impianto e pacciamatura applicano la modifica pianificata per ciascuna attività.',
         'Dall’elenco delle bozze puoi registrare un’intera bozza senza pianificazione.',
+        'Scatta o scegli una foto nel modulo con cui registri il lavoro, raccolte e perdite comprese. Per aggiungerla dopo, scegli Aggiungi foto sull’attività svolta nel Calendario; con Cambia foto la sostituisci o la togli.',
       ],
       keywords:
-        'lavori calendario promemoria programma completamento lista checklist data irrigazione raccolta scadenze task',
+        'lavori calendario promemoria programma completamento lista checklist data irrigazione raccolta scadenze task foto immagine fotocamera',
     },
     preparation: {
       title: 'Pianificare la preparazione del terreno',

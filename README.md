@@ -30,8 +30,8 @@ calendar, and the regions on offer are those of central and northern Italy.
   sowings behind the transplants.
 - **A record of what was done.** Work becomes history only when someone records
   it as done. Pickings, final harvests and plant losses are recorded plant by
-  plant, with statistics. Notes with photos and composter fill levels are dated
-  observations of their own.
+  plant, with statistics. Work can keep a photo. Notes with photos and
+  composter fill levels are dated observations of their own.
 - **Calendars.** One calendar shows planned and completed work across gardens,
   what is in harvest season, and the seasonal guidance of the catalogue. A
   garden's work can be subscribed to from Google Calendar or Apple Calendar.

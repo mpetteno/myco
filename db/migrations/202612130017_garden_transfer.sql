@@ -3,7 +3,8 @@
 -- The export holds what was entered, with its dates and in its order. It leaves
 -- out who the garden is shared with, its calendar link, the answers kept for
 -- retries, recovery copies and the ids of deleted notes. Photos travel beside
--- it: a note names its photo and the browser carries the file.
+-- it: a note, an activity or a record names its photo and the browser carries
+-- the file.
 --
 -- The import never touches a garden that exists. It makes a new one, owned by
 -- the caller, under an id the browser chose, and writes all of it or nothing.
@@ -12,7 +13,8 @@
 --
 -- A change to what the export holds needs a new `formatVersion`, and the import
 -- keeps reading the older ones. Version 1 also said of a record what it did to
--- a composter, which its title says too: the import leaves that out.
+-- a composter, which its title says too: the import leaves that out. Up to
+-- version 2 only notes had photos.
 
 -- ---------------------------------------------------------------------------
 -- Export
@@ -29,7 +31,7 @@ declare
   me uuid := (select auth.uid());
   common constant text[] := array['garden_id', 'last_request_id', 'last_request_actor', 'last_request_hash'];
 begin
-  return jsonb_build_object('format', 'myco-garden', 'formatVersion', 2, 'exportedAt', now(),
+  return jsonb_build_object('format', 'myco-garden', 'formatVersion', 3, 'exportedAt', now(),
     'garden', jsonb_build_object('name', garden.name, 'width_cm', garden.width_cm, 'length_cm', garden.length_cm,
       'location', garden.location),
     'drafts', (select coalesce(jsonb_agg(to_jsonb(d) - common - 'created_by'
@@ -38,11 +40,14 @@ begin
     'draftActivities', (select coalesce(jsonb_agg(to_jsonb(p) - common order by p.draft_id), '[]')
       from public.garden_draft_activities p where p.garden_id = garden.id),
     'records', (select coalesce(jsonb_agg(to_jsonb(r) - common - array['record_order', 'actor_id', 'bed_name']
-        || jsonb_build_object('mine', r.actor_id is not distinct from me) order by r.record_order), '[]')
+        || jsonb_build_object('mine', r.actor_id is not distinct from me, 'photo', (select split_part(w.photo_path, '/', 2)
+          from public.garden_work_photos w where w.record_id = r.id)) order by r.record_order), '[]')
       from public.garden_records r where r.garden_id = garden.id and (r.deleted_at is null
         or exists (select 1 from public.garden_activities a where a.completion_record_id = r.id))),
     'activities', (select coalesce(jsonb_agg(to_jsonb(a) - common
-        - array['activity_order', 'completed_transplant_count'] order by a.activity_order), '[]')
+        - array['activity_order', 'completed_transplant_count']
+        || jsonb_build_object('photo', (select split_part(w.photo_path, '/', 2)
+          from public.garden_work_photos w where w.activity_id = a.id)) order by a.activity_order), '[]')
       from public.garden_activities a where a.garden_id = garden.id),
     'seedbedEvents', (select coalesce(jsonb_agg(to_jsonb(e) - common - 'event_order' order by e.event_order), '[]')
       from public.garden_seedbed_events e where e.garden_id = garden.id),
@@ -302,7 +307,7 @@ declare
   activity_ids uuid[];
 begin
   if jsonb_typeof(p_data) is distinct from 'object' or p_data->>'format' is distinct from 'myco-garden'
-    or coalesce(p_data->'formatVersion' not in ('1', '2'), true) then
+    or coalesce(p_data->'formatVersion' not in ('1', '2', '3'), true) then
     raise exception 'This file is not a Myco garden this version reads' using errcode = '22023';
   end if;
   foreach section in array array['drafts', 'draftActivities', 'records', 'activities', 'seedbedEvents',
@@ -367,6 +372,12 @@ begin
   from jsonb_array_elements(p_data->'activities') with ordinality as items(item, n),
     jsonb_populate_record(null::public.garden_activities, item) a order by n;
 
+  perform private.add_work_photo(garden.id,
+    case when lists.name = 'activities' then private.imported_id(garden.id, (item->>'id')::uuid) end,
+    case when lists.name = 'records' then private.imported_id(garden.id, (item->>'id')::uuid) end,
+    garden.id::text || '/' || (item->>'photo')::uuid)
+  from unnest(array['activities', 'records']) lists(name), jsonb_array_elements(p_data->lists.name) item;
+
   insert into public.garden_seedbed_events(id, garden_id, activity_id, record_id, event_date, kind, notes, changes,
     deleted_at)
   select private.imported_id(garden.id, e.id), garden.id, private.imported_id(garden.id, e.activity_id),
@@ -396,6 +407,8 @@ begin
       where r.garden_id = garden.id and private.valid_stored_record(r) is not true)
     or exists (select 1 from public.garden_seedbed_events e join public.garden_activities a on a.id = e.activity_id
       where e.garden_id = garden.id and private.valid_stored_seedbed_event(e, a) is not true)
+    or exists (select 1 from public.garden_work_photos w
+      where w.garden_id = garden.id and private.work_takes_photo(garden.id, w.activity_id, w.record_id) is not true)
     or exists (select 1 from public.garden_notes o
       where o.garden_id = garden.id and (length(o.target_id) > 257 or length(o.bed_id) > 128)) then
     raise exception 'The file holds work Myco could not have written' using errcode = '23514';

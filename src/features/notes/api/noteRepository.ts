@@ -9,7 +9,7 @@
 import { MAX_NOTE_TARGET_LABEL_LENGTH, noteCategories, noteTargetKinds } from '@/domain/notes/notes';
 import type { Note, NoteTarget } from '@/domain/notes/notes';
 import type { NoteListFilters } from '@/features/notes/types/gardenNotes';
-import { uploadStagedPhoto } from '@/shared/photos/photoRepository';
+import { uploadGardenPhoto } from '@/shared/photos/photoRepository';
 import { getSupabaseClient } from '@/shared/supabase/client';
 import { call } from '@/shared/supabase/database';
 import { readPage } from '@/shared/supabase/paging';
@@ -63,16 +63,8 @@ export async function listNotes(
   return { notes: rows.map(fromRow), hasMore };
 }
 
-export function stageNotePhoto(gardenId: string, photoId: string, file: File): Promise<string> {
-  return uploadStagedPhoto(`${gardenId}/${photoId}`, file, async () => {
-    const stored = await call(
-      'stage_note_photo',
-      { p_garden_id: gardenId, p_photo_id: photoId },
-      { texts: noteSaveTexts },
-    );
-    return stored === true;
-  });
-}
+export const stageNotePhoto = (gardenId: string, photoId: string, file: File): Promise<string> =>
+  uploadGardenPhoto({ gardenId, photoId }, file, noteSaveTexts);
 
 export async function saveNote(
   gardenId: string,

@@ -234,6 +234,12 @@ export type StandInFixture = {
   noteQueries?: Record<string, unknown>[];
   noteWrites?: Record<string, unknown>[];
   noteDelete?: Gate;
+  /** The photo of each work done, by the id of its activity or record (workPhotoRepository). */
+  workPhotos?: Record<string, string>;
+  workPhotosLoad?: Gate;
+  workPhotoSave?: Gate;
+  /** Every photo saved for work recorded earlier. */
+  workPhotoWrites?: Record<string, unknown>[];
   photoUpload?: (file: File) => unknown;
   photoDownloads?: number;
 

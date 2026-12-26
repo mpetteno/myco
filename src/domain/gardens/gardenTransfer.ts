@@ -1,7 +1,7 @@
 /*
  * The file a garden is exported to and imported from: its shape, the checks a chosen file passes
  * before anything is sent, what it holds and its name. The database writes and reads the rows;
- * the browser adds the photos of the notes. A change to what the file holds needs a new format
+ * the browser adds the photos of the notes and of the work. A change to what the file holds needs a new format
  * number, and the app keeps reading the older ones. See docs/saved-gardens.md, "Moving a garden".
  */
 
@@ -13,8 +13,8 @@ import { isOneOf } from '@/shared/types/isOneOf';
 const GARDEN_FORMAT = 'myco-garden';
 
 // The format this app and its database write, and the older ones they still read.
-const GARDEN_FORMAT_VERSION = 2;
-const readFormatVersions: readonly unknown[] = [1, GARDEN_FORMAT_VERSION];
+const GARDEN_FORMAT_VERSION = 3;
+const readFormatVersions: readonly unknown[] = [1, 2, GARDEN_FORMAT_VERSION];
 
 const BYTES_PER_MB = 1_048_576;
 
@@ -40,6 +40,9 @@ const lists = [
   'notes',
 ] as const;
 
+// The lists whose rows may name a photo.
+const photographed = ['notes', 'records', 'activities'] as const satisfies readonly (typeof lists)[number][];
+
 type Row = Readonly<Record<string, unknown>>;
 
 /** The rows of a garden as the database exports them. */
@@ -53,7 +56,7 @@ export type GardenRows = Readonly<Record<(typeof lists)[number], readonly Row[]>
 /** A photo inside the file, its bytes as base64 text. */
 export type FilePhoto = { readonly type: (typeof photoTypes)[number]; readonly data: string };
 
-/** A garden's file: its rows, and the photos its notes name. */
+/** A garden's file: its rows, and the photos they name. */
 export type GardenFile = GardenRows & { readonly photos: Readonly<Record<string, FilePhoto>> };
 
 /** What a file holds, for the person to recognise it. */
@@ -100,17 +103,18 @@ export function gardenFileText({ format, formatVersion, ...file }: GardenFile): 
   return JSON.stringify({ format, formatVersion, ...file });
 }
 
-/** The ids of the photos the notes name. */
-export const photosOf = ({ notes }: GardenRows): readonly string[] =>
-  notes.flatMap(({ photo }) => (typeof photo === 'string' ? [photo] : []));
+/** The ids of the photos the notes, the records and the activities name. */
+export const photosOf = (rows: GardenRows): readonly string[] =>
+  photographed.flatMap((list) => rows[list].flatMap(({ photo }) => (typeof photo === 'string' ? [photo] : [])));
 
-/** The rows with only the photos in `kept`: a note whose photo is gone keeps its words. */
-export const withOnlyPhotos = <Rows extends GardenRows>(rows: Rows, kept: ReadonlySet<string>): Rows => ({
-  ...rows,
-  notes: rows.notes.map((note) =>
-    typeof note.photo === 'string' && !kept.has(note.photo) ? { ...note, photo: null } : note,
-  ),
-});
+/** The rows with only the photos in `kept`: a note or work whose photo is gone keeps its words. */
+export function withOnlyPhotos<Rows extends GardenRows>(rows: Rows, kept: ReadonlySet<string>): Rows {
+  const checked = (row: Row) => (typeof row.photo === 'string' && !kept.has(row.photo) ? { ...row, photo: null } : row);
+  return {
+    ...rows,
+    ...Object.fromEntries(photographed.map((list) => [list, rows[list].map(checked)])),
+  };
+}
 
 export const summarizeGardenFile = (file: GardenFile): GardenFileSummary => ({
   name: file.garden.name,
@@ -167,7 +171,7 @@ function isGardenRows(value: unknown): value is GardenRows {
   );
 }
 
-// Every photo a note names is in the file, of a type and a size storage takes.
+// Every photo a row names is in the file, of a type and a size storage takes.
 function holdsPhotos(rows: GardenRows): rows is GardenFile {
   const photos = 'photos' in rows ? rows.photos : undefined;
   return isObject(photos) && photosOf(rows).every((photo) => isFilePhoto(photos[photo]));

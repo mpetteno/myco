@@ -4,7 +4,7 @@
  */
 
 import type { ActivityDetails, Activity } from '@/domain/activities/activities';
-import type { RecordDetails } from '@/domain/records/records';
+import type { RecordedWork } from '@/domain/records/records';
 import type { SeedbedActual } from '@/domain/seedbed/recordedSeedbed';
 
 export type ChangeAction =
@@ -24,7 +24,7 @@ export type DialogAction = Exclude<ChangeAction, 'plan'>;
 /** What the dialog saves: the work, the record, and the seedbed and product amounts actually used. */
 export type ChangeSubmission = {
   readonly details: ActivityDetails;
-  readonly recordDetails: RecordDetails;
+  readonly recordDetails: RecordedWork;
   readonly target?: Activity;
   readonly actual?: readonly SeedbedActual[];
 };
