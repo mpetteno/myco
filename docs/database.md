@@ -148,7 +148,7 @@ of a garden and a member's account are indexed, for the garden list.
 
 | Table | Purpose |
 | --- | --- |
-| `plant_families`, `crops`, `plant_cultivars` | Families, crops and cultivars with spacing defaults. |
+| `plant_families`, `crops`, `plant_cultivars` | Families, crops and cultivars with spacing defaults. `crops.formats` and `plant_cultivars.formats` list the [formats](catalogues.md#formats) each comes in (`private.valid_formats`). |
 | `plant_guidance`, `plant_depths` | Care and sowing depth, per crop or cultivar. |
 | `companion_rules`, `rotation_rules` | Relationships between families, crops and cultivars. |
 | `calendar_profiles`, `calendar_coverage`, `plant_calendar_entries`, `calendar_windows` | Growing calendars and the regions each one covers. |
@@ -269,7 +269,7 @@ Drafts and records store the garden as one JSON document:
 
 An area is `rows`, `broadcast` or `unplanted`, and carries its own mulch layers.
 Crops, mixtures and mulch materials are saved as snapshots of the catalogue entry, so later catalogue edits do not rewrite
-history. [Unified areas](areas.md) and [mixed crop planting](mixed-crop-planting.md)
+history. A crop's snapshot also holds the format chosen for the area, when one was. [Unified areas](areas.md) and [mixed crop planting](mixed-crop-planting.md)
 describe the fields.
 
 The database accepts only `areaPlan` version 6. `private.valid_scene` and
@@ -369,7 +369,7 @@ the same limit first, to explain it. The app declares each limit once:
 | Areas in a bed, sowing density, plan format number | `src/domain/layout/areaPlan.ts` |
 | Plants in a plan, rows in an area | `src/domain/layout/areaRows.ts` |
 | Crops in a row pattern; mulch layers | `rowPattern.ts`, `mulchPlan.ts` in `src/domain/layout/` |
-| Crops in a seed mixture; month windows of a calendar entry; scientific name | `seedMixture.ts`, `calendarMonths.ts`, `catalogue.ts` in `src/domain/catalogue/` |
+| Crops in a seed mixture; month windows of a calendar entry; scientific name; formats of a crop or a cultivar | `seedMixture.ts`, `calendarMonths.ts`, `catalogue.ts`, `formats.ts` in `src/domain/catalogue/` |
 | Checklist items, their text, the recap | `src/domain/activities/activityWork.ts` |
 | Seeds and text in the seedbed | `src/domain/seedbed/seedbed.ts` |
 | The weight of a harvest | `src/domain/records/plantOutcomes.ts` |

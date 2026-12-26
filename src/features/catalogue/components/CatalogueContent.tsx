@@ -1,6 +1,9 @@
-import { use, useState, useRef } from 'react';
+import { use } from 'react';
 
+import { CatalogueBrowsingContext } from '@/features/catalogue/hooks/catalogueBrowsingContext';
 import { useCatalogueAdmin } from '@/features/catalogue/hooks/useCatalogueAdmin';
+import { useCatalogueSections } from '@/features/catalogue/hooks/useCatalogueSections';
+import { useListLabel } from '@/features/catalogue/hooks/useListLabel';
 import { MulchCataloguePanel } from '@/features/catalogue/mulch-materials/components/MulchCataloguePanel';
 import { PlantCataloguePanel } from '@/features/catalogue/plants/components/PlantCataloguePanel';
 import { ProductCataloguePanel } from '@/features/catalogue/products/components/ProductCataloguePanel';
@@ -28,6 +31,7 @@ import { PageTitle } from '@/shared/ui/PageTitle';
 import { Select } from '@/shared/ui/Select';
 
 import { AdminCheckAlert } from './AdminCheckAlert';
+import { CatalogueBackLine } from './CatalogueBackLine';
 import { CatalogueNavigation } from './CatalogueNavigation';
 
 export type CatalogueContentProps = { onBack: () => void; backLabel?: string };
@@ -37,39 +41,25 @@ export function CatalogueContent({ onBack, backLabel }: CatalogueContentProps) {
   useTabTitle(t('catalogue.title'));
   const phoneLayout = usePhoneLayout();
   const navigation = useWorkspaceNavigation();
-  const [section, setSection] = useState<CatalogueSectionId>('families');
-  const [visited, setVisited] = useState<readonly CatalogueSectionId[]>(['families']);
   const screenShown = use(ScreenShownScope);
   const admin = useCatalogueAdmin();
-  const { back: detailBack, register: registerBack } = usePageBackRegistry();
-  const scroller = useRef<HTMLDivElement>(null);
-  const positions = useRef<Partial<Record<CatalogueSectionId, number>>>({});
-  const heading = useRef<HTMLHeadingElement>(null);
+  const listLabel = useListLabel();
+  const { back: entryBack, register: registerBack } = usePageBackRegistry();
+  // The refs are taken out of what the hook answers: the compiler reads them only so.
+  const { section, visited, browsing, restart, scroller, heading } = useCatalogueSections(entryBack);
   const visibleGroups = catalogueGroups.filter((item) => !('admin' in item) || admin.value);
   const { label, group } = catalogueSection(section);
-  // A detail takes over Back while it is open.
-  const back = detailBack ?? {
-    label: backLabel ?? t('gardens.back'),
-    onClick: () => navigation.requestLeave(onBack),
-  };
-  useBackStep(backLevels.detail, detailBack);
-  function choose(next: CatalogueSectionId) {
-    if (next === section) return;
-    navigation.requestLeave(() => {
-      positions.current[section] = scroller.current?.scrollTop ?? 0;
-      setVisited((current) => (current.includes(next) ? current : [...current, next]));
-      setSection(next);
-      requestAnimationFrame(() => {
-        if (scroller.current) scroller.current.scrollTop = positions.current[next] ?? 0;
-        heading.current?.focus({ preventScroll: true });
-      });
-    });
-  }
+  const { trail, showList } = browsing;
+  // The phone's Back closes the entry that is open, as the catalogue's own Back does.
+  useBackStep(backLevels.detail, entryBack);
   return (
     <EditorScreen
       toolbar={null}
       header={
-        <PageHeader back={<BackButton {...back} />} actions={<HeaderMenu helpTopic="catalogue" />}>
+        <PageHeader
+          back={<BackButton label={backLabel ?? t('gardens.back')} onClick={() => navigation.requestLeave(onBack)} />}
+          actions={<HeaderMenu helpTopic="catalogue" />}
+        >
           <PageTitle title={t('catalogue.title')} subtitle={t(label)} />
         </PageHeader>
       }
@@ -82,13 +72,13 @@ export function CatalogueContent({ onBack, backLabel }: CatalogueContentProps) {
               : 'mx-auto max-w-4xl space-y-5 p-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:p-6'
           }
         >
-          {phoneLayout && !detailBack && (
+          {phoneLayout && (
             <Select
               className="w-full"
               aria-label={t('catalogue.sections')}
               value={section}
               values={catalogueSectionIds}
-              onChoose={choose}
+              onChoose={(next) => showList(next)}
             >
               {visibleGroups.map((item) => (
                 <optgroup key={item.label} label={t(item.label)}>
@@ -112,9 +102,20 @@ export function CatalogueContent({ onBack, backLabel }: CatalogueContentProps) {
                 group={group}
                 section={section}
                 admin={admin.value}
-                onChoose={choose}
+                onChoose={(next) => showList(next)}
               />
             </>
+          )}
+          {entryBack && (
+            <CatalogueBackLine
+              back={entryBack}
+              list={
+                // Back along a trail may lead to another entry or another section's list.
+                trail && (trail.earlier.length > 0 || trail.origin !== section)
+                  ? { label: listLabel(section), onClick: () => showList(section) }
+                  : undefined
+              }
+            />
           )}
           <h2
             ref={heading}
@@ -126,15 +127,17 @@ export function CatalogueContent({ onBack, backLabel }: CatalogueContentProps) {
           </h2>
           {visited.map((item) => (
             <FieldScope key={item} prefix={item !== section ? `hidden-${item}-` : ''}>
-              <PageBackScope enabled={item === section} register={registerBack}>
+              <PageBackScope enabled={item === section} register={registerBack} defaultLabel={listLabel(item)}>
                 <section
                   hidden={item !== section}
                   inert={item !== section}
                   aria-label={t(catalogueSection(item).label)}
                 >
-                  {/* A visited section stays mounted, as it was left; hidden, the sheets it has open close. */}
+                  {/* A visited section stays mounted, with its search; hidden, the sheets it has open close. */}
                   <ScreenShownScope value={screenShown && item === section}>
-                    <SectionPanel section={item} onImported={() => setVisited(['transfer'])} />
+                    <CatalogueBrowsingContext value={browsing}>
+                      <SectionPanel section={item} onImported={() => restart('transfer')} />
+                    </CatalogueBrowsingContext>
                   </ScreenShownScope>
                 </section>
               </PageBackScope>

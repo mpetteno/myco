@@ -688,6 +688,59 @@ test('catalogue moon preferences default, override and clear through the same re
   }
 });
 
+test('formats are lists of names on crops and cultivars, saved by the editor and checked by the tables', async () => {
+  await db.as(admin);
+  await db.exec('begin');
+  try {
+    const read = async (table, id) => (await db.query('select * from public.' + table + ' where id=$1', [id])).rows[0];
+    const keys = ['name', 'notes', 'plant_spacing_cm', 'row_spacing_cm', 'border_distance_cm', 'living_mulch_enabled'];
+    const payload = (row, fields) => Object.fromEntries(fields.map((key) => [key, row[key]]));
+    const save = (row, parent, cultivarId, details) =>
+      db.query('select public.save_crop($1,$2,$3,$4,$5,$6)', [
+        parent.id,
+        cultivarId,
+        row.version,
+        parent.version,
+        details,
+        [],
+      ]);
+    let parent = await read('crops', crop);
+    let variety = await read('plant_cultivars', cultivar);
+    assert.deepEqual([parent.formats, variety.formats], [[], []], 'a list starts empty');
+    const cropKeys = [...keys, 'family_id', 'scientific_name'];
+    await save(parent, parent, null, { ...payload(parent, cropKeys), formats: ['F1', 'Standard'] });
+    parent = await read('crops', crop);
+    assert.deepEqual(parent.formats, ['F1', 'Standard']);
+
+    await save(variety, parent, variety.id, { ...payload(variety, keys), formats: ['Grafted'] });
+    variety = await read('plant_cultivars', cultivar);
+    assert.deepEqual(variety.formats, ['Grafted']);
+    await save(variety, parent, variety.id, payload(variety, keys));
+    variety = await read('plant_cultivars', cultivar);
+    assert.deepEqual(variety.formats, ['Grafted'], 'a payload without the formats leaves them intact');
+    await save(variety, parent, variety.id, { ...payload(variety, keys), formats: [] });
+    variety = await read('plant_cultivars', cultivar);
+    assert.deepEqual(variety.formats, [], 'an empty list takes the crop’s again');
+
+    for (const formats of [
+      // The same format twice, whatever its capitals and spaces; an empty one; one too long; too many.
+      ['F1', ' f1 '],
+      [''],
+      ['x'.repeat(101)],
+      Array.from({ length: 21 }, (_, index) => `Format ${index}`),
+    ]) {
+      await db.exec('savepoint bad_formats');
+      await rejectsWith(
+        db.query('update public.plant_cultivars set formats=$1 where id=$2', [formats, cultivar]),
+        '23514',
+      );
+      await db.exec('rollback to savepoint bad_formats; release savepoint bad_formats');
+    }
+  } finally {
+    await db.exec('rollback');
+  }
+});
+
 test('the catalogue editor saves or clears seedbed guidance and keeps it when a payload leaves it out', async () => {
   await db.as(admin);
   await db.exec('begin');

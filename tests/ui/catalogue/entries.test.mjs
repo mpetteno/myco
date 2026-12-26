@@ -8,9 +8,12 @@ import {
   change,
   click,
   createElement,
+  currentSection,
   discardChanges,
+  entryBack,
   entryTitle,
   fixture,
+  goBack,
   I18nProvider,
   navigationFixture,
   open,
@@ -217,7 +220,7 @@ test('configuration saves remain open and use the returned revision', async () =
   await click('Save entry');
   assert.equal(document.querySelector('form'), form);
   assert.equal(globalThis.__fixture.writes.at(-1).current.version, 2);
-  await click('Back to catalogue');
+  await goBack();
   assert.equal(button('Stay'), undefined);
 });
 
@@ -247,7 +250,7 @@ test('cultivar photos can be set on creation and replaced or removed in the cult
   await click('Save entry');
   assert.match(data.writes.at(-1).details.photo_path, /^catalogue\//);
 
-  await click('Back to catalogue');
+  await goBack();
   const edit = document.querySelector('[data-detail-entry="cultivar"]');
   await act(async () => edit.click());
   await chooseCataloguePhoto();
@@ -312,18 +315,21 @@ test('a product changed by someone else keeps what was typed, and its archive is
   assert.equal(data.writes.at(-1).details.name, 'Nettle tea');
 });
 
-test('linked family, crop and cultivar details work for readers and return to the original list', async () => {
+test('linked family, crop and cultivar details work for readers, and the section shown follows the entry', async () => {
   await open(CataloguePage, { onBack() {} }, navigationFixture(false));
   await click('View Cucurbitaceae');
+  assert.equal(currentSection(), 'Families');
   assert.ok(button('Open crop Watermelon'));
   assert.ok(button('Open crop Melon'));
   assert.equal(button('Open crop Tomato'), undefined);
   await click('Open crop Watermelon');
   assert.equal(entryTitle(), 'Watermelon');
+  assert.equal(currentSection(), 'Crops');
   assert.ok(button('Open family Cucurbitaceae'));
   assert.ok(button('Open cultivar Crimson Sweet'));
   await click('Open cultivar Crimson Sweet');
   assert.equal(entryTitle(), 'Crimson Sweet');
+  assert.equal(currentSection(), 'Cultivars');
   assert.ok(button('Open crop Watermelon'));
   assert.ok(button('Open family Cucurbitaceae'));
   await click('Next');
@@ -332,10 +338,8 @@ test('linked family, crop and cultivar details work for readers and return to th
   await click('Open crop Watermelon');
   await click('Open family Cucurbitaceae');
   assert.equal(entryTitle(), 'Cucurbitaceae');
+  assert.equal(currentSection(), 'Families');
   assert.equal(document.querySelector('button[type="submit"]'), null);
-  await click('Back to catalogue');
-  assert.equal(button('Stay'), undefined);
-  assert.ok(button('View Cucurbitaceae'));
   assert.equal(globalThis.__fixture.writes.length, 0);
 });
 
@@ -354,7 +358,7 @@ test('Previous and Next follow the filtered crop sequence and restore list searc
   assert.equal(button('Next').disabled, true);
   await click('Previous');
   assert.equal(document.getElementById('details-name').value, 'Melon');
-  await click('Back to catalogue');
+  await goBack();
   assert.equal(document.getElementById('catalogue-search').value, 'melon');
   assert.equal(scroller.scrollTop, 315);
   assert.ok(document.activeElement === button('Edit Melon'), 'focus returns to the originating crop action');
@@ -435,7 +439,7 @@ test('detail navigation guards dirty forms and saves or discards before changing
   assert.equal(button('Save').disabled, true);
 });
 
-test('cultivar list search determines its sibling sequence and parent links preserve the origin', async () => {
+test('cultivar list search determines its sibling sequence, and Back from a parent link returns to the cultivar and then to the search', async () => {
   await open(CataloguePage, { onBack() {} }, navigationFixture(false));
   await showCatalogueSection('plant_cultivars');
   await change('reference-search', 'Sugar');
@@ -444,7 +448,11 @@ test('cultivar list search determines its sibling sequence and parent links pres
   assert.equal(button('Next').disabled, true);
   await click('Open crop Watermelon');
   assert.equal(entryTitle(), 'Watermelon');
-  await click('Back to catalogue');
+  assert.equal(currentSection(), 'Crops');
+  await goBack();
+  assert.equal(entryTitle(), 'Sugar Baby');
+  await goBack();
+  assert.equal(currentSection(), 'Cultivars');
   assert.equal(document.getElementById('reference-search').value, 'Sugar');
   assert.match(document.body.textContent, /Sugar Baby/);
 });
@@ -511,7 +519,7 @@ test('mulch detail navigation follows the filtered category and restores search,
   assert.equal(button('Next').disabled, true);
   await click('Previous');
   assert.equal(document.getElementById('mulch-type-notes').value, 'Saved before navigation');
-  await click('Back to catalogue');
+  await goBack();
   assert.equal(document.getElementById('mulch-catalogue-search').value, 'a');
   assert.equal(scroller.scrollTop, 260);
   assert.ok(document.activeElement === button('Edit Hay'), 'focus returns to the material action');
@@ -528,7 +536,7 @@ test('read-only mulch details share plant navigation without editing or living-m
   await click('Next');
   assert.equal(entryTitle(), 'Straw');
   assert.equal(document.querySelector('button[type="submit"]'), null);
-  await click('Back to catalogue');
+  await goBack();
   assert.equal(document.querySelector('section[aria-label="Living mulch"] button[aria-label^="Remove"]'), null);
   assert.equal(document.querySelector('section[aria-label="Living mulch"] button[aria-label^="Edit"]'), null);
   assert.equal(data.writes.length, 0);
@@ -574,17 +582,22 @@ test('living mulch opens the matching crop and cultivar with read-only access an
   button('Open crop Watermelon').focus();
   await click('Open crop Watermelon');
   assert.equal(entryTitle(), 'Watermelon');
+  assert.equal(currentSection(), 'Crops', 'the plant shows in the section of its kind');
+  assert.equal(entryBack().textContent, 'List of mulch materials');
+  assert.ok(button('List of crops'), 'Back leads to the materials, so the crops have their own button');
   assert.equal(button('Save'), undefined);
   assert.equal(shownAll('form').length, 0);
   await click('Next');
   assert.equal(entryTitle(), 'Crimson Sweet');
-  await click('Back to catalogue');
+  assert.equal(currentSection(), 'Cultivars');
+  await goBack();
+  assert.equal(currentSection(), 'Mulch materials');
   assert.equal(document.getElementById('mulch-catalogue-search').value, 'Watermelon');
   assert.equal(scroller.scrollTop, 240);
   assert.ok(document.activeElement === button('Open crop Watermelon'));
   await click('Open cultivar Watermelon · Crimson Sweet');
   assert.equal(entryTitle(), 'Crimson Sweet');
-  await click('Back to catalogue');
+  await goBack();
   const living = document.querySelector('section[aria-label="Living mulch"]');
   assert.equal(
     [...living.querySelectorAll('button')].filter((item) => ['Edit', 'Remove'].includes(item.textContent.trim()))
@@ -625,7 +638,7 @@ test('living plant navigation guards edits and refreshes the mulch list after di
   button('Open crop Watermelon').focus();
   await click('Open crop Watermelon');
   await change('details-name', 'Unsaved name');
-  await click('Back to catalogue');
+  await goBack();
   await click('Stay');
   assert.equal(document.getElementById('details-name').value, 'Unsaved name');
   await discardChanges();
@@ -635,7 +648,7 @@ test('living plant navigation guards edits and refreshes the mulch list after di
   assert.equal(document.getElementById('details-living_mulch_enabled').value, 'false');
   data.saveError = null;
   await click('Save');
-  await click('Back to catalogue');
+  await goBack();
   assert.equal(document.getElementById('mulch-catalogue-search').value, 'Watermelon');
   assert.equal(button('Open crop Watermelon'), undefined);
   assert.match(document.body.textContent, /No matching living mulch plants/);
@@ -736,7 +749,7 @@ for (const admin of [true, false])
           ),
         );
       }
-      await click('Back to catalogue');
+      await goBack();
       assert.equal(document.querySelector('dialog'), null);
       assert.equal(data.writes.length, 0);
     });
@@ -853,7 +866,7 @@ test('automatic family follows draft selection, Discard and saved family changes
   assert.equal(data.writes[0].details.family_id, 'family-other');
   assert.match(rotationGroup('avoid_after').textContent, /Solanaceae.*Automatic/);
   assert.equal(button('Save').disabled, true);
-  await click('Back to catalogue');
+  await goBack();
   await showCatalogueSection('plant_cultivars');
   await click('Edit');
   assert.match(rotationGroup('avoid_after').textContent, /Solanaceae.*Automatic/);
@@ -876,7 +889,7 @@ test('leaving a cultivar whose photo blocks saving says why and offers no Save',
     });
     input.dispatchEvent(new Event('change', { bubbles: true }));
   });
-  await click('Back to catalogue');
+  await goBack();
   assert.equal(button('Save and leave').disabled, true);
   assert.match(document.querySelector('dialog[open]').textContent, /photo/i);
 });
@@ -895,7 +908,7 @@ test('a crop missing from the loaded data opens as unavailable, with Back and no
   assert.doesNotMatch(document.body.textContent, /Could not reach/);
   assert.equal(button('Refresh catalogue'), undefined);
   assert.equal(button('Retry'), undefined);
-  assert.ok(button('Back to catalogue'));
+  assert.ok(entryBack());
 });
 
 test('a crop the list shows after it read the plants again opens in the editor', async (t) => {
@@ -906,7 +919,7 @@ test('a crop the list shows after it read the plants again opens in the editor',
   // Half an hour on, the editor reads the reference data, while the plants are still trusted.
   t.mock.timers.tick(30 * 60_000);
   await click('Edit');
-  await click('Back to catalogue');
+  await goBack();
   // Another administrator adds a crop; over an hour after their read, the seed mixtures read
   // the plants again.
   data.catalogue.crops.push({ ...data.catalogue.crops[0], id: 'melon', name: 'Melon' });
@@ -948,7 +961,7 @@ test('a crop removed while its save reloads it leaves on Back without a prompt',
   await change('details-name', 'Saved draft');
   await click('Save');
   assert.match(document.body.textContent, /This entry is no longer available/);
-  await click('Back to catalogue');
+  await goBack();
   assert.equal(document.querySelector('dialog[open]'), null, 'no leave prompt');
   assert.equal(button('Save and leave'), undefined);
 });

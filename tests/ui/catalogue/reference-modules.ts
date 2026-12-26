@@ -1,11 +1,14 @@
 import { createElement } from 'react';
 
 import type { GardenDocument } from '@/domain/gardens/gardenDocument';
+import { CatalogueBrowsingContext } from '@/features/catalogue/hooks/catalogueBrowsingContext';
+import { useCatalogueSections } from '@/features/catalogue/hooks/useCatalogueSections';
+import { ReferenceCataloguePanel } from '@/features/catalogue/reference/components/ReferenceCataloguePanel';
 import { GardenCreateForm } from '@/features/gardens/components/GardenCreateForm';
 import type { NewGarden } from '@/features/gardens/types/newGarden';
 import { useSave } from '@/shared/hooks/useSave';
 
-export { ReferenceCataloguePanel } from '@/features/catalogue/reference/components/ReferenceCataloguePanel';
+export { ReferenceCataloguePanel };
 
 export { GardenLocationForm } from '@/features/gardens/components/GardenLocationForm';
 export { SeasonalGuidance } from '@/features/catalogue/seasonal-guidance/components/SeasonalGuidance';
@@ -23,4 +26,14 @@ export function CreateFormWithSave({ onCreate }: { onCreate: (document: GardenDo
     },
   });
   return createElement(GardenCreateForm, { create });
+}
+
+/** The cultivars with the catalogue page's trail, which shows a cultivar's page in their place. */
+export function CultivarSection() {
+  const { browsing } = useCatalogueSections(undefined);
+  return createElement(
+    CatalogueBrowsingContext,
+    { value: browsing },
+    createElement(ReferenceCataloguePanel, { section: 'plant_cultivars' }),
+  );
 }

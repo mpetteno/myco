@@ -9,6 +9,8 @@ import { MAX_NAME_LENGTH, MAX_NOTES_LENGTH } from '@/domain/fieldLimits';
 import { GRID_SIZE_CM, isOnGridCm } from '@/domain/layout/garden';
 import type { Message, TranslationKey } from '@/shared/i18n/i18n';
 
+import { validateFormats } from './formats';
+
 export type CatalogueRecord = {
   readonly id: string;
   readonly name: string;
@@ -38,6 +40,8 @@ export type Crop = CatalogueRecord &
     readonly scientificName?: string;
     readonly livingMulchEnabled?: boolean;
     readonly moonPreference?: MoonPreference;
+    /** The formats the crop comes in (formats.ts); none when it lists none. */
+    readonly formats?: readonly string[];
   };
 
 export const DEFAULT_BORDER_DISTANCE_CM = 15;
@@ -87,6 +91,8 @@ export type PlantCultivar = CatalogueRecord &
     readonly borderDistanceCm: number | null;
     readonly livingMulchEnabled: boolean | null;
     readonly moonPreference?: MoonPreference | null;
+    /** The formats the cultivar comes in; with none it offers its crop's. */
+    readonly formats?: readonly string[];
     /** The cultivar's photo in storage, when it has one. */
     readonly photoPath?: string | null;
   };
@@ -148,7 +154,8 @@ export function validateCropDetails(details: CropDetails): Message | null {
   return (
     validateDetails(details) ??
     (!details.familyId ? { key: 'catalogue.familyRequired' } : null) ??
-    validateBorderDistanceCm(details.borderDistanceCm)
+    validateBorderDistanceCm(details.borderDistanceCm) ??
+    validateFormats(details.formats ?? [])
   );
 }
 

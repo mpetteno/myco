@@ -139,7 +139,8 @@ export type ReferenceField = {
   readonly key: string;
   /** The message that names the field. */
   readonly label: TranslationKey;
-  readonly type?: 'number' | 'boolean' | 'text' | 'choice';
+  /** A `list` is several texts, which a form holds one on each line (formats.ts). */
+  readonly type?: 'number' | 'boolean' | 'text' | 'choice' | 'list';
   readonly required?: boolean;
   readonly reference?: 'crops' | 'plant_cultivars' | 'calendar_profiles';
   readonly choices?: readonly string[];
@@ -193,6 +194,7 @@ export const referenceSections: Record<ReferenceTable, { label: TranslationKey; 
       ...spacing,
       moonPreferenceField,
       { key: 'living_mulch_enabled', label: 'catalogue.label.can_be_used_as_living_mulch', type: 'boolean' },
+      { key: 'formats', label: 'catalogue.label.formats', type: 'list' },
     ],
   },
   plant_guidance: {

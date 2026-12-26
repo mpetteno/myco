@@ -94,6 +94,37 @@ test('the in-row hint names the plant gap on the grid once every entry has one',
   assert.equal(hint(), 'largest chosen plant gap apart');
 });
 
+test('each crop of a mixed pattern has its own format, and choosing one leaves its distance', async () => {
+  const options = mixedOptions();
+  const [typeA, typeB] = options.catalogue.crops;
+  options.catalogue.crops = [
+    { ...typeA, formats: ['F1'] },
+    { ...typeB, formats: ['Standard', 'Organic'] },
+  ];
+  await openBed({ ...bed, areaPlan: areaPlan(rows()) }, options);
+  await choose('row-pattern', 'in-row');
+  const [first, second] = currentArea().pattern.components;
+  const format = (entry) => document.getElementById(`pattern-${entry.id}-format`);
+  const offered = (entry) => [...format(entry).options].map((option) => option.textContent);
+  assert.equal(format(second).disabled, true, 'no crop yet, so no formats');
+  await pickCrop(`pattern-${second.id}-crop`, 'Type B');
+  await type(`pattern-spacing-${second.id}`, '27');
+  assert.deepEqual(offered(first), ['Unspecified format', 'F1']);
+  assert.deepEqual(offered(second), ['Unspecified format', 'Standard', 'Organic']);
+  await choose(`pattern-${second.id}-format`, 'Organic');
+  let [a, b] = latestPlan().areas[0].pattern.components;
+  assert.deepEqual(['format' in a.crop, b.crop.format, b.plantSpacingCm], [false, 'Organic', 27]);
+  await choose(`pattern-${first.id}-format`, 'F1');
+  [a, b] = latestPlan().areas[0].pattern.components;
+  assert.deepEqual([a.crop.format, b.crop.format], ['F1', 'Organic']);
+  await click('Add crop to sequence');
+  const added = currentArea().pattern.components[2];
+  assert.equal(added.crop.format, undefined, 'a new entry does not take the first crop’s format');
+  await click('Undo');
+  await click('Undo');
+  assert.equal('format' in latestPlan().areas[0].pattern.components[0].crop, false, 'Undo takes the format back');
+});
+
 test('entry controls preserve entry IDs while reordering, and add/remove components as Undo steps', async () => {
   await makeMixed('in-row');
   const first = currentArea().pattern.components[0],

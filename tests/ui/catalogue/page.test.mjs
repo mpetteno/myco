@@ -11,8 +11,10 @@ import {
   click,
   clickBack,
   createElement,
+  entryBack,
   entryTitle,
   fixture,
+  goBack,
   open,
   openFromMenu,
   root,
@@ -168,7 +170,7 @@ test('opening Help keeps an unsaved catalogue form and the original navigation g
   await click('Help');
   assert.equal(document.querySelector('dialog'), null);
   assert.ok(field.closest('[inert]'));
-  await click('Back to catalogue');
+  await goBack();
   assert.equal(document.getElementById('catalogue-entry-name'), field);
   assert.equal(field.value, 'Unsaved family');
   assert.equal(data.writes.length, 0);
@@ -230,18 +232,18 @@ test('grouped navigation protects unsaved edits, handles failed saves, and permi
   await showCatalogueSection('plants');
   await click('Edit');
   await change('details-name', 'Changed');
-  await click('Back to catalogue');
+  await goBack();
   assert.equal(backs, 0);
   await click('Stay');
   assert.equal(document.getElementById('details-name').value, 'Changed');
   data.saveError = '40001';
-  await click('Back to catalogue');
+  await goBack();
   await click('Save and leave');
   assert.equal(backs, 0);
   assert.equal(document.getElementById('details-name').value, 'Changed');
   await click('Stay');
   data.saveError = null;
-  await click('Back to catalogue');
+  await goBack();
   await click('Save and leave');
   assert.equal(backs, 0);
   await click('Back to gardens');
@@ -252,7 +254,10 @@ test('grouped navigation protects unsaved edits, handles failed saves, and permi
   await click('Mulch');
   await click('Discard and leave');
   assert.ok(button('Add mulch type'));
+  // A section opens on its list: the crop that was open there is closed.
   await showCatalogueSection('plants');
+  assert.equal(document.getElementById('details-name'), null);
+  await click('Edit');
   assert.equal(document.getElementById('details-name').value, 'Watermelon');
 });
 
@@ -441,10 +446,10 @@ test('family form Back uses the same Save, Discard and Stay protection', async (
   await showCatalogueSection('families');
   await click('Edit');
   await change('catalogue-entry-name', 'Changed family');
-  await click('Back to catalogue');
+  await goBack();
   await click('Stay');
   assert.equal(document.getElementById('catalogue-entry-name').value, 'Changed family');
-  await click('Back to catalogue');
+  await goBack();
   await click('Save and leave');
   assert.equal(globalThis.__fixture.writes.at(-1).details.name, 'Changed family');
   assert.equal(document.querySelector('form'), null);
@@ -473,7 +478,7 @@ test('catalogue starts at Families, uses compact lists and retains saved family 
   assert.ok(first.created, 'the new family is saved under an id the app names');
   assert.equal(write.current.id, first.created);
   assert.equal(write.current.version, 1);
-  await click('Back to catalogue');
+  await goBack();
   assert.equal(button('Stay'), undefined);
   assert.match(document.body.textContent, /Updated family/);
 });
@@ -485,7 +490,7 @@ test('read-only family, mixture and mulch details preserve access without save a
     await click('View');
     assert.equal(shownAll('form').length, 0);
     assert.ok(entryTitle());
-    await click('Back to catalogue');
+    await goBack();
   }
   assert.equal(globalThis.__fixture.writes.length, 0);
 });
@@ -522,25 +527,22 @@ for (const admin of [true, false])
     }
   });
 
-test('catalogue detail uses one header Back action and restores the workspace destination after returning to its list', async () => {
+test("an entry's Back is on the catalogue's own line, and the arrow of the header leaves the catalogue", async () => {
   let returns = 0;
   await open(CataloguePage, { onBack: () => returns++ });
-  const header = document.querySelector('[data-page-header]'),
-    title = header.querySelector('h1');
+  const header = document.querySelector('[data-page-header]');
+  assert.equal(entryBack(), null, 'a list has no Back of its own');
   await click('Edit');
-  const back = button('Back to catalogue');
-  assert.equal(back.closest('[data-page-header]'), header);
-  assert.equal(back.title, 'Back to catalogue');
-  assert.equal(
-    [...document.querySelectorAll('button')].filter(
-      (item) => item.getAttribute('aria-label') === 'Back to catalogue' && !item.closest('[hidden]'),
-    ).length,
-    1,
-  );
-  assert.equal(header.querySelector('h1'), title);
-  await click('Back to catalogue');
-  assert.equal(returns, 0);
+  assert.equal(entryBack().textContent, 'List of families');
+  assert.equal(entryBack().title, 'List of families');
+  assert.equal(entryBack().closest('[data-page-header]'), null);
+  assert.equal(shownAll('[data-catalogue-back] button').length, 1, 'no second way to the same list');
   assert.equal(button('Back to gardens').closest('[data-page-header]'), header);
+  await goBack();
+  assert.equal(returns, 0);
+  assert.equal(entryBack(), null);
+  assert.ok(button('Edit'));
+  await click('Edit');
   await click('Back to gardens');
   assert.equal(returns, 1);
 });
@@ -697,7 +699,7 @@ test('Save entry stays busy until the catalogue was read again', async () => {
   await act(async () => answer());
   assert.equal(button('Save entry').disabled, false);
   assert.match(document.body.textContent, /Catalogue saved\./);
-  await click('Back to catalogue');
+  await goBack();
   assert.ok(button('Edit Brassicaceae'), 'the list shows the family as the server has it');
 });
 
@@ -708,7 +710,7 @@ test('a family added in Families is offered by Add crop when Crops is shown agai
   await click('Add family');
   await change('catalogue-entry-name', 'Brassicaceae');
   await click('Save entry');
-  await click('Back to catalogue');
+  await goBack();
   await showCatalogueSection('plants');
   await click('Add crop');
   assert.deepEqual(
@@ -818,7 +820,7 @@ test("a mixture's page is titled with its name", async () => {
   await click('Edit Cover mix');
   const title = () => [...document.querySelectorAll('h3')].find((item) => !item.closest('[hidden]')).textContent;
   assert.equal(title(), 'Cover mix');
-  await click('Back to catalogue');
+  await goBack();
   await click('Add seed mixture');
   assert.equal(title(), 'Add seed mixture');
 });
@@ -885,7 +887,7 @@ test('notes have several lines in every form of the catalogue', async () => {
     await showCatalogueSection(section);
     await click(open_);
     assert.equal(document.getElementById(notes).tagName, 'TEXTAREA', section);
-    await click('Back to catalogue');
+    await goBack();
   }
   await showCatalogueSection('mulch_categories');
   await click('Add entry');

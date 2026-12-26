@@ -5,12 +5,12 @@ import { CatalogueDescription } from '@/features/catalogue/components/CatalogueD
 import { CatalogueLoadState } from '@/features/catalogue/components/CatalogueLoadState';
 import { CatalogueRefresh } from '@/features/catalogue/components/CatalogueRefresh';
 import { CatalogueRemovalDialog } from '@/features/catalogue/components/CatalogueRemovalDialog';
+import { usePlantPages } from '@/features/catalogue/hooks/catalogueBrowsingContext';
 import { useDetailFocus } from '@/features/catalogue/hooks/useDetailFocus';
 import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
 import { useMulchCatalogue } from '@/features/catalogue/mulch-materials/hooks/useMulchCatalogue';
 import type { MulchGroup } from '@/features/catalogue/mulch-materials/types/mulchGroup';
 import { mulchGroups, plantTarget, plantTargets } from '@/features/catalogue/mulch-materials/utils/mulchList';
-import { PlantDetailContent } from '@/features/catalogue/plants/components/PlantDetailContent';
 import type { CatalogueDetail, CatalogueListView } from '@/features/catalogue/types/catalogueView';
 import { searchEntries } from '@/features/catalogue/utils/catalogueList';
 import { useDetailScroll } from '@/shared/hooks/useDetailScroll';
@@ -24,10 +24,14 @@ import { TextField } from '@/shared/ui/TextField';
 import { MulchGroupSection } from './MulchGroupSection';
 import { MulchTypeDetail } from './MulchTypeDetail';
 
-/** The mulch materials: the list by category, a material's form, or a living material's plant page. */
+/**
+ * The mulch materials: the list by category, or a material's form. A living material opens its
+ * plant's page in the section of the crops or the cultivars, and Back returns here.
+ */
 export function MulchCataloguePanel() {
   const { t, locale } = useI18n();
   const display = useCatalogueText();
+  const pages = usePlantPages('materials');
   const [search, setSearch] = useState('');
   const [view, setView] = useState<CatalogueListView<CatalogueDetail<MulchType>>>({ kind: 'list' });
   const [removing, setRemoving] = useState<MulchType | null>(null);
@@ -66,11 +70,9 @@ export function MulchCataloguePanel() {
     const target = plantTarget(item);
     if (!target) return;
     detailScroll.remember();
-    setView({ kind: 'plant', page: { target, siblings: plantTargets(group.items) } });
+    pages.open({ target, siblings: plantTargets(group.items) }, detailScroll.restore);
   }
   if (!data) return <CatalogueLoadState loading="catalogue.loadingMulch" error={error} onRetry={reload} />;
-  if (view.kind === 'plant')
-    return <PlantDetailContent initial={view.page.target} siblings={view.page.siblings} onBack={backToList} />;
   if (view.kind === 'editor' && (isAdmin || view.editor.current))
     return (
       <div ref={detailContainer}>

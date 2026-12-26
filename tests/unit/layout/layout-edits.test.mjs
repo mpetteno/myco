@@ -20,6 +20,16 @@ test('a single crop changed to alternating rows keeps the crop and adds a blank 
   );
 });
 
+test('a blank entry does not take the format of the first crop', () => {
+  const single = patternArea('single');
+  const planted = { ...single, pattern: { ...single.pattern, crop: { ...single.pattern.crop, format: 'F1' } } };
+  const { pattern } = areaOf(edits.changeRowPattern(patternPlan(planted), planted.id, 'alternating'));
+  assert.deepEqual(
+    pattern.components.map((entry) => entry.crop.format),
+    ['F1', undefined],
+  );
+});
+
 test('a single crop changed to mixed rows asks for a new row spacing', () => {
   const single = patternArea('single');
   assert.equal(areaOf(edits.changeRowPattern(patternPlan(single), single.id, 'alternating')).rowSpacingCm, 0);

@@ -65,8 +65,16 @@ function entryDetails(
     rowSpacingCm: spacingCm(form, 'catalogue-row-spacing', row),
   };
   if (kind === 'family') return details;
-  const { familyId, borderDistanceCm: border, scientificName, livingMulchEnabled, moonPreference } = fields;
-  return { ...details, familyId, borderDistanceCm: Number(border), scientificName, livingMulchEnabled, moonPreference };
+  const { familyId, borderDistanceCm: border, scientificName, livingMulchEnabled, moonPreference, formats } = fields;
+  return {
+    ...details,
+    familyId,
+    borderDistanceCm: Number(border),
+    scientificName,
+    livingMulchEnabled,
+    moonPreference,
+    formats,
+  };
 }
 
 // A field the browser cannot read (`30cm`) reports an empty value: it is refused, not saved as no spacing.

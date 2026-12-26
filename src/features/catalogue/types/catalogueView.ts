@@ -1,9 +1,8 @@
 /*
- * What a catalogue section shows: its list, the form of one entry, or a plant's page opened from
- * the list; and the entry a form is open on, with the list it was opened from.
+ * What a catalogue section shows by itself: its list or the form of one entry; and the entry a
+ * form is open on, with the list it was opened from. A plant's page is the catalogue page's
+ * (hooks/catalogueBrowsingContext.ts): the section that lists its kind shows it.
  */
-
-import type { PlantPage } from '@/features/catalogue/plants/types/plantDetail';
 
 /** The entry open in a form (none for a new one), its list in the order shown, and the key that remounts the form. */
 export type CatalogueDetail<Entry> = {
@@ -13,8 +12,7 @@ export type CatalogueDetail<Entry> = {
   readonly key: string;
 };
 
-/** What a catalogue section shows; the list stays mounted behind none of the others. */
+/** What a catalogue section shows; the list is not mounted behind the form. */
 export type CatalogueListView<Editor> =
   | { readonly kind: 'list' }
-  | { readonly kind: 'editor'; readonly editor: Editor }
-  | { readonly kind: 'plant'; readonly page: PlantPage };
+  | { readonly kind: 'editor'; readonly editor: Editor };

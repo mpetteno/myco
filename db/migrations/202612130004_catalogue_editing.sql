@@ -441,7 +441,7 @@ begin
     required := array['name', 'notes', 'family_id', 'scientific_name', 'plant_spacing_cm', 'row_spacing_cm',
       'border_distance_cm', 'living_mulch_enabled'];
   end if;
-  optional := array['moon_preference'];
+  optional := array['moon_preference', 'formats'];
   select coalesce(array_agg(key), '{}') into written from jsonb_object_keys(p_details) key;
   if not written <@ (required || optional) or not required <@ written then
     raise exception 'Invalid detail fields' using errcode = '22023';

@@ -1,6 +1,6 @@
 /*
- * The crop field, which finds a crop by its name or its family's, and the cultivar field beside it.
- * On a computer the list of crops opens under the field; on a phone it fills the screen.
+ * The crop field, which finds a crop by its name or its family's, and the cultivar and format fields
+ * beside it. On a computer the list of crops opens under the field; on a phone it fills the screen.
  */
 
 import assert from 'node:assert/strict';
@@ -20,9 +20,17 @@ import {
   type,
 } from '../../support/ui/layout-editor.mjs';
 
-const crop = (id, name, familyId) => ({ ...snapshot, version: 1, notes: '', id, name, familyId });
+const crop = (id, name, familyId, formats = []) => ({
+  ...snapshot,
+  version: 1,
+  notes: '',
+  id,
+  name,
+  familyId,
+  formats,
+});
 
-const cultivar = (id, name, cropId) => ({
+const cultivar = (id, name, cropId, formats = []) => ({
   id,
   name,
   cropId,
@@ -32,6 +40,7 @@ const cultivar = (id, name, cropId) => ({
   rowSpacingCm: null,
   borderDistanceCm: null,
   livingMulchEnabled: null,
+  formats,
 });
 
 const catalogue = () => ({
@@ -41,19 +50,20 @@ const catalogue = () => ({
     { id: 'apiaceae', name: 'Apiaceae' },
   ],
   crops: [
-    crop('type-a', 'Tomato', 'solanaceae'),
-    crop('pepper', 'Pepper', 'solanaceae'),
+    crop('type-a', 'Tomato', 'solanaceae', ['F1', 'Standard']),
+    crop('pepper', 'Pepper', 'solanaceae', ['Standard']),
     crop('carrot', 'Carrot', 'apiaceae'),
   ],
   cultivars: [
     cultivar('marzano', 'San Marzano', 'type-a'),
-    cultivar('heart', 'Cuore di bue', 'type-a'),
+    cultivar('heart', 'Cuore di bue', 'type-a', ['Grafted', 'Standard']),
     cultivar('emerald', 'Émeraude', 'pepper'),
   ],
 });
 
 // A bed whose area grows Tomato, the crop of the fixture's pattern.
-const openCrop = () => openBed({ ...bed, areaPlan: patternPlan(patternArea('single')) }, { catalogue: catalogue() });
+const openCrop = (values) =>
+  openBed({ ...bed, areaPlan: patternPlan(patternArea('single', values)) }, { catalogue: catalogue() });
 
 const input = () => document.getElementById('planting-crop');
 
@@ -70,6 +80,13 @@ const offered = () => cropOptions().map((option) => [...option.children].map((pa
 const cultivars = () => document.getElementById('planting-cultivar');
 
 const offeredCultivars = () => [...cultivars().options].map((option) => option.textContent);
+
+const formats = () => document.getElementById('planting-format');
+
+const offeredFormats = () => [...formats().options].map((option) => option.textContent);
+
+// The format field is a list as the cultivar field is.
+const pickFormat = (label) => pickCultivar('planting-format', label);
 
 const planted = () => canvasProps().plan.areas[0].pattern.crop;
 
@@ -133,6 +150,77 @@ test('the cultivar field of a crop with no cultivars is disabled and says why', 
   await pickCrop('planting-crop', 'Carrot');
   assert.equal(cultivars().disabled, true);
   assert.deepEqual(offeredCultivars(), ['No cultivars in the catalogue']);
+});
+
+test('the format field offers the formats of the crop, or the cultivar’s own, and may stay unspecified', async () => {
+  await openCrop();
+  assert.match(document.querySelector('label[for="planting-format"]').textContent, /^Format \(optional\)/);
+  assert.deepEqual(offeredFormats(), ['Unspecified format', 'F1', 'Standard']);
+  assert.equal(formats().value, '');
+  assert.equal('format' in planted(), false);
+  await pickFormat('F1');
+  assert.equal(planted().format, 'F1');
+  assert.equal(formats().value, 'F1');
+  await pickFormat('Unspecified format');
+  assert.equal('format' in planted(), false, 'no format is no field, not an empty one');
+  await pickCultivar('planting-cultivar', 'San Marzano');
+  assert.deepEqual(
+    offeredFormats(),
+    ['Unspecified format', 'F1', 'Standard'],
+    'a cultivar with no list has its crop’s',
+  );
+  await pickCultivar('planting-cultivar', 'Cuore di bue');
+  assert.deepEqual(offeredFormats(), ['Unspecified format', 'Grafted', 'Standard']);
+});
+
+test('choosing a format leaves the distances set by hand', async () => {
+  const pattern = { kind: 'single', crop: { ...snapshot }, plantSpacingCm: 17 };
+  await openCrop({ rowSpacingCm: 55, pattern });
+  const distances = () => {
+    const [area] = canvasProps().plan.areas;
+    return [area.pattern.plantSpacingCm, area.rowSpacingCm];
+  };
+  await pickFormat('Standard');
+  assert.equal(planted().format, 'Standard');
+  assert.deepEqual(distances(), [17, 55]);
+  await pickFormat('Unspecified format');
+  assert.deepEqual(distances(), [17, 55]);
+});
+
+test('another crop or cultivar keeps the format while it offers it, and drops it otherwise', async () => {
+  await openCrop();
+  await pickFormat('Standard');
+  await pickCultivar('planting-cultivar', 'Cuore di bue');
+  assert.deepEqual([planted().cultivarId, planted().format], ['heart', 'Standard']);
+  await pickFormat('Grafted');
+  await pickCultivar('planting-cultivar', 'San Marzano');
+  assert.deepEqual([planted().cultivarId, 'format' in planted()], ['marzano', false], 'Tomato has no grafted plants');
+  await pickFormat('Standard');
+  await pickCrop('planting-crop', 'Pepper');
+  assert.deepEqual([planted().id, planted().format], ['pepper', 'Standard']);
+  assert.deepEqual(offeredFormats(), ['Unspecified format', 'Standard']);
+  await pickCrop('planting-crop', 'Carrot');
+  assert.deepEqual([planted().id, 'format' in planted()], ['carrot', false]);
+});
+
+test('the format field of a crop with no formats is disabled and says why', async () => {
+  await openCrop();
+  assert.equal(formats().disabled, false);
+  await pickCrop('planting-crop', 'Carrot');
+  assert.equal(formats().disabled, true);
+  assert.deepEqual(offeredFormats(), ['No formats in the catalogue']);
+});
+
+test('a format the catalogue no longer lists stays on the area as a saved reference', async () => {
+  await openCrop();
+  await pickFormat('F1');
+  globalThis.__fixture.catalogue.crops.find((item) => item.id === 'type-a').formats = ['Standard'];
+  await readAgain();
+  assert.equal(planted().format, 'F1');
+  assert.deepEqual(offeredFormats(), ['Unspecified format', 'F1 (saved reference)', 'Standard']);
+  assert.equal(formats().value, 'F1');
+  await pickFormat('Standard');
+  assert.deepEqual(offeredFormats(), ['Unspecified format', 'Standard']);
 });
 
 test('the crop field works with the keyboard alone', async () => {

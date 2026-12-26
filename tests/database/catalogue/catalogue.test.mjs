@@ -136,6 +136,17 @@ test('an administrator inserts a new entry of a form under the id the app chose,
     db.query("insert into public.plant_families(id,name) values ($1,'Again') returning id", [id]),
     '23505',
   );
+  // A new crop and a new cultivar are written with their formats, as their forms send them.
+  const crop = await db.query(
+    `insert into public.crops(id,family_id,name,formats) values ($1,$2,'With formats',$3) returning id, formats`,
+    [crypto.randomUUID(), id, ['F1', 'Standard']],
+  );
+  assert.deepEqual(crop.rows[0].formats, ['F1', 'Standard']);
+  const cultivar = await db.query(
+    `insert into public.plant_cultivars(id,crop_id,name,formats) values ($1,$2,'Grafted one',$3) returning formats`,
+    [crypto.randomUUID(), crop.rows[0].id, ['Grafted']],
+  );
+  assert.deepEqual(cultivar.rows[0].formats, ['Grafted']);
 });
 
 test('checks references, positive spacing, names, canonical pairs and case-insensitive duplicates', async () => {

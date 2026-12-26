@@ -17,10 +17,15 @@ type Props = {
   catalogue: PlantCatalogue;
   target: PlantDetailTarget;
   siblings: readonly PlantDetailTarget[];
-  onOpen: (next: PlantDetailTarget, sequence: readonly PlantDetailTarget[]) => void;
+  /** Shows another entry of the sequence in the place of this one. */
+  onStep: (next: PlantDetailTarget) => void;
+  /** Opens an entry this one belongs to or holds, with the entries beside it; Back returns here. */
+  onFollow: (next: PlantDetailTarget, sequence: readonly PlantDetailTarget[]) => void;
+  /** Shows the list of crops or of cultivars, narrowed to the ones of this entry. */
+  onList: (section: 'plants' | 'plant_cultivars') => void;
 };
 
-export function PlantDetailLinks({ catalogue, target, siblings, onOpen }: Props) {
+export function PlantDetailLinks({ catalogue, target, siblings, onStep, onFollow, onList }: Props) {
   const { t, locale } = useI18n();
   const display = useCatalogueText();
   const name = (entry: PlantDetailTarget) => display.name(detailKindTable[entry.kind], entry);
@@ -34,8 +39,8 @@ export function PlantDetailLinks({ catalogue, target, siblings, onOpen }: Props)
   return (
     <div className="space-y-3">
       <CatalogueSiblingNavigation
-        onPrevious={previous ? () => onOpen(previous, siblings) : undefined}
-        onNext={next ? () => onOpen(next, siblings) : undefined}
+        onPrevious={previous ? () => onStep(previous) : undefined}
+        onNext={next ? () => onStep(next) : undefined}
       />
       <nav aria-label={t('catalogue.relatedEntries')} className="space-y-2">
         {target.kind !== 'family' && family && (
@@ -44,7 +49,7 @@ export function PlantDetailLinks({ catalogue, target, siblings, onOpen }: Props)
             variant="secondary"
             aria-label={t('catalogue.openFamily', { name: display.name('plant_families', family) })}
             onClick={() =>
-              onOpen({ kind: 'family', id: family.id, name: family.name }, familyTargets(catalogue).sort(compare))
+              onFollow({ kind: 'family', id: family.id, name: family.name }, familyTargets(catalogue).sort(compare))
             }
           >
             {t('catalogue.parentFamily', { name: display.name('plant_families', family) })}
@@ -56,7 +61,7 @@ export function PlantDetailLinks({ catalogue, target, siblings, onOpen }: Props)
             variant="secondary"
             aria-label={t('catalogue.openCrop', { name: display.name('crops', crop) })}
             onClick={() =>
-              onOpen(
+              onFollow(
                 { kind: 'crop', id: crop.id, name: crop.name },
                 cropTargets(catalogue, crop.familyId).sort(compare),
               )
@@ -82,7 +87,7 @@ export function PlantDetailLinks({ catalogue, target, siblings, onOpen }: Props)
                       aria-label={t(child.kind === 'crop' ? 'catalogue.openCrop' : 'catalogue.openCultivar', {
                         name: name(child),
                       })}
-                      onClick={() => onOpen(child, children)}
+                      onClick={() => onFollow(child, children)}
                     >
                       {name(child)}
                     </Button>
@@ -95,6 +100,15 @@ export function PlantDetailLinks({ catalogue, target, siblings, onOpen }: Props)
               </Hint>
             )}
           </Disclosure>
+        )}
+        {target.kind !== 'cultivar' && children.length > 0 && (
+          <Button
+            type="button"
+            variant="link"
+            onClick={() => onList(target.kind === 'family' ? 'plants' : 'plant_cultivars')}
+          >
+            {t(target.kind === 'family' ? 'catalogue.showInCrops' : 'catalogue.showInCultivars')}
+          </Button>
         )}
       </nav>
     </div>

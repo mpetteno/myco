@@ -67,7 +67,7 @@ export function PlantingSummary({
             <span className="min-w-0 break-words">
               {t('editor.areaNumber', { number: index + 1 })}:{' '}
               {plantedPatternComponents(area.pattern, area.occupiedPlantPositions)
-                .map((entry) => display.crop(entry.crop))
+                .map((entry) => display.planting(entry.crop))
                 .join(' → ')}{' '}
               ·{' '}
               {t('editor.areaPlantCount', {
@@ -83,7 +83,7 @@ export function PlantingSummary({
                         className="h-3 w-3 shrink-0 rounded-full"
                         style={{ backgroundColor: cropColor(component.crop) }}
                       />
-                      {display.crop(component.crop)}: {component.plants}
+                      {display.planting(component.crop)}: {component.plants}
                     </span>
                   ))}
                 </span>

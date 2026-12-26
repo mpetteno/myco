@@ -1,7 +1,8 @@
 /*
  * The names of what grows in an area, for its label on a drawing: the crops first, as the
- * label must always say the crop, and the cultivars apart, for where there is room. An area
- * with nothing in the ground, or whose crop is not chosen yet, has no names.
+ * label must always say the crop, and the cultivars apart, each with the format planted, for
+ * where there is room. An area with nothing in the ground, or whose crop is not chosen yet, has
+ * no names.
  * See docs/planting.md, "Names on the drawing".
  */
 
@@ -11,7 +12,10 @@ import { plantedPatternComponents } from '@/domain/layout/rowPattern';
 
 import type { CatalogueText } from './catalogueTranslation';
 
-/** The crops of an area, each once in pattern order, and their cultivars when they are all of one crop. */
+/**
+ * The crops of an area, each once in pattern order, and their cultivars and formats when they are
+ * all of one crop: "San Marzano · F1", or the format alone for a crop planted without a cultivar.
+ */
 export type AreaPlantNames = { readonly crops: readonly string[]; readonly cultivars: string };
 
 const none: AreaPlantNames = { crops: [], cultivars: '' };
@@ -26,7 +30,11 @@ export function areaPlantNames(area: PlanArea, { field, seed }: CatalogueText): 
   const crops = [
     ...new Set(chosen.map((crop) => field('crops', { id: crop.id, version: crop.typeVersion }, 'name', crop.name))),
   ];
-  const cultivars = [...new Set(chosen.map((crop) => cultivarName(crop, field)).filter(Boolean))];
+  const cultivars = [
+    ...new Set(
+      chosen.map((crop) => [cultivarName(crop, field), crop.format].filter(Boolean).join(' · ')).filter(Boolean),
+    ),
+  ];
   return { crops, cultivars: crops.length === 1 ? cultivars.join(' + ') : '' };
 }
 

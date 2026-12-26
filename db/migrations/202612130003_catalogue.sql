@@ -38,6 +38,18 @@ $$;
 
 -- Plants ---------------------------------------------------------------------
 
+-- The formats a crop or a cultivar comes in (F1, standard, grafted): at most 20
+-- names, none twice whatever its capitals and outer spaces. They are plain
+-- words: an area's plant snapshot keeps the one chosen for it.
+create function private.valid_formats(p_formats text[]) returns boolean
+language sql immutable set search_path = '' as $$
+  select coalesce(array_ndims(p_formats), 1) = 1 and cardinality(p_formats) <= 20
+    and not exists (select 1 from unnest(p_formats) f where f is null or not private.valid_name(f))
+    and (select count(distinct lower(btrim(f))) from unnest(p_formats) f) = cardinality(p_formats)
+$$;
+-- The table checks call it as the role that writes the row.
+grant execute on function private.valid_formats(text[]) to authenticated, service_role;
+
 create table public.plant_families (
   id uuid primary key default gen_random_uuid(),
   name private.name_text not null,
@@ -57,6 +69,7 @@ create table public.crops (
   name private.name_text not null,
   scientific_name text not null default '' check (length(scientific_name) <= 200),
   notes private.notes_text not null default '',
+  formats text[] not null default '{}' check (private.valid_formats(formats)),
   plant_spacing_cm private.measure_cm,
   row_spacing_cm private.measure_cm,
   border_distance_cm numeric not null default 15 check (
@@ -70,12 +83,13 @@ create table public.crops (
 create unique index crops_family_name_idx on public.crops(family_id, lower(btrim(name)));
 
 -- A null spacing, border distance, living-mulch flag or moon preference
--- inherits the crop's value.
+-- inherits the crop's value, and so does an empty list of formats.
 create table public.plant_cultivars (
   id uuid primary key default gen_random_uuid(),
   crop_id uuid not null references public.crops(id),
   name private.name_text not null,
   notes private.notes_text not null default '',
+  formats text[] not null default '{}' check (private.valid_formats(formats)),
   plant_spacing_cm private.measure_cm,
   row_spacing_cm private.measure_cm,
   border_distance_cm numeric check (
@@ -691,14 +705,14 @@ grant insert (id, name, notes, plant_spacing_cm, row_spacing_cm),
   update (name, notes, plant_spacing_cm, row_spacing_cm)
   on public.plant_families to authenticated;
 grant insert (id, family_id, name, scientific_name, notes, plant_spacing_cm, row_spacing_cm, border_distance_cm,
-    living_mulch_enabled, moon_preference),
+    living_mulch_enabled, moon_preference, formats),
   update (family_id, name, scientific_name, notes, plant_spacing_cm, row_spacing_cm, border_distance_cm,
-    living_mulch_enabled, moon_preference)
+    living_mulch_enabled, moon_preference, formats)
   on public.crops to authenticated;
 grant insert (id, crop_id, name, notes, plant_spacing_cm, row_spacing_cm, border_distance_cm,
-    living_mulch_enabled, moon_preference, photo_path),
+    living_mulch_enabled, moon_preference, formats, photo_path),
   update (crop_id, name, notes, plant_spacing_cm, row_spacing_cm, border_distance_cm,
-    living_mulch_enabled, moon_preference, photo_path)
+    living_mulch_enabled, moon_preference, formats, photo_path)
   on public.plant_cultivars to authenticated;
 grant insert (id, name, rate_amount, rate_unit), update (name, rate_amount, rate_unit)
   on public.product_categories to authenticated;

@@ -897,7 +897,7 @@ test('a family renamed in the catalogue shows its new name in the open bed edito
   await click('Edit Family A');
   await change(document.getElementById('catalogue-entry-name'), 'Renamed family');
   await click('Save entry');
-  await click('Back to catalogue');
+  await click('List of families');
   await clickBack('Back to bed');
   await act(async () => document.getElementById('planting-crop').click());
   assert.deepEqual(

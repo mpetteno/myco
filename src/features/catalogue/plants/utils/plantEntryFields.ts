@@ -18,6 +18,7 @@ export type PlantEntryFields = {
   readonly scientificName: string;
   readonly livingMulchEnabled: boolean;
   readonly moonPreference: MoonPreference;
+  readonly formats: readonly string[];
 };
 
 /** The form's values for a saved family or crop, or for a new entry. */
@@ -35,6 +36,7 @@ export function initialEntryFields(current?: PlantFamily | Crop): PlantEntryFiel
     scientificName: crop ? (crop.scientificName ?? '') : '',
     livingMulchEnabled: crop ? (crop.livingMulchEnabled ?? false) : false,
     moonPreference: crop ? (crop.moonPreference ?? 'any') : 'any',
+    formats: crop?.formats ?? [],
   };
 }
 
@@ -50,6 +52,7 @@ export function entryFieldsKey(fields: PlantEntryFields): string {
     scientificName,
     livingMulchEnabled,
     moonPreference,
+    formats,
   } = fields;
   return JSON.stringify([
     name,
@@ -61,6 +64,7 @@ export function entryFieldsKey(fields: PlantEntryFields): string {
     scientificName,
     livingMulchEnabled,
     moonPreference,
+    formats,
   ]);
 }
 

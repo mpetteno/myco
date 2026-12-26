@@ -39,13 +39,17 @@ async function administratorEdits(db) {
   const id = async (sql, params) => (await row(db, sql, params)).id;
   const solanaceae = await id("insert into public.plant_families(name) values ('Solanaceae') returning id");
   const alliums = await id("insert into public.plant_families(name) values ('Amaryllidaceae') returning id");
-  const tomato = await id("insert into public.crops(name, family_id) values ('Tomato', $1) returning id", [solanaceae]);
+  const tomato = await id(
+    "insert into public.crops(name, family_id, formats) values ('Tomato', $1, '{F1,Standard}') returning id",
+    [solanaceae],
+  );
   const garlic = await id("insert into public.crops(name, family_id) values ('Garlic', $1) returning id", [alliums]);
   const category = await id('select id from public.product_categories order by id limit 1');
   const profile = await id('select id from public.calendar_profiles order by id limit 1');
-  const cultivar = await id("insert into public.plant_cultivars(name, crop_id) values ('Datterino', $1) returning id", [
-    tomato,
-  ]);
+  const cultivar = await id(
+    "insert into public.plant_cultivars(name, crop_id, formats) values ('Datterino', $1, '{Grafted}') returning id",
+    [tomato],
+  );
   const product = await id(
     "insert into public.products(name, category_id) values ('Fixture compost', $1) returning id",
     [category],
@@ -233,6 +237,11 @@ test('an export imported into a fresh database reproduces the catalogue with the
     .map(([table]) => table);
   assert.deepEqual(empty, [], 'every catalogue table has fixture rows');
   assert.ok(exported.tables.plant_cultivars.some((entry) => entry.photo_path));
+  for (const table of ['crops', 'plant_cultivars'])
+    assert.ok(
+      exported.tables[table].some((entry) => entry.formats.length > 0),
+      `${table} has formats to carry`,
+    );
 
   await target.as();
   await enableImport(target);
@@ -293,10 +302,17 @@ test('exports from another schema version load: missing tables stay empty and un
   await target.as(admin);
   delete data.tables.preparation_rates;
   data.tables.plant_families = data.tables.plant_families.map((family) => ({ ...family, retired_column: 'x' }));
+  // A file from before crops and cultivars listed their formats has no such column.
+  for (const table of ['crops', 'plant_cultivars'])
+    data.tables[table] = data.tables[table].map(({ formats: _, ...entry }) => entry);
   const result = await importCatalogue(target, data);
   assert.deepEqual(result.missingTables, ['preparation_rates']);
   assert.deepEqual(result.ignoredColumns, { plant_families: ['retired_column'] });
   assert.equal(result.tables.preparation_rates, 0);
+  const lists = await target.query(
+    'select formats from public.crops union all select formats from public.plant_cultivars',
+  );
+  assert.ok(lists.rows.length > 0 && lists.rows.every((entry) => entry.formats.length === 0), 'the lists are empty');
   await target.as();
 });
 

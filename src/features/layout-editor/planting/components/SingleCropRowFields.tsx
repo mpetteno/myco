@@ -2,6 +2,7 @@ import type { PlantCatalogue } from '@/domain/catalogue/catalogue';
 import { singleRowLayout } from '@/domain/layout/areaPlan';
 import type { AreaPlan, PatternRowArea, SingleCrop } from '@/domain/layout/areaPlan';
 import { balancedAreaLayout } from '@/domain/layout/balancedAreaLayout';
+import { withFormat } from '@/domain/layout/cropSnapshot';
 import type { CropSnapshot } from '@/domain/layout/cropSnapshot';
 import type { SizeCm } from '@/domain/layout/garden';
 import type { PlantClearances } from '@/domain/layout/plantClearances';
@@ -25,7 +26,8 @@ type SingleCropRowFieldsProps = {
   bed: SizeCm;
   catalogue: PlantCatalogue;
   onCrop: (crop: CropSnapshot) => void;
-  onPlantSpacing: (plantSpacingCm: number) => void;
+  /** Takes the row with another plant spacing or format; its crop and the other distances stay. */
+  onChange: (crop: SingleCrop) => void;
   onClearances: (values: { clearancesCm: PlantClearances | undefined }) => void;
 };
 
@@ -36,7 +38,7 @@ export function SingleCropRowFields({
   bed,
   catalogue,
   onCrop,
-  onPlantSpacing,
+  onChange,
   onClearances,
 }: SingleCropRowFieldsProps) {
   const { t } = useI18n();
@@ -47,7 +49,14 @@ export function SingleCropRowFields({
   return (
     <fieldset className={fieldGroup}>
       <legend className="px-1 text-sm font-medium">{t('editor.plantRows')}</legend>
-      <CropPickerField catalogue={catalogue} crop={crop.crop} onCrop={onCrop} error={error('crop')} />
+      <CropPickerField
+        catalogue={catalogue}
+        crop={crop.crop}
+        onCrop={onCrop}
+        // The format alone changes: choosing a crop would set its distances again.
+        onFormat={(format) => onChange({ ...crop, crop: withFormat(crop.crop, format) })}
+        error={error('crop')}
+      />
       <LiveNumberField
         id="planting-plant-spacing"
         label={t('editor.betweenPlants')}
@@ -57,7 +66,7 @@ export function SingleCropRowFields({
         value={crop.plantSpacingCm || ''}
         aria-describedby={gapId}
         error={error('plantSpacing')}
-        onChange={(event) => onPlantSpacing(Number(event.target.value))}
+        onChange={(event) => onChange({ ...crop, plantSpacingCm: Number(event.target.value) })}
         after={
           <Button
             type="button"
@@ -68,7 +77,7 @@ export function SingleCropRowFields({
             disabled={crop.crop.plantSpacingCm === null}
             onClick={() => {
               const spacing = crop.crop.plantSpacingCm;
-              if (spacing !== null) onPlantSpacing(spacing);
+              if (spacing !== null) onChange({ ...crop, plantSpacingCm: spacing });
             }}
           >
             {t('editor.reset')}

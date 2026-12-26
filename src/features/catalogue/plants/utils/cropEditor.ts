@@ -7,8 +7,10 @@
 
 import type { CompanionTarget } from '@/domain/catalogue/catalogue';
 import { orderedTargets, parseCompanionTargetKey, targetKinds } from '@/domain/catalogue/catalogue';
+import { formatsText, textFormats } from '@/domain/catalogue/formats';
 import { referenceSections, seedbedGrowingDayKeys, seedbedSurvivalKey } from '@/domain/catalogue/referenceTables';
 import type { ReferenceField, ReferenceRow } from '@/domain/catalogue/referenceTables';
+import { isTextList } from '@/shared/supabase/rows';
 
 export type RelationshipTable = Extract<EditorTable, 'companion_rules' | 'rotation_rules'>;
 
@@ -81,6 +83,8 @@ export function formText(value: unknown): string {
   if (value == null) return '';
   if (typeof value === 'string') return value;
   if (typeof value === 'number' || typeof value === 'boolean') return String(value);
+  // A list of texts, such as the formats, is one on each line.
+  if (isTextList(value)) return formatsText(value);
   return JSON.stringify(value);
 }
 
@@ -102,7 +106,7 @@ export function draftChanged(draft: CropDraft, initialDraft: CropDraft): boolean
   );
 }
 
-export function cropDetailsPayload(draft: CropDraft): Record<string, string | number | boolean | null> {
+export function cropDetailsPayload(draft: CropDraft): Record<string, string | number | boolean | string[] | null> {
   return Object.fromEntries(Object.entries(draft.details).map(([key, value]) => [key, detailValue(key, value)]));
 }
 
@@ -180,8 +184,10 @@ export function removeCropRelationship(draft: CropDraft, initialDraft: CropDraft
   };
 }
 
-// A detail as save_crop reads it. A name or a note left empty is saved as empty text, any other detail as none.
-function detailValue(key: string, value: string): string | number | boolean | null {
+// A detail as save_crop reads it. A name or a note left empty is saved as empty text, the formats as their list,
+// any other detail as none.
+function detailValue(key: string, value: string): string | number | boolean | string[] | null {
+  if (key === 'formats') return textFormats(value);
   if (key.endsWith('_cm')) return fieldValue('number', value);
   if (key === 'moon_preference') return fieldValue('choice', value);
   if (key === 'living_mulch_enabled') return fieldValue('boolean', value);
