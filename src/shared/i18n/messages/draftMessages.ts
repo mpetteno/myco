@@ -47,7 +47,10 @@ export const draftMessages = {
   'draft.recordHelp': 'Confirm that this garden arrangement has actually been implemented.',
   'draft.recordFutureDate': 'Choose today or an earlier date to record this draft.',
   'draft.delete': 'Delete draft',
-  'draft.deleteHelp': 'Delete this draft? Planned activities and completed records keep their snapshots.',
+  'draft.deleteHelp': 'Delete this draft? Work already recorded stays as it is.',
+  'draft.deletePlanned': 'Also delete its planned activities from the calendar',
+  'draft.deletePlannedCount':
+    'There {count:is|are} {count}. Without this, {count:it stays|they stay} in the calendar with no draft.',
 } as const;
 
 export const italianDraftMessages: Record<keyof typeof draftMessages, string> = {
@@ -97,6 +100,8 @@ export const italianDraftMessages: Record<keyof typeof draftMessages, string> = 
   'draft.recordHelp': 'Conferma che questa disposizione dell’orto è stata effettivamente realizzata.',
   'draft.recordFutureDate': 'Scegli la data di oggi o una data precedente per registrare questa bozza.',
   'draft.delete': 'Elimina bozza',
-  'draft.deleteHelp':
-    'Eliminare questa bozza? Le attività pianificate e le registrazioni conserveranno le proprie disposizioni.',
+  'draft.deleteHelp': 'Eliminare questa bozza? I lavori già registrati restano come sono.',
+  'draft.deletePlanned': 'Elimina dal calendario anche le sue attività pianificate',
+  'draft.deletePlannedCount':
+    '{count:Ce n’è|Ce ne sono} {count}. Senza questa scelta {count:resta|restano} in calendario, senza più una bozza.',
 };

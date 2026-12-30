@@ -192,6 +192,7 @@ export type StandInFixture = {
   reviseSave?: Gate;
   unplanSave?: Gate;
   undoSave?: Gate;
+  deleteSave?: Gate;
   undoWrites?: Record<string, unknown>[];
   splitSave?: Gate;
   splitWrites?: Record<string, unknown>[];

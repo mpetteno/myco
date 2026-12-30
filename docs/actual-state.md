@@ -200,8 +200,9 @@ opens a review of suggested work. Give each activity an independent date and
 add manual work where needed. Activities can target the garden, a bed, or a
 single area. **Schedule activities** freezes the reviewed revision and the
 change each activity will apply. Until then, **Save draft changes** saves the
-unscheduled work review with the draft. Later edits or deletion of the draft
-leave scheduled snapshots intact. See [What Myco calculates and saves](data-lifecycle.md).
+unscheduled work review with the draft. Later edits of the draft
+leave scheduled snapshots intact; deleting it asks whether its planned work goes too
+([Delete planned work](activities.md#delete-planned-work)). See [What Myco calculates and saves](data-lifecycle.md).
 
 Use **Close draft** in the list of drafts once something from the draft is
 recorded, through an activity scheduled from it or with **Record this draft
@@ -345,8 +346,9 @@ request succeeds). It is for records made without an activity, such as a draft r
 harvest. A record made by an activity has [**Undo activity**](activities.md#undo-an-activity) in its
 place, because the record deleted alone would leave the work in every later one. The recovery
 copies are a write-only log: no one reads them in the app, members have no
-access to them, and a restore is done by hand by the deployment owner. **Delete draft** removes only the editable
-source, preserving scheduled/recorded snapshots.
+access to them, and a restore is done by hand by the deployment owner. **Delete draft** removes the
+draft and, unless its box is cleared, the activities still planned from it
+([Delete planned work](activities.md#delete-planned-work)). What is recorded stays.
 
 Failed writes retain fields and reuse request identities on retry. Concurrent
 changes require an explicit reload/review rather than overwriting another editor.

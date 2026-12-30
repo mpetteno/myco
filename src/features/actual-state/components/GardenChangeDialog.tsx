@@ -39,6 +39,7 @@ import { LAST_DAY } from '@/shared/units/days';
 
 import { ChangeRecordFields } from './ChangeRecordFields';
 import { ChangeReviseFields } from './ChangeReviseFields';
+import { DeletePlannedField } from './DeletePlannedField';
 import { TransplantRecordFields } from './TransplantRecordFields';
 
 type Props = {
@@ -46,6 +47,8 @@ type Props = {
   garden: SavedGarden;
   start: DialogStart;
   activity?: Activity;
+  /** For a draft being deleted: how many activities are still planned from it, undefined when that is not known. */
+  plannedCount?: number;
   inline?: boolean;
   onClose: () => void;
   onSubmit: SubmitChange;
@@ -73,7 +76,8 @@ type DoneConfirmationProps = {
   onChange: (checked: boolean) => void;
 };
 
-export function GardenChangeDialog({ action, garden, start, activity, inline = false, onClose, onSubmit }: Props) {
+export function GardenChangeDialog(props: Props) {
+  const { action, garden, start, activity, plannedCount, inline = false, onClose, onSubmit } = props;
   const { t } = useI18n();
   const today = useToday();
   const photos = useRecordingPhotos(garden.id);
@@ -93,7 +97,9 @@ export function GardenChangeDialog({ action, garden, start, activity, inline = f
   const { details, change: setDetails } = fields;
   const materials = useSpreadMaterials(action, garden, activity);
   const [confirmed, setConfirmed] = useState(false);
+  const [withPlanned, setWithPlanned] = useState(true);
   const recordDraft = action === 'done' && !activity;
+  const offersPlanned = action === 'remove' && plannedCount !== 0;
   const cut = activity?.greenManureCut;
   const seedbedType = isSeedbedActivityType(details.activityType) ? details.activityType : undefined;
   const seedbedLines = activity?.seedbedLines ?? [];
@@ -131,7 +137,11 @@ export function GardenChangeDialog({ action, garden, start, activity, inline = f
     const written = fields.written();
     const recordDetails = { ...checked.recordDetails, title: written.title };
     const sent = { details: written, recordDetails, target: activity, actual: checked.actual };
-    const outcome = await save.run({ ...sent, amendments: materials.changed });
+    const outcome = await save.run({
+      ...sent,
+      amendments: materials.changed,
+      withPlanned: offersPlanned && withPlanned,
+    });
     return outcome.status === 'saved';
   }
 
@@ -190,6 +200,7 @@ export function GardenChangeDialog({ action, garden, start, activity, inline = f
         )}
         {materials.field && <SpreadMaterialsField done {...materials.field} />}
         {action === 'done' && <RecordingPhotosField photos={photos} name={details.title} disabled={save.pending} />}
+        {offersPlanned && <DeletePlannedField count={plannedCount} checked={withPlanned} onChange={setWithPlanned} />}
         {action === 'done' && (
           <DoneConfirmation checked={confirmed} cut={!!cut} problem={problem} onChange={setConfirmed} />
         )}
@@ -197,7 +208,7 @@ export function GardenChangeDialog({ action, garden, start, activity, inline = f
       <DialogButtons
         label={label}
         danger={action === 'cancel' || action === 'remove' || action === 'deleteRecord'}
-        busyLabel={t(action === 'deleteRecord' ? 'editor.deleting' : 'common.saving')}
+        busyLabel={t(action === 'deleteRecord' || action === 'remove' ? 'editor.deleting' : 'common.saving')}
         blocked={photos.blocked}
         pending={save.pending}
         onClose={onClose}

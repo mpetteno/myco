@@ -53,7 +53,14 @@ export function actionFormScreen(parts: WorkspaceParts, shown: ScreenShown): Act
   return {
     model: parts.model,
     shown,
-    data: { draft, draftClosable: !!draft && parts.closableDraftIds.has(draft.id), seedbedEvents, busy, entries },
+    data: {
+      draft,
+      draftClosable: !!draft && parts.closableDraftIds.has(draft.id),
+      draftPlannedCount: draftPlannedCount(parts),
+      seedbedEvents,
+      busy,
+      entries,
+    },
     commands: {
       close: () => send({ type: 'dialogClosed' }),
       draftChanged: (value) => parts.adoptDraft(value, action?.bedId ?? parts.bedToOpen?.id),
@@ -71,10 +78,16 @@ export function actionFormScreen(parts: WorkspaceParts, shown: ScreenShown): Act
       closeDraft: () => draft && parts.changeDraftClosed(draft, true),
       submit: parts.submit,
       undo: parts.undo,
+      deleteActivity: parts.deleteActivity,
       undone: () => {
         if (fromFull) parts.otherWorkChanged();
         void parts.refresh('readDayAgain');
       },
     },
   };
+}
+
+function draftPlannedCount({ draft, activities, workLoaded, workError }: WorkspaceParts): number | undefined {
+  if (!draft || !workLoaded || workError) return undefined;
+  return activities.filter(({ status, sourceDraftId }) => status === 'planned' && sourceDraftId === draft.id).length;
 }

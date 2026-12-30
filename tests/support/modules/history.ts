@@ -4,6 +4,7 @@ export * from '@/features/records/api/recordErrors';
 export * from '@/features/records/api/recordRepository';
 
 export * from '@/features/records/api/recordCorrectionRepository';
+export * from '@/features/records/api/activityDeletionRepository';
 export * from '@/features/records/api/completedActivityRepository';
 export * from '@/features/records/api/bedRenameRepository';
 

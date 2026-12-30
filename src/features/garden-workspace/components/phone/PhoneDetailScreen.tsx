@@ -103,6 +103,7 @@ export function PhoneDetailScreen({ navigation, subject, place, status, work, ac
               recordPending={recordPending}
               onRecord={actions.onRecord}
               onUndo={actions.onUndo}
+              onDelete={actions.onDelete}
               onNotes={openNotes}
             />
           )}

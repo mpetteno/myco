@@ -213,6 +213,8 @@ export type ActionFormData = {
   /** Something from the draft is recorded, and nothing from it is on the calendar. */
   readonly draftClosable: boolean;
   readonly seedbedEvents: readonly SeedbedEvent[] | undefined;
+  /** How many activities are still planned from the draft; undefined while the work is not read. */
+  readonly draftPlannedCount: number | undefined;
   /** Something is saving: no photo is added meanwhile. */
   readonly busy: boolean;
   /** The garden's work, for the final photos of a day in the plan's calendar. */
@@ -233,6 +235,8 @@ export type ActionFormCommands = {
   readonly submit: SubmitChange;
   /** Undoes the completed activity the dialog asks about. A failure is thrown for it to show. */
   readonly undo: () => Promise<void>;
+  /** Deletes the planned or cancelled activity the dialog asks about. A failure is thrown for it to show. */
+  readonly deleteActivity: () => Promise<void>;
   /** The planner undid a completed activity: the work and Actual state are read again. */
   readonly undone: () => void;
 };

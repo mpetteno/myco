@@ -101,13 +101,15 @@ export async function saveDraft(
   return draft(rowOf(data));
 }
 
-export async function deleteDraft(current: DraftListItem): Promise<void> {
+/** Deletes the draft at the version that was loaded; `withPlanned` deletes the activities still planned from it too. */
+export async function deleteDraft(current: DraftListItem, withPlanned: boolean): Promise<void> {
   await call(
     'delete_garden_draft',
     {
       p_garden_id: current.gardenId,
       p_draft_id: current.id,
       p_expected_version: current.version,
+      p_with_planned: withPlanned,
     },
     { texts: activityTexts },
   );

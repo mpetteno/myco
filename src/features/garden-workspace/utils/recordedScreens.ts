@@ -63,6 +63,7 @@ export function phoneRecapScreen(parts: WorkspaceParts, shown: ScreenShown): Pho
       onComposter: parts.openPhoneComposter,
       onRecord: (value) => parts.handleSelection('done', value, 'phone'),
       onUndo: (value) => parts.handleSelection('undo', value, 'phone'),
+      onDelete: (value) => parts.handleSelection('deleteActivity', value, 'phone'),
       onAdd: canAddWork(parts)
         ? (onAdded, bedId) => parts.addActivity({ date: parts.today, bedId, surface: 'phone', onAdded })
         : undefined,

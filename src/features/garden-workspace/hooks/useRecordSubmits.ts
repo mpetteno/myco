@@ -1,7 +1,7 @@
 /*
  * What the dialogs on the calendar and the records save: work added without a draft, a planned activity done, a corrected
- * record, a revised or cancelled activity, a deleted record, and a completed activity undone. Each is a change of the workspace
- * whose key names what it sends, and shows its result where the dialog was opened.
+ * record, a revised, cancelled or deleted activity, a deleted record, and a completed activity undone. Each is a change of the
+ * workspace whose key names what it sends, and shows its result where the dialog was opened.
  */
 
 import { isWorkOnlyCompletion } from '@/domain/activities/activities';
@@ -9,6 +9,7 @@ import { combineWork } from '@/domain/calendar/calendarEntries';
 import { documentOf } from '@/domain/gardens/gardenDocument';
 import { isSeedbedOnlyActivity } from '@/domain/seedbed/recordedSeedbed';
 import type { WorkspaceChange, WorkspaceState } from '@/features/garden-workspace/types/workspaceTypes';
+import { deleteActivity } from '@/features/records/api/activityDeletionRepository';
 import {
   addActivity,
   cancelActivity,
@@ -46,6 +47,8 @@ export type RecordSubmits = {
   deleteRecord: DialogChange;
   /** Undoes the completed activity of the open action. */
   undo: (input: Pick<SubmitInput, 'action'>) => WorkspaceChange;
+  /** Deletes the planned or cancelled activity of the open action. */
+  deleteActivity: (input: Pick<SubmitInput, 'action'>) => WorkspaceChange;
 };
 
 /** Saves the dialogs on activities and records. */
@@ -159,5 +162,27 @@ export function useRecordSubmits(workspace: Parts, { showResult, showDate }: Act
     };
   }
 
-  return { add, complete, correct, revise, deleteRecord: submitDelete, undo };
+  // A deletion sends no request id: the activity's version says which it deletes.
+  function submitDeleteActivity({ action }: Pick<SubmitInput, 'action'>): WorkspaceChange {
+    const { activity } = action;
+    return {
+      send: async () => {
+        if (!activity) return;
+        await deleteActivity(activity);
+        if (action.surface === 'fullCalendar') workspace.fullCalendarSelectionClosed();
+        workspace.activityRemoved(activity.id);
+        if (action.surface !== 'fullCalendar') showDate(action.date, workspace.recordsNow());
+      },
+    };
+  }
+
+  return {
+    add,
+    complete,
+    correct,
+    revise,
+    deleteRecord: submitDelete,
+    undo,
+    deleteActivity: submitDeleteActivity,
+  };
 }

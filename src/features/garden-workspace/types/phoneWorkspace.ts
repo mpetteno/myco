@@ -78,6 +78,8 @@ export type PhoneActions = {
   readonly onRecord: (shownState: ShownState) => void;
   /** Asks before a completed activity is undone. */
   readonly onUndo: (shownState: ShownState) => void;
+  /** Asks before a planned or cancelled activity is deleted. */
+  readonly onDelete: (shownState: ShownState) => void;
   /** Adds work without a draft, which `onAdded` shows once it is saved; absent until the garden as last recorded is read. */
   readonly onAdd?: (onAdded: (entry: CalendarEntry) => void, bedId?: string) => void;
 };

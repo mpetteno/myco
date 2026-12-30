@@ -124,7 +124,8 @@ Select an activity in the Actual state calendar, or follow its link from the
 list of drafts, to inspect the frozen arrangement and activity scope. **Edit
 planned activity** changes the date, title, notes or checklist. **Cancel
 planned activity** leaves a cancelled entry on its scheduled date; the full
-calendar lists it once the status **Cancelled** is chosen. To change
+calendar lists it once the status **Cancelled** is chosen. **Delete activity** leaves nothing: see
+[Delete planned work](#delete-planned-work). To change
 what a scheduled draft activity applies, use **Move back to draft** in the draft's
 Plan.
 
@@ -412,6 +413,22 @@ discard was never planned, so it only goes. The other open drafts
 When later work depends on it (a harvest from those plants, a planting in an area it prepared,
 a transplant of those seedlings), nothing changes and the app names the first work to take away.
 The database function is `undo_garden_activity`.
+
+### Delete planned work
+
+**Delete activity** is beside **Cancel planned activity** on work still planned, and is there on
+cancelled work too. It asks first, then removes the activity for good: nothing stays in the
+calendar, in the list of the draft or in the calendar feed. Use it for work planned by mistake, or
+left by a draft that is gone. Work of a draft that is still open is suggested again in **Plan
+draft**. A green manure sowing cannot go while its cut is planned: delete the cut first.
+
+Work done is never deleted this way: use [**Undo activity**](#undo-an-activity).
+
+**Delete draft** offers the same for all the draft put in the calendar. When the draft has planned
+activities, the question has a box, ticked at first, **Also delete its planned activities from the
+calendar**, and says how many there are. Clear it to keep them: they stay planned, without a draft.
+Work done, and work cancelled, stays either way. The server deletes the draft and its activities
+together, or neither.
 
 ## Inspect and edit
 

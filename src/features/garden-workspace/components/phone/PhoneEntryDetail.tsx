@@ -17,10 +17,13 @@ type Props = {
   onRecord: (shownState: ShownState) => void;
   /** Asks before the activity, once done, is undone. */
   onUndo: (shownState: ShownState) => void;
+  /** Asks before the activity, still planned or cancelled, is deleted. */
+  onDelete: (shownState: ShownState) => void;
   onNotes: (target: NoteTarget, mode: PhoneNoteMode, origin: HTMLElement) => void;
 };
 
-export function PhoneEntryDetail({ entry, targets, work, recordPending, onRecord, onUndo, onNotes }: Props) {
+export function PhoneEntryDetail(props: Props) {
+  const { entry, targets, work, recordPending, onRecord, onUndo, onDelete, onNotes } = props;
   const { t } = useI18n();
   const target = activityTarget(entry, targets);
   return (
@@ -33,6 +36,7 @@ export function PhoneEntryDetail({ entry, targets, work, recordPending, onRecord
         seedbedEvents={work.seedbedEvents}
         onRecord={onRecord}
         onUndo={onUndo}
+        onDelete={onDelete}
       />
       {target && (
         <Button variant="secondary" onClick={(event) => onNotes(target, 'create', event.currentTarget)}>
