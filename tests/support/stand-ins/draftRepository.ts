@@ -74,8 +74,12 @@ export const saveDraft: typeof Real.saveDraft = async (
   return alone(saved);
 };
 
-export const deleteDraft: typeof Real.deleteDraft = async (current) => {
+export const deleteDraft: typeof Real.deleteDraft = async (current, withPlanned) => {
   const data = fixture();
+  if (withPlanned)
+    data.activities = data.activities?.filter(
+      (activity) => activity.sourceDraftId !== current.id || activity.status !== 'planned',
+    );
   data.drafts = (data.drafts ?? []).filter((value) => value.id !== current.id);
 };
 

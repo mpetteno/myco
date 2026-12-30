@@ -65,7 +65,7 @@ export const englishGuide = {
         'After recording work and finishing any pending activities, choose Close draft, in the list of drafts or under the activities of Plan draft, where it waits for every activity to be completed. Use Reopen draft under Closed drafts to work on it again.',
         'When you change the areas of a draft, the open drafts created after it follow. An area you had already changed there stays as it is, and one that finds no room is named above the drawing.',
         'Open drafts also follow the garden: when you record work, a harvest or a correction, every open draft takes the change where it was still the same as the garden before. Where you had already changed it, it stays as it is. The draft the work comes from does not change, and those created after it take only the plants that went or came back. What finds no room is named above the drawing. Closed drafts do not change.',
-        'Valid edits save to the draft as you work. Scheduled activities and completed records keep their own saved arrangements when you edit or delete the source draft.',
+        'Valid edits save to the draft as you work. Scheduled activities and completed records keep their own saved arrangements when you edit the source draft. When you delete it, a tick decides whether its planned activities leave the calendar too; recorded work always stays.',
       ],
       keywords: 'version working design plan alternative duplicate copy autosave creator',
     },
@@ -185,7 +185,7 @@ export const englishGuide = {
       details: [
         'Choose Plan draft to review suggested work and add activities for the whole garden, a bed or an area. Give each activity its own date and review its instructions: they follow the draft, except those you change or remove. Use suggested dates gives the activities without a date the one suggested for them; Undo takes those dates away again.',
         'Choose Save draft changes to save unscheduled planner entries with the draft, for everyone in the garden. Choose Schedule activities to add reviewed work to Calendar.',
-        'Open an activity in Calendar to edit its date, notes or checklist, or cancel it. To change the arrangement it applies, return to Plan draft, choose Move back to draft, then review and schedule it again.',
+        'Open an activity in Calendar to edit its date, notes or checklist, or cancel it. To change the arrangement it applies, return to Plan draft, choose Move back to draft, then review and schedule it again. Cancelling leaves the activity in Calendar as cancelled; Delete activity removes it for good.',
         'Checking off instructions saves progress. Once the work is finished, choose Record done, on the activity or on its card in the full calendar when it is due or overdue, review the actual date and quantities where required, then confirm. Care and harvest log the work. Layout, planting and mulch apply their own scheduled changes.',
         'To record several activities done on the same day, also in the past, tick them in Plan draft, or choose Select all in a bed, then Record selected. They are all recorded or none is. Transplants go in with all their plants, and an area in turns with its next turn. Seedbed sowings are recorded one at a time, with their quantities.',
         'Use the list of drafts to record an entire draft without scheduling.',

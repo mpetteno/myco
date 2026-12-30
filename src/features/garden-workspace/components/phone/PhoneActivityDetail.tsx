@@ -8,7 +8,7 @@ import type { SeedbedEvent } from '@/domain/seedbed/recordedSeedbed';
 import { PlantOutcomeDetails } from '@/features/actual-state/components/PlantOutcomeDetails';
 import { ShownStatePreview } from '@/features/actual-state/components/ShownStatePreview';
 import type { ShownState } from '@/features/actual-state/utils/shownState';
-import { shownScene, undoable } from '@/features/actual-state/utils/shownState';
+import { deletable, shownScene, undoable } from '@/features/actual-state/utils/shownState';
 import { ActivityWorkPreview } from '@/features/calendar/components/ActivityWorkPreview';
 import { WorkAmendments } from '@/features/calendar/components/WorkAmendments';
 import { activityPlaceLabel } from '@/features/calendar/utils/activityPlace';
@@ -32,6 +32,7 @@ export function PhoneActivityDetail({
   loaded,
   onRecord,
   onUndo,
+  onDelete,
   recordPending,
   seedbedEvents,
 }: {
@@ -41,6 +42,8 @@ export function PhoneActivityDetail({
   onRecord: (shownState: ShownState) => void;
   /** Asks before the activity, once done, is undone. Without it the screen offers no undo of its own. */
   onUndo?: (shownState: ShownState) => void;
+  /** Asks before the activity, still planned or cancelled, is deleted. Without it the screen offers no deletion of its own. */
+  onDelete?: (shownState: ShownState) => void;
   recordPending: boolean;
   seedbedEvents?: readonly SeedbedEvent[];
 }) {
@@ -158,6 +161,11 @@ export function PhoneActivityDetail({
       {onUndo && shownState && undoable(shownState) && (
         <Button variant="danger" disabled={recordPending} onClick={() => onUndo(shownState)}>
           {t('activity.undo')}
+        </Button>
+      )}
+      {onDelete && shownState && deletable(shownState) && (
+        <Button variant="danger" disabled={recordPending} onClick={() => onDelete(shownState)}>
+          {t('activity.delete')}
         </Button>
       )}
     </div>

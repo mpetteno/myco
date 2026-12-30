@@ -172,7 +172,8 @@ Rules for migration files:
   fails for any unclassified `public` table.
 
 The schema starts from a baseline of 22 files dated 13 December 2026, in the
-order they depend on each other. [Database](database.md) maps what each file
+order they depend on each other. Every change after them is a file of its own.
+[Database](database.md) maps what each file
 holds, the tables, the functions the app calls and the error codes.
 
 ## Catalogue transfer
@@ -561,7 +562,8 @@ The two buckets share Supabase's Free plan storage allowance.
 
 Set a project-specific `CALENDAR_SYNC_SIGNING_KEY` in the project's Edge Function
 secrets (in the dashboard, under **Edge Functions**) using 32 random bytes encoded as 64 lowercase hex characters. Generate
-it with `openssl rand -hex 32`. The function signs with the 32 bytes and answers
+it with `openssl rand -hex 32 | tr -d '\n' | pbcopy` on a Mac, which copies it without the line end
+that would make it invalid. The function signs with the 32 bytes and answers
 503 to every feed and settings request while the key is missing or written any other way, capitals
 included. Its other settings, the project's address and keys, are put there by Supabase. Keep the key across deployments. Replacing it invalidates all existing
 links. The deploy job publishes the function; to

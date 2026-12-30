@@ -278,13 +278,14 @@ test('failed saves preserve fields and save failures remain visible when switchi
   assert.equal(f().drafts[0].document.beds[0].xCm, 75);
 });
 
-test('deleting a draft never deletes a plan snapshot, and deleting a history record preserves later states', async () => {
+test('deleting a draft can keep its planned work and the snapshot, and deleting a history record preserves later states', async () => {
   const old = record('old', '2026-01-01'),
     later = record('later', '2026-02-01');
   await open({ records: [old, later] });
   await editDraft();
   await plan();
   await draftAction('Delete draft');
+  await act(async () => document.querySelector('dialog[open] input[type="checkbox"]').click());
   await submit();
   assert.equal(f().drafts.length, 0);
   assert.ok(f().activities[0].plannedSnapshot);

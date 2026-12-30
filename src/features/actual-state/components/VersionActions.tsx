@@ -1,6 +1,6 @@
 import { withAreaNumbers } from '@/domain/activities/areaMark';
 import type { ChangeAction } from '@/features/actual-state/types/gardenChange';
-import { isWholeDay, shownScene, undoable } from '@/features/actual-state/utils/shownState';
+import { deletable, isWholeDay, shownScene, undoable } from '@/features/actual-state/utils/shownState';
 import type { ShownState } from '@/features/actual-state/utils/shownState';
 import { activityPlaceLabel } from '@/features/calendar/utils/activityPlace';
 import { GreenManureCutAdvice } from '@/features/planning/components/work/GreenManureCutAdvice';
@@ -101,6 +101,11 @@ export function VersionActions({ shownState, variant, busy, canEditLayout, onAct
       {activity?.status === 'planned' && (
         <Button variant="danger" disabled={busy} onClick={() => onAction('cancel', shownState)}>
           {t('activity.cancel')}
+        </Button>
+      )}
+      {deletable(shownState) && (
+        <Button variant="danger" disabled={busy} onClick={() => onAction('deleteActivity', shownState)}>
+          {t('activity.delete')}
         </Button>
       )}
     </div>

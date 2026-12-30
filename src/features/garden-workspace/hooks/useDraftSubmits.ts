@@ -34,6 +34,7 @@ export type SubmitInput = {
   recordDetails: RecordedWork;
   actual?: readonly SeedbedActual[];
   done?: boolean;
+  withPlanned?: boolean;
   amendments?: readonly AmendmentToSpread[];
 };
 
@@ -109,11 +110,11 @@ export function useDraftSubmits(workspace: Parts, { showResult }: ActualStateMov
   }
 
   // A removal sends no request id: the draft's version says which it removes.
-  function remove({ current, selected }: SubmitInput): WorkspaceChange {
+  function remove({ current, selected, withPlanned = false }: SubmitInput): WorkspaceChange {
     return {
       send: async () => {
         if (!selected) return;
-        await deleteDraft({ ...selected, version: current.version });
+        await deleteDraft({ ...selected, version: current.version }, withPlanned);
         workspace.send({ type: 'openDraftGone' });
         workspace.draftUnlisted(selected.id);
       },

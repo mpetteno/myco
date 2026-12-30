@@ -72,6 +72,11 @@ export function undoable(shownState: ShownState): Activity | undefined {
   return activity?.status === 'completed' ? activity : undefined;
 }
 
+/** The planned or cancelled activity a shown state is of, which can be deleted. */
+export function deletable(shownState: ShownState): Activity | undefined {
+  return shownState.kind === 'planned' && shownState.activity.status !== 'completed' ? shownState.activity : undefined;
+}
+
 /** What the page starts afresh on: the record or activity shown, or the key of the state a record took the place of. */
 export function keptStateKey(shownState: ShownState): string {
   return shownState.kind === 'recorded' && shownState.follows ? shownState.follows : shownStateKey(shownState);

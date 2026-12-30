@@ -80,15 +80,23 @@ test('a draft names what was recorded in the garden and found no room in it, and
   await assert.rejects(repository.loadDraft('draft-1'));
 });
 
-test('removing a draft sends the version that was loaded', async () => {
-  const { requests } = fakeSupabase([{ data: null }]);
-  await repository.deleteDraft(summary);
-  assert.deepEqual(requests[0].body, { p_garden_id: 'garden-1', p_draft_id: 'draft-1', p_expected_version: 3 });
+test('removing a draft sends the version that was loaded, and whether its planned work goes too', async () => {
+  const { requests } = fakeSupabase([{ data: null }, { data: null }]);
+  await repository.deleteDraft(summary, true);
+  await repository.deleteDraft(summary, false);
+  const sent = { p_garden_id: 'garden-1', p_draft_id: 'draft-1', p_expected_version: 3 };
+  assert.deepEqual(
+    requests.map(({ body }) => body),
+    [
+      { ...sent, p_with_planned: true },
+      { ...sent, p_with_planned: false },
+    ],
+  );
 });
 
 test('removing a draft that changed is a conflict', async () => {
   fakeSupabase([{ data: { code: '40001', message: 'Draft changed' }, status: 409 }]);
-  await assert.rejects(repository.deleteDraft(summary), (error) => error.kind === 'conflict');
+  await assert.rejects(repository.deleteDraft(summary, false), (error) => error.kind === 'conflict');
 });
 
 test('closing a draft returns it closed', async () => {

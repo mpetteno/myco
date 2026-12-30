@@ -5,6 +5,7 @@ import type { ActionFormScreen } from '@/features/garden-workspace/types/workspa
 import { dialogStart, planSource, recordStart } from '@/features/garden-workspace/utils/dialogProps';
 import { DraftPlanPage } from '@/features/planning/components/DraftPlanPage';
 import type { RecordDialogProps } from '@/features/planning/types/draftPlan';
+import { DeleteActivityDialog } from '@/features/records/components/DeleteActivityDialog';
 import { UndoActivityDialog } from '@/features/records/components/UndoActivityDialog';
 
 type Props = ActionFormScreen;
@@ -46,6 +47,10 @@ export function WorkspaceActionForm({ model, shown, data, commands }: Props) {
     return action.activity ? (
       <UndoActivityDialog activity={action.activity} onClose={commands.close} onConfirm={commands.undo} />
     ) : null;
+  if (action.kind === 'deleteActivity')
+    return action.activity ? (
+      <DeleteActivityDialog activity={action.activity} onClose={commands.close} onConfirm={commands.deleteActivity} />
+    ) : null;
   return (
     <GardenChangeDialog
       key={JSON.stringify([
@@ -60,6 +65,7 @@ export function WorkspaceActionForm({ model, shown, data, commands }: Props) {
       garden={action.garden}
       start={dialogStart(action)}
       activity={action.activity}
+      plannedCount={data.draftPlannedCount}
       inline={!!shown.inlineDialogSurface}
       onClose={commands.close}
       onSubmit={commands.submit}

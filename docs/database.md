@@ -94,7 +94,8 @@ repository or an Edge Function. A helper belongs in `private`.
 | `…0019_work_photos` | The photos of work done, added or taken away after the work was recorded, and the final photos of a day |
 | `…0020_area_numbers` | The order of the areas of a bed, and the numbers kept for the work that names them |
 | `…0021_care_marks` | The care a garden puts aside: a care not followed for a crop, an occurrence skipped |
-| `…0022_garden_transfer` | Garden export and import, and the checks of an imported row. It is the last file, as it reads and writes every table of a garden |
+| `…0022_garden_transfer` | Garden export and import, and the checks of an imported row. It is the last file of the baseline, as it reads and writes every table of a garden |
+| `202612300023_delete_planned_work` | Deleting a planned or cancelled activity, and a draft with its planned work |
 
 Nothing refers to an object defined later: a file uses only what an earlier
 file, or an earlier part of the same file, defines
@@ -217,8 +218,8 @@ switch. The three of the service role are granted to it alone.
 | --- | --- |
 | Gardens | `save_garden_name`, `save_garden_location`, `delete_garden`, `share_garden`, `unshare_garden`, `leave_garden`, `list_garden_members` |
 | Garden transfer | `export_garden`, `stage_import_photo`, `import_garden` ([Moving a garden](saved-gardens.md#moving-a-garden)) |
-| Drafts | `save_garden_draft`, `delete_garden_draft`, `set_garden_draft_closed`, `list_garden_draft_creators`, `load_garden_turns` |
-| Planning | `review_garden_draft`, `save_garden_draft_activities`, `schedule_garden_activities`, `add_garden_activity`, `revise_garden_activity`, `revise_garden_transplant`, `unplan_garden_activity` |
+| Drafts | `save_garden_draft`, `delete_garden_draft` (with or without its planned work), `set_garden_draft_closed`, `list_garden_draft_creators`, `load_garden_turns` |
+| Planning | `review_garden_draft`, `save_garden_draft_activities`, `schedule_garden_activities`, `add_garden_activity`, `revise_garden_activity`, `revise_garden_transplant`, `unplan_garden_activity`, `delete_garden_activity` ([Delete planned work](activities.md#delete-planned-work)) |
 | Completing | `complete_garden_activity`, `record_garden_activity` (schedule and complete in one step), `record_garden_activities` (several on one day), `undo_garden_activity` ([Undo an activity](activities.md#undo-an-activity)), `split_garden_planting` ([Divide a planting into turns](activities.md#divide-a-planting-into-turns)), `save_garden_amendments` (the materials of a planned or completed activity) |
 | Records | `record_garden_draft`, `save_garden_record`, `delete_garden_record`, `rename_garden_bed` ([Rename a bed](actual-state.md#rename-a-bed)), `record_garden_plant_outcome`, `record_garden_composter_reading`, `record_garden_seedbed_adjustment`, `save_garden_work_photos`, `save_garden_day_photos` |
 | Notes | `save_garden_note`, `delete_garden_note`, `stage_note_photo` |

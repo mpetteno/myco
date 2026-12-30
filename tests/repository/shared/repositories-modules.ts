@@ -18,6 +18,7 @@ export * as sharingRepository from '@/features/gardens/api/sharingRepository';
 export * as gardenTransferRepository from '@/features/gardens/api/gardenTransferRepository';
 export * as noteRepository from '@/features/notes/api/noteRepository';
 export * as plannedActivityRepository from '@/features/planning/api/plannedActivityRepository';
+export * as activityDeletionRepository from '@/features/records/api/activityDeletionRepository';
 export * as activityRepository from '@/features/records/api/activityRepository';
 export * as bedRenameRepository from '@/features/records/api/bedRenameRepository';
 export * as completedActivityRepository from '@/features/records/api/completedActivityRepository';

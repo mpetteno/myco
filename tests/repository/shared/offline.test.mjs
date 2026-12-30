@@ -193,7 +193,7 @@ const rows = {
     listDrafts: (m) => m.listDrafts('garden-a'),
     loadDraft: (m) => m.loadDraft('draft-a'),
     saveDraft: (m) => m.saveDraft('garden-a', { id: 'draft-a', title: 'Plan', document }, 'request-a'),
-    deleteDraft: (m) => m.deleteDraft(draft),
+    deleteDraft: (m) => m.deleteDraft(draft, true),
     setDraftClosed: (m) => m.setDraftClosed(draft, true),
     loadDraftActivities: (m) => m.loadDraftActivities('draft-a'),
     loadGardenTurns: (m) => m.loadGardenTurns('garden-a'),
@@ -208,6 +208,9 @@ const rows = {
   },
   bedRenameRepository: {
     renameBed: (m) => m.renameBed(layout, { bedId: 'bed-a', name: 'Salad bed' }, 'request-a'),
+  },
+  activityDeletionRepository: {
+    deleteActivity: (m) => m.deleteActivity(activity),
   },
   completedActivityRepository: {
     splitPlanting: (m) =>

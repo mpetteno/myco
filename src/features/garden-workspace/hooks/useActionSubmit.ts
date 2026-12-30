@@ -35,6 +35,8 @@ export type ActionSubmit = {
   submit: SubmitChange;
   /** Undoes the completed activity the open dialog asks about. A failure is thrown for it to show. */
   undo: () => Promise<void>;
+  /** Deletes the planned or cancelled activity the open dialog asks about. A failure is thrown for it to show. */
+  deleteActivity: () => Promise<void>;
   /** Opens the dialog for an action on a selection, in `garden` (the workspace's garden by default). */
   handleSelection: (
     kind: SelectionAction,
@@ -61,7 +63,7 @@ export function useActionSubmit(
 ): ActionSubmit {
   const { action, send } = workspace;
 
-  async function submit({ details, recordDetails, actual, done, amendments }: ChangeSubmission) {
+  async function submit({ details, recordDetails, actual, done, amendments, withPlanned }: ChangeSubmission) {
     if (!action) return;
     const input = {
       action,
@@ -72,6 +74,7 @@ export function useActionSubmit(
       actual,
       done,
       amendments,
+      withPlanned,
     };
     const opened: { draft?: GardenDraft } = {};
     const change = dialogChange(input, (draft) => {
@@ -84,6 +87,10 @@ export function useActionSubmit(
 
   async function undo() {
     if (action) await saveDialog(records.undo({ action }), action);
+  }
+
+  async function deleteActivity() {
+    if (action) await saveDialog(records.deleteActivity({ action }), action);
   }
 
   async function saveDialog(change: WorkspaceChange | undefined, { surface }: WorkspaceAction, onClosed?: () => void) {
@@ -118,9 +125,10 @@ export function useActionSubmit(
         return drafts.remove(input);
       case 'add':
         return records.add(input);
-      // Planning opens the planner, and undoing asks in a dialog of its own (see undo).
+      // Planning opens the planner; undoing and deleting an activity each ask in a dialog of their own.
       case 'plan':
       case 'undo':
+      case 'deleteActivity':
         return undefined;
     }
   }
@@ -170,5 +178,5 @@ export function useActionSubmit(
     });
   }
 
-  return { submit, undo, handleSelection, addActivity };
+  return { submit, undo, deleteActivity, handleSelection, addActivity };
 }

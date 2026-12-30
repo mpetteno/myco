@@ -216,6 +216,13 @@ test('history queries exclude deleted entries and deletion sends only the select
     p_expected_version: 2,
     p_request_id: 'undo-a',
   });
+  await repository.deleteActivity({ id: 'activity-a', gardenId: 'garden-a', version: 2 });
+  assert.equal(requests.at(-1).url.pathname, '/rest/v1/rpc/delete_garden_activity');
+  assert.deepEqual(requests.at(-1).body, {
+    p_garden_id: 'garden-a',
+    p_activity_id: 'activity-a',
+    p_expected_version: 2,
+  });
   await repository.deleteRecord('garden-a', 'event-a', 3, 'delete-a');
   assert.equal(requests.at(-1).url.pathname, '/rest/v1/rpc/delete_garden_record');
   assert.deepEqual(requests.at(-1).body, {
