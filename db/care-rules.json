@@ -1,0 +1,705 @@
+{
+  "format": "myco-care-rules",
+  "formatVersion": 1,
+  "rules": [
+    {
+      "family": "Brassicaceae",
+      "kind": "plant_work",
+      "name": "Hoe between the rows",
+      "notes": "Hoe between the rows, and again after rain and after feeding.",
+      "condition": "Until the plants are well grown.",
+      "it": {
+        "name": "Sarchia tra le file",
+        "notes": "Zappetta tra le file, e di nuovo dopo la pioggia e dopo la concimazione.",
+        "condition": "Finché le piante non sono ben sviluppate."
+      },
+      "startDays": 15,
+      "repeatDays": 18,
+      "endDays": 60,
+      "source": "https://www.ortomio.it/piante-da-orto/cavolo-cappuccio"
+    },
+    {
+      "family": "Liliaceae",
+      "kind": "plant_work",
+      "name": "Hoe between the rows",
+      "notes": "Hoe lightly between the rows: it takes out the weeds, lets air reach the roots and helps the bulbs swell.",
+      "condition": "Not on wet soil.",
+      "it": {
+        "name": "Sarchia tra le file",
+        "notes": "Zappetta in superficie tra le file: toglie le erbe, dà aria alle radici e aiuta i bulbi a ingrossare.",
+        "condition": "Non con il terreno bagnato."
+      },
+      "startDays": 20,
+      "repeatDays": 20,
+      "endDays": 210,
+      "source": "https://www.ortomio.it/piante-da-orto/cipolla"
+    },
+
+    {
+      "crops": ["Tomato"],
+      "kind": "protection",
+      "name": "Cover with white fleece",
+      "notes": "Cover the young plants with white fleece and take it off after one or two weeks.",
+      "condition": "For plantings from April to August. Earlier ones go under a plastic tunnel, aired in the warm hours.",
+      "it": {
+        "name": "Copri con tessuto non tessuto bianco",
+        "notes": "Copri le piantine con tessuto non tessuto bianco e toglilo dopo una o due settimane.",
+        "condition": "Per gli impianti da aprile ad agosto. Quelli più precoci vanno sotto un tunnel di nylon, da arieggiare nelle ore calde.",
+        "secondStep": "Togli il tessuto non tessuto"
+      },
+      "startDays": 0,
+      "startMonth": 4,
+      "endMonth": 8,
+      "secondStep": { "name": "Take the fleece off", "days": 10 },
+      "source": "https://www.ortomio.it/piante-da-orto/pomodoro"
+    },
+    {
+      "crops": ["Tomato"],
+      "kind": "plant_work",
+      "name": "Stake the plants",
+      "notes": "When the plants pass 30 cm, tie each stem to a stake 180 to 220 cm tall, pushed 20 to 30 cm into the ground.",
+      "condition": "Stake tomatoes. Bush tomatoes take posts 100 cm tall every 3 m, with a string every 20 cm of height.",
+      "it": {
+        "name": "Metti i tutori",
+        "notes": "Quando le piante superano i 30 cm, lega ogni fusto a un tutore alto da 180 a 220 cm, interrato per 20-30 cm.",
+        "condition": "Pomodori da palo. Per i pomodori nani bastano paletti alti 100 cm ogni 3 m, con uno spago ogni 20 cm di altezza."
+      },
+      "startDays": 15,
+      "source": "https://www.ortomio.it/piante-da-orto/pomodoro"
+    },
+    {
+      "crops": ["Tomato"],
+      "kind": "plant_work",
+      "name": "Remove the side shoots",
+      "notes": "Pinch out the shoots that grow between stem and leaf when they are 5 to 10 cm long, and tie the stem in as it grows.",
+      "condition": "Stake tomatoes only: bush tomatoes keep their side shoots. More often when the plants grow fast.",
+      "it": {
+        "name": "Togli le femminelle",
+        "notes": "Stacca i germogli che crescono tra fusto e foglia quando sono lunghi da 5 a 10 cm, e lega il fusto man mano che cresce.",
+        "condition": "Solo per i pomodori da palo: i pomodori nani tengono le femminelle. Più spesso quando le piante crescono in fretta."
+      },
+      "startDays": 15,
+      "repeatDays": 7,
+      "source": "https://www.ortomio.it/piante-da-orto/pomodoro"
+    },
+    {
+      "crops": ["Tomato"],
+      "kind": "feeding",
+      "name": "Top dressing",
+      "notes": "Feed with a fertilizer low in nitrogen and rich in phosphorus until flowering, then with one rich in potassium while the fruit swells and ripens.",
+      "condition": "Too much nitrogen gives leaves in place of fruit.",
+      "it": {
+        "name": "Concimazione di copertura",
+        "notes": "Concima con un prodotto povero di azoto e ricco di fosforo fino alla fioritura, poi con uno ricco di potassio mentre i frutti ingrossano e maturano.",
+        "condition": "Troppo azoto dà foglie al posto dei frutti."
+      },
+      "startDays": 21,
+      "repeatDays": 21,
+      "product": "Fertilizer",
+      "source": "https://www.ortomio.it/piante-da-orto/pomodoro"
+    },
+    {
+      "crops": ["Tomato"],
+      "kind": "treatment",
+      "name": "Copper against late blight",
+      "notes": "Spray a copper product on the leaves as prevention. Follow the product's label for doses and limits.",
+      "condition": "Below 8 °C use propolis in place of copper. In rainy spells chitosan and rock dust help as well.",
+      "it": {
+        "name": "Rame contro la peronospora",
+        "notes": "Irrora un prodotto a base di rame sulle foglie, come prevenzione. Per dosi e limiti segui l’etichetta del prodotto.",
+        "condition": "Sotto gli 8 °C usa la propoli al posto del rame. Nei periodi piovosi aiutano anche chitosano e farina di roccia."
+      },
+      "startDays": 15,
+      "repeatDays": 15,
+      "source": "https://www.ortomio.it/piante-da-orto/pomodoro"
+    },
+    {
+      "crops": ["Tomato"],
+      "kind": "treatment",
+      "name": "Rock dust on the leaves",
+      "notes": "Spread rock dust, such as zeolite, on the leaves once a week: it helps against many pests and shields the fruit from sunscald.",
+      "condition": "",
+      "it": {
+        "name": "Farina di roccia sulle foglie",
+        "notes": "Distribuisci ogni settimana farina di roccia, come la zeolite, sulle foglie: aiuta contro molti parassiti e ripara i frutti dalle scottature.",
+        "condition": ""
+      },
+      "source": "https://www.ortomio.it/piante-da-orto/pomodoro"
+    },
+    {
+      "crops": ["Tomato"],
+      "kind": "protection",
+      "name": "Shade net",
+      "notes": "Stretch a net that shades 30 to 40% over the plants in the hottest hours; a hail net does as well.",
+      "condition": "From the end of June.",
+      "it": {
+        "name": "Rete ombreggiante",
+        "notes": "Stendi sulle piante una rete che ombreggia dal 30 al 40% nelle ore più calde; va bene anche una rete antigrandine.",
+        "condition": "Da fine giugno.",
+        "secondStep": "Togli la rete ombreggiante"
+      },
+      "startMonth": 7,
+      "endMonth": 8,
+      "secondStep": { "name": "Take the shade net down" },
+      "source": "https://www.ortomio.it/piante-da-orto/pomodoro"
+    },
+    {
+      "crops": ["Tomato"],
+      "kind": "feeding",
+      "name": "Rescue feeding",
+      "notes": "If growth stops in the first weeks, feed once a week with a quick-acting fertilizer, or water with steeped manure, until the plants start again.",
+      "condition": "",
+      "it": {
+        "name": "Concimazione di soccorso",
+        "notes": "Se la crescita si ferma nelle prime settimane, concima una volta a settimana con un prodotto a pronto effetto, oppure annaffia con stallatico macerato, finché le piante non ripartono.",
+        "condition": ""
+      },
+      "source": "https://www.ortomio.it/piante-da-orto/pomodoro"
+    },
+    {
+      "crops": ["Tomato"],
+      "kind": "plant_work",
+      "name": "Thin the leaves",
+      "notes": "Thin the leaves that keep the trusses always in shade, leaving those that shelter them from the afternoon sun. After the first trusses are picked, take off the lowest leaves little by little, up to 50 cm, and any leaf with brown spots or strong yellowing.",
+      "condition": "",
+      "it": {
+        "name": "Dirada le foglie",
+        "notes": "Sfoltisci le foglie che tengono i grappoli sempre in ombra, lasciando quelle che li riparano dal sole del pomeriggio. Dopo la raccolta dei primi grappoli togli poco per volta le foglie più basse, fino a 50 cm di altezza, e quelle con macchie brune o molto ingiallite.",
+        "condition": ""
+      },
+      "source": "https://www.ortomio.it/piante-da-orto/pomodoro"
+    },
+    {
+      "crops": ["Tomato"],
+      "kind": "plant_work",
+      "name": "Thin the fruit",
+      "notes": "Lighten the trusses that carry too many fruit, taking off the smallest, the misshapen and the scarred.",
+      "condition": "Stake tomatoes with medium and large fruit.",
+      "it": {
+        "name": "Dirada i frutti",
+        "notes": "Alleggerisci i grappoli troppo carichi, togliendo i frutti più piccoli, deformi o segnati.",
+        "condition": "Pomodori da palo a frutto medio e grande."
+      },
+      "source": "https://www.ortomio.it/piante-da-orto/pomodoro"
+    },
+    {
+      "crops": ["Tomato"],
+      "kind": "plant_work",
+      "name": "Top the plants",
+      "notes": "When the tip passes the stakes, cut it if the plant is weak or the harvest is to end; if the plant is still strong, lead the tip sideways and tie it to the supports of the next plants.",
+      "condition": "",
+      "it": {
+        "name": "Cima le piante",
+        "notes": "Quando la cima supera i tutori, tagliala se la pianta è indebolita o se vuoi chiudere la raccolta; se la pianta è ancora in forze, guida la cima in orizzontale e legala ai sostegni delle piante vicine.",
+        "condition": ""
+      },
+      "source": "https://www.ortomio.it/piante-da-orto/pomodoro"
+    },
+
+    {
+      "crops": ["Zucchini"],
+      "kind": "protection",
+      "name": "Cover with fleece on hoops",
+      "notes": "Cover the plants with white fleece on hoops for 20 days: it helps growth and keeps aphids away.",
+      "condition": "For plantings from mid-April. Earlier ones go under plastic on hoops, aired in the warm hours.",
+      "it": {
+        "name": "Copri con tessuto non tessuto su archetti",
+        "notes": "Copri le piante con tessuto non tessuto bianco su archetti per 20 giorni: aiuta la crescita e tiene lontani gli afidi.",
+        "condition": "Per gli impianti da metà aprile. Quelli più precoci vanno sotto nylon su archetti, da arieggiare nelle ore calde.",
+        "secondStep": "Togli il tessuto non tessuto"
+      },
+      "startDays": 0,
+      "startMonth": 4,
+      "endMonth": 8,
+      "secondStep": { "name": "Take the fleece off", "days": 20 },
+      "source": "https://www.ortomio.it/piante-da-orto/zucchino"
+    },
+    {
+      "crops": ["Zucchini"],
+      "kind": "feeding",
+      "name": "Top dressing",
+      "notes": "Feed with a fertilizer rich in phosphorus if the plants grow well, or with one richer in nitrogen, or a balanced one, if growth is poor.",
+      "condition": "",
+      "it": {
+        "name": "Concimazione di copertura",
+        "notes": "Concima con un prodotto ricco di fosforo se le piante crescono bene, oppure con uno più ricco di azoto, o bilanciato, se la crescita è stentata.",
+        "condition": ""
+      },
+      "startDays": 21,
+      "product": "Fertilizer",
+      "source": "https://www.ortomio.it/piante-da-orto/zucchino"
+    },
+    {
+      "crops": ["Zucchini"],
+      "kind": "feeding",
+      "name": "Potassium feeding",
+      "notes": "While the plants bear fruit, feed with a fertilizer rich in potassium.",
+      "condition": "From the first harvests.",
+      "it": {
+        "name": "Concimazione potassica",
+        "notes": "Mentre le piante producono, concima con un prodotto ricco di potassio.",
+        "condition": "Dalle prime raccolte."
+      },
+      "startDays": 40,
+      "repeatDays": 14,
+      "product": "Fertilizer",
+      "source": "https://www.ortomio.it/piante-da-orto/zucchino"
+    },
+    {
+      "crops": ["Zucchini"],
+      "kind": "plant_work",
+      "name": "Pick the first small fruit",
+      "notes": "Pick small, misshapen or aborted fruit when they are 5 to 10 cm long.",
+      "condition": "",
+      "it": {
+        "name": "Togli i primi frutti",
+        "notes": "Raccogli i frutti piccoli, deformi o abortiti quando sono lunghi da 5 a 10 cm.",
+        "condition": ""
+      },
+      "startDays": 20,
+      "repeatDays": 7,
+      "endDays": 40,
+      "source": "https://www.ortomio.it/piante-da-orto/zucchino"
+    },
+    {
+      "crops": ["Zucchini"],
+      "kind": "plant_work",
+      "name": "Stake the plants",
+      "notes": "Set a post beside each plant and tie the stem to it every week with strong string.",
+      "condition": "Only for varieties grown upright.",
+      "it": {
+        "name": "Metti i tutori",
+        "notes": "Pianta un paletto accanto a ogni pianta e lega il fusto ogni settimana con una corda robusta.",
+        "condition": "Solo per le varietà coltivate in verticale."
+      },
+      "startDays": 40,
+      "source": "https://www.ortomio.it/piante-da-orto/zucchino"
+    },
+    {
+      "crops": ["Zucchini"],
+      "kind": "plant_work",
+      "name": "Clean the plants",
+      "notes": "Cut the withered lower leaves, and those hit by powdery mildew, with a knife close to the stem. Take off side shoots and secondary stems, leaving only the tip.",
+      "condition": "",
+      "it": {
+        "name": "Pulisci le piante",
+        "notes": "Taglia con un coltello, vicino al fusto, le foglie basse deperite o colpite dal mal bianco. Togli i germogli laterali e i fusti secondari, lasciando solo la cima.",
+        "condition": ""
+      },
+      "source": "https://www.ortomio.it/piante-da-orto/zucchino"
+    },
+    {
+      "crops": ["Zucchini"],
+      "kind": "feeding",
+      "name": "Rescue feeding",
+      "notes": "If growth stops, water once a week with steeped manure, or feed with a quick-acting fertilizer, until the plants start again.",
+      "condition": "",
+      "it": {
+        "name": "Concimazione di soccorso",
+        "notes": "Se la crescita si ferma, annaffia una volta a settimana con stallatico macerato, oppure concima con un prodotto a pronto effetto, finché le piante non ripartono.",
+        "condition": ""
+      },
+      "source": "https://www.ortomio.it/piante-da-orto/zucchino"
+    },
+
+    {
+      "crops": ["Head lettuce"],
+      "kind": "protection",
+      "name": "Cover with fleece",
+      "notes": "Cover the plants with fleece for 2 to 5 days after planting; in summer with fleece or another shading cover. Hold it up with hoops where it is windy.",
+      "condition": "In the coldest areas, from January to March, the fleece can stay on for faster growth.",
+      "it": {
+        "name": "Copri con tessuto non tessuto",
+        "notes": "Copri le piante con tessuto non tessuto per 2-5 giorni dopo il trapianto; in estate con tessuto non tessuto o un altro telo ombreggiante. Dove c’è vento sostienilo con archetti.",
+        "condition": "Nelle zone più fredde, da gennaio a marzo, il tessuto può restare per una crescita più rapida.",
+        "secondStep": "Togli il tessuto non tessuto"
+      },
+      "startDays": 0,
+      "secondStep": { "name": "Take the fleece off", "days": 4 },
+      "source": "https://www.ortomio.it/piante-da-orto/lattuga"
+    },
+    {
+      "crops": ["Head lettuce"],
+      "kind": "plant_work",
+      "name": "Hoe between the rows",
+      "notes": "Hoe between the rows, and again after rain once the soil has dried.",
+      "condition": "Until the heads are well grown.",
+      "it": {
+        "name": "Sarchia tra le file",
+        "notes": "Zappetta tra le file, e di nuovo dopo la pioggia quando il terreno si è asciugato.",
+        "condition": "Finché i cespi non sono ben sviluppati."
+      },
+      "startDays": 10,
+      "repeatDays": 12,
+      "endDays": 40,
+      "source": "https://www.ortomio.it/piante-da-orto/lattuga"
+    },
+    {
+      "crops": ["Head lettuce"],
+      "kind": "feeding",
+      "name": "Top dressing",
+      "notes": "Feed with a quick organic fertilizer, such as vinasse or steeped manure.",
+      "condition": "Repeat after two weeks if the plants need it.",
+      "it": {
+        "name": "Concimazione di copertura",
+        "notes": "Concima con un prodotto organico a pronto effetto, come borlanda o stallatico macerato.",
+        "condition": "Ripeti dopo due settimane se serve."
+      },
+      "startDays": 18,
+      "product": "Fertilizer",
+      "source": "https://www.ortomio.it/piante-da-orto/lattuga"
+    },
+    {
+      "crops": ["Head lettuce"],
+      "kind": "feeding",
+      "name": "Summer feeding",
+      "notes": "In summer water with steeped manure every week: it lowers the risk of bolting.",
+      "condition": "",
+      "it": {
+        "name": "Concimazione estiva",
+        "notes": "In estate annaffia ogni settimana con stallatico macerato: riduce il rischio di salita a seme.",
+        "condition": ""
+      },
+      "startDays": 7,
+      "repeatDays": 7,
+      "endDays": 60,
+      "startMonth": 6,
+      "endMonth": 8,
+      "product": "Fertilizer",
+      "source": "https://www.ortomio.it/piante-da-orto/lattuga"
+    },
+    {
+      "crops": ["Head lettuce"],
+      "kind": "protection",
+      "name": "Shelter from frost",
+      "notes": "With hard, long frost lay fleece over the heads; autumn and winter plantings grow best in plastic tunnels.",
+      "condition": "",
+      "it": {
+        "name": "Ripara dal gelo",
+        "notes": "Con gelo intenso e prolungato appoggia il tessuto non tessuto sui cespi; gli impianti d’autunno e d’inverno crescono meglio in tunnel di plastica.",
+        "condition": ""
+      },
+      "source": "https://www.ortomio.it/piante-da-orto/lattuga"
+    },
+
+    {
+      "crops": ["Summer onion", "Winter onion"],
+      "kind": "feeding",
+      "name": "Top dressing",
+      "notes": "Feed with a fertilizer rich in nitrogen and, for the last time, with one rich in potassium when the bulbs begin to swell.",
+      "condition": "",
+      "it": {
+        "name": "Concimazione di copertura",
+        "notes": "Concima con un prodotto ricco di azoto e, per l’ultima volta, con uno ricco di potassio quando i bulbi cominciano a ingrossare.",
+        "condition": ""
+      },
+      "startDays": 30,
+      "repeatDays": 30,
+      "product": "Fertilizer",
+      "source": "https://www.ortomio.it/piante-da-orto/cipolla"
+    },
+    {
+      "crops": ["Spring onion"],
+      "kind": "plant_work",
+      "name": "Earth up",
+      "notes": "Draw soil up around the stems, as far as where the leaves part.",
+      "condition": "",
+      "it": {
+        "name": "Rincalza",
+        "notes": "Accumula terra alla base dei fusti, fino all’attaccatura delle foglie.",
+        "condition": ""
+      },
+      "startDays": 50,
+      "source": "https://www.ortomio.it/piante-da-orto/cipolla"
+    },
+
+    {
+      "crops": ["Cabbage"],
+      "kind": "protection",
+      "name": "Cover with fleece",
+      "notes": "Cover the plants with fleece for a few days after planting.",
+      "condition": "For spring and summer plantings.",
+      "it": {
+        "name": "Copri con tessuto non tessuto",
+        "notes": "Copri le piante con tessuto non tessuto per alcuni giorni dopo il trapianto.",
+        "condition": "Per gli impianti di primavera e d’estate.",
+        "secondStep": "Togli il tessuto non tessuto"
+      },
+      "startDays": 0,
+      "startMonth": 3,
+      "endMonth": 9,
+      "secondStep": { "name": "Take the fleece off", "days": 5 },
+      "source": "https://www.ortomio.it/piante-da-orto/cavolo-cappuccio"
+    },
+    {
+      "crops": ["Cabbage"],
+      "kind": "feeding",
+      "name": "Top dressing if needed",
+      "notes": "Feed again with a fertilizer richer in nitrogen if the plants grow poorly, or richer in potassium if they are too lush.",
+      "condition": "Too much nitrogen makes the plants lush and more open to disease.",
+      "it": {
+        "name": "Concimazione di copertura, se serve",
+        "notes": "Concima di nuovo con un prodotto più ricco di azoto se le piante crescono stentate, o più ricco di potassio se sono troppo vigorose.",
+        "condition": "Troppo azoto fa vegetare troppo le piante e le rende più sensibili alle malattie."
+      },
+      "source": "https://www.ortomio.it/piante-da-orto/cavolo-cappuccio"
+    },
+    {
+      "crops": ["Cabbage"],
+      "kind": "protection",
+      "name": "Fleece against the cold",
+      "notes": "Cover with fleece when the temperature nears 0 °C, in spring and autumn; between 0 and 10 °C the cover eases the stress of the cold.",
+      "condition": "",
+      "it": {
+        "name": "Tessuto non tessuto contro il freddo",
+        "notes": "Copri con tessuto non tessuto quando la temperatura si avvicina a 0 °C, in primavera e in autunno; tra 0 e 10 °C la copertura riduce lo stress da freddo.",
+        "condition": ""
+      },
+      "source": "https://www.ortomio.it/piante-da-orto/cavolo-cappuccio"
+    },
+
+    {
+      "crops": ["Tomato"],
+      "kind": "mulch",
+      "name": "Dark film under early transplants",
+      "notes": "A smoke-grey or green film on the soil is useful above all for early transplants and in hill areas. With a film, drip watering is easier.",
+      "condition": "On clay soil raise the bed under the film. With a mulch, water less in cool periods.",
+      "it": {
+        "name": "Telo scuro sotto i trapianti precoci",
+        "notes": "Un telo fumé o verde sul terreno è utile soprattutto nei trapianti precoci e nelle zone collinari. Con il telo è più pratica l’irrigazione a goccia.",
+        "condition": "Nei terreni argillosi fai la baulatura sotto il telo. Con la pacciamatura riduci l’acqua nei periodi freschi."
+      },
+      "mulchAdvice": "advised",
+      "mulchForm": "sheet",
+      "startMonth": 2,
+      "endMonth": 3,
+      "source": "https://www.ortomio.it/piante-da-orto/pomodoro"
+    },
+    {
+      "crops": ["Tomato"],
+      "kind": "mulch",
+      "name": "Straw in summer",
+      "notes": "In summer plantings a white film, or straw, is better than a dark one. A mulch keeps the weeds down and the soil moist for longer. For tomatoes grown without watering, spread organic mulch such as straw, hay or wood chips evenly around the plants, 5 to 15 cm deep: the deeper the layer, the more moisture it holds.",
+      "condition": "With a mulch, water less in cool periods.",
+      "it": {
+        "name": "Paglia in estate",
+        "notes": "Negli impianti estivi è meglio il telo bianco, oppure la paglia, del telo scuro. La pacciamatura previene le erbe infestanti e mantiene più a lungo l’umidità del suolo. Per il pomodoro coltivato in secca, distribuisci intorno alle piante pacciame organico come paglia, fieno o cippato, in modo uniforme, in uno strato di 5-15 cm: più è spesso, più umidità trattiene.",
+        "condition": "Con la pacciamatura riduci l’acqua nei periodi freschi."
+      },
+      "mulchAdvice": "advised",
+      "mulchForm": "loose",
+      "startMonth": 6,
+      "endMonth": 8,
+      "source": "https://www.ortomio.it/piante-da-orto/pomodoro"
+    },
+    {
+      "crops": ["Zucchini"],
+      "kind": "mulch",
+      "name": "Film under early transplants",
+      "notes": "Zucchini benefit from a film on the soil, especially at early transplants, from February to mid-April, when a dark or clear film helps the soil warm up.",
+      "condition": "",
+      "it": {
+        "name": "Telo sotto i trapianti precoci",
+        "notes": "Lo zucchino si avvantaggia di un telo sul terreno, specialmente nei trapianti precoci, da febbraio a metà aprile, quando un telo scuro o trasparente aiuta il terreno a scaldarsi.",
+        "condition": ""
+      },
+      "mulchAdvice": "advised",
+      "mulchForm": "sheet",
+      "startMonth": 2,
+      "endMonth": 4,
+      "source": "https://www.ortomio.it/piante-da-orto/zucchino"
+    },
+    {
+      "crops": ["Zucchini"],
+      "kind": "mulch",
+      "name": "Straw in the hottest periods",
+      "notes": "In the hottest periods a straw mulch keeps the soil cool and moist for longer.",
+      "condition": "",
+      "it": {
+        "name": "Paglia nei periodi più caldi",
+        "notes": "Nei periodi più caldi la pacciamatura con paglia mantiene il terreno fresco e umido più a lungo.",
+        "condition": ""
+      },
+      "mulchAdvice": "advised",
+      "mulchForm": "loose",
+      "startMonth": 6,
+      "endMonth": 8,
+      "source": "https://www.ortomio.it/piante-da-orto/zucchino"
+    },
+    {
+      "crops": ["Eggplant"],
+      "kind": "mulch",
+      "name": "Film on the soil",
+      "notes": "Eggplant benefits from a film on the soil. With a film, drip watering is easier.",
+      "condition": "On clay soil raise the bed under the film. With a mulch, water less in cool periods.",
+      "it": {
+        "name": "Telo sul terreno",
+        "notes": "La melanzana si avvantaggia di un telo sul terreno. Con il telo è più pratica l’irrigazione a goccia.",
+        "condition": "Nei terreni argillosi fai la baulatura sotto il telo. Con la pacciamatura riduci l’acqua nei periodi freschi."
+      },
+      "mulchAdvice": "advised",
+      "mulchForm": "sheet",
+      "source": "https://www.ortomio.it/piante-da-orto/melanzana"
+    },
+    {
+      "crops": ["Eggplant"],
+      "kind": "mulch",
+      "name": "Straw from June",
+      "notes": "The soil can also be mulched with straw, from June on.",
+      "condition": "With a mulch, water less in cool periods.",
+      "it": {
+        "name": "Paglia da giugno",
+        "notes": "Si può anche pacciamare il terreno con la paglia, a partire da giugno.",
+        "condition": "Con la pacciamatura riduci l’acqua nei periodi freschi."
+      },
+      "mulchAdvice": "optional",
+      "mulchForm": "loose",
+      "startMonth": 6,
+      "endMonth": 9,
+      "source": "https://www.ortomio.it/piante-da-orto/melanzana"
+    },
+    {
+      "crops": ["Cucumber"],
+      "kind": "mulch",
+      "name": "Film under early transplants",
+      "notes": "Cucumber benefits from a film on the soil, in particular at early transplants, from February to mid-April.",
+      "condition": "With a mulch, water less in cool periods.",
+      "it": {
+        "name": "Telo sotto i trapianti precoci",
+        "notes": "Il cetriolo si avvantaggia di un telo sul terreno, in particolare nei trapianti precoci, da febbraio a metà aprile.",
+        "condition": "Con la pacciamatura riduci l’acqua nei periodi freschi."
+      },
+      "mulchAdvice": "advised",
+      "mulchForm": "sheet",
+      "startMonth": 2,
+      "endMonth": 4,
+      "source": "https://www.ortomio.it/piante-da-orto/cetriolo"
+    },
+    {
+      "crops": ["Cucumber"],
+      "kind": "mulch",
+      "name": "Straw in summer",
+      "notes": "Straw, or else a white film, is useful as a mulch in summer.",
+      "condition": "",
+      "it": {
+        "name": "Paglia in estate",
+        "notes": "La paglia, o in alternativa un telo bianco, è utile per la pacciamatura in estate.",
+        "condition": ""
+      },
+      "mulchAdvice": "advised",
+      "mulchForm": "loose",
+      "startMonth": 6,
+      "endMonth": 8,
+      "source": "https://www.ortomio.it/piante-da-orto/cetriolo"
+    },
+    {
+      "crops": ["Watermelon"],
+      "kind": "mulch",
+      "name": "Film under early transplants",
+      "notes": "Watermelon benefits from a film on the soil, in particular at early transplants, from February to mid-April.",
+      "condition": "With a mulch, water less in cool periods.",
+      "it": {
+        "name": "Telo sotto i trapianti precoci",
+        "notes": "L’anguria si avvantaggia di un telo sul terreno, in particolare nei trapianti precoci, da febbraio a metà aprile.",
+        "condition": "Con la pacciamatura riduci l’acqua nei periodi freschi."
+      },
+      "mulchAdvice": "advised",
+      "mulchForm": "sheet",
+      "startMonth": 2,
+      "endMonth": 4,
+      "source": "https://www.ortomio.it/piante-da-orto/anguria"
+    },
+    {
+      "crops": ["Celery"],
+      "kind": "mulch",
+      "name": "Straw in place of hoeing",
+      "notes": "From the end of June a straw mulch on the soil can take the place of the hoeing between the rows, which is otherwise done every 15 days until the plants are well grown.",
+      "condition": "",
+      "it": {
+        "name": "Paglia al posto della sarchiatura",
+        "notes": "Dalla fine di giugno la pacciamatura del terreno con paglia può sostituire la sarchiatura tra le file, che altrimenti si fa ogni 15 giorni finché le piante non sono ben sviluppate.",
+        "condition": ""
+      },
+      "mulchAdvice": "optional",
+      "mulchForm": "loose",
+      "startMonth": 7,
+      "endMonth": 9,
+      "source": "https://www.ortomio.it/piante-da-orto/sedano"
+    },
+    {
+      "crops": ["Head lettuce"],
+      "kind": "mulch",
+      "name": "Mulch around the plants",
+      "notes": "A mulch is very good for salads. Transplants can be mulched at once. After a direct sowing wait until the seedlings are up and 5 to 10 cm tall before laying straw: about three weeks, by our estimate.",
+      "condition": "",
+      "it": {
+        "name": "Pacciamatura intorno alle piante",
+        "notes": "La pacciamatura è ottima per le insalate. Dopo un trapianto si può pacciamare subito. Dopo una semina aspetta che le piantine siano spuntate e alte 5-10 cm prima di stendere la paglia: circa tre settimane, secondo una nostra stima.",
+        "condition": ""
+      },
+      "mulchAdvice": "advised",
+      "startDays": 0,
+      "sowingStartDays": 21,
+      "source": "https://www.ortodacoltivare.it/coltivare/pacciamatura.html"
+    },
+    {
+      "crops": ["Cabbage"],
+      "kind": "mulch",
+      "name": "Mulch after the transplant",
+      "notes": "For winter vegetables such as cabbages the greatest benefit of a mulch is the protection from frost. Transplants can be mulched at once. For cabbage OrtoMio does not speak of mulch and asks for hoeing between the rows.",
+      "condition": "",
+      "it": {
+        "name": "Pacciamatura dopo il trapianto",
+        "notes": "Per gli ortaggi invernali come i cavoli il beneficio maggiore della pacciamatura è la protezione dal gelo. Dopo un trapianto si può pacciamare subito. Per il cavolo cappuccio OrtoMio non parla di pacciamatura e chiede la sarchiatura tra le file.",
+        "condition": ""
+      },
+      "mulchAdvice": "optional",
+      "startDays": 0,
+      "source": "https://www.ortodacoltivare.it/coltivare/pacciamatura.html"
+    },
+    {
+      "crops": ["Summer onion", "Winter onion", "Spring onion", "Garlic"],
+      "kind": "mulch",
+      "name": "Mulch: the sources disagree",
+      "notes": "The sources disagree. For Orto Da Coltivare bulb and root crops such as onion and garlic benefit from a mulch, because it keeps the soil soft. Nortene leaves garlic, onion and shallot without one, because they do not like moisture.",
+      "condition": "",
+      "it": {
+        "name": "Pacciamatura: le fonti non sono d’accordo",
+        "notes": "Le fonti non sono d’accordo. Per Orto Da Coltivare gli ortaggi da bulbo e da radice come cipolla e aglio ne traggono vantaggio, perché la pacciamatura tiene il suolo morbido. Nortene lascia senza aglio, cipolla e scalogno, perché non amano l’umidità.",
+        "condition": ""
+      },
+      "mulchAdvice": "optional",
+      "source": "https://www.ortodacoltivare.it/coltivare/pacciamatura.html"
+    },
+    {
+      "crops": ["Potato", "Fennel"],
+      "kind": "mulch",
+      "name": "Better without: they are earthed up",
+      "notes": "Soil that is covered cannot be earthed up: for potatoes and fennel it can be worth doing without mulch, and hoeing and earthing up from time to time instead.",
+      "condition": "",
+      "it": {
+        "name": "Meglio senza: si rincalzano",
+        "notes": "Un suolo coperto non si può rincalzare: per patate e finocchi può valere la pena evitare la pacciamatura, e passare ogni tanto con la sarchiatura e il rincalzo.",
+        "condition": ""
+      },
+      "mulchAdvice": "avoid",
+      "source": "https://www.ortodacoltivare.it/coltivare/pacciamatura.html"
+    },
+    {
+      "crops": ["Carrot"],
+      "kind": "mulch",
+      "name": "Straw once the seedlings are up",
+      "notes": "Root crops such as carrots benefit from a mulch, which keeps the soil soft. After a direct sowing wait until the seedlings are up and 5 to 10 cm tall before laying straw: about five weeks for carrots, by our estimate.",
+      "condition": "",
+      "it": {
+        "name": "Paglia quando le piantine sono spuntate",
+        "notes": "Gli ortaggi da radice come le carote traggono vantaggio dalla pacciamatura, che tiene il suolo morbido. Dopo una semina aspetta che le piantine siano spuntate e alte 5-10 cm prima di stendere la paglia: circa cinque settimane per le carote, secondo una nostra stima.",
+        "condition": ""
+      },
+      "mulchAdvice": "optional",
+      "mulchForm": "loose",
+      "sowingStartDays": 35,
+      "source": "https://www.ortodacoltivare.it/coltivare/pacciamatura.html"
+    }
+  ]
+}

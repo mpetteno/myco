@@ -1,0 +1,115 @@
+import type { GardenDocument } from '@/domain/gardens/gardenDocument';
+import { ActualStateCommandsContext, ActualStateShownContext } from '@/features/actual-state/hooks/actualStateContext';
+import { useActualStatePage } from '@/features/actual-state/hooks/useActualStatePage';
+import type {
+  ActualStateCalendar,
+  ActualStateComposters,
+  ActualStateNavigation,
+  ActualStateRecords,
+  ActualStateScreen,
+  ActualStateSeedbed,
+  OpenItemNotes,
+} from '@/features/actual-state/types/actualStatePage';
+import type { ShownState } from '@/features/actual-state/utils/shownState';
+import { GardenSettingsPanel } from '@/features/layout-editor/garden/components/GardenSettingsPanel';
+import { GardenSummaryPanel } from '@/features/layout-editor/garden/components/GardenSummaryPanel';
+import { useToday } from '@/shared/hooks/useToday';
+import { useI18n } from '@/shared/i18n/I18nProvider';
+import { formatDay } from '@/shared/units/days';
+import { formatSize } from '@/shared/units/length';
+
+import { ActualStateMoreSheet } from './ActualStateMoreSheet';
+import { ActualStateStage } from './ActualStateStage';
+import { ActualStateToolbar } from './ActualStateToolbar';
+import { AddControls } from './AddControls';
+import { AreasInTurns } from './AreasInTurns';
+import { RenameShownBed } from './RenameShownBed';
+import { ShownComposter } from './ShownComposter';
+
+type Props = {
+  shownState: ShownState;
+  screen: ActualStateScreen;
+  navigation: ActualStateNavigation;
+  calendar: ActualStateCalendar;
+  seedbed: ActualStateSeedbed;
+  records: ActualStateRecords;
+  composters: ActualStateComposters;
+  onNotes?: OpenItemNotes;
+};
+
+/** Actual state: the garden, a bed or the seedbed as recorded on the day shown. */
+export function ActualStatePage(props: Props) {
+  const { shownState, screen, navigation, calendar, records } = props;
+  const { t, locale } = useI18n();
+  const today = useToday();
+  const shownDay = formatDay(shownState.date, locale);
+  const { shown, commands, formPanels } = useActualStatePage(props);
+  const { bed, settingsPending, panels, shownComposter } = shown;
+  const { bedFocus } = navigation;
+  const controls = {
+    add: (shown.openSidebarNote || shown.addActivity) && <AddControls />,
+  };
+  return (
+    <ActualStateShownContext value={shown}>
+      <ActualStateCommandsContext value={commands}>
+        <section
+          aria-label={t('workspace.actualState')}
+          className="flex h-full min-h-0 flex-col pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)]"
+        >
+          {screen.renderHeader({
+            title: bed?.name ?? bedFocus?.name,
+            subtitle: bed ? formatSize(bed, locale) : undefined,
+            noteTarget: shown.noteTarget,
+            bedId: bedFocus?.id,
+            focusKey: bedFocus?.id,
+            disabled: settingsPending || (!!bedFocus && screen.busy),
+            back: bedFocus ? () => navigation.onBedFocus() : undefined,
+          })}
+          <span className="sr-only" aria-live="polite">
+            {shownState.kind === 'planned'
+              ? t('activity.plannedOn', { date: shownDay })
+              : t(shownState.date === today ? 'workspace.current' : 'workspace.past', { date: shownDay })}
+          </span>
+          <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
+            <div inert={settingsPending} className="flex min-h-0 min-w-0 flex-1 flex-col">
+              <ActualStateStage controls={controls} />
+            </div>
+            {shown.gardenSummaryOpen && (
+              <GardenSummaryPanel
+                garden={summarised(screen.garden, shown.scene)}
+                bed={shown.selectedBed}
+                afterCrops={
+                  <>
+                    {shown.selectedBed && <AreasInTurns bed={shown.selectedBed} />}
+                    {records.renderPlantStatistics?.(shown.selectedBed?.id)}
+                  </>
+                }
+                actions={shown.selectedBed && <RenameShownBed bed={shown.selectedBed} />}
+                onClose={commands.closePanel}
+              />
+            )}
+            <div ref={formPanels} className="contents">
+              {shown.settingsOpen && (
+                <GardenSettingsPanel
+                  settings={navigation.settings}
+                  saving={commands.settingsSave}
+                  onClose={commands.closePanel}
+                />
+              )}
+            </div>
+            {shownComposter && <ShownComposter composter={shownComposter} />}
+            {calendar.panel}
+          </div>
+          {(!screen.phoneLayout || !shown.showingSeedbed) && <ActualStateToolbar />}
+          {panels.panel === 'more' && <ActualStateMoreSheet />}
+        </section>
+      </ActualStateCommandsContext>
+    </ActualStateShownContext>
+  );
+}
+
+// What the summary describes: the drawing shown, under the name the garden has today (a record
+// keeps the name of its day), or the garden's name and size with no beds while nothing is recorded.
+function summarised(garden: ActualStateScreen['garden'], scene: GardenDocument | undefined) {
+  return scene ? { ...scene, name: garden.name } : { ...garden, beds: [] };
+}

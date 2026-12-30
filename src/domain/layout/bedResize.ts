@@ -1,0 +1,96 @@
+/*
+ * Resizing a bed by one of its eight handles: the dragged edge or corner goes to the 5 cm grid
+ * and the opposite one stays. The areas are scaled with the bed, and the resize is refused when
+ * they no longer fit, or when the bed would leave the garden or lie over something else.
+ * See docs/planting.md, "Lay out the garden".
+ */
+
+import type { Message, TranslationKey } from '@/shared/i18n/i18n';
+
+import { areasFit } from './areaPlan';
+import type { Bed, LayoutFootprint } from './bed';
+import { GRID_SIZE_CM, snapToGridCm, isOnGridCm } from './garden';
+import type { SizeCm } from './garden';
+import type { PointCm } from './geometry';
+import { contains, overlaps } from './geometry';
+import { resizeBedContents } from './resizeBedContents';
+
+export const RESIZE_HANDLES = [
+  'top-left',
+  'top-middle',
+  'top-right',
+  'middle-left',
+  'middle-right',
+  'bottom-left',
+  'bottom-middle',
+  'bottom-right',
+] as const;
+
+export type ResizeHandle = (typeof RESIZE_HANDLES)[number];
+
+/** What a resized bed must stay clear of. */
+export type ResizeSurroundings = { readonly garden: SizeCm; readonly beds: readonly LayoutFootprint[] };
+
+/** The resized bed, or why the resize was refused. */
+export type ResizeResult = { readonly bed: Bed } | { readonly error: Message };
+
+export function resizeHandlePosition(bed: Bed, handle: ResizeHandle): PointCm {
+  return {
+    xCm: bed.xCm + handleOffset(handle, ['left', 'right'], bed.widthCm),
+    yCm: bed.yCm + handleOffset(handle, ['top', 'bottom'], bed.lengthCm),
+  };
+}
+
+/** Whether a rectangle may stand where it is. Pasting a bed and resizing an area ask it too. */
+export function fitsWhereItStands(bed: Bed, garden: SizeCm, beds: readonly LayoutFootprint[]): boolean {
+  return bedResizeError(bed, garden, beds) === null;
+}
+
+export function resizedBed(
+  original: Bed,
+  handle: ResizeHandle,
+  pointer: PointCm,
+  { garden, beds }: ResizeSurroundings,
+): ResizeResult | null {
+  if (!Number.isFinite(pointer.xCm) || !Number.isFinite(pointer.yCm)) return null;
+  let leftCm = original.xCm;
+  let topCm = original.yCm;
+  let rightCm = leftCm + original.widthCm;
+  let bottomCm = topCm + original.lengthCm;
+
+  if (handle.includes('left')) leftCm = Math.max(0, Math.min(rightCm - GRID_SIZE_CM, snapToGridCm(pointer.xCm)));
+  if (handle.includes('right'))
+    rightCm = Math.min(garden.widthCm, Math.max(leftCm + GRID_SIZE_CM, snapToGridCm(pointer.xCm)));
+  if (handle.includes('top')) topCm = Math.max(0, Math.min(bottomCm - GRID_SIZE_CM, snapToGridCm(pointer.yCm)));
+  if (handle.includes('bottom'))
+    bottomCm = Math.min(garden.lengthCm, Math.max(topCm + GRID_SIZE_CM, snapToGridCm(pointer.yCm)));
+
+  const bounds = {
+    ...original,
+    xCm: leftCm,
+    yCm: topCm,
+    widthCm: rightCm - leftCm,
+    lengthCm: bottomCm - topCm,
+  };
+  const resized = resizeBedContents(original, bounds);
+  const problem = bedResizeError(resized.bed, garden, beds);
+  const error = resized.error ?? (problem && { key: problem });
+  return error ? { error } : { bed: resized.bed };
+}
+
+// How far a handle is from the bed's start on one axis: at the start, at the end or halfway.
+function handleOffset(handle: ResizeHandle, [startSide, endSide]: readonly [string, string], sizeCm: number): number {
+  if (handle.includes(startSide)) return 0;
+  if (handle.includes(endSide)) return sizeCm;
+  return sizeCm / 2;
+}
+
+// Why a resized bed cannot be placed, as the key of the message to show.
+function bedResizeError(bed: Bed, garden: SizeCm, beds: readonly LayoutFootprint[]): TranslationKey | null {
+  const onGrid = [bed.xCm, bed.yCm, bed.widthCm, bed.lengthCm].every(isOnGridCm);
+  if (!onGrid || bed.widthCm < GRID_SIZE_CM || bed.lengthCm < GRID_SIZE_CM) return 'editor.geometryInvalid';
+  if (!contains(garden, bed)) return 'editor.bedOutside';
+  if (!areasFit(bed.areaPlan, bed)) return 'planting.validation.areaInside';
+  if (beds.some((other) => other.id !== bed.id && overlaps(bed, other))) return 'editor.bedOverlap';
+  return null;
+}

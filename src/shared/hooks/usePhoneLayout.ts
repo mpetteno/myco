@@ -1,0 +1,14 @@
+/*
+ * Whether the screen is a phone's: at most 639 px wide, or a touch screen in landscape at most
+ * 1023 px wide and 500 px high. Follows the media query as the window changes.
+ * src/app/styles.css writes the same query for its phone rules: change the two together.
+ */
+
+import { useMediaQuery } from './useMediaQuery';
+
+const phoneQuery =
+  '(max-width: 639px), (max-width: 1023px) and (max-height: 500px) and (orientation: landscape) and (pointer: coarse)';
+
+export function usePhoneLayout(): boolean {
+  return useMediaQuery(phoneQuery);
+}

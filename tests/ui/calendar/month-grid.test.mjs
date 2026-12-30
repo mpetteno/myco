@@ -1,0 +1,169 @@
+/*
+ * The month grid every calendar of the app draws: which day it marks as today, how its header
+ * steps between months or records, and what a day shows.
+ */
+
+import assert from 'node:assert/strict';
+import { after, test } from 'node:test';
+
+import { cleanupModules, loadModule } from '../../support/loader.mjs';
+import { act, createElement as h, render } from '../../support/ui/dom.mjs';
+
+const m = await loadModule('tests/ui/calendar/month-grid-modules.ts', 'month-grid', {
+  external: ['react', 'react-dom', 'react/jsx-runtime'],
+});
+
+after(cleanupModules);
+
+const grid = ({ day = '2026-03-04' } = {}) =>
+  h(
+    m.I18nProvider,
+    { locale: 'en' },
+    h(
+      m.MonthGrid,
+      { month: '2026-03' },
+      h(m.MonthSteps, { onMonth() {}, onToday() {} }),
+      h(m.MonthDays, { day, onDay() {} }),
+    ),
+  );
+
+// The day numbers of the cells marked as today.
+const marked = () => [...document.querySelectorAll('button[aria-current="date"]')].map((cell) => cell.textContent);
+
+test('the month grid marks today, and no other day', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: new Date(2026, 2, 10, 12, 0) });
+  await render(grid());
+  assert.deepEqual(marked(), ['10']);
+  assert.equal(document.querySelector('button[aria-pressed="true"]').textContent, '4', 'the chosen day is another');
+});
+
+test('the month grid moves its today mark at midnight', async (t) => {
+  t.mock.timers.enable({ apis: ['Date', 'setTimeout'], now: new Date(2026, 2, 10, 23, 59, 30) });
+  await render(grid());
+  assert.deepEqual(marked(), ['10']);
+
+  await act(async () => t.mock.timers.tick(30_000));
+  assert.deepEqual(marked(), ['11']);
+
+  // Drawn again for another chosen day, the grid still marks the day it is.
+  await render(grid({ day: '2026-03-05' }));
+  assert.deepEqual(marked(), ['11']);
+});
+
+// A grid made of its parts: the frame, one header and the days.
+const parts = (frame, header, days = {}) =>
+  h(
+    m.I18nProvider,
+    { locale: 'en' },
+    h(m.MonthGrid, { month: '2026-03', ...frame }, header, h(m.MonthDays, { day: '2026-03-04', onDay() {}, ...days })),
+  );
+
+const labelled = (label) =>
+  [...document.querySelectorAll('button')].find(
+    (item) => item.getAttribute('aria-label') === label || item.textContent.trim() === label,
+  );
+
+const press = (label) => act(async () => labelled(label).click());
+
+test('the month steps move one month and stop at the first month allowed', async () => {
+  const months = [];
+  const steps = h(m.MonthSteps, { onMonth: (month) => months.push(month), onToday() {} });
+  await render(parts({ minDay: '2026-02-10' }, steps));
+  assert.equal(document.querySelector('section[aria-label="Month calendar"] h2').textContent, 'March 2026');
+  await press('Previous work month');
+  await press('Next work month');
+  assert.deepEqual(months, ['2026-02', '2026-04']);
+
+  await render(parts({ month: '2026-02', minDay: '2026-02-10' }, steps));
+  assert.equal(labelled('Previous work month').disabled, true);
+  assert.equal(labelled('Next work month').disabled, false);
+  assert.equal(labelled('9').disabled, true, 'a day before the first one allowed is off');
+  assert.equal(labelled('10').disabled, false);
+
+  await render(parts({ disabled: true }, steps));
+  for (const label of ['Previous work month', 'Next work month', 'Today', '4'])
+    assert.equal(labelled(label).disabled, true, label);
+});
+
+test('the Today button is there only with its action', async () => {
+  let today = 0;
+  await render(parts({}, h(m.MonthSteps, { onMonth() {}, onToday: () => today++ })));
+  await press('Today');
+  assert.equal(today, 1);
+
+  await render(parts({}, h(m.MonthSteps, { onMonth() {} })));
+  assert.equal(labelled('Today'), undefined);
+});
+
+// The label of 12 March when it is given work, a mark, care and a harvest.
+const GIVEN = 'Mar 12, 2026, 1 activity, First record, 2 cares to do, 1 entry in harvest season';
+
+// A grid whose 12 March is given content, a mark, care and a harvest; `onDay` hears the day pressed.
+const givenDay = (onDay = () => {}) =>
+  render(
+    parts({}, h(m.MonthSteps, { onMonth() {} }), {
+      onDay,
+      entries: [{ id: 'a', date: '2026-03-12', status: 'planned' }],
+      renderContent: (day) => (day === '2026-03-12' ? h('i', null, 'Sow') : null),
+      marker: { date: '2026-03-12', label: 'First record', symbol: '⚑' },
+      harvestCounts: new Map([['2026-03-12', 1]]),
+      careCounts: new Map([['2026-03-12', 2]]),
+    }),
+  );
+
+test('a day shows the content, the mark, the care and the harvest it is given, and says them', async () => {
+  await givenDay();
+  const day = labelled(GIVEN);
+  assert.ok(day);
+  assert.equal(day.querySelector('i').textContent, 'Sow');
+  assert.match(day.textContent, /⚑/);
+  assert.match(day.textContent, /✚◆/);
+  assert.match(day.textContent, /●/);
+  assert.equal(labelled('Mar 13, 2026, 0 activities').querySelector('i'), null, 'the content is of its day only');
+});
+
+test('a day pressed is the day chosen', async () => {
+  const chosen = [];
+  await givenDay((day) => chosen.push(day));
+  await act(async () => labelled(GIVEN).click());
+  assert.deepEqual(chosen, ['2026-03-12']);
+});
+
+test('a decorated day takes the label and the badge of its decoration', async () => {
+  await render(
+    parts({}, null, { decorate: (day) => ({ label: `Day ${day}`, badge: day === '2026-03-12' ? '✓' : undefined }) }),
+  );
+  assert.match(labelled('Day 2026-03-12').textContent, /✓/);
+  assert.doesNotMatch(labelled('Day 2026-03-13').textContent, /✓/, 'the badge is on the decorated day only');
+});
+
+test('the legend under the grid is what the screen places there', async () => {
+  const section = () => document.querySelector('section[aria-label="Month calendar"]');
+  await render(parts({}, null));
+  assert.doesNotMatch(section().textContent, /Amber: planned/);
+
+  const grid = (legend) =>
+    h(
+      m.I18nProvider,
+      { locale: 'en' },
+      h(m.MonthGrid, { month: '2026-03' }, h(m.MonthDays, { day: '2026-03-04', onDay() {} }), legend),
+    );
+  await render(grid(h(m.MonthLegend)));
+  assert.match(section().textContent, /Amber: planned/);
+  assert.doesNotMatch(section().textContent, /In harvest season/);
+
+  await render(grid(h(m.MonthLegend, { harvest: true })));
+  assert.match(section().textContent, /Amber: planned.*In harvest season/);
+  assert.doesNotMatch(section().textContent, /Care to do/);
+  await render(grid(h(m.MonthLegend, { harvest: true, care: true })));
+  assert.match(section().textContent, /Amber: planned.*✚ Care to do.*◆ In harvest season/);
+});
+
+test('today is said to be the current date, chosen or not', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: new Date(2026, 2, 10, 12, 0) });
+  const current = () => [...document.querySelectorAll('button[aria-current="date"]')].map((item) => item.textContent);
+  await render(grid());
+  assert.deepEqual(current(), ['10']);
+  await render(grid({ day: '2026-03-10' }));
+  assert.deepEqual(current(), ['10']);
+});

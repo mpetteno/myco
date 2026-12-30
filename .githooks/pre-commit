@@ -1,0 +1,62 @@
+#!/bin/sh
+# Formats and lints the staged files, so a commit fails as few of those checks in CI as it can.
+# Turned on by `npm install`: the "prepare" script points core.hooksPath here.
+# A file that also has unstaged changes is not rewritten, so those changes stay out of
+# the commit: its staged copy is checked for formatting instead. Lint reads such a file
+# as it is on disk (type-aware rules need the project around it), so CI's lint still
+# decides for it. `git commit --no-verify` skips the hook once.
+set -e
+
+oxfmt=node_modules/.bin/oxfmt
+oxlint=node_modules/.bin/oxlint
+if [ ! -x "$oxfmt" ] || [ ! -x "$oxlint" ]; then
+  echo "pre-commit: oxfmt or oxlint is not installed. Run npm install." >&2
+  exit 1
+fi
+
+lists=$(mktemp -d)
+trap 'rm -rf "$lists"' EXIT
+git -c core.quotepath=off diff --cached --name-only --diff-filter=ACMR > "$lists/staged"
+git -c core.quotepath=off diff --name-only > "$lists/unstaged"
+grep -Fxv -f "$lists/unstaged" "$lists/staged" > "$lists/whole" || true
+grep -Fx -f "$lists/unstaged" "$lists/staged" > "$lists/partial" || true
+
+if [ -s "$lists/whole" ]; then
+  # Silent when it works; the formatter's message (a syntax error, say) when it does not.
+  if ! output=$(tr '\n' '\0' < "$lists/whole" | xargs -0 "$oxfmt" --no-error-on-unmatched-pattern 2>&1); then
+    printf '%s\n' "$output" >&2
+    exit 1
+  fi
+  tr '\n' '\0' < "$lists/whole" | xargs -0 git add --
+fi
+
+# The staged copy of each partly staged file goes through the formatter, which answers it
+# unchanged when it is formatted or ignored. A file type it does not format is skipped.
+unformatted=0
+while IFS= read -r file; do
+  git show ":$file" > "$lists/copy"
+  if "$oxfmt" --stdin-filepath "$file" < "$lists/copy" > "$lists/formatted" 2> "$lists/error"; then
+    if ! cmp -s "$lists/copy" "$lists/formatted"; then
+      echo "$file" >&2
+      unformatted=1
+    fi
+  elif ! grep -q 'Unsupported file type' "$lists/error"; then
+    echo "$file:" >&2
+    cat "$lists/error" >&2
+    unformatted=1
+  fi
+done < "$lists/partial"
+if [ "$unformatted" -ne 0 ]; then
+  echo "pre-commit: the staged copies of the files above need formatting." >&2
+  echo "Run npm run format, stage them again and commit." >&2
+  exit 1
+fi
+
+# Lint errors stop the commit.
+grep -E '\.(ts|tsx|mjs|js)$' "$lists/staged" > "$lists/code" || true
+if [ -s "$lists/code" ]; then
+  if ! output=$(tr '\n' '\0' < "$lists/code" | xargs -0 "$oxlint" --quiet 2>&1); then
+    printf '%s\n' "$output" >&2
+    exit 1
+  fi
+fi

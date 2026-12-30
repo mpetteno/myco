@@ -1,0 +1,75 @@
+import { mixedPattern } from '@/domain/layout/areaPlan';
+import type { BedAdvice } from '@/features/advice/types/bedAdvice';
+import { useI18n } from '@/shared/i18n/I18nProvider';
+import { Button } from '@/shared/ui/Button';
+import { Hint } from '@/shared/ui/Hint';
+
+import { AdviceContent } from './AdviceContent';
+import { AdviceReasons } from './AdviceReasons';
+import { AreaIdeas } from './AreaIdeas';
+import { ComponentPicker } from './ComponentPicker';
+import { PeriodField } from './PeriodField';
+import { SuggestionStatus } from './SuggestionStatus';
+
+export function BedSuggestions({ advice: bedAdvice }: { advice: BedAdvice }) {
+  const advice = bedAdvice.suggestions;
+  const { t } = useI18n();
+  if (!advice.enabled) return null;
+  const { selected, areas } = bedAdvice;
+  const pattern = mixedPattern(selected);
+  const windowContext = { date: advice.date, location: bedAdvice.location, references: advice.references };
+  return (
+    <section aria-label={t('suggestions.title')} className="space-y-4 text-sm">
+      <div className="space-y-2 rounded-xl bg-stone-50 p-3 dark:bg-stone-800/60">
+        <PeriodField id="bed-advice-period" value={advice.period} onChoose={advice.setPeriod} />
+        {bedAdvice.location && <Hint>{bedAdvice.location.displayName}</Hint>}
+        <AdviceReasons items={advice.result?.notices.location ?? []} />
+      </div>
+      {pattern && (
+        <div className="space-y-2">
+          <ComponentPicker
+            id="suggestion-component"
+            pattern={pattern}
+            value={bedAdvice.componentId ?? ''}
+            onChange={bedAdvice.selectComponent}
+          />
+          <Hint>{t('suggestions.keepArrangement')}</Hint>
+        </div>
+      )}
+      <SuggestionStatus
+        loading={advice.loading}
+        referenceError={advice.referenceError && !bedAdvice.catalogueFailed}
+        historyError={advice.historyError}
+        onRetry={advice.retry}
+      />
+      {advice.result && (
+        <AdviceContent
+          key={selected ? `${selected.id}:${bedAdvice.componentId}` : 'bed'}
+          result={advice.result}
+          windowContext={windowContext}
+          area={selected}
+          mixed={!!pattern}
+          apply={bedAdvice.apply}
+          disabled={bedAdvice.busy || advice.loading}
+        >
+          {!selected &&
+            (areas.length ? (
+              <section className="space-y-2">
+                <h3 className="font-semibold">{t('editor.areas')}</h3>
+                {areas.map((area, index) => (
+                  <AreaIdeas key={area.id} area={area} index={index} advice={bedAdvice} windowContext={windowContext} />
+                ))}
+              </section>
+            ) : (
+              <div className="space-y-2">
+                <p>{t('suggestions.chooseArea')}</p>
+                <Button variant="secondary" width="auto" disabled={bedAdvice.busy} onClick={bedAdvice.addArea}>
+                  {t('suggestions.add')}
+                </Button>
+              </div>
+            ))}
+        </AdviceContent>
+      )}
+    </section>
+  );
+}

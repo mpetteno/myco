@@ -1,0 +1,23 @@
+/*
+ * Uploads a cultivar or product photo to catalogue/<photo id>, after stage_catalogue_photo has
+ * reserved that path for the administrator. The photo is attached only when the entry that
+ * names it is saved. See docs/catalogues.md, "Cultivar and product photos".
+ */
+
+import { catalogueTexts } from '@/features/catalogue/api/catalogueErrors';
+import type { ErrorTexts } from '@/shared/errors/dataError';
+import { photoTexts } from '@/shared/photos/photoErrors';
+import { uploadStagedPhoto } from '@/shared/photos/photoRepository';
+import { call } from '@/shared/supabase/database';
+
+export function stageCataloguePhoto(
+  photoId: string,
+  file: File,
+  texts: ErrorTexts = { ...catalogueTexts, ...photoTexts },
+): Promise<string> {
+  return uploadStagedPhoto(
+    `catalogue/${photoId}`,
+    file,
+    async () => (await call('stage_catalogue_photo', { p_photo_id: photoId }, { texts })) === true,
+  );
+}

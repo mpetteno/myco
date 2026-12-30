@@ -1,0 +1,29 @@
+# Dependencies and builds
+node_modules/
+dist/
+*.tsbuildinfo
+
+# Settings and secrets of this computer
+.env
+.env.*
+!.env.example
+!.env.development
+
+# Logs
+*.log
+
+# Local database backups (may contain personal data)
+backups/
+
+# Playwright results and reports (npm run test:browser)
+test-results/
+playwright-report/
+
+# Wrangler's local state (npm run test:browser)
+.wrangler/
+
+# Claude Code's worktrees and local settings
+.claude/
+
+# macOS
+.DS_Store

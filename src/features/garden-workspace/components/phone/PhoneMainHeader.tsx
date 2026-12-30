@@ -1,0 +1,36 @@
+import type { RefObject } from 'react';
+
+import type { PhoneTab } from '@/features/garden-workspace/types/phoneWorkspace';
+import { phoneTabLabels } from '@/features/garden-workspace/utils/phoneTabs';
+import { useI18n } from '@/shared/i18n/I18nProvider';
+import { HeaderMenu } from '@/shared/navigation/HeaderMenu';
+import { BackButton } from '@/shared/ui/BackButton';
+import { PageHeader } from '@/shared/ui/PageHeader';
+import { PageTitle } from '@/shared/ui/PageTitle';
+
+type Props = {
+  tab: PhoneTab;
+  gardenName: string;
+  headingRef: RefObject<HTMLHeadingElement | null>;
+  onChooseGarden: () => void;
+  /** Goes back to the recap from another tab. */
+  onRecap: () => void;
+};
+
+export function PhoneMainHeader({ tab, gardenName, headingRef, onChooseGarden, onRecap }: Props) {
+  const { t } = useI18n();
+  const recap = tab === 'recap';
+  return (
+    <PageHeader
+      back={
+        <BackButton
+          label={t(recap ? 'gardens.back' : 'phone.backToRecap')}
+          onClick={recap ? onChooseGarden : onRecap}
+        />
+      }
+      actions={<HeaderMenu phoneMenu onChooseGardens={onChooseGarden} />}
+    >
+      <PageTitle ref={headingRef} title={recap ? gardenName : t(phoneTabLabels[tab])} />
+    </PageHeader>
+  );
+}

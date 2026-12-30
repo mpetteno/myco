@@ -1,0 +1,87 @@
+import type { CalendarEntry } from '@/domain/calendar/calendarEntries';
+import type { CalendarFilterState } from '@/features/actual-state/hooks/useCalendarFilters';
+import type { AgendaBeds, AgendaSelection } from '@/features/actual-state/types/gardenCalendar';
+import { usePhoneLayout } from '@/shared/hooks/usePhoneLayout';
+import { useI18n } from '@/shared/i18n/I18nProvider';
+import { squareButton } from '@/shared/ui/classNames';
+import { FilterSheet } from '@/shared/ui/FilterSheet';
+import { Hint } from '@/shared/ui/Hint';
+import { formatDay } from '@/shared/units/days';
+
+import { AgendaEntry } from './AgendaEntry';
+import { CalendarFilterFields } from './CalendarFilterFields';
+
+type Props = {
+  day: string;
+  /** The day's activities, filtered. */
+  entries: readonly CalendarEntry[];
+  selection: AgendaSelection;
+  filters: CalendarFilterState;
+  beds: AgendaBeds;
+  busy: boolean;
+  onEntry: (entry: CalendarEntry) => void;
+};
+
+/** The activities of the day, with the filters that narrow them. */
+export function CalendarAgenda({ day, entries, selection, filters, beds, busy, onEntry }: Props) {
+  const { t, locale } = useI18n();
+  const { choices: bedChoices, bedId } = beds;
+  const selected = selection.entry;
+  const phoneLayout = usePhoneLayout();
+  const { filtersOpen, staged } = filters;
+  const { status, activity, bed } = filters.filters;
+  const filterCount = Number(!!status) + Number(!!activity) + Number(!bedId && !!bed);
+  return (
+    <section
+      aria-label={t('workspace.agenda')}
+      className="space-y-3 rounded-xl border border-stone-200 bg-stone-50 p-3 dark:border-stone-700 dark:bg-stone-950"
+    >
+      <div className="flex items-center justify-between gap-2">
+        <div className="min-w-0">
+          <h3 className="text-base font-semibold">{t('workspace.agenda')}</h3>
+          <Hint>{formatDay(day, locale, 'long')}</Hint>
+        </div>
+        <button
+          type="button"
+          className={squareButton}
+          aria-haspopup={phoneLayout ? 'dialog' : undefined}
+          aria-expanded={phoneLayout ? undefined : filtersOpen}
+          onClick={phoneLayout ? filters.openSheet : filters.toggleFilters}
+        >
+          {phoneLayout && filterCount ? t('filters.active', { count: filterCount }) : t('filters.title')}
+        </button>
+      </div>
+      {!phoneLayout && filtersOpen && (
+        <div className="grid grid-cols-2 gap-2">
+          <CalendarFilterFields
+            values={filters.filters}
+            bedChoices={bedChoices}
+            bedId={bedId}
+            onChange={filters.change}
+          />
+        </div>
+      )}
+      {phoneLayout && staged && (
+        <FilterSheet onClose={filters.closeSheet} onClear={filters.clearSheet} onApply={filters.applySheet}>
+          <CalendarFilterFields values={staged} bedChoices={bedChoices} bedId={bedId} onChange={filters.changeSheet} />
+        </FilterSheet>
+      )}
+      {entries.length ? (
+        <ol className="space-y-2">
+          {entries.map((entry) => (
+            <AgendaEntry
+              key={entry.id}
+              entry={entry}
+              selected={entry === selected}
+              hideNotes={entry === selected && selection.outcomeShown}
+              busy={busy}
+              onEntry={onEntry}
+            />
+          ))}
+        </ol>
+      ) : (
+        <Hint size="sm">{t('calendar.emptyDay')}</Hint>
+      )}
+    </section>
+  );
+}

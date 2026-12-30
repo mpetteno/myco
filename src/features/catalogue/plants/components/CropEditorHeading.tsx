@@ -1,0 +1,41 @@
+import type { RefObject } from 'react';
+
+import { CatalogueBack } from '@/features/catalogue/components/CatalogueBack';
+import { useCatalogueText } from '@/features/catalogue/localization/hooks/useCatalogueTranslations';
+import type { CropEditorView } from '@/features/catalogue/plants/types/cropEditorView';
+import { useI18n } from '@/shared/i18n/I18nProvider';
+import { faintText } from '@/shared/ui/classNames';
+
+type Props = {
+  view: CropEditorView;
+  /** The entry's name in the reader's language. */
+  name: string;
+  headingRef: RefObject<HTMLHeadingElement | null>;
+  onBack: () => void;
+};
+
+export function CropEditorHeading({ view, name, headingRef, onBack }: Props) {
+  const { t } = useI18n();
+  const display = useCatalogueText();
+  const { cultivarId, crop, family, admin, pending } = view;
+  return (
+    <>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <CatalogueBack onBack={onBack} disabled={pending} />
+        <span className={faintText}>
+          {cultivarId
+            ? `${t('catalogue.label.cultivar')} · ${display.field('crops', { id: crop.id, version: crop.version }, 'name', String(crop.name))}`
+            : `${t('catalogue.label.crop')} · ${family ? display.field('plant_families', { id: family.id, version: family.version }, 'name', String(family.name)) : ''}`}
+        </span>
+      </div>
+      <div>
+        <h3 ref={headingRef} tabIndex={-1} className="text-2xl font-semibold tracking-tight">
+          {name}
+        </h3>
+        <p className="mt-1 text-sm text-stone-600 dark:text-stone-400">
+          {admin ? t('catalogue.editPageHint') : t('catalogue.readPageHint')}
+        </p>
+      </div>
+    </>
+  );
+}
