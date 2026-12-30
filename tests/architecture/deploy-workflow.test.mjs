@@ -140,6 +140,12 @@ test('what can fail early does, before the database changes', () => {
   );
 });
 
+test('publishing the Edge Functions waits for no answer, and deletes none', () => {
+  const { text } = steps[position('Deploy Edge Functions')];
+  assert.match(text, /run: npx supabase functions deploy .*--yes\b/);
+  assert.doesNotMatch(text, /--prune/);
+});
+
 test('the Edge Functions and their access are listed in config.jsonc alone', () => {
   const { text } = steps[position('Deploy Edge Functions')];
   assert.doesNotMatch(text, /calendar-sync|cleanup-photos|--no-verify-jwt/);

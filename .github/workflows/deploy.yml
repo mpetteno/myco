@@ -166,10 +166,11 @@ jobs:
           MYCO_DATABASE_URL: ${{ secrets.DATABASE_URL }}
         run: npm run --silent db:status -- --applied
       # Every function of supabase/functions, with the access supabase/config.jsonc gives it.
+      # --yes: the command asks before it changes a hosted project, and here nobody can answer.
       - name: Deploy Edge Functions
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
-        run: npx supabase functions deploy --use-api --remote="$SUPABASE_PROJECT_REF"
+        run: npx supabase functions deploy --yes --use-api --remote="$SUPABASE_PROJECT_REF"
       # The frontend ships only after the migrations and functions above succeeded.
       - name: Deploy frontend
         env:
